@@ -1,0 +1,337 @@
+# TEMPORARY — Browser QA for Finding A (PR #39, D115). Lives only on the throwaway branch
+# qa/finding-a-browser, which is never merged and is deleted after the result is reviewed.
+# It boots the real API (https profile, Development, fresh LocalDB database) and the real Dashboard
+# (ng serve + proxy.conf.json), then drives the checklist in a real Chrome through Playwright.
+# Every credential and the JWT signing key are generated per run and masked; none is a real secret.
+name: QA Finding A (temporary)
+
+on:
+  push:
+    branches: [qa/finding-a-browser]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qa-finding-a
+  cancel-in-progress: false
+
+jobs:
+  browser-qa:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      PLAYWRIGHT_VERSION: "1.65.1"
+      NG_CLI_ANALYTICS: "false"
+      CI: "true"
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+    defaults:
+      run:
+        shell: pwsh
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Generate run-scoped credentials (masked)
+        run: |
+          function New-Secret([int]$bytes) {
+            $b = [byte[]]::new($bytes); [System.Security.Cryptography.RandomNumberGenerator]::Fill($b)
+            return [Convert]::ToHexString($b)
+          }
+          $signingKey = New-Secret 48
+          $adminPw = "Qa#" + (New-Secret 12) + "Zz9"
+          $ins1Pw  = "Qa#" + (New-Secret 12) + "Yy8"
+          $ins2Pw  = "Qa#" + (New-Secret 12) + "Xx7"
+          foreach ($s in $signingKey, $adminPw, $ins1Pw, $ins2Pw) { Write-Output "::add-mask::$s" }
+          $qa = Join-Path $env:RUNNER_TEMP 'qa'
+          New-Item -ItemType Directory -Force $qa, "$qa\out", "$qa\out\logs", "$qa\storage" | Out-Null
+          @(
+            "QA_DIR=$qa",
+            "QA_OUT=$qa\out",
+            "QA_JWT_KEY=$signingKey",
+            "QA_ADMIN_EMAIL=qa-admin@renotrack.test",
+            "QA_ADMIN_NAME=QA Verwaltung",
+            "QA_ADMIN_PW=$adminPw",
+            "QA_INS1_EMAIL=qa-inspector-1@renotrack.test",
+            "QA_INS1_NAME=QA Bauleitung Eins",
+            "QA_INS1_PW=$ins1Pw",
+            "QA_INS2_EMAIL=qa-inspector-2@renotrack.test",
+            "QA_INS2_NAME=QA Bauleitung Zwei",
+            "QA_INS2_PW=$ins2Pw",
+            "QA_DB=RenoTrack_FindingA_QA_${{ github.run_id }}"
+          ) | Add-Content $env:GITHUB_ENV
+
+      - name: "Gate 1: LocalDB running"
+        timeout-minutes: 5
+        run: |
+          sqllocaldb start MSSQLLocalDB
+          $info = sqllocaldb info MSSQLLocalDB | Out-String
+          Write-Output $info
+          if ($info -notmatch 'State:\s+Running') { throw "GATE 1 FAILED: LocalDB MSSQLLocalDB is not running." }
+          Write-Output "GATE 1 PASSED: LocalDB running."
+
+      - name: Build API
+        timeout-minutes: 15
+        run: |
+          dotnet restore src/RenoTrack.Api/RenoTrack.Api.csproj
+          dotnet build src/RenoTrack.Api/RenoTrack.Api.csproj --no-restore --configuration Debug
+          dotnet dev-certs https
+
+      - name: Install Dashboard dependencies
+        timeout-minutes: 15
+        working-directory: src/RenoTrack.Dashboard
+        run: npm ci --legacy-peer-deps --no-audit --no-fund
+
+      - name: Install Playwright into RUNNER_TEMP (never into the repository)
+        timeout-minutes: 10
+        run: |
+          $pw = Join-Path $env:RUNNER_TEMP 'pw'
+          New-Item -ItemType Directory -Force $pw | Out-Null
+          npm install --prefix $pw --no-save --no-package-lock --no-audit --no-fund "playwright@$env:PLAYWRIGHT_VERSION"
+          $installed = (Get-Content "$pw\node_modules\playwright\package.json" -Raw | ConvertFrom-Json).version
+          if ($installed -ne $env:PLAYWRIGHT_VERSION) { throw "Playwright $installed installed, expected $env:PLAYWRIGHT_VERSION." }
+          "NODE_PATH=$pw\node_modules" | Add-Content $env:GITHUB_ENV
+          "QA_PW_DIR=$pw" | Add-Content $env:GITHUB_ENV
+          $changed = git status --porcelain -- src/RenoTrack.Dashboard/package.json src/RenoTrack.Dashboard/package-lock.json
+          if ($changed) { throw "Dashboard package files changed: $changed" }
+          Write-Output "Playwright $installed installed under $pw (outside the repository); Dashboard package files unchanged."
+
+      - name: "Gate 2: API starts (bootstrap pass 1: Admin + Inspector 1)"
+        timeout-minutes: 6
+        run: |
+          $env:ConnectionStrings__RenoTrackDb = "Server=(localdb)\MSSQLLocalDB;Database=$env:QA_DB;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=true"
+          $env:Database__Mode = 'Migrate'
+          $env:Jwt__Issuer = 'RenoTrack.QA'
+          $env:Jwt__Audience = 'RenoTrack.QA.Dashboard'
+          $env:Jwt__SigningKey = $env:QA_JWT_KEY
+          $env:FileStorage__RootPath = "$env:QA_DIR\storage"
+          $env:DevelopmentBootstrap__Enabled = 'true'
+          $env:DevelopmentBootstrap__Admin__Email = $env:QA_ADMIN_EMAIL
+          $env:DevelopmentBootstrap__Admin__Name = $env:QA_ADMIN_NAME
+          $env:DevelopmentBootstrap__Admin__Password = $env:QA_ADMIN_PW
+          $env:DevelopmentBootstrap__Inspector__Email = $env:QA_INS1_EMAIL
+          $env:DevelopmentBootstrap__Inspector__Name = $env:QA_INS1_NAME
+          $env:DevelopmentBootstrap__Inspector__Password = $env:QA_INS1_PW
+          $p = Start-Process dotnet -ArgumentList 'run','--project','src/RenoTrack.Api','--launch-profile','https','--no-build' `
+                 -RedirectStandardOutput "$env:QA_OUT\logs\api-pass1.log" -RedirectStandardError "$env:QA_OUT\logs\api-pass1.err.log" -PassThru -NoNewWindow
+          $ok = $false
+          $body = @{ email = $env:QA_ADMIN_EMAIL; password = $env:QA_ADMIN_PW } | ConvertTo-Json
+          for ($i = 0; $i -lt 90 -and -not $ok; $i++) {
+            if ($p.HasExited) { Get-Content "$env:QA_OUT\logs\api-pass1.log" -Tail 60; throw "GATE 2 FAILED: API exited with code $($p.ExitCode)." }
+            Start-Sleep -Seconds 2
+            try { $r = Invoke-WebRequest -Uri 'https://localhost:7060/api/v1/auth/login' -Method Post -Body $body -ContentType 'application/json' -SkipCertificateCheck -SkipHttpErrorCheck; $ok = ($r.StatusCode -eq 200) } catch { }
+          }
+          if (-not $ok) { Get-Content "$env:QA_OUT\logs\api-pass1.log" -Tail 60; throw "GATE 2 FAILED: API did not answer the Admin login with 200 within 180 s." }
+          Write-Output "GATE 2 PASSED: API up on https://localhost:7060 (https launch profile), Admin login 200."
+          Stop-Process -Name 'RenoTrack.Api' -Force -ErrorAction SilentlyContinue
+          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+          Start-Sleep -Seconds 3
+          if (Get-Process -Name 'RenoTrack.Api' -ErrorAction SilentlyContinue) { throw 'The first API process did not stop.' }
+
+      - name: "Gate 3: every migration applied"
+        timeout-minutes: 3
+        shell: powershell
+        run: |
+          $expected = @(Get-ChildItem src/RenoTrack.Infrastructure/Persistence/Migrations -Filter *.cs |
+            Where-Object { $_.Name -notmatch '\.Designer\.cs$' -and $_.Name -notmatch 'ModelSnapshot' } |
+            ForEach-Object { $_.BaseName } | Sort-Object)
+          $cn = New-Object System.Data.SqlClient.SqlConnection "Server=(localdb)\MSSQLLocalDB;Database=$env:QA_DB;Trusted_Connection=True"
+          $cn.Open()
+          $cmd = $cn.CreateCommand(); $cmd.CommandText = 'SELECT MigrationId FROM __EFMigrationsHistory ORDER BY MigrationId'
+          $rd = $cmd.ExecuteReader(); $applied = @(); while ($rd.Read()) { $applied += $rd.GetString(0) }; $rd.Close(); $cn.Close()
+          Write-Output "Expected $($expected.Count) migrations, applied $($applied.Count). Last applied: $($applied[-1])"
+          if ($expected.Count -eq 0 -or (Compare-Object $expected $applied)) { Compare-Object $expected $applied; throw 'GATE 3 FAILED: migration history differs from the migrations in the repository.' }
+          Write-Output 'GATE 3 PASSED: every migration applied, including AddAngebotVersion.'
+
+      - name: "Gate 4: API restarts (bootstrap pass 2: Inspector 2) and all three accounts log in"
+        timeout-minutes: 6
+        run: |
+          $env:ConnectionStrings__RenoTrackDb = "Server=(localdb)\MSSQLLocalDB;Database=$env:QA_DB;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=true"
+          $env:Database__Mode = 'Migrate'
+          $env:Jwt__Issuer = 'RenoTrack.QA'
+          $env:Jwt__Audience = 'RenoTrack.QA.Dashboard'
+          $env:Jwt__SigningKey = $env:QA_JWT_KEY
+          $env:FileStorage__RootPath = "$env:QA_DIR\storage"
+          $env:DevelopmentBootstrap__Enabled = 'true'
+          $env:DevelopmentBootstrap__Admin__Email = $env:QA_ADMIN_EMAIL
+          $env:DevelopmentBootstrap__Admin__Name = $env:QA_ADMIN_NAME
+          $env:DevelopmentBootstrap__Admin__Password = $env:QA_ADMIN_PW
+          $env:DevelopmentBootstrap__Inspector__Email = $env:QA_INS2_EMAIL
+          $env:DevelopmentBootstrap__Inspector__Name = $env:QA_INS2_NAME
+          $env:DevelopmentBootstrap__Inspector__Password = $env:QA_INS2_PW
+          $p = Start-Process dotnet -ArgumentList 'run','--project','src/RenoTrack.Api','--launch-profile','https','--no-build' `
+                 -RedirectStandardOutput "$env:QA_OUT\logs\api.log" -RedirectStandardError "$env:QA_OUT\logs\api.err.log" -PassThru -NoNewWindow
+          "QA_API_LOG=$env:QA_OUT\logs\api.log" | Add-Content $env:GITHUB_ENV
+          $accounts = @(@($env:QA_ADMIN_EMAIL, $env:QA_ADMIN_PW, 'Admin'), @($env:QA_INS1_EMAIL, $env:QA_INS1_PW, 'Inspector'), @($env:QA_INS2_EMAIL, $env:QA_INS2_PW, 'Inspector'))
+          $up = $false
+          for ($i = 0; $i -lt 90 -and -not $up; $i++) {
+            if ($p.HasExited) { Get-Content "$env:QA_OUT\logs\api.log" -Tail 60; throw "GATE 4 FAILED: API exited with code $($p.ExitCode)." }
+            Start-Sleep -Seconds 2
+            try { $r = Invoke-WebRequest -Uri 'https://localhost:7060/api/v1/auth/login' -Method Post -Body (@{ email = $accounts[0][0]; password = $accounts[0][1] } | ConvertTo-Json) -ContentType 'application/json' -SkipCertificateCheck -SkipHttpErrorCheck; $up = ($r.StatusCode -eq 200) } catch { }
+          }
+          if (-not $up) { Get-Content "$env:QA_OUT\logs\api.log" -Tail 60; throw 'GATE 4 FAILED: API did not come back within 180 s.' }
+          foreach ($a in $accounts) {
+            $r = Invoke-WebRequest -Uri 'https://localhost:7060/api/v1/auth/login' -Method Post -Body (@{ email = $a[0]; password = $a[1] } | ConvertTo-Json) -ContentType 'application/json' -SkipCertificateCheck -SkipHttpErrorCheck
+            if ($r.StatusCode -ne 200) { throw "GATE 4 FAILED: login for $($a[0]) returned $($r.StatusCode)." }
+            $role = ($r.Content | ConvertFrom-Json).role
+            if ($role -ne $a[2]) { throw "GATE 4 FAILED: $($a[0]) has role '$role', expected '$($a[2])'." }
+          }
+          Write-Output 'GATE 4 PASSED: API up; Admin, Inspector 1 and Inspector 2 log in with the expected roles.'
+
+      - name: "Gate 5 + 6: Dashboard serves, and /api reaches the API through proxy.conf.json"
+        timeout-minutes: 10
+        run: |
+          $ng = Join-Path $PWD 'src/RenoTrack.Dashboard/node_modules/@angular/cli/bin/ng.js'
+          $p = Start-Process node -ArgumentList $ng,'serve','--port','4200' -WorkingDirectory src/RenoTrack.Dashboard `
+                 -RedirectStandardOutput "$env:QA_OUT\logs\dashboard.log" -RedirectStandardError "$env:QA_OUT\logs\dashboard.err.log" -PassThru -NoNewWindow
+          $served = $false
+          for ($i = 0; $i -lt 150 -and -not $served; $i++) {
+            if ($p.HasExited) { Get-Content "$env:QA_OUT\logs\dashboard.log", "$env:QA_OUT\logs\dashboard.err.log" -Tail 60; throw "GATE 5 FAILED: ng serve exited with code $($p.ExitCode)." }
+            Start-Sleep -Seconds 2
+            try { $r = Invoke-WebRequest -Uri 'http://localhost:4200/' -SkipHttpErrorCheck; $served = ($r.StatusCode -eq 200 -and $r.Content -match '<app-root') } catch { }
+          }
+          if (-not $served) { Get-Content "$env:QA_OUT\logs\dashboard.log" -Tail 60; throw 'GATE 5 FAILED: Dashboard did not serve index.html within 300 s.' }
+          Write-Output 'GATE 5 PASSED: Dashboard serves on http://localhost:4200.'
+          $r = Invoke-WebRequest -Uri 'http://localhost:4200/api/v1/auth/login' -Method Post -Body (@{ email = $env:QA_ADMIN_EMAIL; password = $env:QA_ADMIN_PW } | ConvertTo-Json) -ContentType 'application/json' -SkipHttpErrorCheck
+          if ($r.StatusCode -ne 200) { throw "GATE 6 FAILED: POST /api/v1/auth/login through the Dashboard proxy returned $($r.StatusCode)." }
+          Write-Output 'GATE 6 PASSED: /api is proxied to the API (login 200 through http://localhost:4200).'
+
+      - name: "Gate 7 (login page) + Finding A cases 1-11 and 13 (Playwright, real Chrome)"
+        id: qa
+        timeout-minutes: 20
+        run: node qa/finding-a/finding-a.qa.mjs
+
+      - name: "Case 12: audit rows in the database"
+        if: always() && steps.qa.outcome != 'skipped'
+        timeout-minutes: 3
+        shell: powershell
+        run: |
+          $ctxPath = "$env:QA_OUT\context.json"; $resPath = "$env:QA_OUT\results.json"
+          if (-not (Test-Path $ctxPath)) { throw 'No context.json: the browser run did not seed data, so case 12 cannot run.' }
+          $ctx = Get-Content $ctxPath -Raw | ConvertFrom-Json
+          $cn = New-Object System.Data.SqlClient.SqlConnection "Server=(localdb)\MSSQLLocalDB;Database=$env:QA_DB;Trusted_Connection=True"
+          $cn.Open()
+          $cmd = $cn.CreateCommand()
+          $cmd.CommandText = "SELECT Id, EntityType, EntityId, Action, PerformedByUserId, Details, CreatedAt FROM AuditLogs WHERE EntityType = 'Angebot' ORDER BY Id"
+          $rd = $cmd.ExecuteReader(); $rows = @()
+          while ($rd.Read()) { $rows += New-Object psobject -Property ([ordered]@{ Id = $rd['Id']; EntityId = [int]$rd['EntityId']; Action = [string]$rd['Action']; PerformedByUserId = $rd['PerformedByUserId']; Details = [string]$rd['Details']; CreatedAt = $rd['CreatedAt'] }) }
+          $rd.Close(); $cn.Close()
+          "Angebot audit rows (A1=$($ctx.a1), A2=$($ctx.a2), A3=$($ctx.a3), A4=$($ctx.a4), admin user id=$($ctx.adminId))" | Set-Content "$env:QA_OUT\audit-query.txt" -Encoding utf8
+          $rows | Format-Table -AutoSize -Wrap | Out-String -Width 400 | Add-Content "$env:QA_OUT\audit-query.txt" -Encoding utf8
+          function Count-Rows($id, $action) { @($rows | Where-Object { $_.EntityId -eq $id -and $_.Action -eq $action }).Count }
+          $adminRows = @($rows | Where-Object { $_.Action -eq 'AngebotEditedByAdmin' -or $_.Action -eq 'AngebotReturnedForCorrection' })
+          $checks = [ordered]@{
+            'A1 has Admin edit rows (>= 5)'                                      = ((Count-Rows $ctx.a1 'AngebotEditedByAdmin') -ge 5)
+            'A1 has exactly one return-for-correction row'                       = ((Count-Rows $ctx.a1 'AngebotReturnedForCorrection') -eq 1)
+            'A2 has Admin edit rows (>= 1)'                                      = ((Count-Rows $ctx.a2 'AngebotEditedByAdmin') -ge 1)
+            'A3 has exactly one Admin edit row (case 8); Inspector edits unaudited' = ((Count-Rows $ctx.a3 'AngebotEditedByAdmin') -eq 1)
+            'A4 has no Admin edit rows'                                          = ((Count-Rows $ctx.a4 'AngebotEditedByAdmin') -eq 0)
+            'Every Admin edit/return row names the Admin as performer'           = (@($adminRows | Where-Object { [string]$_.PerformedByUserId -ne [string]$ctx.adminId }).Count -eq 0)
+            'No amount, currency or line text in Details'                        = (@($adminRows | Where-Object { $_.Details -match '\d+[.,]\d{2}' -or $_.Details -match 'EUR' -or $_.Details -match [char]0x20AC -or $_.Details -match 'QA ' }).Count -eq 0)
+          }
+          $checkLines = @($checks.GetEnumerator() | ForEach-Object { '{0}: {1}' -f $_.Key, $(if ($_.Value) { 'OK' } else { 'FAILED' }) })
+          $checkLines | Add-Content "$env:QA_OUT\audit-query.txt" -Encoding utf8
+          $checkLines
+          $pass = -not ($checks.Values -contains $false)
+          $results = @()
+          if (Test-Path $resPath) { $results = @((Get-Content $resPath -Raw | ConvertFrom-Json) | ForEach-Object { $_ }) }
+          $results += New-Object psobject -Property ([ordered]@{ case = 12; title = 'Audit rows for Admin edits and return for correction; Inspector edits unaudited'; status = $(if ($pass) { 'PASS' } else { 'FAIL' }); tested = 'Read-only SQL over AuditLogs for A1-A4'; actual = ($checkLines -join '; '); evidence = @('audit-query.txt') })
+          $sorted = @($results | Sort-Object { [int]$_.case })
+          ConvertTo-Json -InputObject $sorted -Depth 5 | Set-Content $resPath -Encoding utf8
+
+      - name: Stop servers
+        if: always()
+        run: |
+          Get-Process -Name 'RenoTrack.Api', 'node', 'dotnet' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+
+      - name: Refuse to publish any file that contains a run secret
+        id: scan
+        if: always()
+        run: |
+          $secrets = @($env:QA_JWT_KEY, $env:QA_ADMIN_PW, $env:QA_INS1_PW, $env:QA_INS2_PW) | Where-Object { $_ }
+          if (-not $env:QA_OUT -or -not (Test-Path $env:QA_OUT)) { Write-Output 'Nothing to scan.'; exit 0 }
+          $hits = @()
+          $scan = Join-Path $env:RUNNER_TEMP 'scan'
+          $files = @(Get-ChildItem $env:QA_OUT -Recurse -File)
+          foreach ($file in $files) {
+            $targets = @($file.FullName)
+            if ($file.Extension -eq '.zip') {
+              $dest = Join-Path $scan ([guid]::NewGuid()); Expand-Archive $file.FullName $dest -Force
+              $targets = @(Get-ChildItem $dest -Recurse -File | ForEach-Object FullName)
+            }
+            foreach ($t in $targets) {
+              $bytes = [IO.File]::ReadAllBytes($t)
+              $text = [Text.Encoding]::UTF8.GetString($bytes) + [Text.Encoding]::Unicode.GetString($bytes)
+              foreach ($s in $secrets) { if ($text.Contains($s)) { $hits += $file.FullName } }
+            }
+          }
+          if ($hits) { $hits | Sort-Object -Unique | ForEach-Object { Write-Output "SECRET FOUND IN: $_" }; throw 'A run secret appears in the QA output; nothing will be uploaded.' }
+          Write-Output "Scanned $($files.Count) files (zip traces expanded): no run secret in any of them."
+
+      - name: Job summary
+        if: always()
+        run: |
+          $resPath = "$env:QA_OUT\results.json"
+          $lines = @('## Finding A browser QA (temporary)', '', '| # | Case | Result | Actual |', '|---|---|---|---|')
+          if ($env:QA_OUT -and (Test-Path $resPath)) {
+            foreach ($r in (Get-Content $resPath -Raw | ConvertFrom-Json)) {
+              $actual = ([string]$r.actual) -replace '\|', '/' -replace "`r?`n", ' '
+              if ($actual.Length -gt 400) { $actual = $actual.Substring(0, 400) + '…' }
+              $lines += "| $($r.case) | $($r.title) | **$($r.status)** | $actual |"
+            }
+          } else { $lines += '| - | No results.json: a startup gate failed before any case ran | **FAIL** | |' }
+          $lines -join "`n" | Add-Content $env:GITHUB_STEP_SUMMARY
+
+      - name: Upload screenshots
+        if: always() && steps.scan.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: finding-a-qa-screenshots
+          path: ${{ env.QA_OUT }}/screenshots
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: Upload traces
+        if: always() && steps.scan.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: finding-a-qa-traces
+          path: ${{ env.QA_OUT }}/traces
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: Upload logs, results and audit output
+        if: always() && steps.scan.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: finding-a-qa-logs-and-results
+          path: |
+            ${{ env.QA_OUT }}/logs
+            ${{ env.QA_OUT }}/results.json
+            ${{ env.QA_OUT }}/context.json
+            ${{ env.QA_OUT }}/audit-query.txt
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: Verdict
+        if: always()
+        run: |
+          $resPath = "$env:QA_OUT\results.json"
+          if (-not $env:QA_OUT -or -not (Test-Path $resPath)) { throw 'No results: a startup gate or the browser run failed before any case was recorded.' }
+          $results = @(Get-Content $resPath -Raw | ConvertFrom-Json)
+          $results | ForEach-Object { 'Case {0}: {1} - {2}' -f $_.case, $_.status, $_.title }
+          $cases = @($results | ForEach-Object { [int]$_.case })
+          $missing = @(1..13 | Where-Object { $_ -notin $cases })
+          if ($missing) { throw "Cases with no result: $($missing -join ', ')" }
+          $failed = @($results | Where-Object { $_.status -ne 'PASS' })
+          if ($failed) { throw "$($failed.Count) case(s) did not pass." }
+          Write-Output 'All 13 cases PASS.'
