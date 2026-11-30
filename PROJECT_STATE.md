@@ -1,5 +1,28 @@
 # PROJECT_STATE.md — Where RenoTrack Actually Stands
 
+> **2026-11-30 — Finding A (D115) is MERGED and VERIFIED.** `origin/main` is at **`d8bdee1eb0d69b82211f1632a228f466886ed13a`**, the merge of **PR #39**: a true merge commit with parents `1ee1809` (the previous `main`, PR #40) and `165c1bd` (the PR head). Its tree is identical to the PR head's. **Verify the actual `origin/main` before relying on this entry.**
+>
+> **Merged since PR #38 (`97cff8d`), in order:**
+> - **PR #40 → `1ee1809` — D116.** `System.Security.Cryptography.Pkcs` pinned to 10.0.15 in `RenoTrack.Infrastructure.csproj`, a security fix rather than a suppression, for GHSA-2fmv-rv2c-59x7 and GHSA-846f-f764-76mx. Those advisories had broken restore for every new CI run.
+> - **PR #39 → `d8bdee1` — Finding A, D115.** Admin editing of an Inspector-owned Angebot. D115 is the full record; the entry below is the verification record.
+>
+> **CI on `main`'s merge commit `d8bdee1` is fully green** — run `46523688846`, `build-and-test` and `database-backed-tests` both **success**. Measured there: **3,573 passing, 0 failing**.
+> - Domain **488**
+> - Application **659**
+> - Infrastructure **467** (LocalDB)
+> - Api **591** (LocalDB)
+> - Website **1,321**
+> - MediaPrep **20**
+> - Documents **27**
+>
+> CI does not build or test the Dashboard. Its last local measurement, 134 specs on 2026-10-23, has not been re-measured since. **Migrations: 16.**
+>
+> **Browser QA of Finding A: 13/13 PASS** in run `46440689002`, with the real API, Dashboard, Chrome and LocalDB on `windows-latest`. The Product Owner reviewed the screenshots visually. The details are in the entry below. The temporary branch `qa/finding-a-browser` and its artifacts (expiring 2026-12-14) are kept until deleted by decision. They were never merged and are not part of `main`.
+>
+> **Finding A is no longer a candidate for next work.** No later slice has started — not Finding B, not the time-policy slice, not anything else in `NEXT_STEPS.md` §8. The next point is the Product Owner's choice, design review first. `HANDOFF_PROMPT.md` is current as of this entry.
+
+> *History — the entry below was written in PR #39 before it was merged. Its "NOT MERGED" and "awaiting review and merge" statements are superseded by the entry above. Its verification record stands.*
+
 > **2026-11-30 — Finding A, Admin editing of an Inspector-owned Angebot (D115): IMPLEMENTED, VERIFIED AND MERGE-READY. NOT MERGED.** It is **PR #39** (`feature/admin-angebot-editing`), **open and awaiting the Product Owner's review and merge**. Its code head is `fb8bfef2fca5b079f3ab847943809d79df612f8f`; this documentation-only commit sits on top of it and changes nothing else. **Verify the actual `origin/main` and PR #39 before relying on this entry.**
 >
 > **Branch and base:**

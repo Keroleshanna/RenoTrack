@@ -311,7 +311,12 @@ Phase 10 (the Dashboard) is complete on `feature/phase-10-dashboard` and accepte
 
 ## 8. After Phase 14 Slice 2 — Findings and Candidate Slices
 
-**Recorded 2026-10-01 during Slice 2's design review.** Phase 14 Slice 2 (the Invoice document, **D111**) was the active work then; it merged as PR #32, Slice 2b (§8d, **D112**) merged as PR #34, Slice 3a (§8d, **D113**) merged as PR #36, and Slice 3b (§8d, **D114**) merged as PR #37. **Finding A (§8b, D115) is implemented and tested on `feature/admin-angebot-editing`, with Browser QA outstanding (blocked by Windows Smart App Control); whether it has since been verified and merged is recorded in `PROJECT_STATE.md`, not here.** No other candidate below has started — not B, not the time-policy slice, not anything else. Everything below is **recorded, not approved for implementation, and not ordered**: the order of these slices is decided by the Product Owner after A and B have had their own design reviews. Nothing listed here is built by Slice 2.
+**Recorded 2026-10-01 during Slice 2's design review.** Phase 14 Slice 2 (the Invoice document, **D111**) was the active work then; it merged as PR #32, Slice 2b (§8d, **D112**) merged as PR #34, Slice 3a (§8d, **D113**) merged as PR #36, and Slice 3b (§8d, **D114**) merged as PR #37. **Finding A (§8b, D115) is complete and merged:**
+- PR #39, merge commit `d8bdee1`;
+- CI green on `main` (run `46523688846`);
+- Browser QA 13/13 (run `46440689002`).
+
+It is no longer a candidate. No other candidate below has started — not B, not the time-policy slice, not anything else. Everything below is **recorded, not approved for implementation, and not ordered**: the order of these slices is decided by the Product Owner after A and B have had their own design reviews. Nothing listed here is built by Slice 2.
 
 ### 8a. Three workflows that must stay separate
 
@@ -319,14 +324,14 @@ Phase 10 (the Dashboard) is complete on `feature/phase-10-dashboard` and accepte
 2. **Revising an Angebot after it is sent** — today impossible (finding B, SRS OQ-4).
 3. **Correcting an issued Invoice** — settled: **void and reissue**, the voided number kept (BR-9). Neither A nor B changes this.
 
-### 8b. Finding A — Admin editing of an Inspector's Angebot — **implemented (D115); Browser QA completed 13/13; PR #39 merge-ready**
+### 8b. Finding A — Admin editing of an Inspector's Angebot — **implemented (D115); Browser QA 13/13; merged (PR #39)**
 
-**Implemented on `feature/admin-angebot-editing`, approved before implementation; `ARCHITECTURE_DECISIONS.md` D115 is the full record.** **Verified and merge-ready, not merged:**
-- **PR #39** is open, with code head `fb8bfef`, on a base of `main` at `1ee1809`, which includes D116.
-- **CI is fully green** (run `46166278194`: `build-and-test` and `database-backed-tests`).
+**Built on `feature/admin-angebot-editing`, approved before implementation; `ARCHITECTURE_DECISIONS.md` D115 is the full record.** **Merged and verified:**
+- **PR #39** was merged as `d8bdee1`, on top of `main` at `1ee1809`, which includes D116.
+- **CI is green** on the PR's last head (run `46443941182`) and on `main`'s merge commit (run `46523688846`: 3,573 passing, 0 failing).
 - **Browser QA run `46440689002` passed all 13 cases.** It covered the real API, the real Dashboard, Chrome and LocalDB, not unit tests alone. The Product Owner reviewed the screenshots visually.
 
-Browser QA, the full test run and CI no longer block the merge. What remains is the Product Owner's review and merge. `PROJECT_STATE.md` (2026-11-30) records the evidence, and the decisions below are unchanged. The open decisions were resolved as follows:
+Finding A is no longer a candidate for next work. `PROJECT_STATE.md` (2026-11-30) records the evidence, and the decisions below are unchanged. The open decisions were resolved as follows:
 - **States:** an Admin edits only in `Draft`/`ChangesRequested`, under the same lock as the Inspector.
 - **`InReview`:** no direct editing. Instead the new Admin-only "Zur Korrektur zurückholen" (`InReview → Draft`, SRS FR-5.5) sends no comment and no email.
 - **Re-approval:** structural, because the Angebot is a Draft again. Self-approval is allowed; there is no four-eyes rule.
