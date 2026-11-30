@@ -319,9 +319,14 @@ Phase 10 (the Dashboard) is complete on `feature/phase-10-dashboard` and accepte
 2. **Revising an Angebot after it is sent** — today impossible (finding B, SRS OQ-4).
 3. **Correcting an issued Invoice** — settled: **void and reissue**, the voided number kept (BR-9). Neither A nor B changes this.
 
-### 8b. Finding A — Admin editing of an Inspector's Angebot — **implemented and tested (D115); Browser QA outstanding**
+### 8b. Finding A — Admin editing of an Inspector's Angebot — **implemented (D115); Browser QA completed 13/13; PR #39 merge-ready**
 
-**Implemented on `feature/admin-angebot-editing`, approved before implementation; `ARCHITECTURE_DECISIONS.md` D115 is the full record.** **Not fully verified and not ready to merge:** Browser QA has not been executed, and it is blocked by an environment condition, not a defect. Windows Smart App Control (`VerifiedAndReputableDesktop`, Code Integrity events 3077/3033, `0x800711C7` / `0xc0e90002`) refuses to load the newly built, unsigned RenoTrack assemblies. No Windows security setting was changed and no main or shared database was touched. `PROJECT_STATE.md` records the evidence, the last measured test runs and what remains before commit. The open decisions below were resolved as follows:
+**Implemented on `feature/admin-angebot-editing`, approved before implementation; `ARCHITECTURE_DECISIONS.md` D115 is the full record.** **Verified and merge-ready, not merged:**
+- **PR #39** is open, with code head `fb8bfef`, on a base of `main` at `1ee1809`, which includes D116.
+- **CI is fully green** (run `46166278194`: `build-and-test` and `database-backed-tests`).
+- **Browser QA run `46440689002` passed all 13 cases.** It covered the real API, the real Dashboard, Chrome and LocalDB, not unit tests alone. The Product Owner reviewed the screenshots visually.
+
+Browser QA, the full test run and CI no longer block the merge. What remains is the Product Owner's review and merge. `PROJECT_STATE.md` (2026-11-30) records the evidence, and the decisions below are unchanged. The open decisions were resolved as follows:
 - **States:** an Admin edits only in `Draft`/`ChangesRequested`, under the same lock as the Inspector.
 - **`InReview`:** no direct editing. Instead the new Admin-only "Zur Korrektur zurückholen" (`InReview → Draft`, SRS FR-5.5) sends no comment and no email.
 - **Re-approval:** structural, because the Angebot is a Draft again. Self-approval is allowed; there is no four-eyes rule.

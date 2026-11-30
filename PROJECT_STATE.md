@@ -1,5 +1,43 @@
 # PROJECT_STATE.md — Where RenoTrack Actually Stands
 
+> **2026-11-30 — Finding A, Admin editing of an Inspector-owned Angebot (D115): IMPLEMENTED, VERIFIED AND MERGE-READY. NOT MERGED.** It is **PR #39** (`feature/admin-angebot-editing`), **open and awaiting the Product Owner's review and merge**. Its code head is `fb8bfef2fca5b079f3ab847943809d79df612f8f`; this documentation-only commit sits on top of it and changes nothing else. **Verify the actual `origin/main` and PR #39 before relying on this entry.**
+>
+> **Branch and base:**
+> - The Finding A commit is `68751a3` (branched from `main` at `97cff8d`). `fb8bfef` is a true merge of `main` at `1ee1809` into the branch, so the PR now contains **D116**.
+> - **`main` is at `1ee1809ac7cbcf175afad34e3f978e17ac8d1976`** (PR #40, D116): `System.Security.Cryptography.Pkcs` pinned to 10.0.15, which closed GHSA-2fmv-rv2c-59x7 and GHSA-846f-f764-76mx. Those advisories had broken restore for every new CI run, PR #39's included.
+> - The merge had one conflict, in `ARCHITECTURE_DECISIONS.md`, because D115 and D116 were both appended at the end. It was resolved as D115 then D116, both texts byte-identical to their sources. Relative to `main`, the PR's content is unchanged by the merge.
+>
+> **CI on PR #39 is fully green** — run `46166278194` on `fb8bfef` (2026-11-28): `build-and-test` **success**, `database-backed-tests` **success** (LocalDB). This is the first full run of every suite with the 409 sanitisation in place, so the "full re-run" the entry below left outstanding is done, by CI. Per-suite counts are in that run's logs and are not transcribed here.
+>
+> **Browser QA: COMPLETED — 13 of 13 cases PASS** in GitHub Actions run **`46440689002`** (2026-11-30, `windows-latest`). This was real application QA, not unit tests:
+> - **Stack:** the real API (https launch profile, Development) on a fresh LocalDB database with all 16 migrations applied, and the real Dashboard (`ng serve` behind the unchanged `proxy.conf.json`), driven in installed Chrome by Playwright 1.65.1.
+> - **Data:** seeded only through the real API — Admin, two Inspectors, five Leads with completed Inspections, four Angebote and a Catalog item.
+> - **Startup gates:** seven, all passed — LocalDB, API, migrations, three logins with the expected roles, Dashboard, `/api` proxy, login page.
+> - **The 13 cases:**
+>   1. An Admin edits an Inspector's Draft: sections, manual and Catalog-picker lines, edit, remove. The UI totals equal the API's, and the stored net equals the sum of the lines.
+>   2. An Admin edit in `ChangesRequested` returns the Angebot to `Draft`.
+>   3. An Admin submit names the author and sends no review email (review-notification calls 1 → 1).
+>   4. `InReview` offers no editing; "Zur Korrektur zurückholen" returns the Angebot to `Draft`, which is editable again.
+>   5. The correcting Admin submits and approves (self-approval).
+>   6. `ApprovedInternally` offers no editing.
+>   7. An Admin cannot create, duplicate or save-as-Catalog: absent in the UI (present for the Inspector as control), and the API answers 403.
+>   8. A stale write gets one generic 409 with no id in `instance`; the dialog closes, the tab re-reads, and the server keeps the winning value with the version moving by exactly one.
+>   9. An Inspector edits and submits their own Angebot, and the review email is sent (1 → 2).
+>   10. The Inspector is not offered return-for-correction, and the API answers an empty 403.
+>   11. An Inspector cannot read or edit another Inspector's Angebot (403, with the other Inspector as control).
+>   12. Audit rows checked by SQL: Admin edits and returns are logged with the Admin as performer, Inspector edits are not, and Details carry no amount or text.
+>   13. German/English labels, a keyboard-visible focus ring on the new button, and no horizontal overflow at 375 px.
+> - **Screenshots were reviewed visually by the Product Owner:** no visual or behavioural defect.
+> - **Evidence:** artifacts `finding-a-qa-screenshots`, `finding-a-qa-traces` and `finding-a-qa-logs-and-results`, retained until 2026-12-14. Every output file was scanned for the run's secrets, with traces expanded, before upload, and none was found.
+> - **The harness is temporary:** the branch `qa/finding-a-browser` adds only a workflow and a Playwright script, installs Playwright outside the repository, is never merged, and is kept until deleted by decision. No product file, package file or `proxy.conf.json` was changed for QA.
+> - **Two earlier runs, `46304380060` and `46439481810`, are NOT RUN for Finding A, not failures of it.** The harness started the API in one step and used it in a later one. GitHub Actions ends a step's processes when the step finishes, so nothing listened on 7060 by Gate 6, and the proxied login answered 500. Fixed in the harness alone.
+> - **Known harness-reporting defect, not a product defect:** the Case 12 step runs in Windows PowerShell 5.1, which read `results.json` in the wrong encoding and wrote it back. Non-ASCII characters (`€`, `ü`) in the artifact's `results.json` and in the job summary are therefore mojibake. The tests and their results are sound.
+> - **Why CI rather than a local machine:** the current development machine has no working SQL Server LocalDB. The SQL Server 2022 LocalDB installer fails there with error 1920, its bundled SQL Server VSS Writer service not starting, so that route was closed by decision. The Smart App Control block in the entry below concerned an earlier environment.
+>
+> **No longer blocking the merge:** browser QA, the full test run and CI. **Remaining:** the Product Owner's review, then the merge — only with explicit permission. **D115's decisions and Finding A's scope are unchanged. No other slice has started** — not Finding B, not the time-policy slice, not anything else.
+
+> *History — the entry below is the state on 2026-10-23, before Finding A was committed, opened as PR #39, run through CI or browser-QA'd. Its "uncommitted", "CI has not run", "full re-run outstanding" and "Browser QA blocked" statements are superseded by the entry above.*
+
 > **2026-10-23 — Finding A, Admin editing of an Inspector-owned Angebot (D115): IMPLEMENTED AND TESTED, NOT FULLY VERIFIED, NOT READY TO MERGE.** It lives as uncommitted changes on `feature/admin-angebot-editing`, branched from `main` at `97cff8d` (PR #38). Nothing has been committed, pushed or opened as a PR. **Browser QA has NOT been executed**, and it remains an explicit outstanding gate (below). **Verify the actual `origin/main` and the branch before relying on this entry.**
 >
 > **What it does (approved before implementation; D115 is the full record):**
