@@ -2,11 +2,9 @@
 
 Copy everything in the code block below into the first message of a brand-new conversation.
 
-**Last updated: 2026-10-23, in the finding-A branch (`feature/admin-angebot-editing`, D115).** It
-describes `main` once that branch is merged. Until then, origin/main is PR #38 (`97cff8d`): verify
-which is true before relying on anything below. When this was written, finding A was implemented
-and tested but NOT committed, and its Browser QA had NOT run (blocked by Windows Smart App
-Control). Keep this file current whenever a phase or slice is merged — it is the one file a
+**Last updated: 2026-11-30, after finding A's merge (PR #39, `d8bdee1`).** It describes `main` at
+that merge. A later documentation-only merge may sit on top of it; verify origin/main before relying
+on anything below. Keep this file current whenever a phase or slice is merged — it is the one file a
 fresh session is pointed at first.
 
 ---
@@ -27,37 +25,35 @@ READ FIRST, IN THIS ORDER, AND READ THEM IN FULL:
 2. PROJECT_STATE.md — where the project actually stands, newest entry first.
 3. NEXT_STEPS.md — known gaps and requirements that exist in the documents but are not built.
    §8 is the current list of candidate slices and recorded findings.
-4. ARCHITECTURE_DECISIONS.md — D1–D115. Read at least D100–D115 (the recent phases).
+4. ARCHITECTURE_DECISIONS.md — D1–D116. Read at least D100–D116 (the recent phases).
 5. PROJECT_ROADMAP.md — the phase map and what remains.
 
 CURRENT STATE AT A GLANCE — verify every line yourself; the repository is authoritative.
 
-- origin/main before finding A: 97cff8d659835c80f5dd6f5ca3c3f179d1e62e76 — PR #38 (documentation
-  reconciliation), on top of d9cd649 (PR #37, Slice 3b's merge). Finding A (D115) was built on
-  feature/admin-angebot-editing from that commit; its PR number and merge commit are not recorded
-  here because they did not exist when this was written. VERIFY origin/main yourself.
+- origin/main: d8bdee1eb0d69b82211f1632a228f466886ed13a — PR #39 (finding A, D115), a true merge
+  commit on top of 1ee1809ac7cbcf175afad34e3f978e17ac8d1976 (PR #40, D116). Its second parent is
+  165c1bd (the PR head). A later documentation-only merge may sit on top. VERIFY origin/main yourself.
 - PRs #28 (Phase 13 parked), #29 (Slice 7), #30 (Phase 14 Slice 1), #31, #33 and #35 (handoffs),
-  #32 (Phase 14 Slice 2), #34 (Phase 14 Slice 2b), #36 (Phase 14 Slice 3a) and #37 (Phase 14
-  Slice 3b) are MERGED.
+  #32 (Phase 14 Slice 2), #34 (Phase 14 Slice 2b), #36 (Phase 14 Slice 3a), #37 (Phase 14
+  Slice 3b), #38 (documentation reconciliation), #40 (D116, Pkcs security pin) and #39 (finding A,
+  D115) are MERGED, in that order for the last three: #38, then #40, then #39.
 - Build: 0 Warnings, 0 Errors (TreatWarningsAsErrors solution-wide).
-- Tests on the finding-A branch, measured LOCALLY and never by CI, recorded run by run:
-  - full suite, 2026-10-13, BEFORE the 409 sanitisation: 3,568 passing, 0 failing — Domain 488 ·
-    Application 659 · Infrastructure 467 (LocalDB) · Api 586 (LocalDB) · Website 1,321 ·
-    MediaPrep 20 · Documents 27;
-  - AFTER the 409 sanitisation, the Api suite only: 591 passing (the sanitisation touched only the
-    Api project and its tests).
-  The suite has NEVER run as a whole with the sanitisation in place, so no combined figure exists
-  yet. The last CI-verified figure is 3,449 (PR #37). CI does not build or test the Dashboard:
-  locally it has 134 specs passing, lint clean, build succeeding. Re-run everything yourself before
-  relying on it.
+- Tests, measured in CI on main's merge commit d8bdee1 (run 46523688846, both jobs green) —
+  3,573 passing, 0 failing: Domain 488 · Application 659 · Infrastructure 467 (LocalDB) ·
+  Api 591 (LocalDB) · Website 1,321 · MediaPrep 20 · Documents 27. CI does not build or test the
+  Dashboard: its last local measurement (2026-10-23, finding A) was 134 specs passing, lint clean,
+  build succeeding — not re-measured since. Re-run everything yourself before relying on it.
+- Browser QA of finding A: 13/13 cases PASS in GitHub Actions run 46440689002 (windows-latest,
+  real API + Dashboard + Chrome + LocalDB), from the temporary, never-merged branch
+  qa/finding-a-browser. See 8.
 - Migrations: 16 (#16 AddAngebotVersion, finding A / D115).
 
 PHASES: 0–12 complete and merged. Phase 13 (public website) is PARKED BY DECISION after Slices
 5a/5v/5h — see below. Phase 14 (PDF): Slices 1, 2, 2b, 3a and 3b are COMPLETE and MERGED, which
 completes the INVOICE side of the phase. Angebot archiving is NOT part of it: it belongs to finding
-B's design. FINDING A (ADMIN EDITING, D115) IS IMPLEMENTED AND TESTED BUT UNCOMMITTED, ITS
-BROWSER QA BLOCKED — see 8. NOTHING ELSE HAS STARTED — not B, not the time-policy slice, not
-anything else in NEXT_STEPS.md §8.
+B's design. FINDING A (ADMIN EDITING, D115) IS COMPLETE, VERIFIED AND MERGED (PR #39) — see 8 —
+and is no longer a candidate for next work. D116 (a security pin) is merged too — see 9. NOTHING
+ELSE HAS STARTED — not B, not the time-policy slice, not anything else in NEXT_STEPS.md §8.
 
 PHASE 14 SLICES 3a AND 3b ARE CLOSED. Do not re-review them: their designs, implementations, tests,
 QA, mutations and documents were all reviewed and approved before merge (D113 and D114 are the
@@ -197,9 +193,9 @@ WHAT EARLIER SESSIONS DID, AND WHY
      shared with the Angebot page. At 200% text on 375 px the summary total row overflows, and the
      dark-mode primary button is 2.29:1.
 
-8. Finding A — ADMIN EDITING OF AN INSPECTOR-OWNED ANGEBOT (D115) — implemented and tested on
-   feature/admin-angebot-editing, NOT committed, NOT fully verified and NOT ready to merge.
-   Approved before implementation; do not reopen silently:
+8. Finding A — ADMIN EDITING OF AN INSPECTOR-OWNED ANGEBOT (D115) — merged (PR #39, merge commit
+   d8bdee1) and verified: CI green on the PR and on main, and Browser QA 13/13. Approved before
+   implementation; do not reopen silently:
    - An Admin edits like the Inspector (sections, lines, Catalog picker) ONLY in Draft /
      ChangesRequested, under the unchanged edit lock. Nobody edits InReview or later;
      CustomerApproved stays immutable.
@@ -221,20 +217,39 @@ WHAT EARLIER SESSIONS DID, AND WHY
      an Angebot no longer editable and a lost race publish one fixed detail and the route template
      as instance — no id, no state. The Domain's own message is still logged. Sanitised at the API
      boundary, never by rewrapping in Application (CLAUDE.md §17).
-   - BROWSER QA HAS NOT BEEN EXECUTED. It is BLOCKED by Windows Smart App Control, policy
-     VerifiedAndReputableDesktop: Code Integrity events 3077/3033, 0x800711C7 / 0xc0e90002, on the
-     newly built unsigned RenoTrack.Domain/Application assemblies. Persistent across a full
-     restart. This is an environment blocker, NOT a test pass and NOT a RenoTrack defect. No
-     Windows security setting was changed and no main or shared database was touched. NEVER
-     disable or bypass Smart App Control, sign or copy binaries, or use the main checkout or
-     another environment to get round it.
-   - QA database RenoTrack_AdminEditQA (LocalDB) exists with migration #16 applied, two seeded
-     Draft Angebote and an active development Admin. A browser sign-in there was once refused for a
-     typed password that did not match the configured one; the account itself is fine. Never
-     reset it without the user's approval.
-   - Remaining before commit: Browser QA (once the build can load); a final full test run with the
-     sanitisation in place; the Product Owner's diff review; then commit, push and PR, each only
-     with permission.
+   - BROWSER QA: COMPLETED, 13/13 PASS, in GitHub Actions run 46440689002 (2026-11-30). It ran on
+     windows-latest against the real API (https profile, fresh LocalDB, all 16 migrations) and the
+     real Dashboard (ng serve behind the unchanged proxy.conf.json), driven in installed Chrome by
+     Playwright 1.65.1, which was installed in RUNNER_TEMP and is NOT a project dependency. Data was
+     seeded only through the real API, behind seven startup gates.
+     - Cases: Admin editing in Draft and ChangesRequested; Admin submit without a review email;
+       InReview locked, with return for correction; self-approval; ApprovedInternally locked;
+       Admin non-goals (UI, plus 403s); a stale write getting one generic 409 and a re-read;
+       Inspector edit and submit with the email; no return for the Inspector; no access to another
+       Inspector's Angebot; audit rows checked by SQL; DE/EN, keyboard focus and 375 px.
+     - The Product Owner reviewed the screenshots visually and found no defect.
+     - The harness lives only on the never-merged branch qa/finding-a-browser (a workflow and a
+       Playwright script). Its artifacts expire on 2026-12-14. Keep the branch until deleted by
+       decision.
+     - Runs 46304380060 and 46439481810 were harness failures, NOT RUN for finding A: GitHub
+       Actions ends a step's processes when the step finishes.
+     - The artifact's mojibake (Windows PowerShell 5.1 encoding) is a harness-reporting defect,
+       not a product one.
+   - CI: PR #39's last head 165c1bd was green (run 46443941182), and main's merge commit d8bdee1 is
+     green (run 46523688846). The earlier Smart App Control block concerned a previous environment
+     and is superseded.
+   - The 2026-10-23 QA database RenoTrack_AdminEditQA was on the previous machine's LocalDB, and
+     this machine has no working LocalDB (see the environment notes).
+
+9. D116 — System.Security.Cryptography.Pkcs PINNED TO 10.0.15 — merged (PR #40, merge commit
+   1ee1809), a security fix rather than a suppression. GHSA-2fmv-rv2c-59x7 (moderate) and
+   GHSA-846f-f764-76mx (high), published 2026-10-13, affect 10.0.0–10.0.12. Infrastructure
+   resolved 10.0.0 transitively (MimeKit's floor wins over SqlClient's and PDFsharp's), and NU1902
+   broke restore for every new CI run under TreatWarningsAsErrors.
+   - One direct PackageReference in RenoTrack.Infrastructure.csproj fixes it. No other package
+     changed and no warning was suppressed; D3's NU1903 exemption is unchanged.
+   - When an upstream package later requires a newer Pkcs, NuGet raises NU1605, and the pin is
+     raised or removed then.
 
 THE NEXT TASK: CHOSEN BY THE PRODUCT OWNER, DESIGN REVIEW FIRST, IN A NEW CHAT, FRESH FROM THIS MAIN
 
@@ -310,9 +325,22 @@ ENVIRONMENT CONDITIONS YOU WILL HIT, ALL DOCUMENTED AND NONE A CODE DEFECT:
   gitignored appsettings.Development.json into the worktree with another database name and
   Database:Mode=Migrate — so an unmerged migration never reaches the shared development database.
   The QA databases RenoTrack_Slice2bQA (Slice 2b), RenoTrack_Slice3aQA (Slice 3a),
-  RenoTrack_Slice3bQA (Slice 3b) and RenoTrack_AdminEditQA (finding A) still exist in LocalDB and
-  hold QA data only; ask the user before dropping any of them. Invoice sends need a
-  (fictional, .test) CompanyLegalIdentity in that QA configuration, or every send is a 500 by design.
+  RenoTrack_Slice3bQA (Slice 3b) and RenoTrack_AdminEditQA (finding A) were created on the previous
+  development machine's LocalDB and hold QA data only; ask the user before dropping any of them.
+  Invoice sends need a (fictional, .test) CompanyLegalIdentity in that QA configuration, or every
+  send is a 500 by design.
+- THE CURRENT DEVELOPMENT MACHINE (as of 2026-11-30) has these limits:
+  - It runs .NET SDK 10.0.404 and Node 24.22.3, installed on 2026-11-29.
+  - It has NO WORKING SQL SERVER LOCALDB. The SQL Server 2022 LocalDB installer (16.0.1000.6, the
+    only build Microsoft publishes) fails with MSI error 1920, because its bundled SQL Server VSS
+    Writer service does not start, and rolls back. The route was closed by decision: no SQL Server
+    2025, no service, registry or security change. LocalDB-backed suites and browser QA therefore
+    run in CI: windows-latest has LocalDB, and finding A's browser QA used a temporary branch whose
+    workflow starts the API and the Dashboard in the SAME step as the browser run.
+  - Smart App Control reads as Evaluation mode.
+  - git has no user identity configured, and the checkout's files belong to a previous Windows
+    account. Pass identity and safe.directory per command with -c; never change git config.
+  - There is no gh CLI; GitHub is read through its REST API or the signed-in browser.
 - A fresh worktree has no Dashboard node_modules. `npm ci` fails on a pre-existing Angular peer
   conflict; `npm ci --legacy-peer-deps` installs the unchanged lockfile (Slice 2b).
 - Browser QA of the Website runs against `dotnet publish` output, started from the publish
