@@ -152,8 +152,12 @@ jobs:
           if ($expected.Count -eq 0 -or (Compare-Object $expected $applied)) { Compare-Object $expected $applied; throw 'GATE 3 FAILED: migration history differs from the migrations in the repository.' }
           Write-Output 'GATE 3 PASSED: every migration applied, including AddAngebotVersion.'
 
-      - name: "Gate 4: API restarts (bootstrap pass 2: Inspector 2) and all three accounts log in"
-        timeout-minutes: 6
+      # Gates 4-7 and the browser cases run in ONE step on purpose: GitHub Actions ends every process
+      # a step started when that step finishes (run 2 proved it — nothing listened on 7060 at Gate 6).
+      # So the API and ng serve are started here and stay alive until the browser run is over.
+      - name: "Gates 4-7 + Finding A cases 1-11 and 13 (API, Dashboard and Chrome in one step)"
+        id: qa
+        timeout-minutes: 40
         run: |
           $env:ConnectionStrings__RenoTrackDb = "Server=(localdb)\MSSQLLocalDB;Database=$env:QA_DB;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=true"
           $env:Database__Mode = 'Migrate'
@@ -171,6 +175,7 @@ jobs:
           $p = Start-Process dotnet -ArgumentList 'run','--project','src/RenoTrack.Api','--launch-profile','https','--no-build' `
                  -RedirectStandardOutput "$env:QA_OUT\logs\api.log" -RedirectStandardError "$env:QA_OUT\logs\api.err.log" -PassThru -NoNewWindow
           "QA_API_LOG=$env:QA_OUT\logs\api.log" | Add-Content $env:GITHUB_ENV
+          $env:QA_API_LOG = "$env:QA_OUT\logs\api.log"
           $accounts = @(@($env:QA_ADMIN_EMAIL, $env:QA_ADMIN_PW, 'Admin'), @($env:QA_INS1_EMAIL, $env:QA_INS1_PW, 'Inspector'), @($env:QA_INS2_EMAIL, $env:QA_INS2_PW, 'Inspector'))
           $up = $false
           for ($i = 0; $i -lt 90 -and -not $up; $i++) {
@@ -187,10 +192,8 @@ jobs:
           }
           Write-Output 'GATE 4 PASSED: API up; Admin, Inspector 1 and Inspector 2 log in with the expected roles.'
 
-      - name: "Gate 5 + 6: Dashboard serves, and /api reaches the API through proxy.conf.json"
-        timeout-minutes: 10
-        run: |
-          $ng = Join-Path $PWD 'src/RenoTrack.Dashboard/node_modules/@angular/cli/bin/ng.js'
+          # ---- Gate 5 + 6 (same step: the API above must still be running) ----
+          $ng =Join-Path $PWD 'src/RenoTrack.Dashboard/node_modules/@angular/cli/bin/ng.js'
           $p = Start-Process node -ArgumentList $ng,'serve','--port','4200' -WorkingDirectory src/RenoTrack.Dashboard `
                  -RedirectStandardOutput "$env:QA_OUT\logs\dashboard.log" -RedirectStandardError "$env:QA_OUT\logs\dashboard.err.log" -PassThru -NoNewWindow
           $served = $false
@@ -236,10 +239,11 @@ jobs:
           }
           Write-Output 'GATE 6 PASSED: /api is proxied to the API (login 200 through http://localhost:4200).'
 
-      - name: "Gate 7 (login page) + Finding A cases 1-11 and 13 (Playwright, real Chrome)"
-        id: qa
-        timeout-minutes: 20
-        run: node qa/finding-a/finding-a.qa.mjs
+          # ---- Gate 7 + browser cases (same step: API and ng serve above are still running) ----
+          node qa/finding-a/finding-a.qa.mjs
+          $qaExit = $LASTEXITCODE
+          Write-Output "Browser run exit code: $qaExit (API and Dashboard were alive for its whole duration)."
+          exit $qaExit
 
       - name: "Case 12: audit rows in the database"
         if: always() && steps.qa.outcome != 'skipped'
