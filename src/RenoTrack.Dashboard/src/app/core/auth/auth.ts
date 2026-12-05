@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { Observable, finalize, map, of, shareReplay, tap, throwError } from 'rxjs';
+import { Observable, catchError, finalize, map, of, shareReplay, tap, throwError } from 'rxjs';
 
 import { AuthResponseDto } from '../api/contracts';
 
@@ -107,9 +107,13 @@ export class Auth {
     return this.refresh().pipe(
       map(() => true),
       // Any failure means the token was unknown, expired, revoked, or belongs to an inactive user.
-      // All four mean the session is genuinely over.
-      tap({ error: () => this.clear() }),
-      map(() => true),
+      // All four mean the session is genuinely over — an answer, not an error. Rethrowing here made
+      // the guard's navigation fail and left a blank page instead of the sign-in screen (D117
+      // browser QA: a reload after an Admin reset or a deactivation).
+      catchError(() => {
+        this.clear();
+        return of(false);
+      }),
     );
   }
 

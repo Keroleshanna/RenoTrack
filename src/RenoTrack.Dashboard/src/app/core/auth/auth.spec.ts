@@ -125,6 +125,25 @@ describe('Auth', () => {
     expect(auth.role()).toBe('admin');
   });
 
+  /**
+   * A stored token the server refuses — revoked by a password change, an Admin's reset or a
+   * deactivation (D117) — is an ordinary "no session", never an error: a guard that errors kills the
+   * initial navigation and leaves a blank page instead of the sign-in screen (found by browser QA).
+   */
+  it('reports no session, without erroring, when the stored refresh token is refused', () => {
+    sessionStorage.setItem('renotrack.refresh', 'revoked');
+
+    let restored: boolean | undefined;
+    let failed = false;
+    auth.restore().subscribe({ next: (value) => (restored = value), error: () => (failed = true) });
+    http.expectOne('/api/v1/auth/refresh').flush(null, { status: 401, statusText: 'Unauthorized' });
+
+    expect(failed).toBeFalse();
+    expect(restored).toBeFalse();
+    expect(auth.isAuthenticated()).toBeFalse();
+    expect(sessionStorage.getItem('renotrack.refresh')).toBeNull();
+  });
+
   it('reports no session when nothing is stored, without calling the server', () => {
     let restored: boolean | undefined;
     auth.restore().subscribe((value) => (restored = value));

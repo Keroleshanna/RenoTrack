@@ -680,6 +680,11 @@ jobs:
             file: src/RenoTrack.Dashboard/src/app/core/auth/auth.ts
             find: 'mustChangePassword: response.mustChangePassword !== false,'
             replace: 'mustChangePassword: response.mustChangePassword === true,'
+          - id: D06
+            title: A refused stored refresh token makes the guard error instead of signing out
+            file: src/RenoTrack.Dashboard/src/app/core/auth/auth.ts
+            find: 'catchError(() => {'
+            replace: 'catchError((e: unknown) => { if (e) { throw e; }'
     defaults:
       run:
         shell: pwsh
