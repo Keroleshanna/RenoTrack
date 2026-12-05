@@ -25,7 +25,7 @@ import { canManageStaffAccounts } from '../features/benutzer/user-capabilities';
       <div class="bar__inner">
         <span class="bar__brand">
           <span class="bar__mark" aria-hidden="true"></span>
-          {{ t().app.name }}
+          <span class="bar__brand-name">{{ t().app.name }}</span>
         </span>
 
         <nav class="bar__nav" [attr.aria-label]="t().nav.mainNavigation">
@@ -204,6 +204,22 @@ import { canManageStaffAccounts } from '../features/benutzer/user-capabilities';
       }
       .bar__user {
         display: none;
+      }
+    }
+    /*
+     * On a phone the bar holds the mark, the language switch, the password link and logout. The
+     * wordmark is the one thing that can give way: hidden visually, still read by a screen reader,
+     * and the mark still identifies the product. Without this the bar is 37 px wider than a 375 px
+     * screen (D117 browser QA).
+     */
+    @media (max-width: 599px) {
+      .bar__brand-name {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
       }
     }
   `,

@@ -190,6 +190,17 @@ async function runCase(number, title, tested, fn) {
       try { evidence.push(await shot(page, `case-${String(number).padStart(2, '0')}-FAILED-${role}`)); } catch { /* page may be gone */ }
     }
     let message = String(error?.message ?? error);
+    // Where each browser actually was. No route in this run carries a credential, so URLs are safe to record.
+    for (const [role, page] of Object.entries(pages)) {
+      try {
+        const where = await page.evaluate(() => ({
+          url: location.pathname + location.search,
+          h1: document.querySelector('h1')?.textContent?.trim() ?? '',
+          notices: [...document.querySelectorAll('.notice__text, [role=alert]')].map((n) => n.textContent.trim()).filter(Boolean),
+        }));
+        message += ` [${role}: ${JSON.stringify(where)}]`;
+      } catch { /* page may be gone */ }
+    }
     for (const s of runtimeSecrets.concat([ADMIN.pw])) if (s) message = message.split(s).join('***');
     results.push({ case: number, title, status: 'FAIL', tested, actual: message, evidence, seconds: Math.round((Date.now() - started) / 1000) });
     console.log(`Case ${number}: FAIL — ${title}: ${message}`);
@@ -415,7 +426,10 @@ try {
       await check('deactivate own Admin account', 'POST', `/api/v1/users/${ctx.adminId}/deactivate`, {}, 409, 'Only Inspector accounts can be managed here.');
       await check('reset own Admin account', 'POST', `/api/v1/users/${ctx.adminId}/password-reset`, { temporaryPassword: newPassword() }, 409, 'Only Inspector accounts can be managed here.');
       const missing = await check('unknown id', 'POST', '/api/v1/users/987654/deactivate', {}, 404, 'The user account was not found.');
-      assert(!missing.text.includes('987654'), 'The 404 body names the requested id.');
+      // `instance` echoes the caller's own request path on every non-token route (CLAUDE.md §22); the
+      // contract is that the message — `detail` — names no id.
+      assert(!String(missing.json?.detail).includes('987654'), 'The 404 detail names the requested id.');
+      assert(missing.json?.instance === '/api/v1/users/987654/deactivate', `404 instance: ${missing.json?.instance}`);
       await check('open work of the Admin', 'GET', `/api/v1/users/${ctx.adminId}/open-work`, undefined, 409);
       return JSON.stringify(results7);
     });
@@ -564,11 +578,20 @@ try {
         await A.goto(`${BASE}${url}`);
         await A.locator('h1').first().waitFor({ timeout: 15000 });
         await sleep(500);
-        overflow[label] = await A.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        overflow[label] = await A.evaluate(() => {
+          const excess = document.documentElement.scrollWidth - document.documentElement.clientWidth;
+          if (excess <= 0) return excess;
+          const vw = document.documentElement.clientWidth;
+          const wide = [...document.querySelectorAll('body *')]
+            .filter((el) => el.getBoundingClientRect().right > vw + 1)
+            .slice(0, 6)
+            .map((el) => `${el.tagName.toLowerCase()}.${[...el.classList].join('.')}@${Math.round(el.getBoundingClientRect().right)}`);
+          return `${excess} (${wide.join(', ')})`;
+        });
         ev.push(await shot(A, `case-13-${label}-375px`));
       }
       await A.setViewportSize({ width: 1366, height: 900 });
-      assert(Object.values(overflow).every((v) => v <= 0), `Horizontal overflow at 375 px: ${JSON.stringify(overflow)}`);
+      assert(Object.values(overflow).every((v) => typeof v === "number" && v <= 0), `Horizontal overflow at 375 px: ${JSON.stringify(overflow)}`);
       return `EN shows "${EN.newInspector}" and "${EN.navUsers}"; Tab focus ring ${JSON.stringify(ring)}; 375 px overflow ${JSON.stringify(overflow)}.`;
     });
 } catch (error) {

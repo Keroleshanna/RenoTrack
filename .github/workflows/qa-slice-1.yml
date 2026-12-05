@@ -568,13 +568,13 @@ jobs:
           - id: M21
             title: A token revoked without a successor revokes the whole chain again
             file: src/RenoTrack.Infrastructure/Identity/TokenService.cs
-            find: 'if (stored.ReplacedByTokenHash is not null)'
+            find: 'if \(stored\.ReplacedByTokenHash is not null\)'
             replace: 'if (stored.RevokedAt is not null)'
             tests: 'Api::FullyQualifiedName~.Accounts.|FullyQualifiedName~.Auth.'
           - id: M22
             title: A rotated (stolen) token no longer revokes the chain
             file: src/RenoTrack.Infrastructure/Identity/TokenService.cs
-            find: 'if (stored.ReplacedByTokenHash is not null)'
+            find: 'if \(stored\.ReplacedByTokenHash is not null\)'
             replace: 'if (stored.ReplacedByTokenHash is null)'
             tests: 'Api::FullyQualifiedName~.Accounts.|FullyQualifiedName~.Auth.'
     defaults:
@@ -637,6 +637,8 @@ jobs:
           $line | Set-Content "mutation-result/$env:M_ID.md" -Encoding utf8
           "$env:M_ID $result"
           if ($result -ne 'KILLED') { throw "$env:M_ID $result" }
+          # A KILLED verdict leaves the failing test run's exit code in $LASTEXITCODE; it is not this step's result.
+          exit 0
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -715,6 +717,8 @@ jobs:
           $line | Set-Content "mutation-result/$env:M_ID.md" -Encoding utf8
           "$env:M_ID $result"
           if ($result -ne 'KILLED') { throw "$env:M_ID $result" }
+          # A KILLED verdict leaves the failing test run's exit code in $LASTEXITCODE; it is not this step's result.
+          exit 0
       - uses: actions/upload-artifact@v4
         if: always()
         with:

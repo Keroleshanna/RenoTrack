@@ -134,6 +134,37 @@ public sealed class StaffAccountServiceTests(RenoTrackDbContextFixture fixture)
     }
 
     /// <summary>
+    /// <c>RequireUniqueEmail</c> is the configured guarantee, not a side effect of the UserName-is-the-
+    /// email convention. Two accounts with <em>different</em> user names and the same address (differing
+    /// in case) can only be refused by it — the unique UserName index cannot see them. Found by
+    /// mutation M12 (D117): switching the option off left every other test green.
+    /// </summary>
+    [Fact]
+    public async Task The_shared_identity_registration_refuses_a_second_account_with_the_same_email_whatever_its_user_name()
+    {
+        await using var provider = await ProviderWithRolesAsync();
+        var email = UniqueEmail();
+
+        await using var scope = provider.CreateAsyncScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        Assert.True(userManager.Options.User.RequireUniqueEmail);
+
+        var first = await userManager.CreateAsync(
+            new ApplicationUser { UserName = $"first-{Guid.NewGuid():N}", Email = email, Name = "First", IsActive = true },
+            GoodPassword);
+        Assert.True(first.Succeeded);
+
+        var second = await userManager.CreateAsync(
+            new ApplicationUser { UserName = $"second-{Guid.NewGuid():N}", Email = email.ToUpperInvariant(), Name = "Second", IsActive = true },
+            GoodPassword);
+
+        Assert.False(second.Succeeded);
+        Assert.Contains(second.Errors, error => error.Code == "DuplicateEmail");
+        await using var context = fixture.CreateContext();
+        Assert.Equal(1, await context.Users.CountAsync(u => u.NormalizedEmail == email.ToUpperInvariant()));
+    }
+
+    /// <summary>
     /// Ten concurrent creates for one email, each on its own request-scoped context, repeated: the
     /// unique index lets exactly one through, and every loser is reported as a duplicate rather than a
     /// 500. Run several times because a race test that passes once proves only that it can (§14).
