@@ -69,13 +69,24 @@ public sealed class TokenService(RenoTrackDbContext dbContext, JwtOptions option
             return null;
         }
 
-        // Reuse detection: a revoked token being presented means either a stolen token is being
+        // Reuse detection: a ROTATED token being presented means either a stolen token is being
         // replayed or a client bug. Either way the safe response is to break the whole chain — if
         // it is a theft, the attacker and the legitimate user both hold live tokens right now, and
         // this is the only way to end the attacker's access. See ITokenService.RotateAsync.
+        //
+        // A token revoked WITHOUT a successor (D117: a password change, an Admin's reset, a
+        // deactivation, or an earlier chain revocation) is not reuse. Every token derived from it is
+        // already dead, so nobody holding it has live access to end, and the only live tokens left are
+        // ones issued afterwards to someone who proved the current password. Revoking them would log
+        // out the person who just changed their password the moment another of their sessions
+        // refreshed. Such a token gets the same 401, and nothing else happens.
         if (stored.RevokedAt is not null)
         {
-            await RevokeAllForUserAsync(stored.UserId, now, cancellationToken);
+            if (stored.ReplacedByTokenHash is not null)
+            {
+                await RevokeAllForUserAsync(stored.UserId, now, cancellationToken);
+            }
+
             return null;
         }
 

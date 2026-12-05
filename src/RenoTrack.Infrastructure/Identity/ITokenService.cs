@@ -39,11 +39,19 @@ public interface ITokenService
     /// caller maps every one of those to an indistinguishable 401.
     /// </summary>
     /// <remarks>
-    /// Presenting an <em>already-revoked</em> token additionally revokes every outstanding token
-    /// for that user. A revoked token reaching us means either a replay of a stolen token or a
+    /// <para>
+    /// Presenting an <em>already-rotated</em> token additionally revokes every outstanding token
+    /// for that user. A rotated token reaching us means either a replay of a stolen token or a
     /// client bug; in the first case the attacker and the legitimate user both hold live tokens,
     /// and breaking the whole chain is the only way to end the attacker's access. Forcing one
     /// re-login is the correct trade against leaving a compromised session alive.
+    /// </para>
+    /// <para>
+    /// A token revoked <em>without a successor</em> (a password change, an Admin's reset, a
+    /// deactivation, or an earlier chain revocation, D117) is refused with the same 401 and revokes
+    /// nothing further: every token derived from it is already dead, and the live tokens left were
+    /// issued afterwards to someone who proved the current password.
+    /// </para>
     /// </remarks>
     Task<TokenPair?> RotateAsync(string refreshToken, CancellationToken cancellationToken);
 }

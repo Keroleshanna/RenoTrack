@@ -209,8 +209,17 @@ public sealed class StaffAccountEndpointsTests(RenoTrackApiFactory factory)
         var changed = await restricted.PutAsJsonAsync("/api/v1/account/password",
             new { currentPassword = "Reset#Password-2222", newPassword = "Again#Password-3333" });
         Assert.Equal(HttpStatusCode.OK, changed.StatusCode);
-        using var free = Bearer((await changed.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("accessToken").GetString()!);
+        var changedPair = await changed.Content.ReadFromJsonAsync<JsonElement>();
+        using var free = Bearer(changedPair.GetProperty("accessToken").GetString()!);
         Assert.Equal(HttpStatusCode.OK, (await free.GetAsync("/api/v1/leads")).StatusCode);
+
+        // The pre-reset session presenting its revoked refresh token again — now that a newer pair
+        // exists — is refused, and must not revoke that newer pair: a token revoked by the reset has no
+        // successor, so it is not refresh-token reuse.
+        Assert.Equal(HttpStatusCode.Unauthorized,
+            (await anonymous.PostAsJsonAsync("/api/v1/auth/refresh", new { refreshToken = oldRefresh })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK,
+            (await anonymous.PostAsJsonAsync("/api/v1/auth/refresh", new { refreshToken = changedPair.GetProperty("refreshToken").GetString() })).StatusCode);
     }
 
     /// <summary>

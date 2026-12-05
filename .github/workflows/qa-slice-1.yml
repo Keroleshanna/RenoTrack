@@ -88,7 +88,7 @@ jobs:
           $failed = @()
           foreach ($p in 'Infrastructure', 'Api', 'AccountProvisioning') {
             dotnet test "tests/RenoTrack.$p.Tests/RenoTrack.$p.Tests.csproj" --no-build --configuration Release `
-              --logger "trx;LogFileName=$p.trx" --results-directory trx | Select-Object -Last 5
+              --logger "trx;LogFileName=$p.trx" --results-directory trx
             if ($LASTEXITCODE -ne 0) { $failed += $p }
           }
           if ($failed) { throw "Failing suites: $($failed -join ', ')" }
@@ -276,6 +276,8 @@ jobs:
           @('## Provisioning tool', '', '| Check | Expected exit | Actual | Result |', '|---|---|---|---|') + $rows | Add-Content $env:GITHUB_STEP_SUMMARY
           $rows
           if ($ok -contains $false) { throw 'A provisioning-tool check failed (see tool.log).' }
+          # The last tool run's expected non-zero exit code (3) must not become this step's result.
+          exit 0
 
       # The API, ng serve and the browser run share ONE step: Actions ends every process a step started
       # when the step finishes.
@@ -563,6 +565,18 @@ jobs:
             find: 'argument\.Contains\("password", StringComparison\.OrdinalIgnoreCase\)'
             replace: 'argument.Contains("password-never-matches", StringComparison.OrdinalIgnoreCase)'
             tests: 'AccountProvisioning::FullyQualifiedName~AccountProvisioning'
+          - id: M21
+            title: A token revoked without a successor revokes the whole chain again
+            file: src/RenoTrack.Infrastructure/Identity/TokenService.cs
+            find: 'if (stored.ReplacedByTokenHash is not null)'
+            replace: 'if (stored.RevokedAt is not null)'
+            tests: 'Api::FullyQualifiedName~.Accounts.|FullyQualifiedName~.Auth.'
+          - id: M22
+            title: A rotated (stolen) token no longer revokes the chain
+            file: src/RenoTrack.Infrastructure/Identity/TokenService.cs
+            find: 'if (stored.ReplacedByTokenHash is not null)'
+            replace: 'if (stored.ReplacedByTokenHash is null)'
+            tests: 'Api::FullyQualifiedName~.Accounts.|FullyQualifiedName~.Auth.'
     defaults:
       run:
         shell: pwsh
