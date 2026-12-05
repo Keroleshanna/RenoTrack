@@ -32,6 +32,8 @@ export const DE = {
     mainNavigation: 'Hauptnavigation',
     skipToContent: 'Zum Inhalt springen',
     openMenu: 'Menü öffnen',
+    users: 'Benutzer',
+    changePassword: 'Passwort ändern',
   },
 
   roles: {
@@ -721,6 +723,89 @@ export const DE = {
     sendingHint:
       'Ein Vorgang kann in „Wird gesendet“ hängen bleiben, wenn ein Versuch abgebrochen wurde. Ein erneuter Versand ist dann der einzige Weg, ihn abzuschließen.',
     failureDetails: 'Fehlermeldung',
+  },
+
+  /** Benutzerverwaltung (PermissionMatrix.md §8, D117) — nur Verwaltung. */
+  users: {
+    title: 'Benutzer',
+    subtitle:
+      'Konten der Bauleitung anlegen, sperren, entsperren und Passwörter zurücksetzen. Konten der Verwaltung werden nur über das Bereitstellungswerkzeug verwaltet.',
+    count: 'Konten',
+    newInspector: 'Bauleitung anlegen',
+    columns: {
+      name: 'Name',
+      email: 'E-Mail',
+      role: 'Rolle',
+      status: 'Status',
+      created: 'Angelegt',
+    },
+    role: {
+      Admin: 'Verwaltung',
+      Inspector: 'Bauleitung',
+      Unassigned: 'Ohne Rolle',
+    },
+    active: 'Aktiv',
+    inactive: 'Gesperrt',
+    mustChange: 'Passwortänderung ausstehend',
+    toolManaged: 'Nur über das Werkzeug',
+    deactivate: 'Sperren',
+    reactivate: 'Entsperren',
+    resetPassword: 'Passwort zurücksetzen',
+    createTitle: 'Konto für die Bauleitung anlegen',
+    createBody:
+      'Das Konto erhält die Rolle Bauleitung. Bei der ersten Anmeldung muss das vorläufige Passwort geändert werden.',
+    name: 'Name',
+    email: 'E-Mail-Adresse',
+    temporaryPassword: 'Vorläufiges Passwort',
+    generate: 'Neu erzeugen',
+    passwordHandover:
+      'Geben Sie das Passwort persönlich oder telefonisch weiter. Es wird nach dem Schließen nicht mehr angezeigt.',
+    policy:
+      'Mindestens 12 Zeichen, mit Groß- und Kleinbuchstaben, einer Ziffer und einem Sonderzeichen.',
+    required: 'Pflichtfeld.',
+    created: 'Das Konto wurde angelegt.',
+    deactivateTitle: 'Konto sperren?',
+    deactivateBody:
+      'Die Person kann sich danach nicht mehr anmelden, und alle Sitzungen werden beendet. Bereits ausgestellte Zugangstoken bleiben bis zu ihrem Ablauf gültig (standardmäßig 15 Minuten). Zugewiesene Arbeit bleibt zugewiesen.',
+    openWorkTitle: 'Noch offene Arbeit',
+    openLeads: 'Offene Leads',
+    openInspections: 'Offene Besichtigungen',
+    activeAngebote: 'Aktive Angebote',
+    openWorkLoading: 'Offene Arbeit wird geladen …',
+    openWorkUnavailable: 'Die offene Arbeit konnte nicht geladen werden.',
+    deactivated: 'Das Konto wurde gesperrt.',
+    reactivateTitle: 'Konto entsperren?',
+    reactivateBody: 'Die Person kann sich danach wieder mit ihrem bisherigen Passwort anmelden.',
+    reactivated: 'Das Konto wurde entsperrt.',
+    resetTitle: 'Passwort zurücksetzen?',
+    resetBody:
+      'Das bisherige Passwort wird ungültig und alle Sitzungen werden beendet. Bei der nächsten Anmeldung muss das vorläufige Passwort geändert werden. Bereits ausgestellte Zugangstoken bleiben bis zu ihrem Ablauf gültig (standardmäßig 15 Minuten).',
+    resetDone: 'Das Passwort wurde zurückgesetzt.',
+    errors: {
+      policy: 'Das Passwort erfüllt die Anforderungen nicht.',
+      wrongCurrent: 'Das aktuelle Passwort ist nicht korrekt.',
+      email: 'Die E-Mail-Adresse ist ungültig.',
+      duplicate: 'Es gibt bereits ein Konto mit dieser E-Mail-Adresse.',
+      stale: 'Das Konto wurde zwischenzeitlich geändert. Die Liste wurde neu geladen.',
+      forbidden: 'Für diese Aktion fehlt Ihnen die Berechtigung.',
+      generic: 'Der Vorgang konnte nicht ausgeführt werden.',
+    },
+  },
+
+  /** Eigenes Konto: Passwort ändern (D117). */
+  account: {
+    title: 'Passwort ändern',
+    subtitle: 'Ändern Sie das Passwort Ihres eigenen Kontos.',
+    forcedTitle: 'Bitte vergeben Sie ein neues Passwort',
+    forcedBody:
+      'Ihr Konto wurde mit einem vorläufigen Passwort eingerichtet oder zurückgesetzt. Bevor Sie weiterarbeiten können, müssen Sie ein eigenes Passwort festlegen.',
+    currentPassword: 'Aktuelles Passwort',
+    newPassword: 'Neues Passwort',
+    confirmPassword: 'Neues Passwort wiederholen',
+    mismatch: 'Die beiden Eingaben stimmen nicht überein.',
+    submit: 'Passwort ändern',
+    submitting: 'Wird gespeichert …',
+    changed: 'Ihr Passwort wurde geändert. Andere Sitzungen wurden beendet.',
   },
 
   leadStatus: {

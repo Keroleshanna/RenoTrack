@@ -349,7 +349,11 @@ This is explicitly meant to be a **simple, working v1** — not an exhaustive en
 
 ## 10. Open Questions
 
-- OQ-1: Should the Admin be able to create/manage Users (Inspectors) from within the dashboard, or is that a one-time setup task done directly in the database for v1? **Still open.** Phase 5's Development account bootstrap (`ARCHITECTURE_DECISIONS.md` D64) does **not** answer this: it provisions convenience accounts in the Development environment only, refuses to run anywhere else, and leaves Production with no code path that creates a user.
+- OQ-1: Should the Admin be able to create/manage Users (Inspectors) from within the dashboard, or is that a one-time setup task done directly in the database for v1? **RESOLVED by Slice 1 (`ARCHITECTURE_DECISIONS.md` D117):**
+  - **Inspectors are managed by an Admin from the dashboard** (`/benutzer`). The Admin creates them with a temporary password the Inspector must change at first sign-in, and can deactivate, reactivate and reset their passwords.
+  - **Admins are never created in the dashboard.** The first Admin, and any additional one, comes from the console tool `tools/RenoTrack.AccountProvisioning`, run by an operator with database access. The tool also offers a break-glass Admin password reset.
+  - **Every user changes their own password** at `/konto/passwort`.
+  - **Normal startup still creates no user** in any environment except Phase 5's guarded Development bootstrap (D64).
 - OQ-2: Does the company need the website in German only, or German + English for v1?
 - OQ-3: What is the expected email-sending method (existing company mailbox via SMTP, or a transactional provider such as SendGrid/Postmark)? **Split and partially resolved on 2026-08-09, before Phase 9 began** (`ARCHITECTURE_DECISIONS.md` D68):
   - **OQ-3a — transport mechanism. RESOLVED: SMTP, via MailKit, behind the existing `IEmailSender` abstraction.** The Application layer continues to know nothing of SMTP, MailKit, hosts or credentials; the implementation lives in `RenoTrack.Infrastructure`. This answers the question the roadmap actually blocked Phase 9 on, because it is the only half that determines code.

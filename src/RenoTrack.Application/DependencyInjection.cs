@@ -1,6 +1,14 @@
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using RenoTrack.Application.Accounts.Commands.ChangeOwnPassword;
+using RenoTrack.Application.Accounts.Commands.CreateInspectorAccount;
+using RenoTrack.Application.Accounts.Commands.DeactivateStaffAccount;
+using RenoTrack.Application.Accounts.Commands.ReactivateStaffAccount;
+using RenoTrack.Application.Accounts.Commands.ResetStaffPassword;
+using RenoTrack.Application.Accounts.Dtos;
+using RenoTrack.Application.Accounts.Queries.GetInspectorOpenWork;
+using RenoTrack.Application.Accounts.Queries.GetStaffAccounts;
 using RenoTrack.Application.Angebote.Commands.AddAngebotItem;
 using RenoTrack.Application.Angebote.Commands.AddAngebotSection;
 using RenoTrack.Application.Angebote.Commands.ApproveAngebot;
@@ -140,6 +148,13 @@ public static class DependencyInjection
     /// </summary>
     private static void AddValidators(IServiceCollection services)
     {
+        services.AddScoped<IValidator<CreateInspectorAccountCommand>, CreateInspectorAccountCommandValidator>();
+        services.AddScoped<IValidator<DeactivateStaffAccountCommand>, DeactivateStaffAccountCommandValidator>();
+        services.AddScoped<IValidator<ReactivateStaffAccountCommand>, ReactivateStaffAccountCommandValidator>();
+        services.AddScoped<IValidator<ResetStaffPasswordCommand>, ResetStaffPasswordCommandValidator>();
+        services.AddScoped<IValidator<ChangeOwnPasswordCommand>, ChangeOwnPasswordCommandValidator>();
+        services.AddScoped<IValidator<GetInspectorOpenWorkQuery>, GetInspectorOpenWorkQueryValidator>();
+
         services.AddScoped<IValidator<CreateLeadCommand>, CreateLeadCommandValidator>();
         services.AddScoped<IValidator<UpdateLeadContactDetailsCommand>, UpdateLeadContactDetailsCommandValidator>();
         services.AddScoped<IValidator<AssignLeadInspectorCommand>, AssignLeadInspectorCommandValidator>();
@@ -207,6 +222,13 @@ public static class DependencyInjection
     /// </summary>
     private static void AddCommandHandlers(IServiceCollection services)
     {
+        // D117 — staff accounts come first in the workflow: nobody works on a Lead without one.
+        services.AddScoped<ICommandHandler<CreateInspectorAccountCommand, StaffAccountDto>, CreateInspectorAccountCommandHandler>();
+        services.AddScoped<ICommandHandler<DeactivateStaffAccountCommand, StaffAccountDto>, DeactivateStaffAccountCommandHandler>();
+        services.AddScoped<ICommandHandler<ReactivateStaffAccountCommand, StaffAccountDto>, ReactivateStaffAccountCommandHandler>();
+        services.AddScoped<ICommandHandler<ResetStaffPasswordCommand, StaffAccountDto>, ResetStaffPasswordCommandHandler>();
+        services.AddScoped<ICommandHandler<ChangeOwnPasswordCommand, StaffAccountDto>, ChangeOwnPasswordCommandHandler>();
+
         services.AddScoped<ICommandHandler<CreateLeadCommand, LeadDto>, CreateLeadCommandHandler>();
         services.AddScoped<ICommandHandler<UpdateLeadContactDetailsCommand, LeadDto>, UpdateLeadContactDetailsCommandHandler>();
         services.AddScoped<ICommandHandler<AssignLeadInspectorCommand, LeadDto>, AssignLeadInspectorCommandHandler>();
@@ -264,6 +286,9 @@ public static class DependencyInjection
     /// </summary>
     private static void AddQueryHandlers(IServiceCollection services)
     {
+        services.AddScoped<IQueryHandler<GetStaffAccountsQuery, IReadOnlyList<StaffAccountDto>>, GetStaffAccountsQueryHandler>();
+        services.AddScoped<IQueryHandler<GetInspectorOpenWorkQuery, InspectorOpenWorkDto>, GetInspectorOpenWorkQueryHandler>();
+
         services.AddScoped<IQueryHandler<GetLeadByIdQuery, LeadDto>, GetLeadByIdQueryHandler>();
         services.AddScoped<IQueryHandler<GetLeadsQuery, PagedResult<LeadDto>>, GetLeadsQueryHandler>();
 

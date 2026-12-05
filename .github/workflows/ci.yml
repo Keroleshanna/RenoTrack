@@ -73,7 +73,8 @@ jobs:
       - name: Build
         run: dotnet build RenoTrack.slnx --no-restore --configuration Release
 
-      - name: Test (Infrastructure, Api)
+      - name: Test (Infrastructure, Api, AccountProvisioning)
         run: |
           dotnet test tests/RenoTrack.Infrastructure.Tests/RenoTrack.Infrastructure.Tests.csproj --no-build --configuration Release
           dotnet test tests/RenoTrack.Api.Tests/RenoTrack.Api.Tests.csproj --no-build --configuration Release
+          dotnet test tests/RenoTrack.AccountProvisioning.Tests/RenoTrack.AccountProvisioning.Tests.csproj --no-build --configuration Release

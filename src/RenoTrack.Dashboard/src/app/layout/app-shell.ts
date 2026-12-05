@@ -4,6 +4,7 @@ import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { I18n } from '../core/i18n/i18n';
 import { LANGUAGES } from '../core/i18n/strings';
 import { Auth } from '../core/auth/auth';
+import { canManageStaffAccounts } from '../features/benutzer/user-capabilities';
 
 /**
  * The top app bar.
@@ -28,6 +29,7 @@ import { Auth } from '../core/auth/auth';
         </span>
 
         <nav class="bar__nav" [attr.aria-label]="t().nav.mainNavigation">
+          <!-- A forced account can reach nothing but its password screen, so it is offered nothing. -->
           @for (item of navItems(); track item.route) {
             <a
               class="bar__link"
@@ -62,6 +64,9 @@ import { Auth } from '../core/auth/auth';
             <span class="bar__user-name">{{ user.name }}</span>
             <span class="bar__user-role">{{ roleLabel() }}</span>
           </span>
+          <a class="bar__account" routerLink="/konto/passwort" routerLinkActive="bar__account--active">
+            {{ t().nav.changePassword }}
+          </a>
         }
 
         <button type="button" class="bar__logout" (click)="logout()">{{ t().nav.logout }}</button>
@@ -167,6 +172,18 @@ import { Auth } from '../core/auth/auth';
       font-size: 10.5px;
       opacity: 0.7;
     }
+    .bar__account {
+      flex: none;
+      color: rgb(255 255 255 / 78%);
+      font-size: 12.5px;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .bar__account:hover,
+    .bar__account--active {
+      color: #fff;
+      text-decoration: underline;
+    }
     .bar__logout {
       flex: none;
       padding: var(--rt-space-2) var(--rt-space-3);
@@ -211,6 +228,13 @@ export class AppShell {
    */
   protected readonly navItems = computed(() => {
     const t = this.t();
+
+    // While a password change is required the server refuses every business endpoint (D117), and
+    // the guards send every route back to the password screen — so the bar offers no workspaces.
+    if (this.auth.mustChangePassword()) {
+      return [];
+    }
+
     const items = [
       { label: t.nav.cockpit, route: '/cockpit' },
       { label: t.nav.leads, route: '/leads' },
@@ -231,6 +255,11 @@ export class AppShell {
     // workspaces, and an Inspector never sees the link at all.
     if (this.auth.role() === 'admin') {
       items.push({ label: t.nav.notifications, route: '/benachrichtigungen' });
+    }
+
+    // Account administration last of all: Admin only (§8), and used far less than the workspaces.
+    if (canManageStaffAccounts(this.auth.role())) {
+      items.push({ label: t.nav.users, route: '/benutzer' });
     }
 
     return items;

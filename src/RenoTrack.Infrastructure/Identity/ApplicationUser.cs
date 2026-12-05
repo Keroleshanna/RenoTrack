@@ -11,7 +11,19 @@ namespace RenoTrack.Infrastructure.Identity;
 /// </summary>
 public sealed class ApplicationUser : IdentityUser<int>
 {
+    /// <summary>The column length of <see cref="Name"/>; the Application layer's own constant is pinned to it by a test.</summary>
+    public const int MaxNameLength = 200;
+
     public required string Name { get; set; }
     public bool IsActive { get; set; } = true;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    /// <summary>
+    /// Set when someone other than the account holder chose the current password — an Admin creating
+    /// an Inspector or resetting their password, or the provisioning tool resetting an Admin's
+    /// (D117). While it is set, tokens carry <see cref="StaffClaims.PasswordChangeRequired"/> and the
+    /// API serves nothing but the password change and the refresh. Cleared only by the holder's own
+    /// password change.
+    /// </summary>
+    public bool MustChangePassword { get; set; }
 }

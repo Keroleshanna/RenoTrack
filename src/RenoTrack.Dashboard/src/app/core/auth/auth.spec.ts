@@ -26,6 +26,7 @@ describe('Auth', () => {
     name: 'A. Weber',
     email: 'a.weber@renotrack.test',
     role: 'Admin',
+    mustChangePassword: false,
   };
 
   let auth: Auth;
@@ -142,5 +143,96 @@ describe('Auth', () => {
       .flush({ ...response, role: 'Gärtner' as unknown as 'Admin' });
 
     expect(auth.role()).toBe('inspector');
+  });
+
+  // ---- Forced password change (D117) ------------------------------------------------------------
+
+  it('carries the forced-change flag from login into the session', () => {
+    auth.login('x@y.z', 'pw').subscribe();
+    http.expectOne('/api/v1/auth/login').flush({ ...response, mustChangePassword: true });
+
+    expect(auth.mustChangePassword()).toBeTrue();
+    expect(auth.user()?.mustChangePassword).toBeTrue();
+  });
+
+  it('keeps the flag across a refresh, because the server re-reads it from the account', () => {
+    auth.login('x@y.z', 'pw').subscribe();
+    http.expectOne('/api/v1/auth/login').flush({ ...response, mustChangePassword: true });
+
+    auth.refresh().subscribe();
+    http
+      .expectOne('/api/v1/auth/refresh')
+      .flush({ ...response, accessToken: 'access-2', mustChangePassword: true });
+
+    expect(auth.mustChangePassword()).toBeTrue();
+  });
+
+  /** Fails secure: only an explicit `false` releases the user into the rest of the Dashboard. */
+  it('treats a response without the flag as still requiring a change', () => {
+    const withoutFlag: { -readonly [K in keyof AuthResponseDto]?: AuthResponseDto[K] } = {
+      ...response,
+    };
+    delete withoutFlag.mustChangePassword;
+    auth.login('x@y.z', 'pw').subscribe();
+    http.expectOne('/api/v1/auth/login').flush(withoutFlag);
+
+    expect(auth.mustChangePassword()).toBeTrue();
+  });
+
+  /**
+   * The server revokes every refresh token of the account on a change, this tab's included, and
+   * returns a new pair. Keeping the old token would make its next use reuse.
+   */
+  it('changes the own password, replaces both tokens and lifts the requirement', () => {
+    auth.login('x@y.z', 'pw').subscribe();
+    http.expectOne('/api/v1/auth/login').flush({ ...response, mustChangePassword: true });
+
+    auth.changeOwnPassword('Temp#Password-1', 'New#Password-22').subscribe();
+    const request = http.expectOne('/api/v1/account/password');
+
+    expect(request.request.method).toBe('PUT');
+    expect(request.request.body).toEqual({
+      currentPassword: 'Temp#Password-1',
+      newPassword: 'New#Password-22',
+    });
+
+    request.flush({
+      ...response,
+      accessToken: 'access-3',
+      refreshToken: 'refresh-3',
+      mustChangePassword: false,
+    });
+
+    expect(auth.mustChangePassword()).toBeFalse();
+    expect(auth.token).toBe('access-3');
+    expect(sessionStorage.getItem('renotrack.refresh')).toBe('refresh-3');
+  });
+
+  it('never writes a password into either storage', () => {
+    auth.login('x@y.z', 'Login#Password-1').subscribe();
+    http.expectOne('/api/v1/auth/login').flush({ ...response, mustChangePassword: true });
+    auth.changeOwnPassword('Login#Password-1', 'New#Password-22').subscribe();
+    http.expectOne('/api/v1/account/password').flush({ ...response, mustChangePassword: false });
+
+    const stored = JSON.stringify(sessionStorage) + JSON.stringify(localStorage);
+    expect(stored).not.toContain('Login#Password-1');
+    expect(stored).not.toContain('New#Password-22');
+  });
+
+  it('keeps the session unchanged when the change is refused', () => {
+    auth.login('x@y.z', 'pw').subscribe();
+    http.expectOne('/api/v1/auth/login').flush({ ...response, mustChangePassword: true });
+
+    auth.changeOwnPassword('wrong', 'New#Password-22').subscribe({ error: () => undefined });
+    http
+      .expectOne('/api/v1/account/password')
+      .flush(
+        { status: 400, errors: { CurrentPassword: ['PasswordMismatch'] } },
+        { status: 400, statusText: 'Bad Request' },
+      );
+
+    expect(auth.isAuthenticated()).toBeTrue();
+    expect(auth.mustChangePassword()).toBeTrue();
+    expect(sessionStorage.getItem('renotrack.refresh')).toBe('refresh-1');
   });
 });

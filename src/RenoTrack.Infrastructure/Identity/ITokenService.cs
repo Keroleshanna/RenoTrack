@@ -19,7 +19,19 @@ public interface ITokenService
     /// refresh token is plaintext and is the only time it is ever available — only its hash is
     /// stored.
     /// </summary>
-    Task<TokenPair> IssueAsync(int userId, string email, string name, IEnumerable<string> roles, CancellationToken cancellationToken);
+    /// <param name="passwordChangeRequired">
+    /// The account's <see cref="ApplicationUser.MustChangePassword"/>. When true the access token
+    /// carries <see cref="StaffClaims.PasswordChangeRequired"/> and the API serves the holder nothing
+    /// but the password change and the refresh (D117). An explicit parameter, never a default, so no
+    /// caller can forget to pass it.
+    /// </param>
+    Task<TokenPair> IssueAsync(
+        int userId,
+        string email,
+        string name,
+        IEnumerable<string> roles,
+        bool passwordChangeRequired,
+        CancellationToken cancellationToken);
 
     /// <summary>
     /// Validates and rotates a refresh token: the presented token is revoked and replaced by a new

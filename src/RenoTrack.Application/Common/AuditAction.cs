@@ -244,4 +244,37 @@ public enum AuditAction
     /// <c>details</c> — the event is the whole fact.
     /// </summary>
     AngebotReturnedForCorrection,
+
+    /// <summary>
+    /// The account-provisioning tool created an Admin account (D117) — the only way an Admin account
+    /// comes into existence in Production. Logged against the <c>User</c>, with no actor (the tool
+    /// runs outside any authenticated session). <c>details</c> names the role only.
+    /// </summary>
+    AccountProvisioned,
+
+    /// <summary>
+    /// An Admin created an Inspector account (D117). Logged against the new <c>User</c>, with the
+    /// Admin as the actor. <c>details</c> names the role only — never the email, the name or the
+    /// temporary password.
+    /// </summary>
+    InspectorAccountCreated,
+
+    /// <summary>An Admin deactivated an Inspector account (D117). Against the <c>User</c>; no details.</summary>
+    UserAccountDeactivated,
+
+    /// <summary>An Admin reactivated an Inspector account (D117). Against the <c>User</c>; no details.</summary>
+    UserAccountReactivated,
+
+    /// <summary>
+    /// A password was replaced by a temporary one that must be changed at next login (D117): by an
+    /// Admin for an Inspector, or by the provisioning tool's break-glass reset for an Admin (no
+    /// actor). Against the <c>User</c>; no details — the password never appears in an audit row.
+    /// </summary>
+    UserPasswordResetByAdmin,
+
+    /// <summary>
+    /// An account holder changed their own password (D117). Against the <c>User</c>, with the holder
+    /// as the actor; no details.
+    /// </summary>
+    UserPasswordChanged,
 }

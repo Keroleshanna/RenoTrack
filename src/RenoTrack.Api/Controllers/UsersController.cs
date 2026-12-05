@@ -1,39 +1,54 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using RenoTrack.Api.Accounts.Dtos;
+using RenoTrack.Application.Accounts.Commands.CreateInspectorAccount;
+using RenoTrack.Application.Accounts.Commands.DeactivateStaffAccount;
+using RenoTrack.Application.Accounts.Commands.ReactivateStaffAccount;
+using RenoTrack.Application.Accounts.Commands.ResetStaffPassword;
+using RenoTrack.Application.Accounts.Dtos;
+using RenoTrack.Application.Accounts.Queries.GetInspectorOpenWork;
+using RenoTrack.Application.Accounts.Queries.GetStaffAccounts;
 using RenoTrack.Application.Common;
+using RenoTrack.Application.Common.Exceptions;
 using RenoTrack.Infrastructure.Identity;
 
 namespace RenoTrack.Api.Controllers;
 
 /// <summary>
-/// The staff directory — names for the user ids every business DTO carries.
+/// The staff directory, and — since D117 — the Admin's management of Inspector accounts.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Consumes an Infrastructure query directly, bypassing the CQRS pipeline.</b> That is D60's
-/// exception applied on D60's own test, the third time this codebase has taken it (after
-/// <c>AuthController</c> and <c>NotificationDeliveriesController</c>): Identity is Infrastructure-only
-/// by D53, there is no aggregate, no Domain invariant, no state transition and no audit milestone.
-/// Routing it through an Application query would require an abstraction existing purely so a layer
-/// with no business rules about staff could appear to own them. See <see cref="IUserDirectoryQueries"/>.
+/// <b>The directory read (<c>GET /users</c>) consumes an Infrastructure query directly</b>, bypassing
+/// the CQRS pipeline — D60's exception on D60's own test: no aggregate, no invariant, no transition,
+/// no audit milestone (see <see cref="IUserDirectoryQueries"/>). Both roles read it; it exposes a name,
+/// a role and whether the account is active — no email, no password or lockout state.
 /// </para>
 /// <para>
-/// <b>Both roles may read it, and neither may write it.</b> `PermissionMatrix.md` §8 makes account
-/// administration Admin-only, and **this controller offers none** — no create, no deactivate, no
-/// role change. It exposes a name and a role, which is strictly less than what any Angebot or
-/// Inspection already reveals about who did the work. An Inspector needs it for the same reason an
-/// Admin does: to see who a visit is assigned to.
+/// <b>Account management (D117) goes through Application commands</b>, because it is no longer
+/// rule-free: only Inspector accounts may be managed, each action has a state it must start from,
+/// and each is an audit milestone. That is exactly the point at which D60 says an auth concern
+/// becomes a command. Every action is Admin-only, role-based, with no ownership check
+/// (<c>PermissionMatrix.md</c> §8, <c>F</c>). <b>Nothing here can create, reset or deactivate an
+/// Admin</b>: Admin accounts belong to the provisioning tool.
 /// </para>
 /// <para>
-/// <b>No email, no password state, no lockout state, no created-at.</b> The screens need a name; the
-/// rest is account data with no presentation use, and returning it would widen the surface for
-/// nothing.
+/// <b>Password secrecy (D117):</b> a temporary password arrives in a request body and goes to the
+/// command; no response, log line or error ever carries it back.
 /// </para>
 /// </remarks>
 [ApiController]
 [Route("api/v1/users")]
 [Authorize(Roles = $"{Roles.Admin},{Roles.Inspector}")]
-public sealed class UsersController(IUserDirectoryQueries userDirectory) : ControllerBase
+public sealed class UsersController(
+    IUserDirectoryQueries userDirectory,
+    IQueryHandler<GetStaffAccountsQuery, IReadOnlyList<StaffAccountDto>> getAccountsHandler,
+    IQueryHandler<GetInspectorOpenWorkQuery, InspectorOpenWorkDto> getOpenWorkHandler,
+    ICommandHandler<CreateInspectorAccountCommand, StaffAccountDto> createInspectorHandler,
+    ICommandHandler<DeactivateStaffAccountCommand, StaffAccountDto> deactivateHandler,
+    ICommandHandler<ReactivateStaffAccountCommand, StaffAccountDto> reactivateHandler,
+    ICommandHandler<ResetStaffPasswordCommand, StaffAccountDto> resetPasswordHandler) : ControllerBase
 {
     /// <summary>
     /// Staff members, optionally narrowed to one role. Active accounts only unless asked otherwise.
@@ -53,5 +68,101 @@ public sealed class UsersController(IUserDirectoryQueries userDirectory) : Contr
         var staff = await userDirectory.GetStaffAsync(role, activeOnly, cancellationToken);
 
         return Ok(staff);
+    }
+
+    /// <summary>Every staff account with its login email and status — the Admin's account screen (D117).</summary>
+    [HttpGet("accounts")]
+    [Authorize(Roles = Roles.Admin)]
+    [ProducesResponseType<IReadOnlyList<StaffAccountDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> GetAccounts(CancellationToken cancellationToken) =>
+        Ok(await getAccountsHandler.HandleAsync(new GetStaffAccountsQuery(), cancellationToken));
+
+    /// <summary>
+    /// What an Inspector still holds, shown in the deactivation confirmation (D117, D83). 404 for an
+    /// unknown account, 409 for a non-Inspector.
+    /// </summary>
+    [HttpGet("{id:int}/open-work")]
+    [Authorize(Roles = Roles.Admin)]
+    [ProducesResponseType<InspectorOpenWorkDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> GetOpenWork(int id, CancellationToken cancellationToken) =>
+        Ok(await getOpenWorkHandler.HandleAsync(new GetInspectorOpenWorkQuery(id), cancellationToken));
+
+    /// <summary>
+    /// Creates an Inspector account with a temporary password the Inspector must change at first login
+    /// (D117). 201 with the account (never the password); 400 field-keyed by Identity error code;
+    /// 409 for an email already in use.
+    /// </summary>
+    /// <remarks>No <c>Location</c>: no single-account read exists, and the list is the screen's re-read.</remarks>
+    [HttpPost("inspectors")]
+    [Authorize(Roles = Roles.Admin)]
+    [ProducesResponseType<StaffAccountDto>(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> CreateInspector(
+        CreateInspectorAccountRequest request,
+        CancellationToken cancellationToken)
+    {
+        var account = await createInspectorHandler.HandleAsync(
+            new CreateInspectorAccountCommand(request.Name, request.Email, request.TemporaryPassword, CurrentUserId()),
+            cancellationToken);
+
+        return StatusCode(StatusCodes.Status201Created, account);
+    }
+
+    /// <summary>
+    /// Deactivates an Inspector: no further login or refresh. 404 unknown, 409 for an Admin target or an
+    /// already-inactive account. An access token already issued runs to its expiry (D117).
+    /// </summary>
+    [HttpPost("{id:int}/deactivate")]
+    [Authorize(Roles = Roles.Admin)]
+    [ProducesResponseType<StaffAccountDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Deactivate(int id, CancellationToken cancellationToken) =>
+        Ok(await deactivateHandler.HandleAsync(new DeactivateStaffAccountCommand(id, CurrentUserId()), cancellationToken));
+
+    /// <summary>Reactivates an Inspector. 404 unknown, 409 for an Admin target or an already-active account.</summary>
+    [HttpPost("{id:int}/reactivate")]
+    [Authorize(Roles = Roles.Admin)]
+    [ProducesResponseType<StaffAccountDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Reactivate(int id, CancellationToken cancellationToken) =>
+        Ok(await reactivateHandler.HandleAsync(new ReactivateStaffAccountCommand(id, CurrentUserId()), cancellationToken));
+
+    /// <summary>
+    /// Replaces an active Inspector's password with a temporary one they must change at next login, and
+    /// revokes their refresh tokens (D117). 404 unknown; 409 for an Admin target or an inactive account;
+    /// 400 field-keyed by Identity error code.
+    /// </summary>
+    [HttpPost("{id:int}/password-reset")]
+    [Authorize(Roles = Roles.Admin)]
+    [ProducesResponseType<StaffAccountDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> ResetPassword(
+        int id,
+        ResetStaffPasswordRequest request,
+        CancellationToken cancellationToken) =>
+        Ok(await resetPasswordHandler.HandleAsync(
+            new ResetStaffPasswordCommand(id, request.TemporaryPassword, CurrentUserId()),
+            cancellationToken));
+
+    private int CurrentUserId()
+    {
+        var subject = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        return int.TryParse(subject, out var userId)
+            ? userId
+            : throw new ForbiddenException("Authenticated principal has no usable subject claim.");
     }
 }

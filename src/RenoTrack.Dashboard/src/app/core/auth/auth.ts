@@ -11,6 +11,11 @@ export interface Session {
   readonly name: string;
   readonly email: string;
   readonly role: Role;
+  /**
+   * The account must change its password before anything else (D117). Taken from every auth
+   * response — login, refresh and the change itself — never set or cleared by the client on its own.
+   */
+  readonly mustChangePassword: boolean;
 }
 
 /**
@@ -54,6 +59,7 @@ export class Auth {
   readonly user = this.session.asReadonly();
   readonly role = computed<Role | null>(() => this.session()?.role ?? null);
   readonly isAuthenticated = computed(() => this.accessToken() !== null);
+  readonly mustChangePassword = computed(() => this.session()?.mustChangePassword ?? false);
 
   get token(): string | null {
     return this.accessToken();
@@ -66,6 +72,21 @@ export class Auth {
   login(email: string, password: string): Observable<Session> {
     return this.http
       .post<AuthResponseDto>('/api/v1/auth/login', { email, password })
+      .pipe(map((response) => this.accept(response)));
+  }
+
+  /**
+   * Changes the signed-in user's own password (D117).
+   *
+   * The server revokes **every** refresh token of the account — this tab's included — and answers
+   * with a fresh pair, so the response is accepted exactly like a login. Keeping the old refresh
+   * token would leave a revoked credential in `sessionStorage`, whose next use is reuse.
+   *
+   * Neither password is kept anywhere: not in the session, not in storage, not in an error.
+   */
+  changeOwnPassword(currentPassword: string, newPassword: string): Observable<Session> {
+    return this.http
+      .put<AuthResponseDto>('/api/v1/account/password', { currentPassword, newPassword })
       .pipe(map((response) => this.accept(response)));
   }
 
@@ -143,6 +164,10 @@ export class Auth {
       name: response.name,
       email: response.email,
       role: roleFrom(response.role),
+      // Only an explicit `false` lifts the requirement. A response that omits the field — an older
+      // API, a malformed body — keeps the user on the password screen rather than releasing them
+      // into screens the server would refuse anyway.
+      mustChangePassword: response.mustChangePassword !== false,
     };
 
     this.accessToken.set(response.accessToken);

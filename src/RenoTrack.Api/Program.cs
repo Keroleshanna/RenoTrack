@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text.Json.Serialization;
 using Microsoft.Extensions.Options;
+using RenoTrack.Api.Auth;
 using RenoTrack.Api.ErrorHandling;
 using RenoTrack.Api.OpenApi;
 using RenoTrack.Api.RateLimiting;
@@ -171,6 +172,11 @@ app.UseRateLimiter();
 // decides what they may do with that identity.
 app.UseAuthentication();
 app.UseAuthorization();
+
+// After authorization, so it sees the authenticated caller and the matched endpoint's metadata, and
+// before the endpoint runs: a caller who must change their password reaches nothing but the password
+// change and the (anonymous) refresh (D117).
+app.UseMiddleware<ForcedPasswordChangeMiddleware>();
 
 app.MapControllers();
 

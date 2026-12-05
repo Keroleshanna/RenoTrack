@@ -34,6 +34,8 @@ export const EN: Strings = {
     mainNavigation: 'Main navigation',
     skipToContent: 'Skip to content',
     openMenu: 'Open menu',
+    users: 'Users',
+    changePassword: 'Change password',
   },
 
   roles: {
@@ -712,6 +714,86 @@ export const EN: Strings = {
     sendingHint:
       'A record can be left in “Sending” if an attempt was interrupted. Sending again is then the only way to finish it.',
     failureDetails: 'Error message',
+  },
+
+  users: {
+    title: 'Users',
+    subtitle:
+      'Create, deactivate and reactivate site-management accounts and reset their passwords. Office accounts are managed only through the provisioning tool.',
+    count: 'Accounts',
+    newInspector: 'New site-management account',
+    columns: {
+      name: 'Name',
+      email: 'Email',
+      role: 'Role',
+      status: 'Status',
+      created: 'Created',
+    },
+    role: {
+      Admin: 'Office',
+      Inspector: 'Site management',
+      Unassigned: 'No role',
+    },
+    active: 'Active',
+    inactive: 'Deactivated',
+    mustChange: 'Password change pending',
+    toolManaged: 'Tool only',
+    deactivate: 'Deactivate',
+    reactivate: 'Reactivate',
+    resetPassword: 'Reset password',
+    createTitle: 'Create a site-management account',
+    createBody:
+      'The account receives the site-management role. The temporary password must be changed at the first sign-in.',
+    name: 'Name',
+    email: 'Email address',
+    temporaryPassword: 'Temporary password',
+    generate: 'Generate again',
+    passwordHandover:
+      'Pass the password on in person or by phone. It is not shown again once this dialog closes.',
+    policy: 'At least 12 characters, with upper- and lower-case letters, a digit and a symbol.',
+    required: 'Required.',
+    created: 'The account was created.',
+    deactivateTitle: 'Deactivate account?',
+    deactivateBody:
+      'The person can no longer sign in, and every session is ended. Access tokens already issued stay valid until they expire (15 minutes by default). Assigned work stays assigned.',
+    openWorkTitle: 'Work still open',
+    openLeads: 'Open leads',
+    openInspections: 'Open inspections',
+    activeAngebote: 'Active quotes',
+    openWorkLoading: 'Loading open work …',
+    openWorkUnavailable: 'The open work could not be loaded.',
+    deactivated: 'The account was deactivated.',
+    reactivateTitle: 'Reactivate account?',
+    reactivateBody: 'The person can sign in again with their existing password.',
+    reactivated: 'The account was reactivated.',
+    resetTitle: 'Reset password?',
+    resetBody:
+      'The current password stops working and every session is ended. The temporary password must be changed at the next sign-in. Access tokens already issued stay valid until they expire (15 minutes by default).',
+    resetDone: 'The password was reset.',
+    errors: {
+      policy: 'The password does not meet the requirements.',
+      wrongCurrent: 'The current password is not correct.',
+      email: 'The email address is not valid.',
+      duplicate: 'An account with this email address already exists.',
+      stale: 'The account changed in the meantime. The list has been reloaded.',
+      forbidden: 'You do not have permission for this action.',
+      generic: 'The action could not be completed.',
+    },
+  },
+
+  account: {
+    title: 'Change password',
+    subtitle: 'Change the password of your own account.',
+    forcedTitle: 'Please choose a new password',
+    forcedBody:
+      'Your account was set up or reset with a temporary password. You need to choose your own password before you can continue.',
+    currentPassword: 'Current password',
+    newPassword: 'New password',
+    confirmPassword: 'Repeat new password',
+    mismatch: 'The two entries do not match.',
+    submit: 'Change password',
+    submitting: 'Saving …',
+    changed: 'Your password was changed. Other sessions have been ended.',
   },
 
   leadStatus: {

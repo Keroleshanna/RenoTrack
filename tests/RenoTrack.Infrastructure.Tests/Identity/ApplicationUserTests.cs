@@ -21,7 +21,10 @@ public sealed class ApplicationUserTests
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
 
         const string plaintextPassword = "Correct-Horse-Battery-Staple-1!";
-        var user = new ApplicationUser { Name = "Test Admin", UserName = $"admin-{Guid.NewGuid():N}" };
+        // An email, because D117 made it required and unique (IdentityRegistration): every real account
+        // path sets UserName = Email.
+        var email = $"admin-{Guid.NewGuid():N}@renotrack.test";
+        var user = new ApplicationUser { Name = "Test Admin", UserName = email, Email = email };
 
         var result = await userManager.CreateAsync(user, plaintextPassword);
 

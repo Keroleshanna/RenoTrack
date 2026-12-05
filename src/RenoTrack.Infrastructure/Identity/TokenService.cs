@@ -40,13 +40,14 @@ public sealed class TokenService(RenoTrackDbContext dbContext, JwtOptions option
         string email,
         string name,
         IEnumerable<string> roles,
+        bool passwordChangeRequired,
         CancellationToken cancellationToken)
     {
         var now = DateTime.UtcNow;
         var accessTokenExpiresAt = now.AddMinutes(options.AccessTokenMinutes);
         var refreshTokenExpiresAt = now.AddDays(options.RefreshTokenDays);
 
-        var accessToken = CreateAccessToken(userId, email, name, roles, now, accessTokenExpiresAt);
+        var accessToken = CreateAccessToken(userId, email, name, roles, passwordChangeRequired, now, accessTokenExpiresAt);
 
         var refreshToken = RefreshToken.GenerateToken();
         dbContext.RefreshTokens.Add(
@@ -105,7 +106,11 @@ public sealed class TokenService(RenoTrackDbContext dbContext, JwtOptions option
         dbContext.RefreshTokens.Add(replacement);
 
         var accessTokenExpiresAt = now.AddMinutes(options.AccessTokenMinutes);
-        var accessToken = CreateAccessToken(user.Id, user.Email!, user.Name, roles, now, accessTokenExpiresAt);
+        // Re-read from the account on every rotation, never carried over from the presented token:
+        // after the holder's own change the flag is clear and the new token loses the claim. (After an
+        // Admin's reset no rotation happens at all — every refresh token was revoked with the reset.)
+        var accessToken = CreateAccessToken(
+            user.Id, user.Email!, user.Name, roles, user.MustChangePassword, now, accessTokenExpiresAt);
 
         try
         {
@@ -160,9 +165,7 @@ public sealed class TokenService(RenoTrackDbContext dbContext, JwtOptions option
     /// rotations, so there is no successor to record.
     /// </remarks>
     private async Task RevokeAllForUserAsync(int userId, DateTime now, CancellationToken cancellationToken) =>
-        await dbContext.RefreshTokens
-            .Where(t => t.UserId == userId && t.RevokedAt == null)
-            .ExecuteUpdateAsync(setters => setters.SetProperty(t => t.RevokedAt, now), cancellationToken);
+        await RefreshTokenRevocation.RevokeAllForUserAsync(dbContext, userId, now, cancellationToken);
 
     private async Task<IReadOnlyList<string>> GetRolesAsync(int userId, CancellationToken cancellationToken) =>
         await (from userRole in dbContext.UserRoles
@@ -176,6 +179,7 @@ public sealed class TokenService(RenoTrackDbContext dbContext, JwtOptions option
         string email,
         string name,
         IEnumerable<string> roles,
+        bool passwordChangeRequired,
         DateTime issuedAt,
         DateTime expiresAt)
     {
@@ -193,6 +197,14 @@ public sealed class TokenService(RenoTrackDbContext dbContext, JwtOptions option
         // single-role membership is a user-management concern, and user management is not in
         // Phase 4's scope.
         claims.AddRange(roles.Select(role => new Claim(ClaimTypes.Role, role)));
+
+        // D117: present only while a password someone else chose must still be changed. The API's
+        // ForcedPasswordChangeMiddleware reads it; absent means "no restriction", so there is no
+        // "false" value a client could send or misread.
+        if (passwordChangeRequired)
+        {
+            claims.Add(new Claim(StaffClaims.PasswordChangeRequired, "true"));
+        }
 
         // Deliberately no AssignedInspectorId-style claim: ownership is decided from the loaded
         // aggregate by IOwnershipValidator (CLAUDE.md §16), never from a claim that could go stale
