@@ -318,6 +318,8 @@ Phase 10 (the Dashboard) is complete on `feature/phase-10-dashboard` and accepte
 
 It is no longer a candidate. No other candidate below has started — not B, not the time-policy slice, not anything else. Everything below is **recorded, not approved for implementation, and not ordered**: the order of these slices is decided by the Product Owner after A and B have had their own design reviews. Nothing listed here is built by Slice 2.
 
+**Slice 1, Production User Management (D117, SRS OQ-1), is implemented and verified on `feature/slice-1-user-management`, and not yet merged** (`PROJECT_STATE.md`'s top entry). It is not a candidate below: it is awaiting review. Slice 2 has not started.
+
 ### 8a. Three workflows that must stay separate
 
 1. **Editing an Angebot before it is sent** — owning Inspector or any Admin since D115 (finding A, built), only while `Draft`/`ChangesRequested`.

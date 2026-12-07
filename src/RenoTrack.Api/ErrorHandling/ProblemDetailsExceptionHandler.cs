@@ -65,6 +65,15 @@ internal sealed class ProblemDetailsExceptionHandler(
             }
         }
 
+        // D117: the account endpoints' 404 names no id anywhere, so `instance` is the route template
+        // rather than the request path. `detail` is already the fixed message and is left alone.
+        if (problemDetails.Status == StatusCodes.Status404NotFound
+            && IdFreeNotFoundResponseAttribute.AppliesTo(httpContext)
+            && RouteDiagnostics.Template(httpContext) is { } notFoundTemplate)
+        {
+            problemDetails.Instance = $"/{notFoundTemplate}";
+        }
+
         if (problemDetails.Status == StatusCodes.Status500InternalServerError)
         {
             logger.LogError(

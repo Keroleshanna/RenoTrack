@@ -103,6 +103,37 @@ describe('Auth guards', () => {
     );
   });
 
+  /**
+   * The whole path browser QA found broken, through the real router: a reload restores the route with
+   * a refresh token the server has revoked (an Admin's reset, a deactivation). The navigation must end
+   * on the sign-in screen, not fail and leave a blank page.
+   */
+  const guards: readonly (readonly [string, CanActivateFn])[] = [
+    ['authGuard', authGuard],
+    ['roleGuard', roleGuard('admin')],
+    ['passwordChangeGuard', passwordChangeGuard],
+  ];
+  for (const [name, guard] of guards) {
+    it(`redirects to sign in when the stored refresh token is refused on reload (${name})`, async () => {
+      router.resetConfig([
+        { path: 'anmelden', children: [] },
+        { path: 'leads', canActivate: [guard], children: [] },
+      ]);
+      sessionStorage.setItem('renotrack.refresh', 'revoked');
+
+      const navigation = router.navigateByUrl('/leads');
+      await new Promise((resolve) => setTimeout(resolve));
+      http
+        .expectOne('/api/v1/auth/refresh')
+        .flush(null, { status: 401, statusText: 'Unauthorized' });
+      await navigation;
+
+      expect(router.url).toBe('/anmelden?weiter=%2Fleads');
+      expect(auth.isAuthenticated()).toBeFalse();
+      expect(sessionStorage.getItem('renotrack.refresh')).toBeNull();
+    });
+  }
+
   it('keeps an Inspector off the Admin-only user management', async () => {
     signIn();
     expect(path(await run(roleGuard('admin'), '/benutzer'))).toBe('/cockpit');

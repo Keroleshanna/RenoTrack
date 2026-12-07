@@ -1,5 +1,40 @@
 # PROJECT_STATE.md — Where RenoTrack Actually Stands
 
+> **2026-12-05 — Slice 1, Production User Management (D117): IMPLEMENTED AND VERIFIED. NOT COMMITTED, NOT MERGED, awaiting the Product Owner's review.** The work sits uncommitted on `feature/slice-1-user-management`, branched from `main` at `ffc12fc`. No PR exists. **Verify the actual branch and `origin/main` before relying on this entry.**
+>
+> **What it is:** SRS **OQ-1 is resolved**.
+> - The first and any further Admins are created by `tools/RenoTrack.AccountProvisioning` after the deployment step. It verifies the database and never migrates, reads the password from stdin, and refuses a second Admin without `--additional-admin`.
+> - Admins create, deactivate, reactivate and reset **Inspector** accounts from the Dashboard's `/benutzer`. Admin accounts are never managed there.
+> - A temporary password forces a change at next login (`pwd_change_required`, `ForcedPasswordChangeMiddleware`, `/konto/passwort`).
+> - Every user can change their own password.
+> - Startup still creates no user. **Migration #17** is `AddUserMustChangePassword`. D117 is the full record.
+>
+> **Verification — all in GitHub Actions on the temporary, never-merged branch `qa/slice-1-user-management`, run `47549414107` (commit `512ac3b`, 31 of 31 jobs green):**
+> - **Backend: 3,695 passing, 0 failing.**
+>   - Linux: Domain **488** · Application **690** · Website **1,321** · MediaPrep **20** · Documents **27**.
+>   - Windows/LocalDB: Infrastructure **484** · Api **642** · AccountProvisioning **23** (new).
+>   - Build 0 warnings and 0 errors on both runners.
+> - **Model drift:** `dotnet ef migrations has-pending-model-changes` reports none; **17 migrations**.
+> - **Dashboard** (first CI measurement): lint clean, **194 specs** passing, production build succeeds.
+> - **Mutations: 28 of 28 killed.**
+>   - 22 backend: fixed role, Admin-target refusal, the state 409s, all three refresh revocations, the forced-change middleware (three ways), the refresh claim, transaction rollback, `RequireUniqueEmail`, the length policy, audit secrecy, the create role gate, the 404 detail, the tool's two refusals, and both directions of the refresh-reuse rule.
+>   - 6 Dashboard: capabilities ×3, the forced-change guard, the fail-secure flag, and restore.
+> - **Browser QA: 13 of 13 PASS**, with the real API (Verify mode, bootstrap disabled), real Dashboard, Chrome and LocalDB.
+>   - Gates: zero users after startup; the tool's five exit-code checks.
+>   - Cases: create; duplicate and policy refusals; the forced redirect; 403 on business endpoints, while refresh and the anonymous form stay allowed; own change; deactivation with open work and the access-token tail; the 404/409 contract; reactivation; reset; empty-body 403/401 role gates; audit rows by SQL; no password in logs or responses; English, focus, and 375 px.
+>   - The scan found no run secret in any uploaded file.
+>
+> **Defects found by this verification — all fixed on the branch and recorded in D117:**
+> 1. **Refresh-token reuse revoked the new pair after a password change** (Api test, real LocalDB). Reuse detection now fires only for a *rotated* token. CLAUDE.md §22 is updated.
+> 2. **`RequireUniqueEmail` had no test of its own** (mutation M12 survived). A test now proves it independently of the UserName-is-email convention.
+> 3. **The header overflowed a 375 px screen by 37 px** after the new password link (browser QA). The wordmark is now hidden visually below 600 px.
+> 4. **Pre-existing since Phase 10: `Auth.restore()` rethrew on a refused refresh token**, leaving a blank page instead of the sign-in screen after a reload (browser QA). It now returns `false`.
+> 5. **Pre-existing documentation gap:** `GET /api/v1/users` was missing from `Architecture.md` §5.2's inventory. Added.
+>
+> **Not done by decision:** no commit, push of the feature branch, PR or merge. Slice 2 has not started. The QA branch and its artifacts (expiring 2026-12-19) are kept until deleted by decision.
+
+> *History — the entry below describes `main` before Slice 1.*
+
 > **2026-11-30 — Finding A (D115) is MERGED and VERIFIED.** `origin/main` is at **`d8bdee1eb0d69b82211f1632a228f466886ed13a`**, the merge of **PR #39**: a true merge commit with parents `1ee1809` (the previous `main`, PR #40) and `165c1bd` (the PR head). Its tree is identical to the PR head's. **Verify the actual `origin/main` before relying on this entry.**
 >
 > **Merged since PR #38 (`97cff8d`), in order:**

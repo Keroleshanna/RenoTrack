@@ -577,6 +577,12 @@ jobs:
             find: 'if \(stored\.ReplacedByTokenHash is not null\)'
             replace: 'if (stored.ReplacedByTokenHash is null)'
             tests: 'Api::FullyQualifiedName~.Accounts.|FullyQualifiedName~.Auth.'
+          - id: M23
+            title: The 404 instance echoes the requested id again
+            file: src/RenoTrack.Api/Program.cs
+            find: 'IdFreeNotFoundResponseAttribute\.Capture\(context\);'
+            replace: '_ = context;'
+            tests: 'Api::FullyQualifiedName~.Accounts.'
     defaults:
       run:
         shell: pwsh

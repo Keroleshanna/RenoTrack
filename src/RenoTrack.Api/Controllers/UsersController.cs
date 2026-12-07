@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using RenoTrack.Api.Accounts.Dtos;
+using RenoTrack.Api.ErrorHandling;
 using RenoTrack.Application.Accounts.Commands.CreateInspectorAccount;
 using RenoTrack.Application.Accounts.Commands.DeactivateStaffAccount;
 using RenoTrack.Application.Accounts.Commands.ReactivateStaffAccount;
@@ -84,6 +85,7 @@ public sealed class UsersController(
     /// </summary>
     [HttpGet("{id:int}/open-work")]
     [Authorize(Roles = Roles.Admin)]
+    [IdFreeNotFoundResponse]
     [ProducesResponseType<InspectorOpenWorkDto>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -120,6 +122,7 @@ public sealed class UsersController(
     /// </summary>
     [HttpPost("{id:int}/deactivate")]
     [Authorize(Roles = Roles.Admin)]
+    [IdFreeNotFoundResponse]
     [ProducesResponseType<StaffAccountDto>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -130,6 +133,7 @@ public sealed class UsersController(
     /// <summary>Reactivates an Inspector. 404 unknown, 409 for an Admin target or an already-active account.</summary>
     [HttpPost("{id:int}/reactivate")]
     [Authorize(Roles = Roles.Admin)]
+    [IdFreeNotFoundResponse]
     [ProducesResponseType<StaffAccountDto>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -144,6 +148,7 @@ public sealed class UsersController(
     /// </summary>
     [HttpPost("{id:int}/password-reset")]
     [Authorize(Roles = Roles.Admin)]
+    [IdFreeNotFoundResponse]
     [ProducesResponseType<StaffAccountDto>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]

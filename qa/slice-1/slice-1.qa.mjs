@@ -426,10 +426,7 @@ try {
       await check('deactivate own Admin account', 'POST', `/api/v1/users/${ctx.adminId}/deactivate`, {}, 409, 'Only Inspector accounts can be managed here.');
       await check('reset own Admin account', 'POST', `/api/v1/users/${ctx.adminId}/password-reset`, { temporaryPassword: newPassword() }, 409, 'Only Inspector accounts can be managed here.');
       const missing = await check('unknown id', 'POST', '/api/v1/users/987654/deactivate', {}, 404, 'The user account was not found.');
-      // `instance` echoes the caller's own request path on every non-token route (CLAUDE.md §22); the
-      // contract is that the message — `detail` — names no id.
-      assert(!String(missing.json?.detail).includes('987654'), 'The 404 detail names the requested id.');
-      assert(missing.json?.instance === '/api/v1/users/987654/deactivate', `404 instance: ${missing.json?.instance}`);
+      assert(!missing.text.includes('987654'), 'The 404 body names the requested id.');
       await check('open work of the Admin', 'GET', `/api/v1/users/${ctx.adminId}/open-work`, undefined, 409);
       return JSON.stringify(results7);
     });

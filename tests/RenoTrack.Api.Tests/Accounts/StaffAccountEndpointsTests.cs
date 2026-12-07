@@ -284,8 +284,15 @@ public sealed class StaffAccountEndpointsTests(RenoTrackApiFactory factory)
         var response = await SendAsync(admin, action == "open-work" ? "GET" : "POST", $"/api/v1/users/987654/{action}");
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-        var detail = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("detail").GetString();
-        Assert.Equal(StaffAccountRules.AccountNotFoundMessage, detail);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(StaffAccountRules.AccountNotFoundMessage, body.GetProperty("detail").GetString());
+        Assert.Equal($"/api/v1/users/{{id:int}}/{action}", body.GetProperty("instance").GetString());
+
+        // Every member, not only the ones named above: browser QA found the id in `instance` while this
+        // test looked at `detail` alone. `traceId` is random hex and could contain the digits by chance.
+        Assert.All(
+            body.EnumerateObject().Where(member => member.Name != "traceId"),
+            member => Assert.DoesNotContain("987654", member.Value.GetRawText()));
     }
 
     [Theory]
