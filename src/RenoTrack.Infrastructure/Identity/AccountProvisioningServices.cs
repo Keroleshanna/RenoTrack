@@ -13,8 +13,12 @@ namespace RenoTrack.Infrastructure.Identity;
 /// <para>
 /// <b>Verify, never Migrate.</b> The tool runs the same read-only readiness check the API runs at
 /// startup (D63: migration history in both directions, required roles present) and refuses to touch
-/// a database that fails it. It never applies a migration and never seeds a role — schema and
-/// reference data belong to the deployment step that precedes it.
+/// a database that fails it. It never applies a migration.
+/// </para>
+/// <para>
+/// <b>Roles are their own operation (D119).</b> <see cref="RoleProvisioningService"/> is registered
+/// here and nowhere else: the API has no way to resolve it, so Production startup cannot create a role.
+/// Creating an account never creates a role, and creating the roles never creates an account.
 /// </para>
 /// <para>
 /// Separate from <c>AddInfrastructure</c>, deliberately: the API's composition requires file storage,
@@ -44,6 +48,9 @@ public static class AccountProvisioningServices
 
         services.AddSingleton(new DatabaseInitializationOptions { Mode = DatabaseInitializationMode.Verify });
         services.AddScoped<DatabaseInitializer>();
+
+        services.AddScoped<IdentityRoleSeeder>();
+        services.AddScoped<RoleProvisioningService>();
 
         return services;
     }

@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using Microsoft.Extensions.Options;
 using RenoTrack.Api.Auth;
 using RenoTrack.Api.ErrorHandling;
+using RenoTrack.Api.Hosting;
 using RenoTrack.Api.OpenApi;
 using RenoTrack.Api.RateLimiting;
 using RenoTrack.Api.Security;
@@ -126,6 +127,20 @@ using (var scope = app.Services.CreateScope())
 // First in the pipeline, so it catches exceptions thrown by everything after it.
 app.UseExceptionHandler();
 
+// The Dashboard is part of the API's runtime package, not of every build (D119). Decided once, here:
+// without it, none of the Dashboard middleware below is registered.
+var dashboardPackaged = app.IsDashboardPackaged();
+
+if (dashboardPackaged)
+{
+    app.UseDashboardSecurityHeaders();
+}
+else if (!app.Environment.IsDevelopment())
+{
+    app.Logger.LogWarning(
+        "This API was published without the Dashboard (no wwwroot/index.html), so it serves the API only.");
+}
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
@@ -141,6 +156,14 @@ if (app.Environment.IsDevelopment())
 if (trustedForwarders.IsConfigured)
 {
     app.UseForwardedHeaders(forwardedHeadersOptions);
+}
+
+// After the forwarded headers, because HstsMiddleware stays silent on a request it believes is plain
+// HTTP, which behind a TLS-terminating proxy is every request until X-Forwarded-Proto has been applied.
+// The framework defaults are the decision (D119): 30 days, no subdomains, no preload.
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHsts();
 }
 
 app.UseHttpsRedirection();
@@ -164,6 +187,11 @@ app.Use(async (context, next) =>
     await next(context);
 });
 
+if (dashboardPackaged)
+{
+    app.UseDashboardDeepLinks();
+}
+
 // After routing (the policy is selected from endpoint metadata) and after the capture above (so a
 // 429 on a token route is redacted like every other response), and before authentication — the
 // surface it protects is anonymous, so there is no identity to establish first, and throttling
@@ -181,5 +209,10 @@ app.UseAuthorization();
 app.UseMiddleware<ForcedPasswordChangeMiddleware>();
 
 app.MapControllers();
+
+if (dashboardPackaged)
+{
+    app.MapStaticAssets();
+}
 
 app.Run();

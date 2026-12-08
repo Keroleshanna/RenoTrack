@@ -329,9 +329,10 @@ Two different concerns are both loosely called "authorization" but belong in dif
 
 Deployment order:
 
-1. **Apply migrations.** Primary mechanism: an **EF migration bundle** (`dotnet ef migrations bundle`), a self-contained executable produced in CI that needs no SDK on the target. Supported alternative for DBA-controlled environments: an **idempotent SQL script** (`dotnet ef migrations script --idempotent`), reviewed and applied under change control.
-2. **Initialize role reference data** — run the application once with `Database:Mode=Migrate` in a non-Production environment against that database, or apply the equivalent `AspNetRoles` rows. Roles are the two names in `PermissionMatrix.md`; **no user account is created by any of this.**
-3. **Start the application**, which verifies and then serves.
+1. **Apply migrations.** Primary mechanism: an **EF migration bundle** (`dotnet ef migrations bundle`), a self-contained executable that CI builds into the runtime package (§13.3) and that needs no SDK on the target. It reads `ConnectionStrings__RenoTrackDb` from the environment. Supported alternative for DBA-controlled environments: an **idempotent SQL script** (`dotnet ef migrations script --idempotent`), reviewed and applied under change control.
+2. **Create the roles** with the provisioning tool's `initialize-roles` operation (**D119**). It checks the migration history first, then creates the two roles in `PermissionMatrix.md` in one transaction. **It creates no user account.** The earlier instruction, to run a non-Production instance against the production database, is withdrawn.
+3. **Create the first Admin** with the same tool's `provision-admin` (**D117**).
+4. **Start the application**, which verifies and then serves.
 
 `Database:Mode` has exactly two values:
 
@@ -342,7 +343,7 @@ Deployment order:
 
 Startup **refuses to serve** when the database is unreachable, the migration history is incompatible in either direction, or a required role is missing. Migration-history compatibility compares the migrations this build knows about against `__EFMigrationsHistory`: missing ones mean the database is behind, and applied-but-unknown ones mean it is newer than this build (typically a rollback). It is a history comparison, not a schema diff.
 
-**A fresh database has schema and roles but no users, and startup never adds one.** The first Admin is created by an explicit deployment step after initialization: the provisioning tool `tools/RenoTrack.AccountProvisioning` (**D117**). Like Production startup, it only verifies the database, and it refuses a second Admin unless `--additional-admin` is given. Inspectors are then created by that Admin in the Dashboard. See `DEPLOYMENT_CONFIGURATION.md`.
+**A fresh database has schema and roles but no users, and startup never adds one.** The first Admin is created by an explicit deployment step after the roles exist: the provisioning tool `tools/RenoTrack.AccountProvisioning` (**D117**). Like Production startup, its account operations only verify the database first, and it refuses a second Admin unless `--additional-admin` is given. Inspectors are then created by that Admin in the Dashboard. See `DEPLOYMENT_CONFIGURATION.md`.
 
 ### 13.2 Development account bootstrap (D64)
 
@@ -363,6 +364,18 @@ Two accounts are provisioned — one Admin, one Inspector — because an Admin a
 Passwords have **no default and are never compiled in**. The recommended source is `dotnet user-secrets`, because the user-secrets configuration provider is registered only when the environment is Development — so the credential cannot reach a Production host at all, independently of the guard above. `appsettings.Development.json` (gitignored) and environment variables are also supported.
 
 **This is not how real staff accounts are provisioned.** SRS OQ-1 is resolved by D117 (§7.1 and §13.1). Development passwords must satisfy the same 12-character policy, or startup fails naming the account.
+
+### 13.3 Runtime package (D119)
+
+CI builds one artifact per commit, `renotrack-<commit>`, from a clean checkout: `api/`, `website/`, `provisioning/`, `migrations/` and `RUNBOOK.md`. It contains no secret, no company value and no Development settings. Nothing in it depends on a hosting provider.
+
+- **The API serves the Dashboard from its own origin**, which is what the Dashboard's relative API paths assume (D74). The built files are added at publish time (`-p:DashboardDist=...`); without them the API is exactly the API.
+- **Deep links:** a GET or HEAD request that routing matched to nothing, is not under `/api` and names no file answers with `index.html`. Unknown API addresses stay 404 and wrong methods stay 405.
+- **Headers:** a packaged Dashboard adds `X-Frame-Options: DENY` and `X-Content-Type-Options: nosniff`. Outside Development the API sends HSTS (30 days, no subdomains, no preload), after the trusted forwarded headers are applied.
+- **CI installs the package and starts it in Production** against a real SQL Server (job `production-rehearsal`), without the source tree.
+- **Schema rollback is restoring the backup and starting the previous package.** Down-migrations are not a rollback mechanism.
+
+Installation, update, backup and rollback steps: `RUNBOOK.md`.
 
 ---
 

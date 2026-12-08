@@ -28,6 +28,20 @@
     <ProjectReference Include="..\RenoTrack.Infrastructure\RenoTrack.Infrastructure.csproj" />
   </ItemGroup>
 
+  <!--
+    The built Dashboard, added to the publish output when the runtime package is made (D119):
+      dotnet publish src/RenoTrack.Api -c Release -p:DashboardDist=<absolute path to the browser folder>
+    Unset, this project builds and publishes exactly as it does without a Dashboard.
+  -->
+  <ItemGroup Condition="'$(DashboardDist)' != ''">
+    <Content Include="$(DashboardDist)/**" Link="wwwroot/%(RecursiveDir)%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- A wrong path would otherwise include nothing and publish an API with no Dashboard, silently. -->
+  <Target Name="RequireDashboardDist" BeforeTargets="BeforeBuild" Condition="'$(DashboardDist)' != ''">
+    <Error Condition="!Exists('$(DashboardDist)/index.html')" Text="DashboardDist has no index.html: '$(DashboardDist)'. Build the Dashboard first and pass the absolute path of its browser output folder." />
+  </Target>
+
   <ItemGroup>
     <!-- Top-level statements compile into an internal Program class. RenoTrack.Api.Tests needs to
          name it as WebApplicationFactory<Program>'s entry point. Granting access to exactly one

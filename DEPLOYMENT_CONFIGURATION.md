@@ -6,6 +6,8 @@
 
 **How values arrive.** Any ASP.NET Core configuration source: `appsettings.Production.json`, an additional JSON file, environment variables (`Section__Key`), user-secrets in Development, or a mounted secret. Secrets belong in environment variables or a secret store, never in a tracked file.
 
+**The steps are in `RUNBOOK.md`** (D119): installation, update, backup, rollback and startup refusals. This file lists the settings.
+
 ---
 
 ## 1. How absence behaves — three different answers, deliberately
@@ -134,9 +136,9 @@ The company's content is a **content pack**: a directory outside the application
 
 ---
 
-## 3a. The first Admin account — `tools/RenoTrack.AccountProvisioning` (D117)
+## 3a. The roles and the first Admin account — `tools/RenoTrack.AccountProvisioning` (D117, D119)
 
-The API never creates a user at startup. A fresh deployment has schema and roles and **nobody able to sign in** until an operator runs the provisioning tool, once, after migrations and role initialization.
+In Production the API never creates a role or a user at startup. After the migrations, a fresh database has the schema and nothing else: the API refuses to start until `initialize-roles` has run, and **nobody can sign in** until `provision-admin` has.
 
 | Input | How it is supplied |
 |---|---|
@@ -145,16 +147,18 @@ The API never creates a user at startup. A fresh deployment has schema and roles
 | Password | Prompted twice with hidden input, or the first line of redirected standard input. **Never an argument**: one containing `password`/`passwd`, or `-p`, is refused. |
 
 ```
+initialize-roles
 provision-admin --email <address> --name <display name> [--additional-admin]
 reset-admin-password --email <address>
 ```
 
-- **It verifies, it never migrates.** On a database that is not ready it exits 2 and changes nothing.
+- **It never migrates.** On a database that is not ready it exits 2 and changes nothing.
+- **`initialize-roles`** (D119) creates `Admin` and `Inspector`, both or neither, and no account. It takes no argument and no password, and running it again changes nothing. It needs connection pooling, which is on by default.
 - **Exactly one Admin unless asked.** A second `provision-admin` is refused (exit 3) unless `--additional-admin` is given. An existing email is refused, compared case-insensitively. Running it twice is safe.
 - **Exit codes:** 0 success · 1 usage · 2 database not ready · 3 refused · 4 password rejected by the policy (12+ characters, upper, lower, digit, symbol).
 - **`reset-admin-password`** is the break-glass path for a locked-out Admin. It sets a temporary password that must be changed at next sign-in, and ends every session the account holds.
 - It prints the new account's id and nothing secret, and writes an `AccountProvisioned` / `UserPasswordResetByAdmin` audit row with no actor.
-- The login it runs under needs to read and write `AspNetUsers`, `AspNetUserRoles`, `RefreshTokens` and `AuditLogs`. It needs **no** DDL permission.
+- The login it runs under needs to read `__EFMigrationsHistory`, and to read and write `AspNetRoles` (written only by `initialize-roles`), `AspNetUsers`, `AspNetUserRoles`, `RefreshTokens` and `AuditLogs`. It needs **no** DDL permission.
 - **Inspectors are not created with this tool.** The Admin creates them in the Dashboard (`/benutzer`).
 
 ---
@@ -165,6 +169,8 @@ reset-admin-password --email <address>
 
 - `KnownNetworks` entries must be the **canonical** network address for their prefix: `10.0.0.1/8` is refused at startup rather than silently widened to `10.0.0.0/8`. To trust a single host use `KnownProxies`.
 - **Never list the company website's server here (D118).** This list is for RenoTrack's own reverse proxies (and `RenoTrack.Website`, D97), and it applies to every route, the customer token links included. The company website names its visitor in `X-RenoTrack-Visitor-IP`, which the API believes only beside a valid `LeadIntake:WebsiteKey` and only to choose the rate-limit bucket of `POST /api/v1/leads`. Without a valid key that header is ignored and the connection's address is used. It changes nothing on any other route and does not replace this list.
+- **It also decides whether the API sends HSTS (D119).** Behind a proxy that ends TLS, the API learns that a request was HTTPS only from a trusted `X-Forwarded-Proto`.
+- **The API and the Website each read one forwarding step.** If the Website calls the API through the public proxy, customers can end up in one rate-limit bucket. Give `PublicApi:BaseUrl` a direct internal address (`RUNBOOK.md` §7).
 - `0.0.0.0/0` **would be accepted** — it is canonical — and would trust every address on the internet. Nothing rejects it; an operator must not write it.
 
 ---
@@ -201,7 +207,8 @@ Both applications serve URLs whose path **is** a customer credential (`/angebot/
 - [ ] Event logs on hosts that ran a pre-D101 build have been reviewed. They may hold customer tokens, and clearing them is an operator decision.
 - [ ] `TrustedForwarders` names the real proxy, and is not `0.0.0.0/0`.
 - [ ] No startup warning left unexplained — each one names a key that is genuinely intended to be unset.
-- [ ] Migrations applied by the deployment step; `Database:Mode` left at `Verify`.
+- [ ] Migrations applied with the package's migration bundle, roles created with `initialize-roles` (§3a); `Database:Mode` left at `Verify`.
+- [ ] The backup has been restored once as a rehearsal (`RUNBOOK.md` §4), and the Website runs under an account whose Data Protection keys survive a restart (`RUNBOOK.md` §8).
 - [ ] **The first Admin provisioned with the tool (§3a)**, signed in once, and the Inspector accounts created from `/benutzer`. Each Inspector changes the temporary password at first sign-in. No `--additional-admin` account exists unless it was intended.
 - [ ] `CompanyLegalIdentity:*` is complete on the **API** host — legal name, street, postal code, locality, and a tax number or VAT ID. Without it no invoice can be sent (D113). Check by sending one test invoice and opening its PDF.
 - [ ] `FileStorage:RootPath` is on durable storage that is backed up: it holds every issued invoice's archived PDF, which is never regenerated (BR-15). Agree the retention period with the company's adviser.

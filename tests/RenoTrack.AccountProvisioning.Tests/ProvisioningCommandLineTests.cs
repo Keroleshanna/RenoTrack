@@ -45,6 +45,13 @@ public sealed class ProvisioningCommandLineTests
         Assert.Equal(new ProvisioningCommand(ProvisioningOperation.ProvisionAdmin, "admin@renotrack.test", "Erste Verwaltung", true), command);
     }
 
+    [Fact]
+    public void Initialize_roles_takes_no_arguments()
+    {
+        Assert.True(ProvisioningCommandLine.TryParse(["initialize-roles"], out var command, out _));
+        Assert.Equal(new ProvisioningCommand(ProvisioningOperation.InitializeRoles, string.Empty, null, false), command);
+    }
+
     public static TheoryData<string[]> RefusedCommandLines => new()
     {
         Array.Empty<string>(),
@@ -54,6 +61,8 @@ public sealed class ProvisioningCommandLineTests
         new[] { "reset-admin-password", "--email", "admin@renotrack.test", "--name", "Admin" },
         new[] { "create-inspector", "--email", "x@renotrack.test" },
         new[] { "provision-admin", "--email" },
+        new[] { "initialize-roles", "--email", "admin@renotrack.test" },
+        new[] { "initialize-roles", "Superuser" },
     };
 
     [Theory]

@@ -106,3 +106,103 @@ jobs:
           dotnet test tests/RenoTrack.Infrastructure.Tests/RenoTrack.Infrastructure.Tests.csproj --no-build --configuration Release
           dotnet test tests/RenoTrack.Api.Tests/RenoTrack.Api.Tests.csproj --no-build --configuration Release
           dotnet test tests/RenoTrack.AccountProvisioning.Tests/RenoTrack.AccountProvisioning.Tests.csproj --no-build --configuration Release
+
+  # The Production runtime package (D119): the published API with the Dashboard inside it, the Website,
+  # the provisioning tool, one migration bundle per operating system and the runbook. Built from a clean
+  # checkout, so no developer file can reach it. It holds no secret and no company value, and needs no
+  # database to build. The apps are portable (`dotnet X.dll`); UseAppHost=false leaves out the launcher
+  # that would only run on this job's operating system.
+  runtime-package:
+    needs: [build-and-test, dashboard]
+    runs-on: ubuntu-latest
+    env:
+      # Exactly what was checked out. On a pull request that is GitHub's temporary merge commit, so the
+      # package to deploy is the one from main's own run.
+      RUNTIME_PACKAGE: renotrack-${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Build the Dashboard
+        working-directory: src/RenoTrack.Dashboard
+        run: |
+          npm ci --legacy-peer-deps --no-audit --no-fund
+          npm run build
+
+      - name: Publish the API with the Dashboard, the Website and the provisioning tool
+        run: |
+          dotnet publish src/RenoTrack.Api --configuration Release -p:UseAppHost=false --output "package/$RUNTIME_PACKAGE/api" \
+            -p:DashboardDist="$PWD/src/RenoTrack.Dashboard/dist/RenoTrack.Dashboard/browser"
+          dotnet publish src/RenoTrack.Website --configuration Release -p:UseAppHost=false --output "package/$RUNTIME_PACKAGE/website"
+          dotnet publish tools/RenoTrack.AccountProvisioning --configuration Release -p:UseAppHost=false --output "package/$RUNTIME_PACKAGE/provisioning"
+
+      # Self-contained, so a bundle needs no .NET installation, and one per operating system.
+      - name: Build the migration bundles
+        run: |
+          dotnet tool restore
+          mkdir -p "package/$RUNTIME_PACKAGE/migrations"
+          for target in linux-x64 win-x64; do
+            extension=""; if [ "$target" = "win-x64" ]; then extension=".exe"; fi
+            dotnet ef migrations bundle --configuration Release --self-contained --target-runtime "$target" \
+              --project src/RenoTrack.Infrastructure --startup-project src/RenoTrack.Infrastructure \
+              --output "package/$RUNTIME_PACKAGE/migrations/efbundle-$target$extension" --force
+          done
+
+      - name: Assemble and verify the package
+        run: |
+          cp RUNBOOK.md "package/$RUNTIME_PACKAGE/"
+          node tools/runtime-package/verify-package.mjs "package/$RUNTIME_PACKAGE"
+          mkdir rehearsal
+          cp tools/runtime-package/rehearsal.mjs rehearsal/
+          ls src/RenoTrack.Infrastructure/Persistence/Migrations | grep -E '^[0-9]{14}_[^.]+[.]cs$' | sed 's/[.]cs$//' > rehearsal/migrations.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.RUNTIME_PACKAGE }}
+          path: package
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: production-rehearsal
+          path: rehearsal
+          if-no-files-found: error
+
+  # Installs the package the way the runbook does and starts it in Production (D119). There is
+  # deliberately no checkout: whatever this job runs came out of the package. Windows, because LocalDB
+  # is. It proves the deployment, not the business workflow.
+  production-rehearsal:
+    needs: runtime-package
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: renotrack-${{ github.sha }}
+          path: package
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: production-rehearsal
+          path: rehearsal
+
+      - name: Start SQL Server LocalDB
+        run: sqllocaldb start MSSQLLocalDB
+
+      - name: Rehearse the Production installation
+        run: node rehearsal/rehearsal.mjs "package/renotrack-${{ github.sha }}" rehearsal/migrations.txt
