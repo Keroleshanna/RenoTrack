@@ -20,6 +20,11 @@ public sealed class FakeLeadRepository : ILeadRepository
     public Task<Lead?> GetByIdAsync(int id, CancellationToken cancellationToken) =>
         Task.FromResult(_leads.GetValueOrDefault(id));
 
+    /// <summary>Only records the call: what it does needs a real database (LeadConcurrencyTests).</summary>
+    public List<Lead> CommitRefusedIfStatusChanged { get; } = [];
+
+    public void RefuseCommitIfStatusChanged(Lead lead) => CommitRefusedIfStatusChanged.Add(lead);
+
     /// <summary>
     /// Test-only seam simulating a Lead that already exists in the database with a real,
     /// assigned Id — normally EF Core's job (Phase 3), not yet available. Uses reflection

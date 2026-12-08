@@ -29,6 +29,8 @@ public interface IInspectionQueries
     /// Cockpit's day plan and the Besichtigungen workspace.
     /// </summary>
     /// <remarks>
+    /// A visit that was still open when its Lead was disqualified is never returned: nobody is going
+    /// (BR-16, D120). A completed one stays, as history.
     /// Unpaged, and deliberately: the caller supplies the window, so the result is bounded by time
     /// rather than by a page size. A day or a week of site visits for one company is a handful of
     /// rows, and paging it would make "today's schedule" a multi-request operation.

@@ -34,9 +34,11 @@ erDiagram
         string Address
         string Notes
         string Source "Website | Phone | Email"
-        string Status "New..Won..Lost (see StateMachine.md)"
+        string Status "New..Won..Lost, Disqualified (see StateMachine.md); concurrency token"
         int AssignedInspectorId FK
         datetime CreatedAt
+        string DisqualificationReason "nullable"
+        datetime DisqualifiedAt "nullable"
     }
 
     CONTACTMESSAGE {
@@ -244,7 +246,7 @@ erDiagram
 |---|---|---|---|---|
 | AspNetUsers | Id (int, identity) | — | UserName (filtered), NormalizedEmail (non-unique index) | ASP.NET Core Identity's own table (Phase 3, Slice 15) — `Name`/`IsActive`/`CreatedAt`, and since migration #17 `MustChangePassword` (`bit NOT NULL`, existing rows `0`, D117), are this project's additions. Emails are unique by Identity validation (`RequireUniqueEmail`, D117); under a concurrent race the unique `UserName` index is the database backstop, because staff accounts use the email as the user name; everything else (`PasswordHash`, `SecurityStamp`, `LockoutEnd`, etc.) is `IdentityUser<int>`'s own base shape. Password hashing delegated entirely to Identity's default `IPasswordHasher` — no custom hashing code. |
 | AspNetRoles | Id (int, identity) | — | NormalizedName | Plain `IdentityRole<int>`, no custom subclass — seeded with exactly `Admin`/`Inspector` (`IdentityRoleSeeder`, idempotent and safe under concurrent application startup). |
-| Leads | Id | AssignedInspectorId → AspNetUsers (nullable) | — | Status stored as string enum for readability in raw SQL during support/debugging. `AssignedInspectorId` FK added in the Identity slice (Phase 3, Slice 15, D44 resolved). |
+| Leads | Id | AssignedInspectorId → AspNetUsers (nullable) | — | Status stored as string enum for readability in raw SQL during support/debugging. `AssignedInspectorId` FK added in the Identity slice (Phase 3, Slice 15, D44 resolved). **Migration #18 (D120):** `DisqualificationReason` (string enum, `nvarchar(30)`) and `DisqualifiedAt` (UTC), both null unless `Status` is `Disqualified`; `Status` became an optimistic-concurrency token. |
 | ContactMessages | Id | LeadId → Leads | — | Raw form submissions kept even if the Lead is later edited |
 | Inspections | Id | LeadId → Leads, InspectorId → AspNetUsers (required) | — | One Lead usually has one Inspection (SRS notes this could be relaxed later). `InspectorId` FK added in the Identity slice (D44 resolved). |
 | InspectionPhotos | Id | InspectionId → Inspections | — | FileUrl points into the storage abstraction (Architecture §9), not a raw disk path exposed to clients |

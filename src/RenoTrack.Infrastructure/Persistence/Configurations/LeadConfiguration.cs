@@ -28,7 +28,15 @@ public sealed class LeadConfiguration : IEntityTypeConfiguration<Lead>
 
         // ERD.md: Source/Status stored as string enums for readability in raw SQL during support/debugging.
         builder.Property(l => l.Source).HasConversion<string>().HasMaxLength(20);
-        builder.Property(l => l.Status).HasConversion<string>().HasMaxLength(30);
+        //
+        // Status is also the optimistic-concurrency token (D120). Every Lead transition is a guard
+        // that reads Status and then writes it, so the token sits on the guarded column: the second
+        // of two writers matches no row, its whole batch rolls back, and UnitOfWork reports a 409.
+        // No counter is needed, because a Lead never returns to an earlier status. A counter would
+        // also let a contact edit make a customer's simultaneous decision fail.
+        builder.Property(l => l.Status).HasConversion<string>().HasMaxLength(30).IsConcurrencyToken();
+
+        builder.Property(l => l.DisqualificationReason).HasConversion<string>().HasMaxLength(30);
 
         builder.Property(l => l.CreatedAt).IsRequired();
 

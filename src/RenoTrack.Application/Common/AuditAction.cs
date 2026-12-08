@@ -277,4 +277,10 @@ public enum AuditAction
     /// as the actor; no details.
     /// </summary>
     UserPasswordChanged,
+
+    /// <summary>
+    /// An Admin disqualified a Lead (BR-16, D120). Logged against the <c>Lead</c>, with the status it
+    /// left and the reason in <c>details</c>, never any contact data.
+    /// </summary>
+    LeadDisqualified,
 }

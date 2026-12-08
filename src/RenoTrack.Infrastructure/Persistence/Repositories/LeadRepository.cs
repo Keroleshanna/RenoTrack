@@ -18,4 +18,13 @@ public sealed class LeadRepository(RenoTrackDbContext dbContext) : ILeadReposito
 
     public async Task<Lead?> GetByIdAsync(int id, CancellationToken cancellationToken) =>
         await dbContext.Leads.FindAsync([id], cancellationToken);
+
+    /// <summary>
+    /// Writes the status back unchanged: <c>UPDATE Leads SET Status = @s WHERE Id = @id AND Status = @s</c>,
+    /// in the same transaction as the caller's own rows. No matching row rolls all of it back, and
+    /// <see cref="UnitOfWork"/> reports it like any other lost race. Because the value stays the
+    /// same, two such commits never refuse each other, and neither can make a transition fail.
+    /// </summary>
+    public void RefuseCommitIfStatusChanged(Lead lead) =>
+        dbContext.Entry(lead).Property(l => l.Status).IsModified = true;
 }

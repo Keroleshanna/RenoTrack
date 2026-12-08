@@ -25,6 +25,7 @@ import {
   InvoiceDto,
   InvoiceListItemDto,
   InvoiceStatusDto,
+  LeadDisqualificationReasonDto,
   LeadDto,
   LeadStatusDto,
   ManualLeadSourceDto,
@@ -122,6 +123,20 @@ export class RenoTrackApi {
    */
   assignLeadInspector(id: number, inspectorId: number): Observable<LeadDto> {
     return this.http.put<LeadDto>(`/api/v1/leads/${id}/inspector`, { inspectorId });
+  }
+
+  /**
+   * Stops pursuing an enquiry, for good (BR-16, D120). Admin only.
+   *
+   * `expectedStatus` is the status this screen last read. Without it, an Admin looking at a "new"
+   * enquiry would silently discard a visit a colleague has scheduled since.
+   */
+  disqualifyLead(
+    id: number,
+    reason: LeadDisqualificationReasonDto,
+    expectedStatus: LeadStatusDto,
+  ): Observable<LeadDto> {
+    return this.http.post<LeadDto>(`/api/v1/leads/${id}/disqualify`, { reason, expectedStatus });
   }
 
   // ---- Angebote --------------------------------------------------------------------------------

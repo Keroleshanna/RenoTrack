@@ -20,7 +20,13 @@
           </p>
         </div>
         <span class="state" [class.state--done]="inspection.completedAt">
-          {{ inspection.completedAt ? t().inspections.done : t().inspections.open }}
+          @if (inspection.completedAt) {
+            {{ t().inspections.done }}
+          } @else if (inspection.leadStatus === 'Disqualified') {
+            {{ t().leadStatus.Disqualified }}
+          } @else {
+            {{ t().inspections.open }}
+          }
         </span>
       </header>
 
@@ -157,7 +163,11 @@
           }
         </footer>
       }
-      @if (inspection.completedAt) {
+      @if (inspection.leadStatus === 'Disqualified') {
+        <div class="banner">
+          <p>{{ t().inspectionDetail.leadDisqualifiedHint }}</p>
+        </div>
+      } @else if (inspection.completedAt) {
         <!--
           BR-10 keeps a completed visit immutable, and that stays true. What the rule itself names
           as the remedy is an explicit reopen — so the screen says the visit is closed *and* offers

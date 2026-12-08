@@ -1,6 +1,21 @@
 # PROJECT_STATE.md — Where RenoTrack Actually Stands
 
-> **2026-12-08 — Slice 3, Production Runtime Package (D119): IMPLEMENTED on `feature/slice-3-production-runtime-package`, off `main` at `71ec96b`. NOT MERGED. Verified in CI on a temporary QA branch.** **Verify the actual branch and `origin/main` before relying on this entry.**
+> **2026-12-08 — Slice 4, Lead Disqualification (D120): IMPLEMENTED on `feature/slice-4-lead-disqualification`, off `main` at `8f70526`. NOT MERGED. Verified in CI on a temporary QA branch.** **Verify the actual branch and `origin/main` before relying on this entry.**
+>
+> **What it is:**
+> - An Admin can end a Lead that will not be pursued (`Disqualified`, German "Nicht weiterverfolgt"), with one of five reasons, before an Angebot exists. It is final, and nothing is deleted (BR-16).
+> - Such a Lead is left out of the default list, the open-work counts and the Cockpit; its own filter finds it. Its open visits leave the schedule and can no longer be changed; completed ones stay readable. No email is sent.
+> - `Leads.Status` is now an optimistic-concurrency token. This replaces D96's "no token on `Lead`", and it also closes an older race in which two simultaneous requests gave one Lead two active Angebote.
+> - Migration 18, `AddLeadDisqualification`: two nullable columns on `Leads`.
+>
+> **Verification** (GitHub Actions run `48065966875`, on a temporary QA branch that is never merged; LocalDB suites on real LocalDB):
+> - Build: 0 warnings, 0 errors. **3,895 backend tests, all passing:** Domain **513** · Application **710** · Website **1,321** · MediaPrep **20** · Documents **27** · Infrastructure **533** · Api **735** · AccountProvisioning **36**. Dashboard: lint clean, **205** specs, production build.
+> - Six race pairs between Lead transitions, and five between disqualifying and work on the visit, ten rounds each, with `READ_COMMITTED_SNAPSHOT` on and off. Work that would commit after the disqualification is refused; without the check it was saved. The two-Angebote race also runs over real HTTP: one 201, one 409, one Angebot. Without the token, the same test gets two 201s and two Angebote.
+> - Mutations: 38 of 38 caught on the backend, 9 of 9 in the Dashboard. Browser QA: 9 of 9. No model drift; the package and the Production rehearsal pass with 18 migrations.
+
+> *History — the entry below describes Slice 3.*
+
+> **2026-12-08 — Slice 3, Production Runtime Package (D119): MERGED to `main` (PR #44, merge commit `8f70526`, production commit `9c29798`) and verified.** CI on the merge commit, run `48047957862`, all five jobs green.
 >
 > **What it is:**
 > - CI builds one package per commit, `renotrack-<commit>`: the API with the Dashboard inside it, the Website, the provisioning tool, the migration bundles and `RUNBOOK.md`.

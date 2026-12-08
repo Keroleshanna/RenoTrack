@@ -63,6 +63,12 @@ public sealed class Lead
     public int? AssignedInspectorId { get; private set; }
     public DateTime CreatedAt { get; private set; }
 
+    /// <summary>Set only by <see cref="Disqualify"/>; null in every other status (BR-16).</summary>
+    public LeadDisqualificationReason? DisqualificationReason { get; private set; }
+
+    /// <summary>UTC. Set only by <see cref="Disqualify"/>; null in every other status (BR-16).</summary>
+    public DateTime? DisqualifiedAt { get; private set; }
+
     private Lead(string name, string phone, string email, string? address, string? notes, LeadSource source)
     {
         Name = name;
@@ -197,6 +203,41 @@ public sealed class Lead
     {
         EnsureStatus(LeadStatus.AngebotSent, nameof(MarkLost));
         Status = LeadStatus.Lost;
+    }
+
+    /// <summary>
+    /// BR-16, D120: <c>New</c>, <c>InspectionScheduled</c> or <c>InspectionDone</c> →
+    /// <c>Disqualified</c> (terminal). Refused once an Angebot exists, because that Angebot, and
+    /// later the customer's working link, would have to be withdrawn first.
+    /// </summary>
+    public void Disqualify(LeadDisqualificationReason reason, DateTime at)
+    {
+        if (!Enum.IsDefined(reason))
+            throw new ArgumentException("A valid disqualification reason is required.", nameof(reason));
+
+        if (Status is not (LeadStatus.New or LeadStatus.InspectionScheduled or LeadStatus.InspectionDone))
+        {
+            throw new InvalidOperationException(
+                $"Cannot perform '{nameof(Disqualify)}': Lead {Id} is in status '{Status}', expected "
+                + $"'{LeadStatus.New}', '{LeadStatus.InspectionScheduled}' or '{LeadStatus.InspectionDone}'.");
+        }
+
+        Status = LeadStatus.Disqualified;
+        DisqualificationReason = reason;
+        DisqualifiedAt = at;
+    }
+
+    /// <summary>
+    /// BR-16: no work continues on the Inspection of a disqualified Lead. A throwing guard rather
+    /// than a readable flag (CLAUDE.md §2), called by every handler that writes to an Inspection.
+    /// </summary>
+    public void EnsureInspectionWorkAllowed()
+    {
+        if (Status == LeadStatus.Disqualified)
+        {
+            throw new InvalidOperationException(
+                $"Lead {Id} is in status '{Status}': its Inspection can no longer be changed (BR-16).");
+        }
     }
 
     /// <summary>

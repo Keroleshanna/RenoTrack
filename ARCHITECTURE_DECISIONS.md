@@ -1986,6 +1986,8 @@ Four LocalDB integration tests pin it against the real constraint, including tha
 
 **Date:** 2026-09-04 (Phase 11, Slice 1). **Status:** Accepted. **Migration #11 `AddTokenLinkConcurrencyToken` (empty `Up`/`Down` — snapshot only).**
 
+> **Superseded in part.** "`Angebot` and `Lead` need no tokens of their own" held while the token link was the only contended path. D115 gave `Angebot` a token, and **D120 gave `Lead` one**. The decision on `TokenLinks.UsedAt` stands unchanged.
+
 ### Context
 
 BR-4 says a token link is single-use for decisions, and `TokenLink.MarkUsed()` enforces it — but only against the state that one `DbContext` happens to have loaded. `RecordAngebotDecisionCommandHandler` reads the link, checks `UsedAt`, mutates three aggregates and commits them in one `SaveChangesAsync`. Nothing made that read-then-write atomic across requests.
@@ -3733,3 +3735,40 @@ A duplicate email is 409 "An account with this email already exists.", compared 
 **An equivalent mutation, recorded so nobody hunts for a missing test.** Removing the GET/HEAD condition from the deep-link check survives every test. The responses to seven other methods on `/` and `/leads/5` were compared byte for byte with and without it, and are identical. The branch contains only a path rewrite and the static-file middleware, which passes on anything but GET and HEAD. Routing has already run and matched nothing, so the answer is the same empty 404. The condition stays: it states the contract in the place that decides it, instead of relying on a property of the next component. A test pins that contract: another method on a Dashboard address answers exactly as it does without a Dashboard.
 
 **Finding recorded, not fixed here — the Website's HSTS.** `RenoTrack.Website` calls `UseHsts` *before* `UseForwardedHeaders`, so behind a TLS-terminating proxy it sends no HSTS header. Confirmed on the published Website. It needs its own small slice; this one changes no Website code.
+
+---
+
+## D120 — A Lead Can Be Disqualified Before an Angebot Exists, and `Lead.Status` Becomes a Concurrency Token
+
+**Date:** 2026-12-08 (Slice 4). **Status:** Accepted. **Migration #18 `AddLeadDisqualification`.** Supersedes D96's statement that `Lead` needs no concurrency token. Adds a third recorded exception to CLAUDE.md §6.
+
+**Context.** `Lost` is reachable only from `AngebotSent`, and Leads are never deleted. A spam, duplicate, unreachable or cancelled enquiry therefore stayed open forever. Connecting a company website would multiply them.
+
+**Decision.**
+1. **A new terminal status, `Disqualified`** ("Nicht weiterverfolgt"), reached only through `Lead.Disqualify(reason, at)` from `New`, `InspectionScheduled` or `InspectionDone` (BR-16). No reopening.
+2. **Five fixed reasons, stored as text:** `SpamOrInvalid`, `Duplicate`, `Unreachable`, `CustomerWithdrew`, `DeclinedByCompany`. No "Other", which would become the default and say nothing. No free-text note, which would collect personal data for no documented need.
+3. **`Lead.Status` is an EF optimistic-concurrency token.** Every Lead transition reads it and writes it, so the token sits on the guarded column (D96's rule, `Invoices.Status`' shape). It needs no counter: a Lead never returns to an earlier status.
+4. **The request carries `expectedStatus`.** Three source states are allowed, so without it an Admin looking at a `New` Lead could silently discard a visit scheduled a minute earlier. Like D115's `expectedVersion`, it asks whether the *request* is fresh, not whether the transition is legal. It closes the gap between two requests; the token closes the gap inside one. Neither replaces the other.
+5. **Every 409 is the same one.** The endpoint carries `[GenericConflictResponse]`. The body names no Lead id, status, reason or database detail. The marker's fixed text now says "this record" instead of "this Angebot". The 404 follows D117's id-free convention.
+6. **An open Inspection of a disqualified Lead is not actionable.** The state is derived from the Lead, not copied to the Inspection: the handlers for notes, photos, reopening and reassigning load the Lead and call `Lead.EnsureInspectionWorkAllowed()`. For photos this runs before any file is written. Completing is refused by the same guard.
+7. **Default reads leave disqualified Leads out:** `GET /leads` without a status, open visits in the schedule, and an Inspector's open-work count. Completed visits stay as history.
+8. **Audit:** `LeadDisqualified` against the Lead, details `From=<status>; Reason=<reason>`. No email.
+
+**The Inspection guard holds until the commit (Product Owner decision, before the slice was committed).** The first version left this race open, arguing that a note saved in the same instant looks like "note first, then disqualified". That was overruled: BR-16 says no work continues, so work that commits after the disqualification must be refused.
+- A token is compared only when its row is written, and work on a visit usually writes no Lead column. Notes, photos and reopening never do. Completing a reopened visit, and reassigning to the Inspector the Lead already has, do not either. All five handlers therefore call `ILeadRepository.RefuseCommitIfStatusChanged(lead)` right after the guard.
+- It writes the status back unchanged, so the commit carries `WHERE Status = <the status that was checked>`. It reuses the one token and `UnitOfWork`'s one translation: no counter, no schema, no second conflict mechanism.
+- **If the disqualification commits first, the work is refused with 409 and rolls back.** If the work commits first, both stand: it was done on an open Lead, and a saved note must not make an Admin's disqualification fail.
+- A photo that loses this race has already been written to storage, and the existing compensation removes it, best effort (CLAUDE.md §22). On a Lead that is already disqualified when the upload starts, nothing is written at all.
+
+**Alternatives considered:**
+- (a) Reusing `Lost`. Rejected: the Cockpit's success rate is `Won / (Won + Lost)`.
+- (b) The name `Closed`. Rejected: `Won` and `Lost` are closed too.
+- (c) A version counter, as on `Angebot`. Rejected: an Admin's contact edit could then make a customer's simultaneous decision fail. With the status token only the contact edit can lose.
+- (d) Cancelling the Inspection itself. Rejected: it would add an appointment-cancelling concept that was explicitly out of scope, and a second copy of the same fact.
+- (e) Allowing `AngebotInProgress`. Rejected for this slice: a live Angebot would have to be withdrawn.
+
+**Consequences:**
+- **An existing race is closed as a side effect.** Two simultaneous requests could each create an Angebot for one Lead; now one gets 409. The same holds for two Inspections. No separate Angebot mechanism was added.
+- A contact edit, an assignment or work on the visit that races a status transition can now get 409 instead of both landing. For the visit that includes transitions other than disqualifying, such as an Angebot being created in the same instant.
+- A losing Angebot creation has already taken its number, so the sequence can show a gap, as any failed creation already could (D52).
+- A customer who cancels while the Angebot is being drafted still cannot be closed. That belongs to the Angebot dead-ends work (`NEXT_STEPS.md` §8c, §8j).

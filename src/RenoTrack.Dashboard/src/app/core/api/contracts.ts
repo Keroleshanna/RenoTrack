@@ -94,12 +94,24 @@ export const LEAD_STATUSES = [
   'AngebotSent',
   'Won',
   'Lost',
+  'Disqualified',
 ] as const;
 
 export type LeadStatusDto = (typeof LEAD_STATUSES)[number];
 
-/** `Won` and `Lost` are terminal (`StateMachine.md` §1.4) — history, not work. */
-export const TERMINAL_LEAD_STATUSES: readonly LeadStatusDto[] = ['Won', 'Lost'];
+/** `Won`, `Lost` and `Disqualified` are terminal (`StateMachine.md` §1.4) — history, not work. */
+export const TERMINAL_LEAD_STATUSES: readonly LeadStatusDto[] = ['Won', 'Lost', 'Disqualified'];
+
+/** Why an enquiry is not pursued (BR-16). A closed set: the server has no "other" and no free text. */
+export const LEAD_DISQUALIFICATION_REASONS = [
+  'SpamOrInvalid',
+  'Duplicate',
+  'Unreachable',
+  'CustomerWithdrew',
+  'DeclinedByCompany',
+] as const;
+
+export type LeadDisqualificationReasonDto = (typeof LEAD_DISQUALIFICATION_REASONS)[number];
 
 export type LeadSourceDto = 'Website' | 'Phone' | 'Email';
 
@@ -125,6 +137,10 @@ export interface LeadDto {
   readonly status: LeadStatusDto;
   readonly assignedInspectorId: number | null;
   readonly createdAt: string;
+
+  /** Both set only on a `Disqualified` Lead. */
+  readonly disqualificationReason: LeadDisqualificationReasonDto | null;
+  readonly disqualifiedAt: string | null;
 }
 
 // ---- Angebote -----------------------------------------------------------------------------------
@@ -577,6 +593,9 @@ export interface InspectionDetailDto {
   readonly notes: string | null;
   readonly completedAt: string | null;
   readonly photoCount: number;
+
+  /** A visit whose enquiry is `Disqualified` can no longer be changed (BR-16). */
+  readonly leadStatus: LeadStatusDto;
 }
 
 // ---- Users --------------------------------------------------------------------------------------
