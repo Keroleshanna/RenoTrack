@@ -19,12 +19,16 @@ public static class ProvisioningExitCodes
 }
 
 /// <summary>
-/// Runs one provisioning operation (D117) against a database that has already been migrated and
-/// initialized by the deployment step.
+/// Runs one provisioning operation (D117, D119) against a database the deployment step has already
+/// migrated.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Order, for both operations:</b> verify the database read-only (D63's checks) → apply the
+/// <b>Roles first, separately (D119).</b> <c>initialize-roles</c> checks the migration history and creates
+/// the roles; it does not run the full readiness check, which requires the very roles it creates.
+/// </para>
+/// <para>
+/// <b>Order, for both account operations:</b> verify the database read-only (D63's checks) → apply the
 /// operation's own refusals → only then read the password → write → audit. Reading the password last
 /// means an operator is never asked for a secret that is about to be refused anyway.
 /// </para>
@@ -50,6 +54,11 @@ public sealed class AccountProvisioningRunner(
         await using var scope = services.CreateAsyncScope();
         var provider = scope.ServiceProvider;
 
+        if (command.Operation == ProvisioningOperation.InitializeRoles)
+        {
+            return await InitializeRolesAsync(provider.GetRequiredService<RoleProvisioningService>(), cancellationToken);
+        }
+
         try
         {
             await provider.GetRequiredService<DatabaseInitializer>().InitializeAsync(cancellationToken);
@@ -71,6 +80,24 @@ public sealed class AccountProvisioningRunner(
             ProvisioningOperation.ResetAdminPassword => await ResetAdminPasswordAsync(command, accounts, audit, cancellationToken),
             _ => ProvisioningExitCodes.Usage,
         };
+    }
+
+    private async Task<int> InitializeRolesAsync(RoleProvisioningService roles, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await roles.EnsureRolesAsync(cancellationToken);
+        }
+        catch (Exception exception)
+        {
+            // The innermost message: EF Core's own wrapper only says "see the inner exception".
+            await error.WriteLineAsync($"The roles were not initialized: {exception.GetBaseException().Message}");
+            return ProvisioningExitCodes.DatabaseNotReady;
+        }
+
+        await output.WriteLineAsync(
+            $"The roles {string.Join(" and ", IdentityRoleSeeder.RoleNames)} are present. No account was created.");
+        return ProvisioningExitCodes.Success;
     }
 
     private async Task<int> ProvisionAdminAsync(

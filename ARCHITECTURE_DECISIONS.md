@@ -3692,3 +3692,44 @@ A duplicate email is 409 "An account with this email already exists.", compared 
 - `LEAD_INTAKE_INTEGRATION.md` is the guide for the website's developer.
 
 **Also in this slice: D109's length limits now bind on contact corrections.** `PUT /api/v1/leads/{id}` had none, so an over-long value failed at the database as a 500. The validator and `Lead.UpdateContactDetails` now read the same constants as creation; the Domain measures after trimming, and its guards run before any assignment. No migration.
+
+---
+
+## D119 — Production Runtime Package: One Artifact, the Dashboard Served by the API, Explicit Role Provisioning, and a Read-Only Startup
+
+**Slice 3 (Production Runtime Package). Completes D63 and amends D117:** the provisioning tool gains a third operation.
+
+**Context.** RenoTrack had no defined way to be installed. Three gaps stood out:
+- The Dashboard had no host. Its relative `/api/v1/...` paths (D74) need the API's own origin.
+- D63 named a migration bundle that nothing built.
+- `Architecture.md` §13.1 told an operator to create the roles by running a *non-Production* instance against the production database. That switches off the very guards Production depends on.
+
+**Decision.**
+1. **One package per commit, built by CI from a clean checkout:** `renotrack-<commit>/` with `api/`, `website/`, `provisioning/`, `migrations/` and `RUNBOOK.md`. Portable builds, no hosting provider. Secrets, content packs, file storage and Data Protection keys stay outside it.
+2. **The API serves the Dashboard,** added at publish time and optional at build time. Assets go through `MapStaticAssets`. Deep links answer with `index.html` only for GET/HEAD requests that matched no endpoint, are not under `/api` and name no file. A packaged Dashboard adds `X-Frame-Options: DENY` and `X-Content-Type-Options: nosniff`.
+3. **The migration bundle is an explicit deployment artifact,** one per operating system, self-contained, with `dotnet-ef` pinned in the tool manifest. It reads `ConnectionStrings__RenoTrackDb`; LocalDB stays the developer default.
+4. **Roles are created by `initialize-roles`,** an operation of the provisioning tool. It checks the migration history (the check startup uses), then creates both roles or neither. It creates no user and changes no schema.
+5. **Production startup stays read-only.** `DatabaseInitializer` gained no write path. The new `RoleProvisioningService` is registered only in the tool's container.
+6. **Database readiness, role provisioning and user provisioning are three separate steps.** None of them performs another.
+7. **The API sends HSTS outside Development:** 30 days, no subdomains, no preload, after the trusted forwarded headers and before HTTPS redirection.
+8. **Schema rollback is restoring the backup and starting the previous package.** Down-migrations destroy data and are not a rollback mechanism.
+
+**How both roles are all-or-nothing.** `IdentityRoleSeeder` commits each role in its own scope on purpose (D55), and is unchanged. An ambient transaction joins its commits. That alone would add a hazard the seeder does not have: two runs, each holding the row it inserted, can wait on each other and deadlock. So the transaction first takes an exclusive application lock, and concurrent runs queue. The hazard appears when `READ_COMMITTED_SNAPSHOT` is off, which is the default for a database created before the bundle runs; EF turns it on for databases it creates itself. The race test therefore runs under both settings. The transaction stays on one pooled connection; with pooling off it would need to become distributed, and fails before committing anything.
+
+**Verification in CI.** `runtime-package` builds and inspects the package. `production-rehearsal` has no checkout: it installs the package on Windows with LocalDB, checks each startup refusal, creates the roles and the first Admin, starts both applications in Production, and drives the Dashboard in Chrome. The business workflow is deliberately not part of it.
+
+**Alternatives considered:**
+- (a) A write-capable mode or method on `DatabaseInitializer`. Rejected by the Product Owner: startup's own class would be one setting away from writing in Production.
+- (b) Roles as migration seed data. Rejected: it would merge reference data into the schema step, and collide with databases where the seeder already created them.
+- (c) `MapFallbackToFile`, with or without an `/api` exclusion pattern or catch-all. Rejected after trying them: `/` became 404, or API 405s changed.
+- (d) A separate static host for the Dashboard. Rejected: a second origin would need CORS or another proxy rule, for nothing in return.
+- (e) A full Content Security Policy now. Deferred: Angular's build uses an inline `onload` handler for its style sheet, which a strict policy blocks.
+
+**Consequences:**
+- The API accepts only an exactly matching database, so an update needs a short downtime.
+- An update that breaks after customers have used it cannot simply be undone: a restored backup also restores the number sequences (`RUNBOOK.md` §5).
+- A bundle started without the environment variable targets the machine's LocalDB, not the server. The runbook says so.
+
+**An equivalent mutation, recorded so nobody hunts for a missing test.** Removing the GET/HEAD condition from the deep-link check survives every test. The responses to seven other methods on `/` and `/leads/5` were compared byte for byte with and without it, and are identical. The branch contains only a path rewrite and the static-file middleware, which passes on anything but GET and HEAD. Routing has already run and matched nothing, so the answer is the same empty 404. The condition stays: it states the contract in the place that decides it, instead of relying on a property of the next component. A test pins that contract: another method on a Dashboard address answers exactly as it does without a Dashboard.
+
+**Finding recorded, not fixed here — the Website's HSTS.** `RenoTrack.Website` calls `UseHsts` *before* `UseForwardedHeaders`, so behind a TLS-terminating proxy it sends no HSTS header. Confirmed on the published Website. It needs its own small slice; this one changes no Website code.
