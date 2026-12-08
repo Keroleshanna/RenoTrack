@@ -309,6 +309,13 @@ public sealed class Lead
         AssignedInspectorId = inspectorId;
     }
 
+    /// <summary>
+    /// An appointment can be moved only while its visit is still ahead (<b>D121</b>). A reopened visit
+    /// leaves the Lead at <c>InspectionDone</c> or later, so its date stays what it was.
+    /// </summary>
+    public void EnsureAppointmentCanBeMoved() =>
+        EnsureStatus(LeadStatus.InspectionScheduled, nameof(EnsureAppointmentCanBeMoved));
+
     private void EnsureStatus(LeadStatus expected, string transitionName)
     {
         if (Status != expected)

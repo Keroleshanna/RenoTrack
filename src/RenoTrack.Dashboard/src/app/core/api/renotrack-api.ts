@@ -587,6 +587,22 @@ export class RenoTrackApi {
     return this.http.put<InspectionDto>(`/api/v1/inspections/${id}/inspector`, { inspectorId });
   }
 
+  /**
+   * Moves an open visit to another time (D121 — Admin only). Both are local wall-clock times without
+   * a zone, as in scheduling. `expectedScheduledAt` is the `scheduledAt` string exactly as it was
+   * read; a `Date` round trip could lose digits and turn every move into a 409.
+   */
+  rescheduleInspection(
+    id: number,
+    scheduledAt: string,
+    expectedScheduledAt: string,
+  ): Observable<InspectionDto> {
+    return this.http.put<InspectionDto>(`/api/v1/inspections/${id}/appointment`, {
+      scheduledAt,
+      expectedScheduledAt,
+    });
+  }
+
   /** `to` is exclusive server-side, so `[day, day+1)` is exactly one day. */
   inspections(from: Date, to: Date, includeCompleted = true): Observable<InspectionDetailDto[]> {
     return this.http.get<InspectionDetailDto[]>('/api/v1/inspections', {

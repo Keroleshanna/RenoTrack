@@ -1,3 +1,4 @@
+import { LEAD_STATUSES } from '../../core/api/contracts';
 import { inspectionCapabilitiesFor } from './inspection-capabilities';
 
 /**
@@ -51,7 +52,7 @@ describe('Inspection capabilities', () => {
       for (const completedAt of [null, COMPLETED]) {
         const granted = Object.values(inspectionCapabilitiesFor(role, completedAt, 'Disqualified'));
 
-        expect(granted).toEqual([false, false, false, false, false]);
+        expect(granted).toEqual([false, false, false, false, false, false]);
       }
     }
   });
@@ -66,6 +67,21 @@ describe('Inspection capabilities', () => {
     // A finished visit is immutable evidence of who attended it, so this is refused for the same
     // reason a late photo is — the server answers 409 either way.
     expect(inspectionCapabilitiesFor('admin', COMPLETED, 'InspectionDone').canReassign).toBeFalse();
+  });
+
+  // ---- Moving the appointment (D121 — Admin F, Inspector —) ----
+
+  it('lets only Verwaltung move an open visit, and only while the enquiry is at InspectionScheduled', () => {
+    for (const role of ['admin', 'inspector', null] as const) {
+      for (const completedAt of [null, COMPLETED]) {
+        for (const status of LEAD_STATUSES) {
+          // An open visit on a later status is a reopened one: its date stays what it was.
+          expect(inspectionCapabilitiesFor(role, completedAt, status).canReschedule)
+            .withContext(`${role} / ${completedAt} / ${status}`)
+            .toBe(role === 'admin' && completedAt === null && status === 'InspectionScheduled');
+        }
+      }
+    }
   });
 
   // ---- Reopen (BR-10's own named remedy) ----

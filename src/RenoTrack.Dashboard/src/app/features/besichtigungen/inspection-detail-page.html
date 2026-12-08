@@ -143,12 +143,18 @@
         }
       </section>
 
+      <!-- Whoever may move a visit may also reassign it, so canReschedule needs no mention here. -->
       @if (capabilities().canComplete || capabilities().canReassign) {
         <footer class="actions">
           <!-- §2, Admin only, and refused once BR-10 closes the visit. -->
           @if (capabilities().canReassign) {
             <button type="button" class="rt-button" [disabled]="busy()" (click)="openReassign()">
               {{ t().inspectionDetail.reassign }}
+            </button>
+          }
+          @if (capabilities().canReschedule) {
+            <button type="button" class="rt-button" [disabled]="busy()" (click)="openReschedule()">
+              {{ t().inspectionDetail.reschedule }}
             </button>
           }
           @if (capabilities().canComplete) {
@@ -231,6 +237,45 @@
             (click)="reopen()"
           >
             {{ t().inspectionDetail.reopen }}
+          </button>
+        </ng-container>
+      </app-dialog>
+
+      <!-- D121. Nobody is told automatically, so the dialog says so before it runs. -->
+      <app-dialog
+        [open]="rescheduleOpen()"
+        [heading]="t().inspectionDetail.reschedule"
+        [description]="t().inspectionDetail.rescheduleHint"
+        (closed)="rescheduleOpen.set(false)"
+      >
+        <form [formGroup]="rescheduleForm" (ngSubmit)="reschedule()">
+          <div class="rt-field">
+            <label class="rt-field__label" for="reschedule-at">{{ t().leadDetail.dateTime }}</label>
+            <input
+              id="reschedule-at"
+              class="rt-input"
+              type="datetime-local"
+              formControlName="scheduledAt"
+            />
+            @if (rescheduleForm.controls.scheduledAt.touched && rescheduleForm.invalid) {
+              <span class="rt-field__error">{{ t().angebotDetail.required }}</span>
+            } @else if (rescheduleUnchanged()) {
+              <span class="rt-field__error">{{ t().inspectionDetail.rescheduleUnchanged }}</span>
+            }
+          </div>
+        </form>
+
+        <ng-container dialogActions>
+          <button type="button" class="rt-button" (click)="rescheduleOpen.set(false)">
+            {{ t().actions.cancel }}
+          </button>
+          <button
+            type="button"
+            class="rt-button rt-button--primary"
+            [disabled]="busy()"
+            (click)="reschedule()"
+          >
+            {{ t().actions.save }}
           </button>
         </ng-container>
       </app-dialog>

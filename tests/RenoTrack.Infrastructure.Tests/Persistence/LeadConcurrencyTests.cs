@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -9,6 +10,7 @@ using RenoTrack.Application.Common.Interfaces;
 using RenoTrack.Application.Inspections.Commands.CompleteInspection;
 using RenoTrack.Application.Inspections.Commands.ReassignInspection;
 using RenoTrack.Application.Inspections.Commands.ReopenInspection;
+using RenoTrack.Application.Inspections.Commands.RescheduleInspection;
 using RenoTrack.Application.Inspections.Commands.ScheduleInspection;
 using RenoTrack.Application.Inspections.Commands.UpdateInspectionNotes;
 using RenoTrack.Application.Inspections.Commands.UploadInspectionPhoto;
@@ -203,7 +205,7 @@ public sealed class LeadConcurrencyTests(RenoTrackDbContextFixture fixture) : IA
         get
         {
             var data = new TheoryData<string, string>();
-            foreach (var action in new[] { "notes", "photo", "reopen", "complete again", "reassign" })
+            foreach (var action in new[] { "notes", "photo", "reopen", "complete again", "reassign", "reschedule" })
             {
                 data.Add(action, "ON");
                 data.Add(action, "OFF");
@@ -301,6 +303,175 @@ public sealed class LeadConcurrencyTests(RenoTrackDbContextFixture fixture) : IA
         Assert.Equal(2, (await VisitStateAsync(visit.InspectionId)).Photos);
     }
 
+    // ---- Moving the appointment (D121) -----------------------------------------------------------
+
+    private static readonly DateTime MovedTo = new(2027, 5, 3, 9, 0, 0);
+
+    /// <summary>The token on <c>Inspections.ScheduledAt</c>: neither move changes the Lead's status.</summary>
+    [Theory]
+    [MemberData(nameof(SnapshotSettings))]
+    public Task Two_moves_from_the_same_appointment_leave_exactly_one(string snapshot) => RaceAsync(snapshot, async () =>
+    {
+        var visit = await SeedVisitAsync("reschedule");
+
+        var secondWon = await RaceOnceAsync(
+            visit.LeadId,
+            (context, unitOfWork) => MoveAsync(context, unitOfWork, visit, MovedTo),
+            (context, unitOfWork) => MoveAsync(context, unitOfWork, visit, MovedTo.AddDays(1)));
+
+        Assert.Equal(secondWon ? MovedTo.AddDays(1) : MovedTo, (await VisitStateAsync(visit.InspectionId)).ScheduledAt);
+        await using var context = fixture.CreateContext();
+        Assert.Equal([AuditAction.InspectionRescheduled], await AuditActionsAsync(context, visit.LeadId));
+    });
+
+    [Theory]
+    [MemberData(nameof(SnapshotSettings))]
+    public Task A_move_overtaken_by_the_completion_is_refused(string snapshot) => RaceAsync(snapshot, async () =>
+    {
+        var visit = await SeedVisitAsync("reschedule");
+
+        var (completed, moved) = await InOrderAsync(
+            (context, unitOfWork) => ActAsync("complete", context, unitOfWork, visit, new MemoryFiles()),
+            (context, unitOfWork) => MoveAsync(context, unitOfWork, visit, MovedTo));
+
+        Assert.Null(completed);
+        Assert.True(moved is ConflictException, $"The move was not refused: {moved?.ToString() ?? "it was saved after the completion"}");
+        var state = await VisitStateAsync(visit.InspectionId);
+        Assert.Equal(visit.ScheduledAt, state.ScheduledAt);
+        Assert.NotNull(state.CompletedAt);
+
+        await using var context = fixture.CreateContext();
+        Assert.Equal([AuditAction.InspectionDone], await AuditActionsAsync(context, visit.LeadId));
+    });
+
+    /// <summary>
+    /// Both stand once the completion has read the new appointment. One that had loaded the old
+    /// appointment is refused first, and changes nothing.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(SnapshotSettings))]
+    public Task A_move_that_commits_first_stays_and_the_completion_follows(string snapshot) => RaceAsync(snapshot, async () =>
+    {
+        var visit = await SeedVisitAsync("reschedule");
+
+        var (moved, outdated) = await InOrderAsync(
+            (context, unitOfWork) => MoveAsync(context, unitOfWork, visit, MovedTo),
+            (context, unitOfWork) => ActAsync("complete", context, unitOfWork, visit, new MemoryFiles()));
+
+        Assert.Null(moved);
+        Assert.IsType<ConflictException>(outdated);
+        Assert.Null((await VisitStateAsync(visit.InspectionId)).CompletedAt);
+
+        await using (var fresh = fixture.CreateContext())
+        {
+            await ActAsync("complete", fresh, new UnitOfWork(fresh), visit, new MemoryFiles());
+        }
+
+        var state = await VisitStateAsync(visit.InspectionId);
+        Assert.Equal(MovedTo, state.ScheduledAt);
+        Assert.NotNull(state.CompletedAt);
+
+        await using var context = fixture.CreateContext();
+        Assert.Equal(LeadStatus.InspectionDone, (await context.Leads.SingleAsync(l => l.Id == visit.LeadId)).Status);
+        Assert.Equal(
+            [AuditAction.InspectionRescheduled, AuditAction.InspectionDone], await AuditActionsAsync(context, visit.LeadId));
+    });
+
+    /// <summary>Released together, so SQL Server decides. Never a deadlock, never half a result.</summary>
+    [Theory]
+    [MemberData(nameof(SnapshotSettings))]
+    public Task A_move_released_together_with_the_completion_is_all_or_nothing(string snapshot) => RaceAsync(snapshot, async () =>
+    {
+        var visit = await SeedVisitAsync("reschedule");
+
+        var (moved, completed) = await TogetherAsync(
+            (context, unitOfWork) => MoveAsync(context, unitOfWork, visit, MovedTo),
+            (context, unitOfWork) => ActAsync("complete", context, unitOfWork, visit, new MemoryFiles()));
+
+        Assert.True(moved is null or ConflictException, $"Move: {moved}");
+        Assert.True(completed is null or ConflictException, $"Completion: {completed}");
+        Assert.True(moved is null || completed is null, "Both were refused.");
+
+        var state = await VisitStateAsync(visit.InspectionId);
+        Assert.Equal(moved is null ? MovedTo : visit.ScheduledAt, state.ScheduledAt);
+        Assert.Equal(completed is null, state.CompletedAt is not null);
+        await using var context = fixture.CreateContext();
+        Assert.Equal(
+            completed is null ? LeadStatus.InspectionDone : LeadStatus.InspectionScheduled,
+            (await context.Leads.SingleAsync(l => l.Id == visit.LeadId)).Status);
+    });
+
+    /// <summary>The freshness check: the colleague's move was already committed when this one was loaded.</summary>
+    [Fact]
+    public async Task A_move_based_on_an_outdated_appointment_is_refused()
+    {
+        var visit = await SeedVisitAsync("reschedule");
+        await using (var first = fixture.CreateContext())
+        {
+            await MoveAsync(first, new UnitOfWork(first), visit, MovedTo);
+        }
+
+        await using var second = fixture.CreateContext();
+        await Assert.ThrowsAsync<ConflictException>(
+            () => MoveAsync(second, new UnitOfWork(second), visit, MovedTo.AddDays(1)));
+
+        Assert.Equal(MovedTo, (await VisitStateAsync(visit.InspectionId)).ScheduledAt);
+    }
+
+    [Fact]
+    public async Task A_photo_saved_at_the_same_moment_as_a_move_is_kept_and_so_is_the_move()
+    {
+        var visit = await SeedVisitAsync("reschedule");
+        var files = new MemoryFiles();
+
+        var (photo, moved) = await TogetherAsync(
+            (context, unitOfWork) => ActAsync("photo", context, unitOfWork, visit, files),
+            (context, unitOfWork) => MoveAsync(context, unitOfWork, visit, MovedTo));
+
+        Assert.Null(photo);
+        Assert.Null(moved);
+        var state = await VisitStateAsync(visit.InspectionId);
+        Assert.Equal((1, MovedTo), (state.Photos, state.ScheduledAt));
+        Assert.Single(files.Stored);
+    }
+
+    /// <summary>
+    /// The appointment is a wall-clock time: what was entered is what is read, to the last digit. The
+    /// dates lie around the German clock changes of 2027: the Mondays after them, an hour that does
+    /// not exist and one that exists twice.
+    /// </summary>
+    [Theory]
+    [InlineData("2027-03-29T09:00:00.0000000")]
+    [InlineData("2027-03-28T02:30:00.0000000")]
+    [InlineData("2027-10-31T02:30:00.0000000")]
+    [InlineData("2027-11-01T09:00:00.0000000")]
+    [InlineData("2027-06-01T08:15:30.1234567")]
+    public async Task A_moved_appointment_is_stored_exactly_as_entered_and_can_be_moved_again(string entered)
+    {
+        var visit = await SeedVisitAsync("reschedule");
+        await using (var context = fixture.CreateContext())
+        {
+            await MoveAsync(context, new UnitOfWork(context), visit, DateTime.Parse(entered, CultureInfo.InvariantCulture));
+        }
+
+        var stored = (await VisitStateAsync(visit.InspectionId)).ScheduledAt;
+        Assert.Equal((entered, DateTimeKind.Unspecified), (stored.ToString("O", CultureInfo.InvariantCulture), stored.Kind));
+
+        // What was read back is a valid expectedScheduledAt for the next move.
+        await using (var context = fixture.CreateContext())
+        {
+            await MoveAsync(context, new UnitOfWork(context), visit with { ScheduledAt = stored }, MovedTo);
+        }
+
+        Assert.Equal(MovedTo, (await VisitStateAsync(visit.InspectionId)).ScheduledAt);
+    }
+
+    private static Task MoveAsync(RenoTrackDbContext context, IUnitOfWork unitOfWork, SeededVisit visit, DateTime to) =>
+        new RescheduleInspectionCommandHandler(
+                new RescheduleInspectionCommandValidator(), new InspectionRepository(context), new LeadRepository(context),
+                unitOfWork, Audit(context))
+            .HandleAsync(new RescheduleInspectionCommand(visit.InspectionId, to, visit.ScheduledAt, visit.InspectorId), default);
+
     private static Task ActAsync(
         string action, RenoTrackDbContext context, IUnitOfWork unitOfWork, SeededVisit visit, IFileStorage files)
     {
@@ -318,12 +489,13 @@ public sealed class LeadConcurrencyTests(RenoTrackDbContextFixture fixture) : IA
             "reopen" => new ReopenInspectionCommandHandler(
                     new ReopenInspectionCommandValidator(), inspections, leads, unitOfWork, ownership, Audit(context))
                 .HandleAsync(new ReopenInspectionCommand(visit.InspectionId, visit.InspectorId), default),
-            "complete again" => new CompleteInspectionCommandHandler(
+            "complete" or "complete again" => new CompleteInspectionCommandHandler(
                     new CompleteInspectionCommandValidator(), inspections, leads, unitOfWork, Audit(context), ownership)
                 .HandleAsync(new CompleteInspectionCommand(visit.InspectionId, visit.InspectorId), default),
             "reassign" => new ReassignInspectionCommandHandler(
                     new ReassignInspectionCommandValidator(), inspections, leads, new AnyoneIsAnInspector(), unitOfWork, Audit(context))
                 .HandleAsync(new ReassignInspectionCommand(visit.InspectionId, visit.LeadInspectorId, visit.InspectorId), default),
+            "reschedule" => MoveAsync(context, unitOfWork, visit, MovedTo),
             _ => throw new ArgumentOutOfRangeException(nameof(action)),
         };
     }
@@ -353,19 +525,22 @@ public sealed class LeadConcurrencyTests(RenoTrackDbContextFixture fixture) : IA
         }
 
         await context.SaveChangesAsync();
-        return new SeededVisit(leadId, inspectionId, inspectorId, leadInspectorId, status);
+        var scheduledAt = (await VisitStateAsync(inspectionId)).ScheduledAt;
+        return new SeededVisit(leadId, inspectionId, inspectorId, leadInspectorId, status, scheduledAt);
     }
 
     private async Task<VisitState> VisitStateAsync(int inspectionId)
     {
         await using var context = fixture.CreateContext();
         var inspection = await context.Inspections.Include(i => i.Photos).SingleAsync(i => i.Id == inspectionId);
-        return new VisitState(inspection.Notes, inspection.Photos.Count, inspection.CompletedAt, inspection.InspectorId);
+        return new VisitState(
+            inspection.Notes, inspection.Photos.Count, inspection.CompletedAt, inspection.InspectorId, inspection.ScheduledAt);
     }
 
-    private sealed record SeededVisit(int LeadId, int InspectionId, int InspectorId, int LeadInspectorId, LeadStatus LeadStatus);
+    private sealed record SeededVisit(
+        int LeadId, int InspectionId, int InspectorId, int LeadInspectorId, LeadStatus LeadStatus, DateTime ScheduledAt);
 
-    private sealed record VisitState(string? Notes, int Photos, DateTime? CompletedAt, int InspectorId);
+    private sealed record VisitState(string? Notes, int Photos, DateTime? CompletedAt, int InspectorId, DateTime ScheduledAt);
 
     // ---- The race -----------------------------------------------------------------------------
 
@@ -507,7 +682,8 @@ public sealed class LeadConcurrencyTests(RenoTrackDbContextFixture fixture) : IA
     }
 
     private static Task<List<AuditAction>> AuditActionsAsync(RenoTrackDbContext context, int leadId) =>
-        context.AuditLogs.Where(a => a.EntityType == nameof(Lead) && a.EntityId == leadId).Select(a => a.Action).ToListAsync();
+        context.AuditLogs.Where(a => a.EntityType == nameof(Lead) && a.EntityId == leadId)
+            .OrderBy(a => a.Id).Select(a => a.Action).ToListAsync();
 
     private async Task SetSnapshotAsync(string setting)
     {

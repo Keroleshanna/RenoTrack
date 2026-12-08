@@ -1,12 +1,14 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using RenoTrack.Api.ErrorHandling;
 using RenoTrack.Api.Inspections.Dtos;
 using RenoTrack.Application.Common;
 using RenoTrack.Application.Common.Exceptions;
 using RenoTrack.Application.Inspections.Commands.CompleteInspection;
 using RenoTrack.Application.Inspections.Commands.ReassignInspection;
 using RenoTrack.Application.Inspections.Commands.ReopenInspection;
+using RenoTrack.Application.Inspections.Commands.RescheduleInspection;
 using RenoTrack.Application.Inspections.Commands.ScheduleInspection;
 using RenoTrack.Application.Inspections.Commands.UpdateInspectionNotes;
 using RenoTrack.Application.Inspections.Commands.UploadInspectionPhoto;
@@ -35,6 +37,7 @@ public sealed class InspectionsController(
     ICommandHandler<CompleteInspectionCommand, InspectionDto> completeInspectionHandler,
     ICommandHandler<UpdateInspectionNotesCommand, InspectionDto> updateNotesHandler,
     ICommandHandler<ReassignInspectionCommand, InspectionDto> reassignInspectionHandler,
+    ICommandHandler<RescheduleInspectionCommand, InspectionDto> rescheduleInspectionHandler,
     ICommandHandler<ReopenInspectionCommand, InspectionDto> reopenInspectionHandler,
     IQueryHandler<GetInspectionByIdQuery, InspectionDetailDto> getByIdHandler,
     IQueryHandler<GetInspectionScheduleQuery, IReadOnlyList<InspectionDetailDto>> getScheduleHandler)
@@ -398,6 +401,40 @@ public sealed class InspectionsController(
                 InspectionId: id,
                 request.InspectorId,
                 ReassignedByAdminId: CurrentUserId()),
+            cancellationToken);
+
+        return Ok(inspection);
+    }
+
+    /// <summary>
+    /// Moves an open visit to another date and time (FR-2.3, <c>PermissionMatrix.md</c> §2 — Admin
+    /// <c>F</c>, <b>D121</b>). The Inspector, notes, photos and Lead status stay as they are.
+    /// </summary>
+    /// <remarks>
+    /// <b>Every 409 is the same one</b>: an outdated <c>expectedScheduledAt</c>, a visit that can no
+    /// longer be moved and a lost race are indistinguishable, and the body names no id, status or
+    /// time. The 404 names no id either.
+    /// </remarks>
+    [HttpPut("{id:int}/appointment")]
+    [Authorize(Roles = Roles.Admin)]
+    [GenericConflictResponse]
+    [IdFreeNotFoundResponse]
+    [ProducesResponseType<InspectionDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Reschedule(
+        int id,
+        RescheduleInspectionRequest request,
+        CancellationToken cancellationToken)
+    {
+        var inspection = await rescheduleInspectionHandler.HandleAsync(
+            new RescheduleInspectionCommand(
+                InspectionId: id,
+                request.ScheduledAt,
+                request.ExpectedScheduledAt,
+                RescheduledByAdminId: CurrentUserId()),
             cancellationToken);
 
         return Ok(inspection);

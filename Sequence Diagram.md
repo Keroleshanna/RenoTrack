@@ -143,6 +143,19 @@ sequenceDiagram
     API-->>DASH: 201 Created
     DASH-->>AD: Lead card now shows "Inspection Scheduled"
 
+    opt The appointment has to move (D121)
+        AD->>DASH: Open the visit, "Termin verschieben", pick the new date/time
+        DASH->>API: PUT /api/v1/inspections/{id}/appointment { scheduledAt, expectedScheduledAt }
+        API->>APP: Send(RescheduleInspectionCommand)
+        APP->>REPO: Load Inspection and its Lead
+        Note over APP: 409 if the appointment is no longer expectedScheduledAt,<br/>the Lead is not InspectionScheduled, or the visit is completed
+        APP->>REPO: Inspection.Reschedule(scheduledAt)
+        REPO->>DB: UPDATE Inspections WHERE ScheduledAt = old, UPDATE Leads WHERE Status = checked
+        APP->>AUD: LogAsync(InspectionRescheduled)
+        APP-->>API: InspectionDto
+        API-->>DASH: 200 OK
+    end
+
     Note over INS,DASH: Step B — On-site visit (later, possibly on mobile browser)
     INS->>DASH: Open assigned Inspection (mobile view)
     INS->>DASH: Take/select photos, add note ("re-tile bathroom, ~10m2")

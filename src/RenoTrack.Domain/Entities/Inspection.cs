@@ -156,6 +156,21 @@ public sealed class Inspection
         InspectorId = inspectorId;
     }
 
+    /// <summary>
+    /// Moves the appointment (FR-2.3, <b>D121</b>). Same visit, so nothing else changes. The date is a
+    /// local wall-clock time, like the one <see cref="Schedule"/> takes, and may lie in the past.
+    /// <para>
+    /// Refusing a <em>reopened</em> visit needs the Lead's status, so the Application layer calls
+    /// <c>Lead.EnsureAppointmentCanBeMoved()</c> first.
+    /// </para>
+    /// </summary>
+    /// <exception cref="InvalidOperationException">Thrown if this Inspection is already completed (BR-10).</exception>
+    public void Reschedule(DateTime scheduledAt)
+    {
+        EnsureNotCompleted(nameof(Reschedule));
+        ScheduledAt = scheduledAt;
+    }
+
     private void EnsureNotCompleted(string actionName)
     {
         if (CompletedAt is not null)

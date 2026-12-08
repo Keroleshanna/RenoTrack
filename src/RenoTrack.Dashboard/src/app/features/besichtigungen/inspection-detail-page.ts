@@ -75,6 +75,13 @@ export class InspectionDetailPage {
 
   protected readonly reopenOpen = signal(false);
 
+  protected readonly rescheduleOpen = signal(false);
+  protected readonly rescheduleUnchanged = signal(false);
+
+  protected readonly rescheduleForm = new FormGroup({
+    scheduledAt: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+  });
+
   /** Files chosen for upload, held until the user confirms — never uploaded on selection. */
   protected readonly pendingFiles = signal<readonly File[]>([]);
 
@@ -241,6 +248,50 @@ export class InspectionDetailPage {
     );
   }
 
+  protected openReschedule(): void {
+    this.rescheduleForm.reset({ scheduledAt: toInputValue(this.inspection()!.scheduledAt) });
+    this.rescheduleUnchanged.set(false);
+    this.rescheduleOpen.set(true);
+  }
+
+  /**
+   * Moves the visit (D121). The time is sent as the control produced it, a local wall-clock time, and
+   * the appointment this screen showed goes along unchanged. A 409 means the visit moved on since it
+   * was read, so the dialog closes and the current state is loaded before the Admin decides again.
+   */
+  protected reschedule(): void {
+    const shown = this.inspection()!.scheduledAt;
+    const { scheduledAt } = this.rescheduleForm.getRawValue();
+
+    this.rescheduleUnchanged.set(scheduledAt === toInputValue(shown));
+    if (this.rescheduleForm.invalid || this.rescheduleUnchanged()) {
+      this.rescheduleForm.markAllAsTouched();
+      return;
+    }
+
+    this.busy.set(true);
+
+    this.api.rescheduleInspection(this.id, scheduledAt, shown).subscribe({
+      next: () => {
+        this.busy.set(false);
+        this.rescheduleOpen.set(false);
+        this.notifier.success(this.t().inspectionDetail.rescheduled);
+        this.reload();
+      },
+      error: (error: unknown) => {
+        this.busy.set(false);
+        this.rescheduleOpen.set(false);
+
+        if (error instanceof ApiError && error.kind === 'conflict') {
+          this.notifier.error(this.t().inspectionDetail.conflictReloaded);
+          this.reload();
+          return;
+        }
+        this.notifier.error(this.messageFor(error));
+      },
+    });
+  }
+
   private perform(
     request: Observable<unknown>,
     successMessage: string,
@@ -266,4 +317,9 @@ export class InspectionDetailPage {
     const kind = error instanceof ApiError ? error.kind : 'server';
     return this.t().errors[kind];
   }
+}
+
+/** `yyyy-MM-ddTHH:mm`, cut from the text: an appointment has no zone, so nothing may convert it. */
+function toInputValue(scheduledAt: string): string {
+  return scheduledAt.slice(0, 16);
 }

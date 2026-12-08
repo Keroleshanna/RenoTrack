@@ -529,6 +529,14 @@ export const DE = {
       'Die Anfrage wird derselben Bauleitung zugewiesen (BR-13). Nach dem Abschluss ist eine Übertragung nicht mehr möglich.',
     reassigned: 'Besichtigung wurde übertragen.',
 
+    reschedule: 'Termin verschieben',
+    rescheduleHint:
+      'RenoTrack benachrichtigt niemanden automatisch. Bitte informieren Sie den Kunden und die Bauleitung selbst.',
+    rescheduleUnchanged: 'Bitte einen anderen Termin wählen.',
+    rescheduled: 'Termin wurde verschoben.',
+    conflictReloaded:
+      'Die Besichtigung wurde inzwischen geändert. Der aktuelle Stand wurde neu geladen — bitte prüfen und bei Bedarf erneut versuchen.',
+
     leadDisqualifiedHint:
       'Die zugehörige Anfrage wird nicht weiterverfolgt. Diese Besichtigung kann nicht mehr bearbeitet werden.',
   },

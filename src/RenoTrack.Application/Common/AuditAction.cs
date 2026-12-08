@@ -283,4 +283,10 @@ public enum AuditAction
     /// left and the reason in <c>details</c>, never any contact data.
     /// </summary>
     LeadDisqualified,
+
+    /// <summary>
+    /// An Admin moved an Inspection's appointment (FR-2.3, D121). Logged against the <c>Lead</c>, like
+    /// the other visit milestones, with the old and the new time in <c>details</c>.
+    /// </summary>
+    InspectionRescheduled,
 }

@@ -356,6 +356,22 @@ public class LeadTests
             Assert.Null(exception);
     }
 
+    /// <summary>Also what refuses a reopened visit: its Lead is at <c>InspectionDone</c> or later (D121).</summary>
+    [Theory]
+    [MemberData(nameof(AllStatuses))]
+    public void EnsureAppointmentCanBeMoved_AllowsOnlyInspectionScheduled(LeadStatus status)
+    {
+        var lead = CreateLeadInStatus(status);
+
+        var exception = Record.Exception(lead.EnsureAppointmentCanBeMoved);
+
+        if (status == LeadStatus.InspectionScheduled)
+            Assert.Null(exception);
+        else
+            Assert.IsType<InvalidOperationException>(exception);
+        Assert.Equal(status, lead.Status);
+    }
+
     // ---- Test helpers ------------------------------------------------
 
     /// <summary>

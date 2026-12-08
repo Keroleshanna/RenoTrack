@@ -116,9 +116,10 @@ import { WorkspacePage } from './workspace-page';
                     Inspector planning their day should not have to go back to the Cockpit for it.
                   -->
                   @if (visitFor(lead.id); as visit) {
-                    <span class="rt-table__primary">
+                    <!-- The way to a visit missed before this week, which the schedule leaves out (D121). -->
+                    <a class="row-link" [routerLink]="['/besichtigungen', visit.id]">
                       {{ visit.scheduledAt | date: t().formats.date : undefined : locale() }}
-                    </span>
+                    </a>
                     <span class="rt-table__secondary">
                       {{ visit.scheduledAt | date: t().formats.time : undefined : locale() }}
                       @if (visit.completedAt) {

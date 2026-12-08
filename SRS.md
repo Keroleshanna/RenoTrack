@@ -124,7 +124,7 @@ Each feature below is written as: **Description**, **Actors**, **Requirements** 
 
 - FR-2.1: The Admin shall be able to manually create a Lead for phone or email contacts (name, phone, email, address, notes, source = "Phone"/"Email").
 - FR-2.2: Every Lead shall have a status reflecting its position in the pipeline (e.g. New → Inspection Scheduled → Inspection Done → Angebot In Review → Angebot Sent → Angebot Approved / Angebot Rejected → Project → Completed).
-- FR-2.3: The Admin shall be able to record a scheduled Inspection appointment (date/time, assigned Inspector) against a Lead.
+- FR-2.3: The Admin shall be able to record a scheduled Inspection appointment (date/time, assigned Inspector) against a Lead. The Admin shall be able to **move** that appointment to another date/time until the visit has been completed. RenoTrack notifies nobody about the move. *(Moving added by Slice 5, `ARCHITECTURE_DECISIONS.md` **D121**.)*
 - FR-2.4: The dashboard shall provide a Lead list/pipeline view, filterable by status, assigned Inspector, and date range.
 - FR-2.5: Every status change and key action on a Lead shall be recorded in an activity/audit trail visible on the Lead's detail page.
 - FR-2.6: The Admin shall be able to **disqualify** a Lead that will not be pursued, as long as no Angebot exists for it, by choosing one fixed reason: spam or invalid, duplicate, customer unreachable, customer withdrew, or declined by the company. Disqualifying is final, sends no email, and is distinct from a customer rejecting an Angebot. A disqualified Lead leaves the default Lead list and the open counts, and stays findable by its status. *(Added by Slice 4, `ARCHITECTURE_DECISIONS.md` **D120**, BR-16.)*

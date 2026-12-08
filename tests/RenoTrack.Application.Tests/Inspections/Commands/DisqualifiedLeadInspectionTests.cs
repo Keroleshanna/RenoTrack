@@ -3,6 +3,7 @@ using RenoTrack.Application.Common;
 using RenoTrack.Application.Inspections.Commands.CompleteInspection;
 using RenoTrack.Application.Inspections.Commands.ReassignInspection;
 using RenoTrack.Application.Inspections.Commands.ReopenInspection;
+using RenoTrack.Application.Inspections.Commands.RescheduleInspection;
 using RenoTrack.Application.Inspections.Commands.UpdateInspectionNotes;
 using RenoTrack.Application.Inspections.Commands.UploadInspectionPhoto;
 using RenoTrack.Application.Tests.Fakes;
@@ -67,6 +68,14 @@ public class DisqualifiedLeadInspectionTests
             new ReassignInspectionCommandValidator(), _inspections, _leads, new FakeUserQueries(), _unitOfWork, _audit)
         .HandleAsync(new ReassignInspectionCommand(id, 6, 1), default);
 
+    private async Task RescheduleAsync(int id)
+    {
+        var current = (await _inspections.GetByIdAsync(id, default))!.ScheduledAt;
+        await new RescheduleInspectionCommandHandler(
+                new RescheduleInspectionCommandValidator(), _inspections, _leads, _unitOfWork, _audit)
+            .HandleAsync(new RescheduleInspectionCommand(id, current.AddDays(1), current, 1), default);
+    }
+
     private Task ActAsync(string action, int id) => action switch
     {
         "notes" => NotesAsync(id),
@@ -74,6 +83,7 @@ public class DisqualifiedLeadInspectionTests
         "complete" => CompleteAsync(id),
         "reopen" => ReopenAsync(id),
         "reassign" => ReassignAsync(id),
+        "reschedule" => RescheduleAsync(id),
         _ => throw new ArgumentOutOfRangeException(nameof(action)),
     };
 
@@ -83,12 +93,13 @@ public class DisqualifiedLeadInspectionTests
     [InlineData("complete")]
     [InlineData("reopen")]
     [InlineData("reassign")]
+    [InlineData("reschedule")]
     public async Task EveryInspectionWrite_IsRefused_AndLeavesNothingBehind(string action)
     {
         // A reopening needs a completed visit; everything else an open one. So BR-16 is the only
         // rule left that can refuse.
         var inspection = SeedInspection(completed: action == "reopen");
-        var completedAt = inspection.CompletedAt;
+        var (completedAt, scheduledAt) = (inspection.CompletedAt, inspection.ScheduledAt);
 
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => ActAsync(action, inspection.Id));
 
@@ -99,6 +110,7 @@ public class DisqualifiedLeadInspectionTests
         Assert.Empty(inspection.Photos);
         Assert.Null(inspection.Notes);
         Assert.Equal(completedAt, inspection.CompletedAt);
+        Assert.Equal(scheduledAt, inspection.ScheduledAt);
         Assert.Equal(InspectorId, inspection.InspectorId);
     }
 
@@ -112,6 +124,7 @@ public class DisqualifiedLeadInspectionTests
     [InlineData("complete")]
     [InlineData("reopen")]
     [InlineData("reassign")]
+    [InlineData("reschedule")]
     public async Task TheSameWrites_SucceedOnAnOpenLead(string action)
     {
         var inspection = SeedInspection(completed: action == "reopen", disqualified: false);

@@ -520,6 +520,14 @@ export const EN: Strings = {
       'The enquiry is assigned to the same colleague (BR-13). Once the visit is completed it can no longer be handed over.',
     reassigned: 'Site visit handed over.',
 
+    reschedule: 'Move appointment',
+    rescheduleHint:
+      'RenoTrack does not notify anyone automatically. Please inform the customer and site management yourself.',
+    rescheduleUnchanged: 'Please choose a different time.',
+    rescheduled: 'Appointment moved.',
+    conflictReloaded:
+      'The site visit has changed in the meantime. The current state has been reloaded — please check it and try again if needed.',
+
     leadDisqualifiedHint:
       'The enquiry behind this site visit is not being pursued. The visit can no longer be changed.',
   },
