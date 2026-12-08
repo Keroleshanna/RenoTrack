@@ -102,7 +102,10 @@ public class DisqualifiedLeadInspectionTests
         Assert.Equal(InspectorId, inspection.InspectorId);
     }
 
-    /// <summary>The control: the same calls succeed when the Lead is not disqualified.</summary>
+    /// <summary>
+    /// The control: the same calls succeed when the Lead is not disqualified, and each ties its
+    /// commit to the status it has just checked.
+    /// </summary>
     [Theory]
     [InlineData("notes")]
     [InlineData("photo")]
@@ -116,5 +119,6 @@ public class DisqualifiedLeadInspectionTests
         await ActAsync(action, inspection.Id);
 
         Assert.Equal(1, _unitOfWork.SaveChangesCallCount);
+        Assert.Equal(inspection.LeadId, Assert.Single(_leads.CommitRefusedIfStatusChanged).Id);
     }
 }

@@ -9,6 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using RenoTrack.Api.ErrorHandling;
 using RenoTrack.Application.Common;
+using RenoTrack.Application.Common.Exceptions;
 using RenoTrack.Application.Common.Interfaces;
 using RenoTrack.Domain.Entities;
 using RenoTrack.Domain.Enums;
@@ -239,6 +240,55 @@ public sealed class DisqualifyLeadEndpointTests(RenoTrackApiFactory factory)
         var read = await inspector.GetAsync(visit);
         Assert.Equal(HttpStatusCode.OK, read.StatusCode);
         Assert.Equal("Disqualified", (await read.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("leadStatus").GetString());
+    }
+
+    /// <summary>
+    /// The Lead is disqualified after the visit's own check has passed and before its commit. The
+    /// refusal is the ordinary lost-race 409, and the photo's file is removed again.
+    /// </summary>
+    [Theory]
+    [InlineData("notes")]
+    [InlineData("photo")]
+    [InlineData("reopen")]
+    public async Task Work_on_its_visit_that_loses_the_race_is_409_and_leaves_nothing(string action)
+    {
+        var (leadId, inspectionId) = await SeedAsync(action == "reopen" ? LeadStatus.InspectionDone : LeadStatus.InspectionScheduled);
+        using var isolated = factory.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+        {
+            services.RemoveAll<IUnitOfWork>();
+            services.AddScoped<IUnitOfWork>(provider =>
+                new OvertakenUnitOfWork(provider.GetRequiredService<RenoTrackDbContext>(), leadId, LeadStatus.Disqualified));
+        }));
+        using var inspector = await ClientAsync(
+            isolated, RenoTrackApiFactory.InspectorEmail, RenoTrackApiFactory.InspectorPassword);
+        var visit = $"/api/v1/inspections/{inspectionId}";
+        using var photo = new MultipartFormDataContent
+        {
+            { new ByteArrayContent([1, 2, 3]) { Headers = { ContentType = new MediaTypeHeaderValue("image/jpeg") } }, "file", "late.jpg" },
+        };
+
+        var response = action switch
+        {
+            "notes" => await inspector.PatchAsJsonAsync(visit, new { notes = "late" }),
+            "photo" => await inspector.PostAsync($"{visit}/photos", photo),
+            _ => await inspector.PostAsync($"{visit}/reopen", null),
+        };
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Equal(
+            ConflictException.ConcurrentChangeMessage,
+            (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("detail").GetString());
+        Assert.Equal(LeadStatus.Disqualified, await StatusAsync(leadId));
+
+        using var scope = factory.Services.CreateScope();
+        var stored = await scope.ServiceProvider.GetRequiredService<RenoTrackDbContext>()
+            .Inspections.Include(i => i.Photos).SingleAsync(i => i.Id == inspectionId);
+        Assert.Null(stored.Notes);
+        Assert.Empty(stored.Photos);
+        Assert.Equal(action == "reopen", stored.CompletedAt is not null);
+
+        var folder = Path.Combine(factory.StorageRoot, "inspections", inspectionId.ToString());
+        Assert.True(!Directory.Exists(folder) || Directory.GetFiles(folder).Length == 0);
     }
 
     [Fact]

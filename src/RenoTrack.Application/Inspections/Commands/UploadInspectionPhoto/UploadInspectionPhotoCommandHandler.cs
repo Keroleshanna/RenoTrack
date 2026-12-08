@@ -40,6 +40,7 @@ public sealed class UploadInspectionPhotoCommandHandler(
             ?? throw new NotFoundException(nameof(Lead), inspection.LeadId);
 
         lead.EnsureInspectionWorkAllowed(); // BR-16 — before any I/O, like BR-10 below
+        leadRepository.RefuseCommitIfStatusChanged(lead); // BR-16, until the commit
 
         var fileUrl = $"inspections/{inspection.Id}/{Guid.NewGuid()}{Path.GetExtension(command.FileName)}";
 

@@ -413,3 +413,5 @@ The two hazards this design was concerned with (stored totals drifting from the 
 - **A Lead with an Angebot still cannot be closed by staff.** A customer who cancels during drafting, declines by phone or never answers leaves the Lead open. It belongs with finding B (§8c).
 - **No procedure for deleting personal data is written down.** `Architecture.md` allows a manual one. It matters before a website is connected, because disqualified spam keeps the sender's details.
 - **FR-2.5's activity timeline is still not on the Lead page** (Phase 15). Reason and date of a disqualification are shown from the Lead itself.
+- **`dotnet run --project src/RenoTrack.Api` fails on `main` since Slice 3** (MSB5029: the unset `DashboardDist` is expanded to `/**`). The deployed package is not affected; starting the built DLL works.
+- **MUST before going live: the Dashboard's main navigation at 375 px.** It is 31 px wide, so only part of "Cockpit" is visible and the rest must be scrolled to. Slice 4 does not touch the header.

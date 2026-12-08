@@ -60,6 +60,7 @@ public sealed class ReassignInspectionCommandHandler(
             ?? throw new NotFoundException(nameof(Lead), inspection.LeadId);
 
         lead.EnsureInspectionWorkAllowed(); // BR-16
+        leadRepository.RefuseCommitIfStatusChanged(lead); // BR-16, until the commit
         inspection.Reassign(command.InspectorId); // BR-10 self-guard fires here
         lead.AssignInspector(command.InspectorId); // BR-13
 

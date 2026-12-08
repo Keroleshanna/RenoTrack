@@ -51,6 +51,7 @@ public sealed class ReopenInspectionCommandHandler(
             ?? throw new NotFoundException(nameof(Lead), inspection.LeadId);
 
         lead.EnsureInspectionWorkAllowed(); // BR-16
+        leadRepository.RefuseCommitIfStatusChanged(lead); // BR-16, until the commit
 
         // Refuses with 409 if it was never completed — the handler does not pre-check (CLAUDE.md §6).
         inspection.Reopen();

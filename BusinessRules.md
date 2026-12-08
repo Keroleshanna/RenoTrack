@@ -104,7 +104,7 @@ Each rule states: **the rule itself**, **why it exists**, and **where it's enfor
 ### BR-16 — A Lead that will not be pursued is disqualified, finally and with a reason
 **Rule:** An Admin may disqualify a Lead while it is `New`, `InspectionScheduled` or `InspectionDone`, choosing exactly one reason: `SpamOrInvalid`, `Duplicate`, `Unreachable`, `CustomerWithdrew` or `DeclinedByCompany`. `Disqualified` is terminal: there is no reopening. Once an Angebot exists (`AngebotInProgress` or later) a Lead cannot be disqualified. No work continues on a disqualified Lead's Inspection: notes, photos, completing, reopening and reassigning are refused. What was recorded before stays readable.
 **Rationale:** Leads are never deleted, and `Lost` means that a customer rejected an Angebot. Without this rule a spam, duplicate or abandoned enquiry stayed open forever, and recording it as `Lost` would have falsified the success rate. The limit at `AngebotInProgress` exists because a live Angebot, and later the customer's working link, would have to be withdrawn first.
-**Enforced by:** `Lead.Disqualify` (state guard and reason); `Lead.EnsureInspectionWorkAllowed`, called by the Inspection handlers; `Leads.Status` as an optimistic-concurrency token, so a disqualification and any other Lead transition cannot both commit (`ARCHITECTURE_DECISIONS.md` D120).
+**Enforced by:** `Lead.Disqualify` (state guard and reason); `Lead.EnsureInspectionWorkAllowed`, called by the Inspection handlers, which also tie their commit to the status they checked, so work that would commit after the disqualification is refused; `Leads.Status` as an optimistic-concurrency token, so a disqualification and any other Lead transition cannot both commit (`ARCHITECTURE_DECISIONS.md` D120).
 
 ---
 

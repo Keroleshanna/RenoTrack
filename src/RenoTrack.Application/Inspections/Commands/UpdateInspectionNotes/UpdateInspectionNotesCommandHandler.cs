@@ -32,6 +32,7 @@ public sealed class UpdateInspectionNotesCommandHandler(
             ?? throw new NotFoundException(nameof(Lead), inspection.LeadId);
 
         lead.EnsureInspectionWorkAllowed(); // BR-16
+        leadRepository.RefuseCommitIfStatusChanged(lead); // BR-16, until the commit
 
         inspection.UpdateNotes(command.Notes); // BR-10 self-guard
 

@@ -18,6 +18,9 @@ const leadQueries = 'src/RenoTrack.Infrastructure/Persistence/Queries/LeadQuerie
 const schedule = 'src/RenoTrack.Infrastructure/Persistence/Queries/InspectionQueries.cs';
 const staff = 'src/RenoTrack.Infrastructure/Identity/StaffAccountService.cs';
 const inspection = (name) => `src/RenoTrack.Application/Inspections/Commands/${name}/${name}CommandHandler.cs`;
+const leadRepository = 'src/RenoTrack.Infrastructure/Persistence/Repositories/LeadRepository.cs';
+const statusCheck = 'dbContext.Entry(lead).Property(l => l.Status).IsModified = true;';
+const tie = '        leadRepository.RefuseCommitIfStatusChanged(lead); // BR-16, until the commit';
 const guard = '        lead.EnsureInspectionWorkAllowed(); // BR-16';
 const route = '[HttpPost("{id:int}/disqualify")]\n    [Authorize(Roles = Roles.Admin)]\n    [GenericConflictResponse]\n    [IdFreeNotFoundResponse]\n';
 const routeWithout = (attribute) => [[route, route.replace(`    [${attribute}]\n`, '')]];
@@ -27,6 +30,13 @@ const mutations = [
   // A race, so one kill proves little: three separate runs must each catch it.
   ...[1, 2, 3].map((n) => [`C1 no concurrency token on Lead.Status (run ${n}/3)`, leadModel, RACES, [['.IsConcurrencyToken()', '']]]),
   ['C4 no concurrency token, two Angebot requests over HTTP', leadModel, 'tests/RenoTrack.Api.Tests|Two_simultaneous_angebot_requests', [['.IsConcurrencyToken()', '']]],
+  // "Before": the handlers still ask, but the commit no longer compares the status.
+  ...[1, 2, 3].map((n) => [`V1 a visit's commit ignores the Lead's status (run ${n}/3)`, leadRepository, RACES, [[statusCheck, '_ = lead;']]]),
+  ['V2 the same, over HTTP', leadRepository, 'tests/RenoTrack.Api.Tests|Work_on_its_visit', [[statusCheck, '_ = lead;']]],
+  ...['UpdateInspectionNotes', 'UploadInspectionPhoto', 'CompleteInspection', 'ReopenInspection', 'ReassignInspection'].flatMap((name) => [
+    [`V3 ${name} does not tie its commit, on LocalDB`, inspection(name), RACES, [[tie, '        // removed']]],
+    [`V4 ${name} does not tie its commit, handler test`, inspection(name), GUARDS, [[tie, '        // removed']]],
+  ]),
   ['C2 expectedStatus not checked', handler, HANDLER, [['previousStatus != command.ExpectedStatus', 'command.LeadId < 0']]],
   ['C3 expectedStatus not checked, over HTTP', handler, API, [['previousStatus != command.ExpectedStatus', 'command.LeadId < 0']]],
   ['A1 Inspectors may disqualify', controller, API, routeWithout('Authorize(Roles = Roles.Admin)')],
@@ -91,6 +101,7 @@ for (const [name, file, target, edits] of mutations) {
       outcome = result.ok ? 'survives' : failed.length > 0 ? 'killed' : 'NO TEST RESULT';
       if (outcome === 'NO TEST RESULT') console.log(result.output.slice(-3000));
       // What the old race actually did, in the test's own words.
+      if (/^V[12]/.test(name)) console.log([...result.output.matchAll(/^\s+Failed (\S*\.\w+\(.*)|^\s*('.*' was not refused.*)|^\s*(Expected: .*|Actual: .*)/gm)].map((m) => m[0].trim()).join('\n'));
       if (/^C[14]/.test(name)) console.log(result.output.match(/Two_simultaneous[\s\S]{0,700}/)?.[0] ?? 'no two-Angebote failure text');
     }
   } finally {

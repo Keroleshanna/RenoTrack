@@ -7,7 +7,11 @@ using RenoTrack.Application.Common;
 using RenoTrack.Application.Common.Exceptions;
 using RenoTrack.Application.Common.Interfaces;
 using RenoTrack.Application.Inspections.Commands.CompleteInspection;
+using RenoTrack.Application.Inspections.Commands.ReassignInspection;
+using RenoTrack.Application.Inspections.Commands.ReopenInspection;
 using RenoTrack.Application.Inspections.Commands.ScheduleInspection;
+using RenoTrack.Application.Inspections.Commands.UpdateInspectionNotes;
+using RenoTrack.Application.Inspections.Commands.UploadInspectionPhoto;
 using RenoTrack.Application.Leads.Commands.DisqualifyLead;
 using RenoTrack.Domain.Entities;
 using RenoTrack.Domain.Enums;
@@ -192,6 +196,177 @@ public sealed class LeadConcurrencyTests(RenoTrackDbContextFixture fixture) : IA
         Assert.Equal((LeadStatus.InspectionScheduled, "Early"), (stored.Status, stored.Name));
     }
 
+    // ---- Work on the visit, which by itself never writes the Lead (BR-16) ------------------------
+
+    public static TheoryData<string, string> VisitActions
+    {
+        get
+        {
+            var data = new TheoryData<string, string>();
+            foreach (var action in new[] { "notes", "photo", "reopen", "complete again", "reassign" })
+            {
+                data.Add(action, "ON");
+                data.Add(action, "OFF");
+            }
+
+            return data;
+        }
+    }
+
+    /// <summary>Both have passed the status check; then the disqualification commits first.</summary>
+    [Theory]
+    [MemberData(nameof(VisitActions))]
+    public Task A_visit_action_overtaken_by_a_disqualification_is_refused_and_leaves_nothing(string action, string snapshot) =>
+        RaceAsync(snapshot, async () =>
+        {
+            var visit = await SeedVisitAsync(action);
+            var before = await VisitStateAsync(visit.InspectionId);
+            var files = new MemoryFiles();
+
+            var (disqualified, acted) = await InOrderAsync(
+                (context, unitOfWork) => DisqualifyAsync(context, unitOfWork, visit.LeadId, visit.LeadStatus, visit.InspectorId),
+                (context, unitOfWork) => ActAsync(action, context, unitOfWork, visit, files));
+
+            Assert.Null(disqualified);
+            Assert.True(acted is ConflictException, $"'{action}' was not refused: {acted?.ToString() ?? "it was saved after the disqualification"}");
+            Assert.Equal(ConflictException.ConcurrentChangeMessage, acted!.Message);
+            Assert.Equal(before, await VisitStateAsync(visit.InspectionId));
+            Assert.Empty(files.Stored);
+
+            await using var context = fixture.CreateContext();
+            Assert.Equal(LeadStatus.Disqualified, (await context.Leads.SingleAsync(l => l.Id == visit.LeadId)).Status);
+            Assert.Equal([AuditAction.LeadDisqualified], await AuditActionsAsync(context, visit.LeadId));
+        });
+
+    /// <summary>
+    /// The other order is an ordinary one: the work was finished before the Lead was disqualified,
+    /// so it stays, and it does not make the Admin's disqualification fail.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(VisitActions))]
+    public Task A_visit_action_that_commits_first_stays_and_the_disqualification_follows(string action, string snapshot) =>
+        RaceAsync(snapshot, async () =>
+        {
+            var visit = await SeedVisitAsync(action);
+            var before = await VisitStateAsync(visit.InspectionId);
+
+            var (acted, disqualified) = await InOrderAsync(
+                (context, unitOfWork) => ActAsync(action, context, unitOfWork, visit, new MemoryFiles()),
+                (context, unitOfWork) => DisqualifyAsync(context, unitOfWork, visit.LeadId, visit.LeadStatus, visit.InspectorId));
+
+            Assert.Null(acted);
+            Assert.Null(disqualified);
+            Assert.NotEqual(before, await VisitStateAsync(visit.InspectionId));
+
+            await using var context = fixture.CreateContext();
+            Assert.Equal(LeadStatus.Disqualified, (await context.Leads.SingleAsync(l => l.Id == visit.LeadId)).Status);
+        });
+
+    /// <summary>Released together, so SQL Server decides. Never a deadlock, never half a result.</summary>
+    [Theory]
+    [MemberData(nameof(VisitActions))]
+    public Task A_visit_action_released_together_with_a_disqualification_is_all_or_nothing(string action, string snapshot) =>
+        RaceAsync(snapshot, async () =>
+        {
+            var visit = await SeedVisitAsync(action);
+            var before = await VisitStateAsync(visit.InspectionId);
+            var files = new MemoryFiles();
+
+            var (disqualified, acted) = await TogetherAsync(
+                (context, unitOfWork) => DisqualifyAsync(context, unitOfWork, visit.LeadId, visit.LeadStatus, visit.InspectorId),
+                (context, unitOfWork) => ActAsync(action, context, unitOfWork, visit, files));
+
+            Assert.Null(disqualified);
+            Assert.True(acted is null or ConflictException, $"'{action}': {acted}");
+            Assert.Equal(acted is null, before != await VisitStateAsync(visit.InspectionId));
+            Assert.Equal(acted is null && action == "photo" ? 1 : 0, files.Stored.Count);
+
+            await using var context = fixture.CreateContext();
+            Assert.Equal(LeadStatus.Disqualified, (await context.Leads.SingleAsync(l => l.Id == visit.LeadId)).Status);
+        });
+
+    /// <summary>The check compares the status and never changes it, so work on one visit does not collide with itself.</summary>
+    [Fact]
+    public async Task Two_photos_saved_at_the_same_moment_are_both_kept()
+    {
+        var visit = await SeedVisitAsync("photo");
+        var files = new MemoryFiles();
+
+        var (first, second) = await TogetherAsync(
+            (context, unitOfWork) => ActAsync("photo", context, unitOfWork, visit, files),
+            (context, unitOfWork) => ActAsync("photo", context, unitOfWork, visit, files));
+
+        Assert.Null(first);
+        Assert.Null(second);
+        Assert.Equal(2, (await VisitStateAsync(visit.InspectionId)).Photos);
+    }
+
+    private static Task ActAsync(
+        string action, RenoTrackDbContext context, IUnitOfWork unitOfWork, SeededVisit visit, IFileStorage files)
+    {
+        var (inspections, leads, ownership) = (new InspectionRepository(context), new LeadRepository(context), new OwnershipValidator());
+        return action switch
+        {
+            "notes" => new UpdateInspectionNotesCommandHandler(
+                    new UpdateInspectionNotesCommandValidator(), inspections, leads, unitOfWork, ownership)
+                .HandleAsync(new UpdateInspectionNotesCommand(visit.InspectionId, "late note", visit.InspectorId), default),
+            "photo" => new UploadInspectionPhotoCommandHandler(
+                    new UploadInspectionPhotoCommandValidator(), inspections, leads, files, unitOfWork, ownership,
+                    NullLogger<UploadInspectionPhotoCommandHandler>.Instance)
+                .HandleAsync(
+                    new UploadInspectionPhotoCommand(visit.InspectionId, new MemoryStream([1]), "late.jpg", null, visit.InspectorId), default),
+            "reopen" => new ReopenInspectionCommandHandler(
+                    new ReopenInspectionCommandValidator(), inspections, leads, unitOfWork, ownership, Audit(context))
+                .HandleAsync(new ReopenInspectionCommand(visit.InspectionId, visit.InspectorId), default),
+            "complete again" => new CompleteInspectionCommandHandler(
+                    new CompleteInspectionCommandValidator(), inspections, leads, unitOfWork, Audit(context), ownership)
+                .HandleAsync(new CompleteInspectionCommand(visit.InspectionId, visit.InspectorId), default),
+            "reassign" => new ReassignInspectionCommandHandler(
+                    new ReassignInspectionCommandValidator(), inspections, leads, new AnyoneIsAnInspector(), unitOfWork, Audit(context))
+                .HandleAsync(new ReassignInspectionCommand(visit.InspectionId, visit.LeadInspectorId, visit.InspectorId), default),
+            _ => throw new ArgumentOutOfRangeException(nameof(action)),
+        };
+    }
+
+    /// <summary>
+    /// The visit each action needs. "complete again" is a reopened visit and "reassign" goes to the
+    /// Inspector the Lead already has: the two cases in which those actions leave the Lead unchanged.
+    /// </summary>
+    private async Task<SeededVisit> SeedVisitAsync(string action)
+    {
+        var status = action is "reopen" or "complete again" ? LeadStatus.InspectionDone : LeadStatus.InspectionScheduled;
+        var (leadId, inspectorId, inspectionId) = await SeedAsync(status);
+        var leadInspectorId = inspectorId;
+
+        await using var context = fixture.CreateContext();
+        if (action == "complete again")
+        {
+            (await context.Inspections.SingleAsync(i => i.Id == inspectionId)).Reopen();
+        }
+        else if (action == "reassign")
+        {
+            var other = new ApplicationUser { Name = "Other Inspector" };
+            context.Users.Add(other);
+            await context.SaveChangesAsync();
+            leadInspectorId = other.Id;
+            (await context.Leads.SingleAsync(l => l.Id == leadId)).AssignInspector(other.Id);
+        }
+
+        await context.SaveChangesAsync();
+        return new SeededVisit(leadId, inspectionId, inspectorId, leadInspectorId, status);
+    }
+
+    private async Task<VisitState> VisitStateAsync(int inspectionId)
+    {
+        await using var context = fixture.CreateContext();
+        var inspection = await context.Inspections.Include(i => i.Photos).SingleAsync(i => i.Id == inspectionId);
+        return new VisitState(inspection.Notes, inspection.Photos.Count, inspection.CompletedAt, inspection.InspectorId);
+    }
+
+    private sealed record SeededVisit(int LeadId, int InspectionId, int InspectorId, int LeadInspectorId, LeadStatus LeadStatus);
+
+    private sealed record VisitState(string? Notes, int Photos, DateTime? CompletedAt, int InspectorId);
+
     // ---- The race -----------------------------------------------------------------------------
 
     /// <summary>Several fresh Leads per setting: one green race proves only that it can succeed (CLAUDE.md §14).</summary>
@@ -211,20 +386,42 @@ public sealed class LeadConcurrencyTests(RenoTrackDbContextFixture fixture) : IA
         Func<RenoTrackDbContext, IUnitOfWork, Task> first,
         Func<RenoTrackDbContext, IUnitOfWork, Task> second)
     {
-        var gate = new CommitGate(participants: 2);
-        await using var firstContext = fixture.CreateContext();
-        await using var secondContext = fixture.CreateContext();
+        var (firstOutcome, secondOutcome) = await TogetherAsync(first, second);
 
-        var outcomes = await Task.WhenAll(
-            Record.ExceptionAsync(() => first(firstContext, new GatedUnitOfWork(new UnitOfWork(firstContext), gate))),
-            Record.ExceptionAsync(() => second(secondContext, new GatedUnitOfWork(new UnitOfWork(secondContext), gate))));
-
-        var losers = outcomes.Where(outcome => outcome is not null).ToList();
+        var losers = new[] { firstOutcome, secondOutcome }.Where(outcome => outcome is not null).ToList();
         Assert.True(losers.Count == 1, $"Lead {leadId}: expected exactly one loser, got {losers.Count}: {string.Join(" | ", losers)}");
         var conflict = Assert.IsType<ConflictException>(losers[0]);
         Assert.Equal(ConflictException.ConcurrentChangeMessage, conflict.Message);
 
-        return outcomes[1] is null;
+        return secondOutcome is null;
+    }
+
+    /// <summary>Both are held at their commits until both arrive, and then released at once.</summary>
+    private Task<(Exception? First, Exception? Second)> TogetherAsync(
+        Func<RenoTrackDbContext, IUnitOfWork, Task> first, Func<RenoTrackDbContext, IUnitOfWork, Task> second) =>
+        StageAsync(first, second, secondWaitsForFirst: false);
+
+    /// <summary>Both are held at their commits until both arrive; the second commits once the first is done.</summary>
+    private Task<(Exception? First, Exception? Second)> InOrderAsync(
+        Func<RenoTrackDbContext, IUnitOfWork, Task> first, Func<RenoTrackDbContext, IUnitOfWork, Task> second) =>
+        StageAsync(first, second, secondWaitsForFirst: true);
+
+    private async Task<(Exception? First, Exception? Second)> StageAsync(
+        Func<RenoTrackDbContext, IUnitOfWork, Task> first,
+        Func<RenoTrackDbContext, IUnitOfWork, Task> second,
+        bool secondWaitsForFirst)
+    {
+        var gate = new CommitGate(participants: 2);
+        await using var firstContext = fixture.CreateContext();
+        await using var secondContext = fixture.CreateContext();
+
+        var firstRun = Record.ExceptionAsync(
+            () => first(firstContext, new GatedUnitOfWork(new UnitOfWork(firstContext), gate, Task.CompletedTask)));
+        var secondRun = Record.ExceptionAsync(
+            () => second(secondContext, new GatedUnitOfWork(
+                new UnitOfWork(secondContext), gate, secondWaitsForFirst ? firstRun : Task.CompletedTask)));
+
+        return (await firstRun, await secondRun);
     }
 
     private async Task AssertConsistentAsync(
@@ -348,11 +545,12 @@ public sealed class LeadConcurrencyTests(RenoTrackDbContextFixture fixture) : IA
         }
     }
 
-    private sealed class GatedUnitOfWork(IUnitOfWork inner, CommitGate gate) : IUnitOfWork
+    private sealed class GatedUnitOfWork(IUnitOfWork inner, CommitGate gate, Task earlierWriter) : IUnitOfWork
     {
         public async Task SaveChangesAsync(CancellationToken cancellationToken)
         {
             await gate.ArriveAndWaitAsync();
+            await earlierWriter;
             await inner.SaveChangesAsync(cancellationToken);
         }
 
@@ -373,6 +571,26 @@ public sealed class LeadConcurrencyTests(RenoTrackDbContextFixture fixture) : IA
 
         public Task<string> NextInvoiceNumberAsync(int year, CancellationToken cancellationToken) =>
             _inner.NextInvoiceNumberAsync(year + 5000, cancellationToken);
+    }
+
+    private sealed class MemoryFiles : IFileStorage
+    {
+        public System.Collections.Concurrent.ConcurrentDictionary<string, bool> Stored { get; } = new();
+
+        public Task SaveAsync(Stream content, string fileUrl, CancellationToken cancellationToken)
+        {
+            Stored[fileUrl] = true;
+            return Task.CompletedTask;
+        }
+
+        public Task DeleteAsync(string fileUrl, CancellationToken cancellationToken)
+        {
+            Stored.TryRemove(fileUrl, out _);
+            return Task.CompletedTask;
+        }
+
+        public Task<Stream> OpenReadAsync(string fileUrl, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
     }
 
     private sealed class AnyoneIsAnInspector : IUserQueries

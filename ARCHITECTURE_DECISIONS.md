@@ -3754,7 +3754,11 @@ A duplicate email is 409 "An account with this email already exists.", compared 
 7. **Default reads leave disqualified Leads out:** `GET /leads` without a status, open visits in the schedule, and an Inspector's open-work count. Completed visits stay as history.
 8. **Audit:** `LeadDisqualified` against the Lead, details `From=<status>; Reason=<reason>`. No email.
 
-**Why the Inspection guard needs no token.** A note, photo or reopening that commits in the same instant as the disqualification leaves exactly what "note first, then disqualified" would leave, which is a legal order. Only transitions that write `Lead.Status` can contradict a disqualification, and the token covers all of those.
+**The Inspection guard holds until the commit (Product Owner decision, before the slice was committed).** The first version left this race open, arguing that a note saved in the same instant looks like "note first, then disqualified". That was overruled: BR-16 says no work continues, so work that commits after the disqualification must be refused.
+- A token is compared only when its row is written, and work on a visit usually writes no Lead column. Notes, photos and reopening never do. Completing a reopened visit, and reassigning to the Inspector the Lead already has, do not either. All five handlers therefore call `ILeadRepository.RefuseCommitIfStatusChanged(lead)` right after the guard.
+- It writes the status back unchanged, so the commit carries `WHERE Status = <the status that was checked>`. It reuses the one token and `UnitOfWork`'s one translation: no counter, no schema, no second conflict mechanism.
+- **If the disqualification commits first, the work is refused with 409 and rolls back.** If the work commits first, both stand: it was done on an open Lead, and a saved note must not make an Admin's disqualification fail.
+- A photo that loses this race has already been written to storage, and the existing compensation removes it, best effort (CLAUDE.md §22). On a Lead that is already disqualified when the upload starts, nothing is written at all.
 
 **Alternatives considered:**
 - (a) Reusing `Lost`. Rejected: the Cockpit's success rate is `Won / (Won + Lost)`.
@@ -3765,6 +3769,6 @@ A duplicate email is 409 "An account with this email already exists.", compared 
 
 **Consequences:**
 - **An existing race is closed as a side effect.** Two simultaneous requests could each create an Angebot for one Lead; now one gets 409. The same holds for two Inspections. No separate Angebot mechanism was added.
-- A contact edit or an assignment that races a status transition can now get 409 instead of both landing.
+- A contact edit, an assignment or work on the visit that races a status transition can now get 409 instead of both landing. For the visit that includes transitions other than disqualifying, such as an Angebot being created in the same instant.
 - A losing Angebot creation has already taken its number, so the sequence can show a gap, as any failed creation already could (D52).
 - A customer who cancels while the Angebot is being drafted still cannot be closed. That belongs to the Angebot dead-ends work (`NEXT_STEPS.md` §8c, §8j).
