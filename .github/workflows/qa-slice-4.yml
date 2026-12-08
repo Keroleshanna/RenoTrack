@@ -89,6 +89,8 @@ jobs:
           npm run lint
           npm run test:ci
           npm run build
+      - name: Dashboard mutations
+        run: node qa/slice-4/dashboard-mutate.mjs
 
   windows-suites:
     needs: migration
@@ -109,6 +111,33 @@ jobs:
       - run: sqllocaldb start MSSQLLocalDB
       - name: Build (Release, warnings are errors)
         run: dotnet build RenoTrack.slnx --configuration Release
+      - name: Migration 18 up, down and up again, with a Lead in the table
+        run: |
+          $ErrorActionPreference = 'Stop'
+          dotnet tool install --global dotnet-ef --version 10.0.10
+          $env:ConnectionStrings__RenoTrackDb = 'Server=(localdb)MSSQLLocalDB;Database=RenoTrack_Slice4_Migration;Trusted_Connection=True;TrustServerCertificate=True'
+          function Update-To([string]$target) {
+            dotnet ef database update $target --project src/RenoTrack.Infrastructure --startup-project src/RenoTrack.Infrastructure --no-build --configuration Release | Select-Object -Last 3
+            if ($LASTEXITCODE -ne 0) { throw "Update to $target failed." }
+          }
+          function Invoke-Sql([string]$sql) {
+            $c = [System.Data.Odbc.OdbcConnection]::new('Driver={ODBC Driver 17 for SQL Server};Server=(localdb)MSSQLLocalDB;Database=RenoTrack_Slice4_Migration;Trusted_Connection=yes')
+            $c.Open(); try { $k = $c.CreateCommand(); $k.CommandText = $sql; return $k.ExecuteScalar() } finally { $c.Dispose() }
+          }
+          $columns = "SELECT STRING_AGG(CONCAT(COLUMN_NAME, ' ', DATA_TYPE, ' ', CHARACTER_MAXIMUM_LENGTH, ' ', IS_NULLABLE), '; ') FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'Leads' AND COLUMN_NAME LIKE 'Disqualif%'"
+          Update-To 'AddUserMustChangePassword'
+          Invoke-Sql "INSERT INTO Leads (Name, Phone, Email, Source, Status, CreatedAt) VALUES ('QA', '+49 000 1', 'qa@example.test', 'Phone', 'New', SYSUTCDATETIME())" | Out-Null
+          $row = "SELECT CONCAT(COUNT(*), '/', MAX(Name), '/', MAX(Status)) FROM Leads"
+          "before: columns [$(Invoke-Sql $columns)] row $(Invoke-Sql $row)"
+          Update-To 'AddLeadDisqualification'
+          "up:     columns [$(Invoke-Sql $columns)] row $(Invoke-Sql $row) filled $(Invoke-Sql 'SELECT COUNT(*) FROM Leads WHERE DisqualificationReason IS NOT NULL OR DisqualifiedAt IS NOT NULL')"
+          if ((Invoke-Sql "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'Leads' AND COLUMN_NAME LIKE 'Disqualif%'") -ne 2) { throw 'Up did not add two columns.' }
+          Update-To 'AddUserMustChangePassword'
+          "down:   columns [$(Invoke-Sql $columns)] row $(Invoke-Sql $row)"
+          if ((Invoke-Sql "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'Leads' AND COLUMN_NAME LIKE 'Disqualif%'") -ne 0) { throw 'Down left columns.' }
+          Update-To 'AddLeadDisqualification'
+          if ((Invoke-Sql $row) -ne '1/QA/New') { throw 'The existing Lead changed.' }
+          'up again: OK, existing Lead unchanged'
       - name: Race tests by name (READ_COMMITTED_SNAPSHOT ON and OFF)
         run: dotnet test tests/RenoTrack.Infrastructure.Tests --no-build --configuration Release --filter LeadConcurrencyTests --logger "console;verbosity=normal"
       - name: Test (Infrastructure, Api, AccountProvisioning)
@@ -233,3 +262,103 @@ jobs:
           name: slice-4-browser-qa
           path: ${{ runner.temp }}/qa/out
           retention-days: 14
+
+  # ci.yml's two package jobs, verbatim except `needs` and the migration overlay.
+  runtime-package:
+    needs: linux-suites
+    runs-on: ubuntu-latest
+    env:
+      # Exactly what was checked out. On a pull request that is GitHub's temporary merge commit, so the
+      # package to deploy is the one from main's own run.
+      RUNTIME_PACKAGE: renotrack-${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: migration-18
+          path: src/RenoTrack.Infrastructure/Persistence/Migrations
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Build the Dashboard
+        working-directory: src/RenoTrack.Dashboard
+        run: |
+          npm ci --legacy-peer-deps --no-audit --no-fund
+          npm run build
+
+      - name: Publish the API with the Dashboard, the Website and the provisioning tool
+        run: |
+          dotnet publish src/RenoTrack.Api --configuration Release -p:UseAppHost=false --output "package/$RUNTIME_PACKAGE/api" \
+            -p:DashboardDist="$PWD/src/RenoTrack.Dashboard/dist/RenoTrack.Dashboard/browser"
+          dotnet publish src/RenoTrack.Website --configuration Release -p:UseAppHost=false --output "package/$RUNTIME_PACKAGE/website"
+          dotnet publish tools/RenoTrack.AccountProvisioning --configuration Release -p:UseAppHost=false --output "package/$RUNTIME_PACKAGE/provisioning"
+
+      # Self-contained, so a bundle needs no .NET installation, and one per operating system.
+      - name: Build the migration bundles
+        run: |
+          dotnet tool restore
+          mkdir -p "package/$RUNTIME_PACKAGE/migrations"
+          for target in linux-x64 win-x64; do
+            extension=""; if [ "$target" = "win-x64" ]; then extension=".exe"; fi
+            dotnet ef migrations bundle --configuration Release --self-contained --target-runtime "$target" \
+              --project src/RenoTrack.Infrastructure --startup-project src/RenoTrack.Infrastructure \
+              --output "package/$RUNTIME_PACKAGE/migrations/efbundle-$target$extension" --force
+          done
+
+      - name: Assemble and verify the package
+        run: |
+          cp RUNBOOK.md "package/$RUNTIME_PACKAGE/"
+          node tools/runtime-package/verify-package.mjs "package/$RUNTIME_PACKAGE"
+          mkdir rehearsal
+          cp tools/runtime-package/rehearsal.mjs rehearsal/
+          ls src/RenoTrack.Infrastructure/Persistence/Migrations | grep -E '^[0-9]{14}_[^.]+[.]cs$' | sed 's/[.]cs$//' > rehearsal/migrations.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.RUNTIME_PACKAGE }}
+          path: package
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: production-rehearsal
+          path: rehearsal
+          if-no-files-found: error
+
+  # Installs the package the way the runbook does and starts it in Production (D119). There is
+  # deliberately no checkout: whatever this job runs came out of the package. Windows, because LocalDB
+  # is. It proves the deployment, not the business workflow.
+  production-rehearsal:
+    needs: runtime-package
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: renotrack-${{ github.sha }}
+          path: package
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: production-rehearsal
+          path: rehearsal
+
+      - name: Start SQL Server LocalDB
+        run: sqllocaldb start MSSQLLocalDB
+
+      - name: Rehearse the Production installation
+        run: node rehearsal/rehearsal.mjs "package/renotrack-${{ github.sha }}" rehearsal/migrations.txt
