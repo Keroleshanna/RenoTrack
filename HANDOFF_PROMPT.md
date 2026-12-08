@@ -25,34 +25,34 @@ READ FIRST, IN THIS ORDER, AND READ THEM IN FULL:
 2. PROJECT_STATE.md — where the project actually stands, newest entry first.
 3. NEXT_STEPS.md — known gaps and requirements that exist in the documents but are not built.
    §8 is the current list of candidate slices and recorded findings.
-4. ARCHITECTURE_DECISIONS.md — D1–D116 on main (D117 on the Slice 1 branch). Read at least D100 onwards.
+4. ARCHITECTURE_DECISIONS.md — D1–D118 (D118 on the Slice 2 branch until it merges). Read at least D100 onwards.
 5. PROJECT_ROADMAP.md — the phase map and what remains.
 
 CURRENT STATE AT A GLANCE — verify every line yourself; the repository is authoritative.
 
-- origin/main: d8bdee1eb0d69b82211f1632a228f466886ed13a — PR #39 (finding A, D115), a true merge
-  commit on top of 1ee1809ac7cbcf175afad34e3f978e17ac8d1976 (PR #40, D116). Its second parent is
-  165c1bd (the PR head). A later documentation-only merge may sit on top. VERIFY origin/main yourself.
+- origin/main: 33ab87a4b7fa152ab992b07a7d7f129732ad6d27 — PR #42 (Slice 1, D117), a true merge commit
+  on top of ffc12fc (PR #41, documentation). Its second parent is 94fab46 (the PR head). A later documentation-only merge may sit on top. VERIFY origin/main yourself.
 - PRs #28 (Phase 13 parked), #29 (Slice 7), #30 (Phase 14 Slice 1), #31, #33 and #35 (handoffs),
   #32 (Phase 14 Slice 2), #34 (Phase 14 Slice 2b), #36 (Phase 14 Slice 3a), #37 (Phase 14
   Slice 3b), #38 (documentation reconciliation), #40 (D116, Pkcs security pin) and #39 (finding A,
-  D115) are MERGED, in that order for the last three: #38, then #40, then #39.
+  D115) are MERGED, in that order for the last three: #38, then #40, then #39. #41 (documentation)
+  and #42 (Slice 1, D117) followed.
 - Build: 0 Warnings, 0 Errors (TreatWarningsAsErrors solution-wide).
-- Tests, measured in CI on main's merge commit d8bdee1 (run 46523688846, both jobs green) —
-  3,573 passing, 0 failing: Domain 488 · Application 659 · Infrastructure 467 (LocalDB) ·
-  Api 591 (LocalDB) · Website 1,321 · MediaPrep 20 · Documents 27. CI does not build or test the
-  Dashboard: its last local measurement (2026-10-23, finding A) was 134 specs passing, lint clean,
-  build succeeding — not re-measured since. Re-run everything yourself before relying on it.
+- Tests, measured in CI on main's merge commit 33ab87a (run 47955993353, all three jobs green) —
+  3,695 passing, 0 failing: Domain 488 · Application 690 · Infrastructure 484 (LocalDB) ·
+  Api 642 (LocalDB) · AccountProvisioning 23 (LocalDB) · Website 1,321 · MediaPrep 20 ·
+  Documents 27. Dashboard, in the same run: 197 specs passing, lint clean, production build
+  succeeding. Re-run everything yourself before relying on it.
 - Browser QA of finding A: 13/13 cases PASS in GitHub Actions run 46440689002 (windows-latest,
   real API + Dashboard + Chrome + LocalDB), from the temporary, never-merged branch
   qa/finding-a-browser. See 8.
-- Migrations: 16 (#16 AddAngebotVersion, finding A / D115).
-- SLICE 1, PRODUCTION USER MANAGEMENT (D117, resolves SRS OQ-1): implemented, verified and
-  committed on feature/slice-1-user-management, NOT YET MERGED as of 2026-12-08. CI on the temporary
-  branch qa/slice-1-user-management (run 47951100787): 3,695 backend tests passing, Dashboard 197
-  specs, no model drift, 17 migrations, 29/29 mutations killed, browser QA 13/13. If origin/main
-  does not contain D117, Slice 1 is still not merged — check PROJECT_STATE.md's top entry. From this
-  branch on, the permanent ci.yml also lints, tests and builds the Dashboard (job `dashboard`).
+- Migrations: 17 (#17 AddUserMustChangePassword, Slice 1 / D117).
+- SLICE 1, PRODUCTION USER MANAGEMENT (D117, resolves SRS OQ-1): MERGED (PR #42) and
+  verified. Before the merge, on the temporary branch qa/slice-1-user-management (run 47951100787):
+  29/29 mutations killed, browser QA 13/13, no model drift. The permanent ci.yml now also lints,
+  tests and builds the Dashboard (job `dashboard`).
+- SLICE 2, WEBSITE -> LEAD INTAKE (D118): implemented on feature/slice-2-lead-intake-hardening, NOT
+  merged. See PROJECT_STATE.md's top entry for what is and is not verified.
 
 PHASES: 0–12 complete and merged. Phase 13 (public website) is PARKED BY DECISION after Slices
 5a/5v/5h — see below. Phase 14 (PDF): Slices 1, 2, 2b, 3a and 3b are COMPLETE and MERGED, which

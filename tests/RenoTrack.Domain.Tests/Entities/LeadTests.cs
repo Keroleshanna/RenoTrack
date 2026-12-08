@@ -244,6 +244,43 @@ public class LeadTests
         Assert.Equal("Alte Straße 9", lead.Address);
     }
 
+    [Theory]
+    [InlineData(Lead.MaxNameLength + 1, 1, 1, 1)]
+    [InlineData(1, Lead.MaxPhoneLength + 1, 1, 1)]
+    [InlineData(1, 1, Lead.MaxEmailLength + 1, 1)]
+    [InlineData(1, 1, 1, Lead.MaxAddressLength + 1)]
+    public void UpdateContactDetails_RejectsAFieldPastItsLimitAndLeavesTheLeadUntouched(
+        int nameLength, int phoneLength, int emailLength, int addressLength)
+    {
+        var lead = Lead.Create(ValidName, ValidPhone, ValidEmail, LeadSource.Website, "Alte Straße 9");
+
+        Assert.Throws<ArgumentException>(() => lead.UpdateContactDetails(
+            new string('n', nameLength), new string('p', phoneLength), new string('e', emailLength), new string('a', addressLength)));
+
+        Assert.Equal(ValidName, lead.Name);
+        Assert.Equal(ValidPhone, lead.Phone);
+        Assert.Equal(ValidEmail, lead.Email);
+        Assert.Equal("Alte Straße 9", lead.Address);
+    }
+
+    /// <summary>Every field at its limit, padded: what counts is the trimmed value that is stored.</summary>
+    [Fact]
+    public void UpdateContactDetails_AcceptsEveryFieldAtItsLimitMeasuredAfterTrimming()
+    {
+        var lead = Lead.Create(ValidName, ValidPhone, ValidEmail, LeadSource.Website);
+
+        lead.UpdateContactDetails(
+            $"  {new string('n', Lead.MaxNameLength)}  ",
+            $"  {new string('p', Lead.MaxPhoneLength)}  ",
+            $"  {new string('e', Lead.MaxEmailLength)}  ",
+            $"  {new string('a', Lead.MaxAddressLength)}  ");
+
+        Assert.Equal(Lead.MaxNameLength, lead.Name.Length);
+        Assert.Equal(Lead.MaxPhoneLength, lead.Phone.Length);
+        Assert.Equal(Lead.MaxEmailLength, lead.Email.Length);
+        Assert.Equal(Lead.MaxAddressLength, lead.Address!.Length);
+    }
+
     [Fact]
     public void UpdateContactDetails_DoesNotChangeSourceOrAssignedInspector()
     {

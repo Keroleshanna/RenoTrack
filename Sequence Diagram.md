@@ -26,7 +26,7 @@ sequenceDiagram
 
     V->>WS: Fill contact form (name, phone, email, message)
     WS->>WS: Client-side required-field check
-    WS->>API: POST /api/v1/leads { name, phone, email, message, source: Website }
+    WS->>API: POST /api/v1/leads { name, phone, email, address?, notes? } (server-to-server, with the intake key once configured, D118)
     API->>VAL: Validate request DTO
     alt Invalid input
         VAL-->>API: Validation errors
@@ -44,7 +44,7 @@ sequenceDiagram
         APP->>MAIL: SendAsync(template=NewLeadNotification, to=AdminEmail)
         MAIL-->>APP: Accepted (queued)
         APP-->>API: LeadDto { Id, Status=New }
-        API-->>WS: 201 Created { leadId }
+        API-->>WS: 201 Created (empty body, D109)
         WS-->>V: "Thanks — we'll contact you soon"
         MAIL--)AD: Email delivered: "New Lead from Website"
     end

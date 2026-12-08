@@ -27,7 +27,8 @@ namespace RenoTrack.Api.RateLimiting;
 /// </para>
 /// <para>
 /// <b>Per <em>client</em> only where the deployment says who the proxies are.</b> The partition is
-/// the connection's address (<see cref="PublicRateLimitPartition"/>), so behind a reverse proxy
+/// the connection's address unless the company website's backend names its visitor beside a valid
+/// intake key (<see cref="LeadIntakeRateLimitPartition"/>, D118). Without a key, behind a reverse proxy
 /// whose address is not named in <c>TrustedForwarders</c> every visitor collapses into one bucket
 /// and five submissions close the form for everyone. That configuration is a deployment
 /// prerequisite rather than a code gap (<b>D97</b>), and it is listed as such in

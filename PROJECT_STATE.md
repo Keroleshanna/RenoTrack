@@ -1,6 +1,24 @@
 # PROJECT_STATE.md — Where RenoTrack Actually Stands
 
-> **2026-12-08 — Slice 1, Production User Management (D117): IMPLEMENTED, VERIFIED AND COMMITTED on `feature/slice-1-user-management`. NOT YET MERGED.** The branch starts from `main` at `ffc12fc`. **Verify the actual branch and `origin/main` before relying on this entry.**
+> **2026-12-08 — Slice 2, Website → Lead Intake Contract & Hardening (D118): IMPLEMENTED on `feature/slice-2-lead-intake-hardening`, off `main` at `33ab87a`. NOT MERGED. The LocalDB-backed suites have not run on it yet.** **Verify the actual branch and `origin/main` before relying on this entry.**
+>
+> **What it is:**
+> - `POST /api/v1/leads` accepts one optional shared key per deployment (`LeadIntake:WebsiteKey`, header `X-RenoTrack-Intake-Key`). Configured: a missing or wrong key is 401. Not configured: unchanged, for compatibility only. **Production must configure it before a company website is connected.**
+> - Beside a valid key, `X-RenoTrack-Visitor-IP` gives each visitor their own allowance. The limit (5 per 10 minutes) and the token-link limiter are unchanged.
+> - `PUT /api/v1/leads/{id}` enforces the Lead's length limits: 400, no longer 500. No migration.
+> - `LEAD_INTAKE_INTEGRATION.md` is the guide for the website's developer.
+>
+> **Verification, local:**
+> - Full solution build: 0 warnings, 0 errors.
+> - Domain **493** (+5) · Application **690** · Website **1,321** · MediaPrep **20** · Documents **27**, all passing. Dashboard: lint clean, **197** specs, production build.
+> - The Lead and rate-limit API tests: **106 of 106** against the real `Program.cs`, in a throwaway harness outside the repository that uses **SQLite, because this machine has no LocalDB. That is supporting evidence, not a substitute (D40):** CI's `database-backed-tests` job must pass before the merge.
+> - Mutations: **21 of 21 killed**, every file restored byte-identical. The constant-time comparison is not testable this way and was checked by reading.
+>
+> **Not run:** Infrastructure, AccountProvisioning and the full Api suite (LocalDB).
+
+> *History — the entry below describes Slice 1.*
+
+> **2026-12-08 — Slice 1, Production User Management (D117): MERGED AND VERIFIED.** `origin/main` is at **`33ab87a4b7fa152ab992b07a7d7f129732ad6d27`**, the merge of **PR #42** (parents `ffc12fc` and `94fab46`; its tree is identical to the PR head's). **Post-merge CI on that commit is green:** run `47955993353`, with `build-and-test`, `dashboard` and `database-backed-tests` all successful, 3,695 backend tests and 197 Dashboard specs passing. **Verify the actual branch and `origin/main` before relying on this entry.**
 >
 > **What it is:** SRS **OQ-1 is resolved**.
 > - The first and any further Admins are created by `tools/RenoTrack.AccountProvisioning` after the deployment step. It verifies the database and never migrates, reads the password from stdin, and refuses a second Admin without `--additional-admin`.
@@ -9,7 +27,7 @@
 > - Every user can change their own password.
 > - Startup still creates no user. **Migration #17** is `AddUserMustChangePassword`. D117 is the full record.
 >
-> **Verification — all in GitHub Actions on the temporary, never-merged branch `qa/slice-1-user-management`, run `47951100787` (commit `3f4289f`, 32 of 32 jobs green). The permanent `ci.yml`, including the new `dashboard` job, passed on the same commit: run `47951100781`, 3 of 3 jobs green:**
+> **Verification before the merge — all in GitHub Actions on the temporary, never-merged branch `qa/slice-1-user-management`, run `47951100787` (commit `3f4289f`, 32 of 32 jobs green). The permanent `ci.yml`, including the new `dashboard` job, passed on the same commit: run `47951100781`, 3 of 3 jobs green:**
 > - **Backend: 3,695 passing, 0 failing.**
 >   - Linux: Domain **488** · Application **690** · Website **1,321** · MediaPrep **20** · Documents **27**.
 >   - Windows/LocalDB: Infrastructure **484** · Api **642** · AccountProvisioning **23** (new).
@@ -34,7 +52,7 @@
 >
 > **Permanent CI now covers the Dashboard.** `ci.yml` gained a `dashboard` job (install, lint, unit tests, production build), so the older statements below that CI does not build or test the Dashboard are history.
 >
-> **Not done:** the merge, which needs the Product Owner's approval. Slice 2 has not started. The QA branch and its artifacts (the latest run's expire 2026-12-22) are kept until deleted by decision.
+> The QA branch and its artifacts (the latest run's expire 2026-12-22) are kept until deleted by decision.
 
 > *History — the entry below describes `main` before Slice 1.*
 
