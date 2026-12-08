@@ -15,15 +15,20 @@ public class UploadInspectionPhotoCommandHandlerTests
     private const int AssignedInspectorId = 5;
 
     private readonly FakeInspectionRepository _inspectionRepository = new();
+    private readonly FakeLeadRepository _leadRepository = new();
     private readonly FakeFileStorage _fileStorage = new();
     private readonly FakeUnitOfWork _unitOfWork = new();
     private readonly UploadInspectionPhotoCommandHandler _handler;
 
     public UploadInspectionPhotoCommandHandlerTests()
     {
+        // The Lead (id 1) every seeded Inspection belongs to: the handler asks it BR-16's question.
+        _leadRepository.Seed(Lead.Create("Jane Doe", "0176 1234567", "jane@example.com", LeadSource.Phone));
+
         _handler = new UploadInspectionPhotoCommandHandler(
             new UploadInspectionPhotoCommandValidator(),
             _inspectionRepository,
+            _leadRepository,
             _fileStorage,
             _unitOfWork,
             new OwnershipValidator(),

@@ -13,7 +13,9 @@ public sealed record LeadDto(
     LeadSource Source,
     LeadStatus Status,
     int? AssignedInspectorId,
-    DateTime CreatedAt);
+    DateTime CreatedAt,
+    LeadDisqualificationReason? DisqualificationReason,
+    DateTime? DisqualifiedAt);
 
 public static class LeadMappingExtensions
 {
@@ -27,5 +29,7 @@ public static class LeadMappingExtensions
         lead.Source,
         lead.Status,
         lead.AssignedInspectorId,
-        lead.CreatedAt);
+        lead.CreatedAt,
+        lead.DisqualificationReason,
+        lead.DisqualifiedAt);
 }

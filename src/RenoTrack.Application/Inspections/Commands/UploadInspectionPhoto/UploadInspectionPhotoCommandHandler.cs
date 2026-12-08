@@ -21,6 +21,7 @@ namespace RenoTrack.Application.Inspections.Commands.UploadInspectionPhoto;
 public sealed class UploadInspectionPhotoCommandHandler(
     IValidator<UploadInspectionPhotoCommand> validator,
     IInspectionRepository inspectionRepository,
+    ILeadRepository leadRepository,
     IFileStorage fileStorage,
     IUnitOfWork unitOfWork,
     IOwnershipValidator ownershipValidator,
@@ -34,6 +35,12 @@ public sealed class UploadInspectionPhotoCommandHandler(
             ?? throw new NotFoundException(nameof(Inspection), command.InspectionId);
 
         ownershipValidator.EnsureInspectionOwnership(inspection, command.UploadedByInspectorId);
+
+        var lead = await leadRepository.GetByIdAsync(inspection.LeadId, cancellationToken)
+            ?? throw new NotFoundException(nameof(Lead), inspection.LeadId);
+
+        lead.EnsureInspectionWorkAllowed(); // BR-16 — before any I/O, like BR-10 below
+        leadRepository.RefuseCommitIfStatusChanged(lead); // BR-16, until the commit
 
         var fileUrl = $"inspections/{inspection.Id}/{Guid.NewGuid()}{Path.GetExtension(command.FileName)}";
 

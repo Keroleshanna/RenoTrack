@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using RenoTrack.Application.Inspections;
 using RenoTrack.Application.Inspections.Dtos;
+using RenoTrack.Domain.Enums;
 
 namespace RenoTrack.Infrastructure.Persistence.Queries;
 
@@ -30,7 +31,11 @@ public sealed class InspectionQueries(RenoTrackDbContext dbContext) : IInspectio
         // `to` is exclusive so a caller can ask for exactly one day without straddling midnight.
         var query = dbContext.Inspections
             .AsNoTracking()
-            .Where(i => i.ScheduledAt >= from && i.ScheduledAt < to);
+            .Where(i => i.ScheduledAt >= from && i.ScheduledAt < to)
+
+            // BR-16: nobody is going to an open visit of a disqualified Lead. A completed one is history.
+            .Where(i => i.CompletedAt != null
+                || !dbContext.Leads.Any(l => l.Id == i.LeadId && l.Status == LeadStatus.Disqualified));
 
         if (!includeCompleted)
         {
@@ -77,6 +82,7 @@ public sealed class InspectionQueries(RenoTrackDbContext dbContext) : IInspectio
                 inspection.CompletedAt,
 
                 // Counted in SQL, never materialised — see the class note.
-                inspection.Photos.Count));
+                inspection.Photos.Count,
+                lead.Status));
     }
 }

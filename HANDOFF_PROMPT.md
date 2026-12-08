@@ -2,7 +2,7 @@
 
 Copy everything in the code block below into the first message of a brand-new conversation.
 
-**Last updated: 2026-12-08, after Slice 2's merge (PR #43, `71ec96b`).** It describes `main` at
+**Last updated: 2026-12-08, after Slice 3's merge (PR #44, `8f70526`).** It describes `main` at
 that merge. A later documentation-only merge may sit on top of it; verify origin/main before relying
 on anything below. Keep this file current whenever a phase or slice is merged — it is the one file a
 fresh session is pointed at first.
@@ -25,18 +25,18 @@ READ FIRST, IN THIS ORDER, AND READ THEM IN FULL:
 2. PROJECT_STATE.md — where the project actually stands, newest entry first.
 3. NEXT_STEPS.md — known gaps and requirements that exist in the documents but are not built.
    §8 is the current list of candidate slices and recorded findings.
-4. ARCHITECTURE_DECISIONS.md — D1–D119 (D119 on the Slice 3 branch until it merges). Read at least D100 onwards.
+4. ARCHITECTURE_DECISIONS.md — D1–D120 (D120 on the Slice 4 branch until it merges). Read at least D100 onwards.
 5. PROJECT_ROADMAP.md — the phase map and what remains.
 
 CURRENT STATE AT A GLANCE — verify every line yourself; the repository is authoritative.
 
-- origin/main: 71ec96bf6f3a22225d7f94917ac6eeee2e08e3d0 — PR #43 (Slice 2, D118), a true merge commit
-  on top of 33ab87a (PR #42, Slice 1, D117). Its second parent is 6533421 (the PR head). A later documentation-only merge may sit on top. VERIFY origin/main yourself.
+- origin/main: 8f705262478b760cd086369a43adc52f8abed3d9 — PR #44 (Slice 3, D119), a true merge commit
+  on top of 71ec96b (PR #43, Slice 2, D118). Its second parent is 9c29798 (the PR head). A later documentation-only merge may sit on top. VERIFY origin/main yourself.
 - PRs #28 (Phase 13 parked), #29 (Slice 7), #30 (Phase 14 Slice 1), #31, #33 and #35 (handoffs),
   #32 (Phase 14 Slice 2), #34 (Phase 14 Slice 2b), #36 (Phase 14 Slice 3a), #37 (Phase 14
   Slice 3b), #38 (documentation reconciliation), #40 (D116, Pkcs security pin) and #39 (finding A,
   D115) are MERGED, in that order for the last three: #38, then #40, then #39. #41 (documentation),
-  #42 (Slice 1, D117) and #43 (Slice 2, D118) followed.
+  #42 (Slice 1, D117), #43 (Slice 2, D118) and #44 (Slice 3, D119) followed.
 - Build: 0 Warnings, 0 Errors (TreatWarningsAsErrors solution-wide).
 - Tests, measured in CI on main's merge commit 71ec96b (run 48029464825, all three jobs green) —
   3,732 passing, 0 failing: Domain 493 · Application 690 · Infrastructure 484 (LocalDB) ·
@@ -53,9 +53,10 @@ CURRENT STATE AT A GLANCE — verify every line yourself; the repository is auth
   tests and builds the Dashboard (job `dashboard`).
 - SLICE 2, WEBSITE -> LEAD INTAKE (D118): MERGED (PR #43) and verified. The company's real website is
   not connected yet; LEAD_INTAKE_INTEGRATION.md is the guide for its developer.
-- SLICE 3, PRODUCTION RUNTIME PACKAGE (D119): implemented on feature/slice-3-production-runtime-package,
-  NOT merged. See PROJECT_STATE.md's top entry for what is and is not verified. Installing and
-  operating: RUNBOOK.md. Open items: NEXT_STEPS.md §8i.
+- SLICE 3, PRODUCTION RUNTIME PACKAGE (D119): MERGED (PR #44) and verified. Installing and operating:
+  RUNBOOK.md. Open items: NEXT_STEPS.md §8i.
+- SLICE 4, LEAD DISQUALIFICATION (D120): implemented on feature/slice-4-lead-disqualification, NOT
+  merged. See PROJECT_STATE.md's top entry. Open items: NEXT_STEPS.md §8j.
 
 PHASES: 0–12 complete and merged. Phase 13 (public website) is PARKED BY DECISION after Slices
 5a/5v/5h — see below. Phase 14 (PDF): Slices 1, 2, 2b, 3a and 3b are COMPLETE and MERGED, which

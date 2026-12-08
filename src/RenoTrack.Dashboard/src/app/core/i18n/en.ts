@@ -470,6 +470,18 @@ export const EN: Strings = {
     assignHint:
       'The assigned colleague sees this enquiry in their own list. The status of the enquiry is unchanged.',
     assigned: 'Site management assigned.',
+
+    disqualify: 'Stop pursuing enquiry',
+    disqualifyTitle: 'Stop pursuing this enquiry?',
+    disqualifyBody:
+      'This cannot be undone. The enquiry stays on record and can be found with the “Not pursued” filter.',
+    disqualifyVisitWarning:
+      'A site visit is scheduled for this enquiry. It disappears from the schedule, and nobody is notified automatically. Please tell the customer and the site manager yourself.',
+    disqualifyReason: 'Reason',
+    disqualified: 'The enquiry is no longer pursued.',
+    disqualifiedBanner: 'This enquiry is not being pursued.',
+    conflictReloaded:
+      'The enquiry has changed in the meantime. The current state has been reloaded — please check it and try again if needed.',
   },
 
   /** The on-site view (Wireframe C3) — the one deliberately mobile-first screen. */
@@ -507,6 +519,9 @@ export const EN: Strings = {
     reassignHint:
       'The enquiry is assigned to the same colleague (BR-13). Once the visit is completed it can no longer be handed over.',
     reassigned: 'Site visit handed over.',
+
+    leadDisqualifiedHint:
+      'The enquiry behind this site visit is not being pursued. The visit can no longer be changed.',
   },
 
   /** The Project detail page and its invoice workflow (Wireframes E1–E3). */
@@ -804,6 +819,15 @@ export const EN: Strings = {
     AngebotSent: 'Quote sent',
     Won: 'Won',
     Lost: 'Lost',
+    Disqualified: 'Not pursued',
+  },
+
+  leadDisqualificationReason: {
+    SpamOrInvalid: 'Spam or invalid',
+    Duplicate: 'Duplicate enquiry',
+    Unreachable: 'Customer unreachable',
+    CustomerWithdrew: 'Customer withdrew',
+    DeclinedByCompany: 'Declined by us',
   },
 
   leadSource: {
@@ -813,6 +837,7 @@ export const EN: Strings = {
   },
 
   filters: {
+    allLeads: 'All except not pursued',
     legend: 'Filters',
     status: 'Status',
     allStatuses: 'All statuses',

@@ -370,6 +370,16 @@ public sealed class StaffAccountServiceTests(RenoTrackDbContextFixture fixture)
             done.Complete();
             context.Inspections.Add(done);
             await context.SaveChangesAsync();
+
+            // BR-16: neither the disqualified Lead nor its open visit is work any more.
+            var disqualified = Lead.Create("Spam", "+49 000 2", $"{Guid.NewGuid():N}@example.test", LeadSource.Website);
+            disqualified.AssignInspector(inspector.Id);
+            disqualified.MarkInspectionScheduled();
+            context.Leads.Add(disqualified);
+            await context.SaveChangesAsync();
+            context.Inspections.Add(Inspection.Schedule(disqualified.Id, DateTime.UtcNow.AddDays(1), inspector.Id));
+            disqualified.Disqualify(LeadDisqualificationReason.SpamOrInvalid, DateTime.UtcNow);
+            await context.SaveChangesAsync();
         }
 
         var work = await WithServiceAsync(provider, s => s.GetOpenWorkAsync(inspector.Id, default));

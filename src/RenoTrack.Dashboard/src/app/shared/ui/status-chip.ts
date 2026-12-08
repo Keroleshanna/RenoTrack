@@ -122,6 +122,7 @@ const LEAD_TONES: Record<LeadStatusDto, Tone> = {
   AngebotSent: 'sent',
   Won: 'won',
   Lost: 'lost',
+  Disqualified: 'lost',
 };
 
 /**

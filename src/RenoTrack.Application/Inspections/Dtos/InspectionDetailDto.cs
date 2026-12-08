@@ -1,3 +1,5 @@
+using RenoTrack.Domain.Enums;
+
 namespace RenoTrack.Application.Inspections.Dtos;
 
 /// <summary>
@@ -25,6 +27,10 @@ namespace RenoTrack.Application.Inspections.Dtos;
 /// §13). Returning keys a caller cannot fetch would be worse than returning the count, which is what
 /// a schedule actually needs.
 /// </para>
+/// <para>
+/// <c>LeadStatus</c> lets the visit's page explain why nothing can be changed once the Lead is
+/// disqualified (BR-16, D120).
+/// </para>
 /// </remarks>
 public sealed record InspectionDetailDto(
     int Id,
@@ -36,4 +42,5 @@ public sealed record InspectionDetailDto(
     int InspectorId,
     string? Notes,
     DateTime? CompletedAt,
-    int PhotoCount);
+    int PhotoCount,
+    LeadStatus LeadStatus);

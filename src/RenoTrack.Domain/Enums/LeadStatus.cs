@@ -32,5 +32,11 @@ public enum LeadStatus
     Won,
 
     /// <summary>Terminal — the Lead rejected the Angebot. StateMachine.md §1.1, §1.4.</summary>
-    Lost
+    Lost,
+
+    /// <summary>
+    /// Terminal — an Admin decided not to pursue the enquiry, before any Angebot existed (BR-16,
+    /// D120). Distinct from <see cref="Lost"/>, which is a customer's answer to an Angebot.
+    /// </summary>
+    Disqualified
 }

@@ -26,7 +26,11 @@ namespace RenoTrack.Api.ErrorHandling;
 /// <b>Opt-in per action, and deliberately not on the whole controller.</b> Create, duplicate, send,
 /// resend and convert keep their specific 409 messages ("this Lead already has an active Angebot"),
 /// which are written for a caller and name what the caller can act on. Only the writes that carry
-/// <c>expectedVersion</c> carry this marker.
+/// <c>expectedVersion</c> carry this marker there.
+/// </para>
+/// <para>
+/// <b>Since D120 a Lead's disqualification carries it too</b>, for the same three causes: a stale
+/// <c>expectedStatus</c>, a Lead that can no longer be disqualified, and a lost race.
 /// </para>
 /// </remarks>
 [AttributeUsage(AttributeTargets.Method, AllowMultiple = false, Inherited = false)]
@@ -34,10 +38,10 @@ internal sealed class GenericConflictResponseAttribute : Attribute
 {
     /// <summary>
     /// The one detail every 409 from a marked endpoint publishes. It is true of all three causes and
-    /// names no id, table, version or state.
+    /// names no id, table, version or state — and no aggregate, since a Lead uses it too (D120).
     /// </summary>
     internal const string Detail =
-        "This Angebot could not be changed because it is no longer in the state this request was " +
+        "This record could not be changed because it is no longer in the state this request was " +
         "based on: it was changed in the meantime or can no longer be edited. Nothing was saved. " +
         "Please reload and try again.";
 

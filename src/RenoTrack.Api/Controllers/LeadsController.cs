@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using RenoTrack.Api.ErrorHandling;
 using RenoTrack.Api.Leads.Dtos;
 using RenoTrack.Api.RateLimiting;
 using RenoTrack.Api.Security;
@@ -9,6 +10,7 @@ using RenoTrack.Application.Common;
 using RenoTrack.Application.Common.Exceptions;
 using RenoTrack.Application.Leads.Commands.AssignLeadInspector;
 using RenoTrack.Application.Leads.Commands.CreateLead;
+using RenoTrack.Application.Leads.Commands.DisqualifyLead;
 using RenoTrack.Application.Leads.Commands.UpdateLeadContactDetails;
 using RenoTrack.Application.Leads.Dtos;
 using RenoTrack.Application.Leads.Queries.GetLeadById;
@@ -42,6 +44,7 @@ public sealed class LeadsController(
     ICommandHandler<CreateLeadCommand, LeadDto> createLeadHandler,
     ICommandHandler<UpdateLeadContactDetailsCommand, LeadDto> updateContactDetailsHandler,
     ICommandHandler<AssignLeadInspectorCommand, LeadDto> assignInspectorHandler,
+    ICommandHandler<DisqualifyLeadCommand, LeadDto> disqualifyLeadHandler,
     IQueryHandler<GetLeadByIdQuery, LeadDto> getLeadByIdHandler,
     IQueryHandler<GetLeadsQuery, PagedResult<LeadDto>> getLeadsHandler) : ControllerBase
 {
@@ -292,6 +295,39 @@ public sealed class LeadsController(
                 LeadId: id,
                 request.InspectorId,
                 AssignedByAdminId: CurrentUserId()),
+            cancellationToken);
+
+        return Ok(lead);
+    }
+
+    /// <summary>
+    /// Ends an enquiry that will not be pursued (FR-2.6, BR-16, D120). Final, Admin only, no email.
+    /// </summary>
+    /// <remarks>
+    /// Every 409 is the same generic one: an outdated <c>expectedStatus</c>, a Lead that can no
+    /// longer be disqualified, and a lost race are indistinguishable, and the body names no id,
+    /// status or reason. The 404 names no id either.
+    /// </remarks>
+    [HttpPost("{id:int}/disqualify")]
+    [Authorize(Roles = Roles.Admin)]
+    [GenericConflictResponse]
+    [IdFreeNotFoundResponse]
+    [ProducesResponseType<LeadDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Disqualify(
+        int id,
+        DisqualifyLeadRequest request,
+        CancellationToken cancellationToken)
+    {
+        var lead = await disqualifyLeadHandler.HandleAsync(
+            new DisqualifyLeadCommand(
+                LeadId: id,
+                request.Reason,
+                request.ExpectedStatus,
+                DisqualifiedByAdminId: CurrentUserId()),
             cancellationToken);
 
         return Ok(lead);

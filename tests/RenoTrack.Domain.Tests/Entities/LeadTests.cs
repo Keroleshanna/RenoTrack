@@ -297,6 +297,65 @@ public class LeadTests
     public static IEnumerable<object[]> AllStatuses() =>
         Enum.GetValues<LeadStatus>().Select(status => new object[] { status });
 
+    // ---- Disqualify (BR-16, D120) --------------------------------------
+
+    private static readonly DateTime DisqualifiedAt = new(2026, 12, 8, 9, 30, 0, DateTimeKind.Utc);
+
+    [Theory]
+    [MemberData(nameof(AllStatuses))]
+    public void Disqualify_SucceedsOnlyBeforeAnAngebotExists(LeadStatus status)
+    {
+        var lead = CreateLeadInStatus(status);
+        var reasonBefore = lead.DisqualificationReason;
+
+        if (status is LeadStatus.New or LeadStatus.InspectionScheduled or LeadStatus.InspectionDone)
+        {
+            lead.Disqualify(LeadDisqualificationReason.CustomerWithdrew, DisqualifiedAt);
+
+            Assert.Equal(LeadStatus.Disqualified, lead.Status);
+            Assert.Equal(LeadDisqualificationReason.CustomerWithdrew, lead.DisqualificationReason);
+            Assert.Equal(DisqualifiedAt, lead.DisqualifiedAt);
+            return;
+        }
+
+        var exception = Assert.Throws<InvalidOperationException>(
+            () => lead.Disqualify(LeadDisqualificationReason.CustomerWithdrew, DisqualifiedAt));
+
+        Assert.Contains(status.ToString(), exception.Message);
+        Assert.Equal(status, lead.Status);
+        Assert.Equal(reasonBefore, lead.DisqualificationReason);
+    }
+
+    [Fact]
+    public void Disqualify_WithAnUndefinedReason_IsRefusedAndChangesNothing()
+    {
+        var lead = CreateLeadInStatus(LeadStatus.New);
+
+        Assert.Throws<ArgumentException>(() => lead.Disqualify((LeadDisqualificationReason)99, DisqualifiedAt));
+
+        Assert.Equal(LeadStatus.New, lead.Status);
+        Assert.Null(lead.DisqualifiedAt);
+    }
+
+    /// <summary>The approved closed set. No "Other": it would become the default and say nothing.</summary>
+    [Fact]
+    public void DisqualificationReasons_AreExactlyTheApprovedFive() =>
+        Assert.Equal(
+            ["SpamOrInvalid", "Duplicate", "Unreachable", "CustomerWithdrew", "DeclinedByCompany"],
+            Enum.GetNames<LeadDisqualificationReason>());
+
+    [Theory]
+    [MemberData(nameof(AllStatuses))]
+    public void EnsureInspectionWorkAllowed_RefusesOnlyADisqualifiedLead(LeadStatus status)
+    {
+        var exception = Record.Exception(CreateLeadInStatus(status).EnsureInspectionWorkAllowed);
+
+        if (status == LeadStatus.Disqualified)
+            Assert.IsType<InvalidOperationException>(exception);
+        else
+            Assert.Null(exception);
+    }
+
     // ---- Test helpers ------------------------------------------------
 
     /// <summary>
@@ -308,6 +367,12 @@ public class LeadTests
     {
         var lead = Lead.Create(ValidName, ValidPhone, ValidEmail, LeadSource.Website);
         if (status == LeadStatus.New) return lead;
+
+        if (status == LeadStatus.Disqualified)
+        {
+            lead.Disqualify(LeadDisqualificationReason.Duplicate, DisqualifiedAt);
+            return lead;
+        }
 
         lead.MarkInspectionScheduled();
         if (status == LeadStatus.InspectionScheduled) return lead;

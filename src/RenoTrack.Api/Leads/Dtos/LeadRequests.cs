@@ -1,3 +1,6 @@
+using System.Text.Json.Serialization;
+using RenoTrack.Domain.Enums;
+
 namespace RenoTrack.Api.Leads.Dtos;
 
 /// <summary>
@@ -36,3 +39,12 @@ public sealed record UpdateLeadContactDetailsRequest(
 /// would restrict an Admin to assigning Leads to themselves, and Admins are not Inspectors.
 /// </remarks>
 public sealed record AssignLeadInspectorRequest(int InspectorId);
+
+/// <summary>
+/// <c>POST /api/v1/leads/{id}/disqualify</c> (BR-16, D120). Both fields are <c>[JsonRequired]</c>:
+/// a missing one is a 400, never the enum's first member.
+/// </summary>
+/// <param name="ExpectedStatus">The status the Admin was looking at, not a status to set.</param>
+public sealed record DisqualifyLeadRequest(
+    [property: JsonRequired] LeadDisqualificationReason Reason,
+    [property: JsonRequired] LeadStatus ExpectedStatus);
