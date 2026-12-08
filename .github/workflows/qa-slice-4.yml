@@ -35,9 +35,8 @@ jobs:
         run: |
           set -euo pipefail
           dir=src/RenoTrack.Infrastructure/Persistence/Migrations
-          ef() { dotnet ef "$@" --project src/RenoTrack.Infrastructure --startup-project src/RenoTrack.Api; }
-          dotnet tool install --global dotnet-ef --version 10.0.10
-          export PATH="$PATH:$HOME/.dotnet/tools"
+          ef() { dotnet ef "$@" --project src/RenoTrack.Infrastructure --startup-project src/RenoTrack.Infrastructure; }
+          dotnet tool restore
           dotnet build src/RenoTrack.Api -v q
           mkdir -p "$RUNNER_TEMP/migration"
           if ! ls $dir/*_AddLeadDisqualification.cs >/dev/null 2>&1; then
@@ -118,7 +117,7 @@ jobs:
       - name: Migration 18 up, down and up again, with a Lead in the table
         run: |
           $ErrorActionPreference = 'Stop'
-          dotnet tool install --global dotnet-ef --version 10.0.10
+          dotnet tool restore
           $env:ConnectionStrings__RenoTrackDb = 'Server=(localdb)\MSSQLLocalDB;Database=RenoTrack_Slice4_Migration;Trusted_Connection=True;TrustServerCertificate=True'
           function Update-To([string]$target) {
             dotnet ef database update $target --project src/RenoTrack.Infrastructure --startup-project src/RenoTrack.Infrastructure --no-build --configuration Release | Select-Object -Last 3
