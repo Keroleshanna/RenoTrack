@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    The Production account-provisioning tool (D117). Run by an operator as an explicit deployment step,
-    after migrations and before the API serves: it creates the first Admin account, and resets an
+    The Production account-provisioning tool (D117, D119). Run by an operator as an explicit deployment step,
+    after migrations and before the API serves: it creates the two roles, then the first Admin account, and resets an
     Admin's password as break-glass. Never referenced by the API, never run at startup, never deployed
     as part of a web host. The API has no code path that creates or resets an Admin.
   -->

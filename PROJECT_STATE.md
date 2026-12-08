@@ -1,6 +1,24 @@
 # PROJECT_STATE.md — Where RenoTrack Actually Stands
 
-> **2026-12-08 — Slice 2, Website → Lead Intake Contract & Hardening (D118): IMPLEMENTED on `feature/slice-2-lead-intake-hardening`, off `main` at `33ab87a`. NOT MERGED. The LocalDB-backed suites have not run on it yet.** **Verify the actual branch and `origin/main` before relying on this entry.**
+> **2026-12-08 — Slice 3, Production Runtime Package (D119): IMPLEMENTED on `feature/slice-3-production-runtime-package`, off `main` at `71ec96b`. NOT MERGED. The LocalDB-backed suites, the CI-built package and the Production rehearsal have not run on it yet.** **Verify the actual branch and `origin/main` before relying on this entry.**
+>
+> **What it is:**
+> - CI builds one package per commit, `renotrack-<commit>`: the API with the Dashboard inside it, the Website, the provisioning tool, the migration bundles and `RUNBOOK.md`.
+> - The provisioning tool's new `initialize-roles` creates the two roles, both or neither, and no user. Production startup stays read-only.
+> - Dashboard deep links reload; API 404s and 405s are unchanged. The API sends HSTS outside Development.
+> - The CI job `production-rehearsal` installs the package without the source tree and starts it in Production. No migration, no Website code change.
+>
+> **Verification, local:**
+> - Full solution build: 0 warnings, 0 errors.
+> - Domain **493** · Application **690** · Website **1,321** · MediaPrep **20** · Documents **27**, all passing. Dashboard: lint clean, **197** specs, production build.
+> - All three applications publish, and the package check passes on that output and fails on a deliberately damaged copy. The Windows migration bundle builds and reads its connection string from the environment.
+> - The 23 new hosting and startup API tests pass against the real `Program.cs`, in a throwaway harness outside the repository that uses **SQLite, because this machine has no LocalDB. That is supporting evidence, not a substitute (D40).** Mutations there: 8 of 9 killed. The survivor, dropping the GET/HEAD condition, changes no answer, because the static-file middleware ignores other methods itself.
+>
+> **Not run:** Infrastructure, AccountProvisioning and the full Api suite (LocalDB), the role command against a real database and its mutations, and both new CI jobs.
+
+> *History — the entry below describes Slice 2.*
+
+> **2026-12-08 — Slice 2, Website → Lead Intake Contract & Hardening (D118): MERGED to `main` (PR #43, merge commit `71ec96b`, production commit `6533421`) and verified.** CI on the merge commit, run `48029464825`, all three jobs green: **3,732 backend tests passing, 0 failing** — Domain 493 · Application 690 · Website 1,321 · MediaPrep 20 · Documents 27 · Infrastructure 484 · Api 674 · AccountProvisioning 23. Dashboard: 197 specs. The company's real website is not connected yet.
 >
 > **What it is:**
 > - `POST /api/v1/leads` accepts one optional shared key per deployment (`LeadIntake:WebsiteKey`, header `X-RenoTrack-Intake-Key`). Configured: a missing or wrong key is 401. Not configured: unchanged, for compatibility only. **Production must configure it before a company website is connected.**
@@ -14,7 +32,7 @@
 > - The Lead and rate-limit API tests: **106 of 106** against the real `Program.cs`, in a throwaway harness outside the repository that uses **SQLite, because this machine has no LocalDB. That is supporting evidence, not a substitute (D40):** CI's `database-backed-tests` job must pass before the merge.
 > - Mutations: **21 of 21 killed**, every file restored byte-identical. The constant-time comparison is not testable this way and was checked by reading.
 >
-> **Not run:** Infrastructure, AccountProvisioning and the full Api suite (LocalDB).
+> **Not run locally:** Infrastructure, AccountProvisioning and the full Api suite (LocalDB). CI ran them before the merge and on the merge commit, as above.
 
 > *History — the entry below describes Slice 1.*
 

@@ -1,13 +1,18 @@
 namespace RenoTrack.AccountProvisioning;
 
-/// <summary>The two operations the tool performs (D117).</summary>
+/// <summary>The operations the tool performs (D117, D119).</summary>
 public enum ProvisioningOperation
 {
+    /// <summary>Creates the two Identity roles. No account, no email, no password.</summary>
+    InitializeRoles,
     ProvisionAdmin,
     ResetAdminPassword,
 }
 
-/// <summary>A parsed command line. It holds no password: a password is never an argument.</summary>
+/// <summary>
+/// A parsed command line. It holds no password: a password is never an argument. <c>Email</c> is empty
+/// for <see cref="ProvisioningOperation.InitializeRoles"/>, which concerns no account.
+/// </summary>
 public sealed record ProvisioningCommand(
     ProvisioningOperation Operation,
     string Email,
@@ -25,12 +30,18 @@ public sealed record ProvisioningCommand(
 /// </remarks>
 public static class ProvisioningCommandLine
 {
+    public const string InitializeRolesVerb = "initialize-roles";
     public const string ProvisionAdminVerb = "provision-admin";
     public const string ResetAdminPasswordVerb = "reset-admin-password";
 
     public const string Usage =
         """
-        RenoTrack account provisioning (D117)
+        RenoTrack account provisioning (D117, D119)
+
+          initialize-roles
+              Creates the two roles the application needs (Admin, Inspector), in one transaction.
+              Creates no account. Safe to run again. Refused when the database's migrations do not
+              match this version.
 
           provision-admin --email <address> --name <display name> [--additional-admin]
               Creates an Admin account. Refused when any Admin account already exists, unless
@@ -43,7 +54,8 @@ public static class ProvisioningCommandLine
         The connection string is read from the environment variable ConnectionStrings__RenoTrackDb.
         The password is never an argument: it is prompted for (twice, hidden) or read from the first
         line of standard input when input is redirected.
-        The database must already be migrated and initialized; this tool only verifies it.
+        The database must already be migrated; this tool never changes the schema. The account
+        operations also need the roles that initialize-roles creates.
         """;
 
     public static bool TryParse(string[] args, out ProvisioningCommand? command, out string? error)
@@ -73,6 +85,15 @@ public static class ProvisioningCommandLine
         ProvisioningOperation operation;
         switch (args[0])
         {
+            case InitializeRolesVerb:
+                if (args.Length > 1)
+                {
+                    error = "initialize-roles takes no arguments.";
+                    return false;
+                }
+
+                command = new ProvisioningCommand(ProvisioningOperation.InitializeRoles, string.Empty, null, false);
+                return true;
             case ProvisionAdminVerb:
                 operation = ProvisioningOperation.ProvisionAdmin;
                 break;

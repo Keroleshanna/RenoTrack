@@ -318,7 +318,7 @@ Phase 10 (the Dashboard) is complete on `feature/phase-10-dashboard` and accepte
 
 It is no longer a candidate. No other candidate below has started — not B, not the time-policy slice, not anything else. Everything below is **recorded, not approved for implementation, and not ordered**: the order of these slices is decided by the Product Owner after A and B have had their own design reviews. Nothing listed here is built by Slice 2.
 
-**Slice 1, Production User Management (D117, SRS OQ-1), is merged (PR #42, `33ab87a`) and verified** (`PROJECT_STATE.md`). It is not a candidate below. **Slice 2, Website → Lead Intake (D118), is implemented on `feature/slice-2-lead-intake-hardening` and not merged.** What it still needs from outside is the website itself: `LEAD_INTAKE_INTEGRATION.md`.
+**Slice 1, Production User Management (D117, SRS OQ-1), is merged (PR #42, `33ab87a`) and verified** (`PROJECT_STATE.md`). It is not a candidate below. **Slice 2, Website → Lead Intake (D118), is merged (PR #43, `71ec96b`) and verified. Slice 3, Production Runtime Package (D119), is implemented on `feature/slice-3-production-runtime-package` and not merged; what it left open is §8i.** What Slice 2 still needs from outside is the website itself: `LEAD_INTAKE_INTEGRATION.md`.
 
 ### 8a. Three workflows that must stay separate
 
@@ -377,7 +377,7 @@ The two hazards this design was concerned with (stored totals drifting from the 
 
 - **A customer's name, email and phone cannot be corrected.** D112 corrects the address only, because BR-5 is the only documented requirement. `SendInvoiceCommandHandler` mails invoices to `Customer.Email`, so a wrong customer email has no fix today. **Revisit trigger:** a documented requirement — not inference from the address slice.
 - **A Lead edit after conversion does not change the invoice address.** By design (Phase 7's copy-at-commit), and the Dashboard's panel says so. Recorded because an Admin may expect otherwise.
-- ~~**`Lead.UpdateContactDetails` and its validator do not apply D109's length limits.**~~ **Resolved in Slice 2 (D118)**, on its branch. The original text follows for history. An over-long name, phone, email or address on `PUT /api/v1/leads/{id}` passes every guard and fails at the database as a 500, the defect D109 fixed for creation. Pre-existing; deliberately left alone by 2b's approved scope.
+- ~~**`Lead.UpdateContactDetails` and its validator do not apply D109's length limits.**~~ **Resolved in Slice 2 (D118).** The original text follows for history. An over-long name, phone, email or address on `PUT /api/v1/leads/{id}` passes every guard and fails at the database as a 500, the defect D109 fixed for creation. Pre-existing; deliberately left alone by 2b's approved scope.
 - **The API suite cannot detect a handler that omits its own `SaveChangesAsync`** while it audits afterwards: `AuditService.LogAsync` saves on the shared `DbContext` and flushes the pending change (§5a). Found by mutation in Slice 2b; only the Application tests catch it.
 
 ### 8g. Recorded during Slice 3a — not built, and not fixed in passing
@@ -397,3 +397,11 @@ The two hazards this design was concerned with (stored totals drifting from the 
   **A fix touches both customer pages**, so it needs the Website suite and browser QA re-run on both.
 - **Invoice link lifetime, unchanged.** An invoice link still expires after `TokenLink:LifetimeDays` and cannot be re-issued (§8g). Slice 3b's expired page directs the customer to the company and promises nothing.
 - **Browser history and download lists keep a token URL.** `no-store` keeps the invoice page and PDF out of shared and back-forward caches, but does not remove the URL from history or from a download list's source record. This is an accepted property of the bearer-link design (D114), not a defect; it is recorded so nobody documents `no-store` as erasing it.
+
+### 8i. Recorded during Slice 3 (Production Runtime Package) — not built, and not fixed in passing
+
+- **The Website sends no HSTS behind a TLS-terminating proxy.** It calls `UseHsts` before `UseForwardedHeaders`, so every proxied request looks like plain HTTP. Confirmed on the published Website. The API has the correct order (D119). A small slice of its own, with the Website suite re-run.
+- **No full Content Security Policy for the Dashboard.** Angular's build loads its style sheet with an inline `onload` handler, which a strict policy blocks.
+- **Login has no rate limit per client**, only Identity's lockout per account.
+- **No health endpoint, no service installation, no automatic deployment, no code signing.** They depend on the hosting decision, which has not been made.
+- **A full staging rehearsal of the business workflow** (Lead to accepted Angebot, with real email) has not been done. The CI rehearsal proves the deployment only.
