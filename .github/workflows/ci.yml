@@ -101,11 +101,16 @@ jobs:
       - name: Build
         run: dotnet build RenoTrack.slnx --no-restore --configuration Release
 
-      - name: Test (Infrastructure, Api, AccountProvisioning)
-        run: |
-          dotnet test tests/RenoTrack.Infrastructure.Tests/RenoTrack.Infrastructure.Tests.csproj --no-build --configuration Release
-          dotnet test tests/RenoTrack.Api.Tests/RenoTrack.Api.Tests.csproj --no-build --configuration Release
-          dotnet test tests/RenoTrack.AccountProvisioning.Tests/RenoTrack.AccountProvisioning.Tests.csproj --no-build --configuration Release
+      # One suite per step, deliberately. Windows steps run in PowerShell, which does not stop at a
+      # failing command: in a shared step only the last suite's exit code would decide the result.
+      - name: Test (Infrastructure)
+        run: dotnet test tests/RenoTrack.Infrastructure.Tests/RenoTrack.Infrastructure.Tests.csproj --no-build --configuration Release
+
+      - name: Test (Api)
+        run: dotnet test tests/RenoTrack.Api.Tests/RenoTrack.Api.Tests.csproj --no-build --configuration Release
+
+      - name: Test (AccountProvisioning)
+        run: dotnet test tests/RenoTrack.AccountProvisioning.Tests/RenoTrack.AccountProvisioning.Tests.csproj --no-build --configuration Release
 
   # The Production runtime package (D119): the published API with the Dashboard inside it, the Website,
   # the provisioning tool, one migration bundle per operating system and the runbook. Built from a clean
