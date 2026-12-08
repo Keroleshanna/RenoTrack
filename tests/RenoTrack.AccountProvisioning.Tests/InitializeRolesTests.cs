@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
@@ -140,9 +141,18 @@ public sealed class InitializeRolesTests : IAsyncLifetime
     }
 
     /// <summary>Several rounds from empty: one green race proves only that it can succeed (CLAUDE.md §14).</summary>
-    [Fact]
-    public async Task Concurrent_runs_all_succeed_and_create_the_roles_once()
+    /// <remarks>
+    /// Both settings, because EF creates a database with row versioning on and a DBA's
+    /// <c>CREATE DATABASE</c> leaves it off. Only with it off do reads wait on another run's rows.
+    /// </remarks>
+    [Theory]
+    [InlineData("ON")]
+    [InlineData("OFF")]
+    public async Task Concurrent_runs_all_succeed_and_create_the_roles_once(string readCommittedSnapshot)
     {
+        await ExecuteAsync($"ALTER DATABASE CURRENT SET READ_COMMITTED_SNAPSHOT {readCommittedSnapshot} WITH ROLLBACK IMMEDIATE");
+        SqlConnection.ClearAllPools();
+
         for (var round = 0; round < 10; round++)
         {
             await ExecuteAsync("DELETE FROM AspNetRoles");

@@ -15,7 +15,7 @@ cmp api/appsettings.json "$GITHUB_WORKSPACE/src/RenoTrack.Api/appsettings.json"
 cmp website/appsettings.json "$GITHUB_WORKSPACE/src/RenoTrack.Website/appsettings.json"
 cmp RUNBOOK.md "$GITHUB_WORKSPACE/RUNBOOK.md"
 echo "== secrets in text files (must be empty)"
-{ grep -rInE -- '-----BEGIN [A-Z ]*PRIVATE KEY|(Password|Pwd) *= *[^;" ]+;|User Id *=|ghp_[A-Za-z0-9]{20}' --include='*.json' --include='*.config' --include='*.html' --include='*.md' . || true; } | none "secret-like text"
+{ grep -rInE --include='*.json' --include='*.config' --include='*.html' --include='*.md' -e '-----BEGIN [A-Z ]*PRIVATE KEY|(Password|Pwd) *= *[^;" ]+;|User Id *=|ghp_[A-Za-z0-9]{20}' . || true; grep -rIlE --include='*.js' --include='*.css' -e '-----BEGIN [A-Z ]*PRIVATE KEY|ghp_[A-Za-z0-9]{20}' . || true; } | none "secret-like text"
 echo "== bundle manifests (must name no settings, secrets or database file)"
 for b in migrations/*; do
   ls -l "$b"

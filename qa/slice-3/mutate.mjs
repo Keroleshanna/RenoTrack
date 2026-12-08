@@ -14,7 +14,8 @@ const hsts = 'if (!app.Environment.IsDevelopment())\n{\n    app.UseHsts();\n}\n'
 const mutations = [
   ['R1 history not checked before roles are written', service, ROLES, [['        await MigrationHistory.EnsureCompatibleAsync(dbContext, cancellationToken);\n', '']]],
   ['R2 no transaction around the two roles', service, ROLES, [['TransactionScopeOption.RequiresNew', 'TransactionScopeOption.Suppress'], [lock, '']]],
-  ['R3 no application lock', service, ROLES, [[lock, '']]],
+  // A race, so one kill proves little: three separate runs must each catch it.
+  ...[1, 2, 3].map((n) => [`R3 no application lock (run ${n}/3)`, service, ROLES, [[lock, '']]]),
   ['R4 transaction never completed', service, ROLES, [['        transaction.Complete();\n', '']]],
   ['R5 a third role is created', 'src/RenoTrack.Infrastructure/Identity/IdentityRoleSeeder.cs', ROLES, [['[AdminRole, InspectorRole]', '[AdminRole, InspectorRole, "Manager"]']]],
   ['R6 a failed role run exits 0', 'tools/RenoTrack.AccountProvisioning/AccountProvisioningRunner.cs', ROLES, [['{exception.GetBaseException().Message}");\n            return ProvisioningExitCodes.DatabaseNotReady;', '{exception.GetBaseException().Message}");\n            return ProvisioningExitCodes.Success;']]],
