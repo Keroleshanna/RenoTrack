@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using RenoTrack.Api.Security;
 
 namespace RenoTrack.Api.RateLimiting;
 
@@ -31,6 +32,11 @@ public static class RateLimitingRegistration
         leadIntake.Validate();
         services.AddSingleton(leadIntake);
 
+        // The website intake key (D118). Built here because the lead-intake partition depends on it,
+        // and eagerly, so an unusable key fails startup rather than the first enquiry.
+        var intake = new LeadIntakeOptions(configuration[LeadIntakeOptions.WebsiteKeySetting]);
+        services.AddSingleton(intake);
+
         services.AddRateLimiter(limiter =>
         {
             // A *named policy*, applied by [EnableRateLimiting] on PublicController, rather than a
@@ -52,11 +58,11 @@ public static class RateLimitingRegistration
                     }));
 
             // The contact form: anonymous like the policy above, but it writes, so its own bucket
-            // and its own far tighter allowance. Same partition, so the same deployment
-            // prerequisite applies — see LeadIntakeRateLimitOptions.
+            // and its own far tighter allowance. Partitioned like the policy above, except that the
+            // company website's backend may name its visitor once it proves the intake key (D118).
             limiter.AddPolicy(LeadIntakeRateLimitOptions.PolicyName, httpContext =>
                 RateLimitPartition.GetFixedWindowLimiter(
-                    PublicRateLimitPartition.KeyFor(httpContext),
+                    LeadIntakeRateLimitPartition.KeyFor(httpContext, intake),
                     _ => new FixedWindowRateLimiterOptions
                     {
                         PermitLimit = leadIntake.PermitLimit,

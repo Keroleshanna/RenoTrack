@@ -3656,3 +3656,39 @@ A duplicate email is 409 "An account with this email already exists.", compared 
 **Found during browser QA — a pre-existing Dashboard defect that D117 makes common.** `Auth.restore()` (Phase 10, `1eed2e2`) is documented to answer "no session" with `false` when the stored refresh token is refused. In fact it rethrew the error, so the route guard's observable failed and the initial navigation died: a reload showed a blank page at `/` instead of the sign-in screen. Before D117, a refused stored token after a reload was rare. Now every Admin reset, deactivation, or password change made in another session produces one. The fix is a `catchError` returning `false`. A new spec reproduced the defect before the fix and passes after it, and Dashboard mutation D06 pins it.
 
 **Found during browser QA — the account 404 named the requested id.** The refusal contract's fixed `detail` was correct, but ProblemDetails `instance` defaults to the request path, so the body still carried the id. The API test read only `detail` and could not see it. The Product Owner ruled it a product defect: the whole body names no id. The four `/api/v1/users/{id}/…` actions now carry `[IdFreeNotFoundResponse]`, and their 404 publishes the route template as `instance`. `detail`, the status codes and the 409 messages are unchanged, and no other endpoint is affected. The API test now checks every member except the random `traceId`. Mutation M16 pins `detail` and M23 pins `instance`. The route-restore defect above is also pinned through the real router, once per guard.
+
+---
+
+## D118 — Website → Lead Intake: Server-to-Server, One Shared Key per Deployment, and a Visitor Address Only the Key Can Vouch For
+
+**Slice 2 (Website → Lead Intake Contract & Hardening). Completes D109**, which recorded that a credential "will be needed before a company's existing website is connected directly".
+
+**Context.** The company's existing website is external to this repository and will send its contact form to `POST /api/v1/leads`. The call is server-to-server: the visitor's browser talks to the website, and the website's backend talks to RenoTrack. That leaves two problems D109 did not solve:
+- The API sees one client, the website's server, so every visitor would share one allowance of five submissions per ten minutes.
+- `TrustedForwarders` (D97) is the wrong tool for it. It reads one hop, so behind RenoTrack's own reverse proxy it yields the website's address and not the visitor's. It trusts an *IP address*, which on shared hosting belongs to strangers too. And it applies to every route, the customer token links included.
+
+**Decision.**
+1. **The integration is server-to-server. No CORS.** Nothing requires a browser to call this API directly.
+2. **One optional shared secret per deployment, `LeadIntake:WebsiteKey`,** sent by the website's backend in `X-RenoTrack-Intake-Key`. At least 32 printable ASCII characters without spaces, checked at startup. An empty value fails startup too: a secret that was wired up but arrived empty must not silently open the endpoint. The message names the setting and never the value.
+3. **Not configured: the endpoint behaves exactly as under D109.** Existing environments are not broken by upgrading. **That is compatibility, not an acceptable production state for a connected website:** the key must be configured before a company website is connected.
+4. **Configured: a missing or wrong key is 401,** whatever the body contains. The check runs before model binding, so an uncredentialed caller learns nothing about validation. Missing and wrong are indistinguishable.
+5. **The visitor's address arrives in `X-RenoTrack-Visitor-IP` and is believed only when the key is valid.** It then chooses the rate-limit partition of this endpoint and nothing else. Without a valid key the header is ignored and the connection's address counts, as before. A missing or unparseable value falls back to the connection's address; a list of addresses does not parse.
+6. **Submissions with a valid key are counted separately from those without one.** Otherwise a caller without the key could use up the website's allowance wherever both resolve to the same address: shared hosting, or a proxy `TrustedForwarders` does not name.
+7. **The limiter is otherwise unchanged:** same policy, five per ten minutes, and it still runs first, so key guessing is throttled (401 becomes 429). The token-link policy is untouched and never reads either header.
+
+**Comparison.** Both sides are hashed with SHA-256 and compared with `CryptographicOperations.FixedTimeEquals`, so neither content nor length shows in the timing. The options type keeps the hash, not the key.
+
+**Secrecy.** The key is in no response, log entry, scope, audit row or exception message. Nothing in this API logs request headers. Enabling ASP.NET's HTTP logging with this header allowlisted would break that, and so would a reverse proxy that logs request headers.
+
+**Alternatives considered:**
+- (a) Naming the website's address in `TrustedForwarders`. Rejected for the three reasons under Context.
+- (b) `Authorization: Bearer`. Rejected: that header belongs to staff JWTs, and the JWT handler would try to parse the key on every submission.
+- (c) An ASP.NET authentication scheme. Rejected: it would create a principal for something that is not a user, on an API whose role checks assume every principal is one.
+- (d) A key table with a management screen, or several keys. Rejected for this slice: one website per deployment needs one key.
+
+**Consequences:**
+- Changing the key is a configuration change and restart on both sides. Between the two, submissions get 401, so the website needs a fallback for failed submissions.
+- Anyone holding the key can choose the visitor address and so avoid the per-visitor limit. The key is the trust boundary; if it leaks, replace it.
+- `LEAD_INTAKE_INTEGRATION.md` is the guide for the website's developer.
+
+**Also in this slice: D109's length limits now bind on contact corrections.** `PUT /api/v1/leads/{id}` had none, so an over-long value failed at the database as a 500. The validator and `Lead.UpdateContactDetails` now read the same constants as creation; the Domain measures after trimming, and its guards run before any assignment. No migration.

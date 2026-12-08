@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using RenoTrack.Api.Leads.Dtos;
 using RenoTrack.Api.RateLimiting;
+using RenoTrack.Api.Security;
 using RenoTrack.Application.Common;
 using RenoTrack.Application.Common.Exceptions;
 using RenoTrack.Application.Leads.Commands.AssignLeadInspector;
@@ -53,6 +54,10 @@ public sealed class LeadsController(
     /// its purpose. One of only two anonymous actions in the API, the other being login.
     /// </para>
     /// <para>
+    /// No <em>user</em> signs in here, but a deployment that configures <c>LeadIntake:WebsiteKey</c>
+    /// accepts submissions only from the website backend holding that key (D118).
+    /// </para>
+    /// <para>
     /// Thin by design (CLAUDE.md §22): it validates nothing (the handler's validator does, and the
     /// Slice 2 middleware maps the failure to a field-keyed 400), decides nothing, and audits
     /// nothing (the handler already logs <c>LeadCreated</c> — auditing here would double-log a
@@ -68,9 +73,11 @@ public sealed class LeadsController(
     /// </remarks>
     [HttpPost]
     [AllowAnonymous]
+    [RequireLeadIntakeKey]
     [EnableRateLimiting(LeadIntakeRateLimitOptions.PolicyName)]
     [ProducesResponseType(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     public async Task<IActionResult> Create(CreateLeadRequest request, CancellationToken cancellationToken)
     {

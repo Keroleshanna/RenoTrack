@@ -169,6 +169,41 @@ public sealed class LeadWriteEndpointsTests(RenoTrackApiFactory factory)
         Assert.True(problem.GetProperty("errors").TryGetProperty("Name", out _));
     }
 
+    /// <summary>
+    /// D109's defect on the correction path (D118): an over-long value passed every guard and failed
+    /// at the database as a 500. Each field is checked at its limit and one character past it.
+    /// </summary>
+    [Theory]
+    [InlineData("name", Lead.MaxNameLength, "Name")]
+    [InlineData("phone", Lead.MaxPhoneLength, "Phone")]
+    [InlineData("email", Lead.MaxEmailLength, "Email")]
+    [InlineData("address", Lead.MaxAddressLength, "Address")]
+    public async Task Correcting_with_an_over_long_field_is_a_field_keyed_400_not_a_500(
+        string field, int maximumLength, string errorKey)
+    {
+        const string emailSuffix = "@example.de";
+        var leadId = await SeedLeadAsync(assignedInspectorId: null);
+        using var client = await AdminAsync();
+
+        // An email of the given length still has to look like one, or the format rule answers first.
+        object Correction(int length) => new
+        {
+            name = field == "name" ? new string('x', length) : "Längenprüfung",
+            phone = field == "phone" ? new string('x', length) : "+49 151 60000008",
+            email = field == "email" ? new string('x', length - emailSuffix.Length) + emailSuffix : "laenge@example.de",
+            address = field == "address" ? new string('x', length) : null,
+        };
+
+        var atTheLimit = await client.PutAsJsonAsync($"/api/v1/leads/{leadId}", Correction(maximumLength));
+        Assert.Equal(HttpStatusCode.OK, atTheLimit.StatusCode);
+
+        var oneTooLong = await client.PutAsJsonAsync($"/api/v1/leads/{leadId}", Correction(maximumLength + 1));
+
+        Assert.Equal(HttpStatusCode.BadRequest, oneTooLong.StatusCode);
+        var problem = await oneTooLong.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(problem.GetProperty("errors").TryGetProperty(errorKey, out _), $"expected an error keyed '{errorKey}'");
+    }
+
     // ---------- PUT /leads/{id}/inspector ----------
 
     [Fact]

@@ -224,7 +224,8 @@ public sealed class Lead
     ///
     /// The guards mirror <see cref="Create"/>'s, because the same three fields are required for
     /// the whole of the Lead's lifetime — an invariant, not a creation-time condition, so it is
-    /// legitimate for both to enforce it.
+    /// legitimate for both to enforce it. The maximum lengths are the same kind of invariant, measured
+    /// after trimming as in <see cref="Create"/>, and every guard runs before the first assignment.
     /// </summary>
     public void UpdateContactDetails(string name, string phone, string email, string? address)
     {
@@ -235,10 +236,20 @@ public sealed class Lead
         if (string.IsNullOrWhiteSpace(email))
             throw new ArgumentException("Lead email is required.", nameof(email));
 
-        Name = name.Trim();
-        Phone = phone.Trim();
-        Email = email.Trim();
-        Address = address?.Trim();
+        var trimmedName = name.Trim();
+        var trimmedPhone = phone.Trim();
+        var trimmedEmail = email.Trim();
+        var trimmedAddress = address?.Trim();
+
+        EnsureFits(trimmedName, MaxNameLength, nameof(name));
+        EnsureFits(trimmedPhone, MaxPhoneLength, nameof(phone));
+        EnsureFits(trimmedEmail, MaxEmailLength, nameof(email));
+        EnsureFits(trimmedAddress, MaxAddressLength, nameof(address));
+
+        Name = trimmedName;
+        Phone = trimmedPhone;
+        Email = trimmedEmail;
+        Address = trimmedAddress;
     }
 
     /// <summary>
