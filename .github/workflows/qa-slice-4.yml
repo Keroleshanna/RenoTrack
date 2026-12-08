@@ -240,7 +240,10 @@ jobs:
           $env:DevelopmentBootstrap__Inspector__Email = $env:QA_INSPECTOR_EMAIL
           $env:DevelopmentBootstrap__Inspector__Password = $env:QA_INSPECTOR_PW
           $log = "$env:QA_DIR\logs\api.log"
-          $p = Start-Process dotnet -ArgumentList 'run','--project','src/RenoTrack.Api','--launch-profile','https','--no-build' `
+          # Not `dotnet run`: it fails on main since Slice 3 (MSB5029 on the unset DashboardDist).
+          $env:ASPNETCORE_ENVIRONMENT = 'Development'
+          $env:ASPNETCORE_URLS = 'https://localhost:7060'
+          $p = Start-Process dotnet -ArgumentList 'bin/Debug/net10.0/RenoTrack.Api.dll' -WorkingDirectory src/RenoTrack.Api `
                  -RedirectStandardOutput $log -RedirectStandardError "$env:QA_DIR\logs\api.err.log" -PassThru -NoNewWindow
           $ng = Join-Path $PWD 'src/RenoTrack.Dashboard/node_modules/@angular/cli/bin/ng.js'
           $d = Start-Process node -ArgumentList $ng,'serve','--port','4200' -WorkingDirectory src/RenoTrack.Dashboard `

@@ -113,7 +113,7 @@ public sealed class LeadConcurrencyTests(RenoTrackDbContextFixture fixture) : IA
             (context, unitOfWork) => DisqualifyAsync(context, unitOfWork, leadId, LeadStatus.InspectionDone, userId),
             (context, unitOfWork) => new DuplicateAngebotCommandHandler(
                     new DuplicateAngebotCommandValidator(), new LeadRepository(context), new AngebotRepository(context),
-                    new NumberGeneratorService(context), new OwnershipValidator(), unitOfWork, Audit(context))
+                    new FarFutureNumbers(context), new OwnershipValidator(), unitOfWork, Audit(context))
                 .HandleAsync(new DuplicateAngebotCommand(sourceId, leadId, userId), default));
 
         await AssertConsistentAsync(
@@ -256,7 +256,7 @@ public sealed class LeadConcurrencyTests(RenoTrackDbContextFixture fixture) : IA
     private static Task CreateAngebotAsync(RenoTrackDbContext context, IUnitOfWork unitOfWork, int leadId, int inspectorId) =>
         new CreateAngebotCommandHandler(
                 new CreateAngebotCommandValidator(), new LeadRepository(context), new AngebotRepository(context),
-                new NumberGeneratorService(context), new OwnershipValidator(), unitOfWork, Audit(context))
+                new FarFutureNumbers(context), new OwnershipValidator(), unitOfWork, Audit(context))
             .HandleAsync(new CreateAngebotCommand(leadId, null, inspectorId), default);
 
     private static AuditService Audit(RenoTrackDbContext context) => new(context, NullLogger<AuditService>.Instance);
@@ -357,6 +357,21 @@ public sealed class LeadConcurrencyTests(RenoTrackDbContextFixture fixture) : IA
 
         public Task<IUnitOfWorkTransaction> BeginTransactionAsync(CancellationToken cancellationToken) =>
             inner.BeginTransactionAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// The real generator, in a year of its own: other tests in this shared database hard-code
+    /// this year's first numbers.
+    /// </summary>
+    private sealed class FarFutureNumbers(RenoTrackDbContext context) : INumberGeneratorService
+    {
+        private readonly NumberGeneratorService _inner = new(context);
+
+        public Task<string> NextAngebotNumberAsync(int year, CancellationToken cancellationToken) =>
+            _inner.NextAngebotNumberAsync(year + 5000, cancellationToken);
+
+        public Task<string> NextInvoiceNumberAsync(int year, CancellationToken cancellationToken) =>
+            _inner.NextInvoiceNumberAsync(year + 5000, cancellationToken);
     }
 
     private sealed class AnyoneIsAnInspector : IUserQueries
