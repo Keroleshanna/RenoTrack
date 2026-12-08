@@ -26,6 +26,7 @@ const mutations = [
   // The model as it was before D120, so this also reproduces the old two-Angebote race.
   // A race, so one kill proves little: three separate runs must each catch it.
   ...[1, 2, 3].map((n) => [`C1 no concurrency token on Lead.Status (run ${n}/3)`, leadModel, RACES, [['.IsConcurrencyToken()', '']]]),
+  ['C4 no concurrency token, two Angebot requests over HTTP', leadModel, 'tests/RenoTrack.Api.Tests|Two_simultaneous_angebot_requests', [['.IsConcurrencyToken()', '']]],
   ['C2 expectedStatus not checked', handler, HANDLER, [['previousStatus != command.ExpectedStatus', 'command.LeadId < 0']]],
   ['C3 expectedStatus not checked, over HTTP', handler, API, [['previousStatus != command.ExpectedStatus', 'command.LeadId < 0']]],
   ['A1 Inspectors may disqualify', controller, API, routeWithout('Authorize(Roles = Roles.Admin)')],
@@ -90,7 +91,7 @@ for (const [name, file, target, edits] of mutations) {
       outcome = result.ok ? 'survives' : failed.length > 0 ? 'killed' : 'NO TEST RESULT';
       if (outcome === 'NO TEST RESULT') console.log(result.output.slice(-3000));
       // What the old race actually did, in the test's own words.
-      if (name.startsWith('C1')) console.log(result.output.match(/Two_simultaneous[\s\S]{0,700}/)?.[0] ?? 'no two-Angebote failure text');
+      if (/^C[14]/.test(name)) console.log(result.output.match(/Two_simultaneous[\s\S]{0,700}/)?.[0] ?? 'no two-Angebote failure text');
     }
   } finally {
     writeFileSync(file, original);

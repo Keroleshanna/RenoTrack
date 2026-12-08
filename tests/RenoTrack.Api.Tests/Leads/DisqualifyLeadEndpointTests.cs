@@ -109,6 +109,38 @@ public sealed class DisqualifyLeadEndpointTests(RenoTrackApiFactory factory)
         Assert.Equal(movedTo, await StatusAsync(leadId));
     }
 
+    /// <summary>
+    /// The race the Lead's token also closes: two real requests, both past "no active Angebot yet"
+    /// before either commits. Without the token both answer 201 and the Lead has two Angebote.
+    /// </summary>
+    [Fact]
+    public async Task Two_simultaneous_angebot_requests_give_one_201_one_409_and_one_angebot()
+    {
+        for (var round = 0; round < 10; round++)
+        {
+            var (leadId, _) = await SeedAsync(LeadStatus.InspectionDone);
+            var gate = new CommitGate();
+            using var gated = factory.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+            {
+                services.RemoveAll<IUnitOfWork>();
+                services.AddScoped<IUnitOfWork>(provider =>
+                    new GatedUnitOfWork(provider.GetRequiredService<RenoTrackDbContext>(), gate));
+            }));
+            using var inspector = await ClientAsync(
+                gated, RenoTrackApiFactory.InspectorEmail, RenoTrackApiFactory.InspectorPassword);
+
+            var responses = await Task.WhenAll(Enumerable.Range(0, 2).Select(_ =>
+                inspector.PostAsJsonAsync($"/api/v1/leads/{leadId}/angebote", new { inspectionId = (int?)null })));
+
+            using var scope = factory.Services.CreateScope();
+            var context = scope.ServiceProvider.GetRequiredService<RenoTrackDbContext>();
+            var angebote = await context.Angebote.CountAsync(a => a.LeadId == leadId);
+            Assert.Equal(
+                "201, 409; Angebote: 1; Lead: AngebotInProgress",
+                $"{string.Join(", ", responses.Select(r => (int)r.StatusCode).Order())}; Angebote: {angebote}; Lead: {await StatusAsync(leadId)}");
+        }
+    }
+
     // ---- Who, and with what -------------------------------------------------------------------
 
     [Fact]
@@ -334,6 +366,38 @@ public sealed class DisqualifyLeadEndpointTests(RenoTrackApiFactory factory)
         client.DefaultRequestHeaders.Authorization =
             new AuthenticationHeaderValue("Bearer", body.GetProperty("accessToken").GetString());
         return client;
+    }
+
+    /// <summary>Opens once two writers have arrived.</summary>
+    private sealed class CommitGate
+    {
+        private readonly TaskCompletionSource _bothArrived = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private int _remaining = 2;
+
+        public Task ArriveAndWaitAsync()
+        {
+            if (Interlocked.Decrement(ref _remaining) == 0)
+            {
+                _bothArrived.SetResult();
+            }
+
+            return _bothArrived.Task.WaitAsync(TimeSpan.FromSeconds(30));
+        }
+    }
+
+    /// <summary>The real <see cref="UnitOfWork"/>, held at its commit until the other request is there too.</summary>
+    private sealed class GatedUnitOfWork(RenoTrackDbContext context, CommitGate gate) : IUnitOfWork
+    {
+        private readonly UnitOfWork _inner = new(context);
+
+        public async Task SaveChangesAsync(CancellationToken cancellationToken)
+        {
+            await gate.ArriveAndWaitAsync();
+            await _inner.SaveChangesAsync(cancellationToken);
+        }
+
+        public Task<IUnitOfWorkTransaction> BeginTransactionAsync(CancellationToken cancellationToken) =>
+            _inner.BeginTransactionAsync(cancellationToken);
     }
 
     /// <summary>The real <see cref="UnitOfWork"/>, overtaken by another writer just before it commits.</summary>

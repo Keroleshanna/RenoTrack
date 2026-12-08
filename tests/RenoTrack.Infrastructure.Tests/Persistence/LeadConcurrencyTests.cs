@@ -158,6 +158,7 @@ public sealed class LeadConcurrencyTests(RenoTrackDbContextFixture fixture) : IA
 
         await using var context = fixture.CreateContext();
         Assert.Equal(1, await context.Angebote.CountAsync(a => a.LeadId == leadId));
+        Assert.Equal(LeadStatus.AngebotInProgress, (await context.Leads.SingleAsync(l => l.Id == leadId)).Status);
         Assert.Equal([AuditAction.AngebotCreated], await AuditActionsAsync(context, leadId));
     });
 
