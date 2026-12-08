@@ -80,7 +80,11 @@ public sealed class AuthController(
         await userManager.ResetAccessFailedCountAsync(user);
 
         var roles = await userManager.GetRolesAsync(user);
-        var tokens = await tokenService.IssueAsync(user.Id, user.Email!, user.Name, roles, cancellationToken);
+        // D117: an account whose password someone else chose logs in normally, and its token then
+        // carries the forced-change claim — the restriction is enforced on every later request, not
+        // by refusing the login (which would leave no way to reach the password change at all).
+        var tokens = await tokenService.IssueAsync(
+            user.Id, user.Email!, user.Name, roles, user.MustChangePassword, cancellationToken);
 
         return Ok(ToResponse(tokens, user, roles));
     }
@@ -142,5 +146,6 @@ public sealed class AuthController(
             user.Id,
             user.Name,
             user.Email!,
-            roles.FirstOrDefault() ?? string.Empty);
+            roles.FirstOrDefault() ?? string.Empty,
+            user.MustChangePassword);
 }

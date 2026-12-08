@@ -3565,3 +3565,94 @@ Through project references the same version reached `RenoTrack.Api`, `RenoTrack.
 - Restore no longer reports NU1902 or NU1903 for this package, and every affected project resolves 10.0.15.
 - The pin is a floor the three upstream packages do not know about. When one of them later requires a newer `Pkcs`, NuGet raises a downgrade error (NU1605) rather than silently resolving lower, so the pin cannot go stale in the unsafe direction. It is raised or removed then.
 - D3's `NU1903` exemption is unchanged. It let the **high**-severity advisory through as a warning, and only the moderate one stopped the build. Revisiting that exemption is a separate decision, not made here.
+
+---
+
+## D117 — Production User Management: a Provisioning Tool for Admins, Dashboard Management of Inspectors, and a Forced Password Change
+
+**Slice 1 of the go-live sequence.** Branch `feature/slice-1-user-management` from `main` at `ffc12fc`. Resolves **SRS OQ-1**, and amends D63/D64's "no code path creates a user in Production".
+
+**Problem:** A Production database had schema and roles and nobody able to sign in. No code path created a user there (D63, D64), and `PermissionMatrix.md` §8's "Create/deactivate Inspector accounts" and "Change own password" rows had no endpoint. The system could not be operated by a real company.
+
+**Final decision — seven parts, approved one by one:**
+
+1. **The first Admin comes from a console tool, `tools/RenoTrack.AccountProvisioning`.** Not from startup, not from an anonymous endpoint, not from SQL. The API binary keeps no path that creates an Admin. The tool is D64's recorded escalation path.
+   - Verbs: `provision-admin --email --name [--additional-admin]` and `reset-admin-password --email`.
+   - It **verifies** the database exactly as Production startup does (`DatabaseInitializer`, `Verify`), and never migrates. An unprepared database exits 2 and is left untouched.
+   - **A password is never an argument.** Any argument after the verb containing `password`/`passwd`, or equal to `-p`, is refused. The password is prompted for twice with hidden input, or read from the first line of redirected standard input. The connection string comes from `ConnectionStrings__RenoTrackDb`, never from an argument.
+   - Exit codes: 0 success, 1 usage, 2 database not ready, 3 refused, 4 password rejected by the policy.
+2. **Inspector passwords are temporary, and changing them at first sign-in is forced.** Migration #17 (`AddUserMustChangePassword`) adds `AspNetUsers.MustChangePassword` (`bit NOT NULL`, existing rows `false`). The access token carries `pwd_change_required` while it is set.
+   - `ForcedPasswordChangeMiddleware` refuses, with a 403 ProblemDetails, every endpoint that requires authorization (`IAuthorizeData`) for such a token.
+   - Exempt: endpoints marked `[AllowedDuringPasswordChange]` (`PUT /api/v1/account/password`) and anonymous endpoints, `POST /api/v1/auth/refresh` and login among them. `POST /api/v1/leads` is unaffected.
+   - Refresh re-reads the flag from the account, so a refreshed token keeps the claim until the change succeeds.
+3. **An Admin resets an Inspector's password.** It sets a new temporary password, forces a change, clears the lockout, and revokes every refresh token of the account, all in one transaction.
+4. **Additional Admins come only from the tool**, with `--additional-admin`. The Dashboard never creates, deactivates, reactivates or resets an Admin.
+5. **Reactivation is included**, beside deactivation. Deactivation revokes every refresh token in the same transaction.
+6. **The password policy is 12 characters minimum, plus upper, lower, digit and non-alphanumeric.** It is configured once, in `IdentityRegistration.AddRenoTrackIdentityStore`, which the API and the tool share, so the two cannot drift. `RequireUniqueEmail = true`. Identity's lockout defaults (5 attempts, 5 minutes) are unchanged by decision.
+7. **The access-token tail is accepted.** Reset, own change and deactivation revoke refresh tokens immediately. **Access tokens already issued are not revoked** and stay valid until they expire: `Jwt:AccessTokenMinutes`, 15 by default, with `ClockSkew = 0`. Revoking them would need per-request state the JWT design (D60) deliberately avoids. API tests prove both halves: the old access token still works after the event, and the old refresh token is refused.
+
+**The refusal contract for Admin account actions** is checked in this order, each step before the next:
+1. validation → 400;
+2. load → 404, with the fixed detail "The user account was not found." (it names no id);
+3. target role → 409 "Only Inspector accounts can be managed here." This includes the calling Admin's own account;
+4. state → 409. "The account is already inactive." / "The account is already active." / "Reactivate the account first." (a reset on an inactive account).
+
+A duplicate email is 409 "An account with this email already exists.", compared case-insensitively. An Inspector caller gets an empty-body 403 (the role attribute), and an anonymous caller 401.
+
+**Five paths stay distinct**, and only two of them create users:
+- A. The tool creates an Admin.
+- B. An authenticated Admin creates an Inspector (`POST /api/v1/users/inspectors`). The role is fixed by the endpoint; the body has no role field, and a reflection test pins the command's parameters.
+- C. An Admin resets an Inspector's password.
+- D. A user changes their own password (`PUT /api/v1/account/password`). This requires the current password: a wrong one counts towards lockout and returns 400 keyed `CurrentPassword` with `PasswordMismatch`.
+- E. Normal startup **never creates a user**, in any environment except D64's guarded Development bootstrap. `StartupCreatesNoUsersTests` pins this for both a Development and a Production host.
+
+**User and role are created in one transaction.** `CreateAsync` and `AddToRoleAsync` are not transactional on their own, so `StaffAccountService` wraps both, with a unique-index violation mapped to the duplicate refusal. Any other failure rolls back and surfaces as `StaffAccountProvisioningException`. It derives from `Exception` directly, so D59 maps it to 500, never 409. An Infrastructure test, and a tool test, inject a role store whose `AddToRoleAsync` throws and prove that no user row remains.
+
+**Where it lives:**
+- `IStaffAccountService` (Application) is implemented by `StaffAccountService` (Infrastructure). `ApplicationUser` stays Infrastructure-only (D53), so Application sees `StaffAccountDto`, never the entity.
+- Handlers follow CLAUDE.md §6. Audit actions are `AccountProvisioned`, `InspectorAccountCreated`, `UserAccountDeactivated`, `UserAccountReactivated`, `UserPasswordResetByAdmin` and `UserPasswordChanged`, all against entity type `User`. Their details name a role or nothing, **never a password**.
+- `ProvisionAdminAccountAsync` is public on the concrete class and absent from the interface, so no Application handler can reach it.
+
+**Endpoints** (all Admin-only except the last):
+- `GET /api/v1/users/accounts`
+- `GET /api/v1/users/{id}/open-work`
+- `POST /api/v1/users/inspectors` (201, no `Location`)
+- `POST /api/v1/users/{id}/deactivate`
+- `POST /api/v1/users/{id}/reactivate`
+- `POST /api/v1/users/{id}/password-reset`
+- `PUT /api/v1/account/password` (both roles) — returns a fresh `AuthResponse`, because the caller's own refresh tokens were revoked with the rest.
+
+`AuthResponse` gains `mustChangePassword`.
+
+**Dashboard:**
+- `/benutzer` (Admin, `roleGuard('admin')`) lists every account. It offers controls only on Inspector rows, decided by the tested `user-capabilities.ts`.
+- Deactivation is confirmed with the Inspector's open work (D83). Every write re-reads (D81).
+- Temporary passwords are generated in the browser from the Web Crypto API, shown once, and cleared when the dialog closes.
+- `/konto/passwort` serves both a voluntary change and the forced one. While the session carries `mustChangePassword`, every other guard redirects there and the navigation is empty.
+- Errors are mapped by status code and field key, never by `detail` (CLAUDE.md §23).
+
+**Alternatives considered:**
+- (a) An anonymous "first-run" setup endpoint. Rejected: an unauthenticated route that creates an Admin is a standing race on every fresh deployment.
+- (b) Seeding an Admin from configuration at startup. Rejected: it is D64's guard problem in Production, where a guard failing open mints a privileged account.
+- (c) Admins creating Admins in the Dashboard. Rejected for v1: a compromised Admin session could mint persistent Admin access. The tool needs database access, which is a different, operator-level credential.
+- (d) Revoking access tokens immediately, through a per-request security-stamp or denylist check. Rejected: it adds a database read to every request to shorten a window that is already at most 15 minutes.
+
+**Consequences:**
+- **CLAUDE.md §22's "no code path creates a user account in Production" is replaced** by: *startup never creates a user; only the provisioning tool (Admins) or an authenticated Admin action (Inspectors) does.* `DatabaseInitializerTests` still pins the initializer, and `StartupCreatesNoUsersTests` pins the host.
+- DevelopmentBootstrap passwords now meet the 12-character policy too, or creation fails at startup naming the account.
+- The tool's tests run in CI's Windows job (`RenoTrack.AccountProvisioning.Tests`, LocalDB), beside `Infrastructure.Tests` and `Api.Tests` (D56).
+- **CI covers the Dashboard from this slice on, by Product Owner decision.** `ci.yml`'s `dashboard` job runs install, lint, unit tests and the production build on Linux, independently of the .NET jobs. It installs with `--legacy-peer-deps` because a plain `npm ci` fails on an existing Angular peer-dependency conflict.
+- A deactivated Inspector keeps their assigned work. Reassignment stays a separate, explicit action (D89).
+
+**Found during verification — refresh-token reuse narrowed to rotated tokens.** CI ran `After_an_own_change_other_sessions_keep_access_until_expiry_but_cannot_refresh` against real LocalDB, and it failed. D60's reuse detection treated *any* revoked token as theft. So a second session presenting a refresh token that the password change had revoked revoked every token the user held. That included the new pair issued to the person who had just changed the password, who was logged out at their next refresh. This contradicts point 4 ("the caller's new pair works").
+- **The fix:** `TokenService.RotateAsync` revokes the chain only when the presented token was *rotated* (`ReplacedByTokenHash` set). A token revoked without a successor — a password change, an Admin's reset, a deactivation, or an earlier chain revocation — gets the same indistinguishable 401 and revokes nothing further. No schema change.
+- **Why it does not weaken D60:** reuse detection exists to end an attacker's access when a stolen token and its legitimate twin both rotate. A token revoked without a successor has no live descendants, so there is no access to end. The only live tokens left were issued afterwards to someone who proved the current password.
+- **Pinned by:** the own-change test above, an added step in the Admin-reset test (the revoked token presented again *after* the new pair exists), and two mutations — one restoring the old rule and one disabling detection for rotated tokens. `Reusing_a_revoked_refresh_token_revokes_the_whole_chain` and the concurrent-rotation test still pin the theft case.
+
+**Found during verification — `RequireUniqueEmail` had no test of its own.** Mutation M12 switched the option off, and every suite stayed green. `UserName` is always the email, so Identity's own duplicate-UserName check refused the same address first. Point 1's guarantee was therefore resting on a naming convention, not on the option it names. A test now creates two accounts through the shared registration with *different* user names and the same address in different case. Only `RequireUniqueEmail` can refuse the second (`DuplicateEmail`), and the test asserts that refusal.
+
+**Found during browser QA — the header overflowed a 375 px screen by 37 px.** The cause was the new "Passwort ändern" link. Below 600 px the wordmark is now hidden visually, so screen readers still read it and the mark still shows. The bar keeps the language switch, the password link and logout. Hiding the password link instead would have left a phone user no way to change their own password.
+
+**Found during browser QA — a pre-existing Dashboard defect that D117 makes common.** `Auth.restore()` (Phase 10, `1eed2e2`) is documented to answer "no session" with `false` when the stored refresh token is refused. In fact it rethrew the error, so the route guard's observable failed and the initial navigation died: a reload showed a blank page at `/` instead of the sign-in screen. Before D117, a refused stored token after a reload was rare. Now every Admin reset, deactivation, or password change made in another session produces one. The fix is a `catchError` returning `false`. A new spec reproduced the defect before the fix and passes after it, and Dashboard mutation D06 pins it.
+
+**Found during browser QA — the account 404 named the requested id.** The refusal contract's fixed `detail` was correct, but ProblemDetails `instance` defaults to the request path, so the body still carried the id. The API test read only `detail` and could not see it. The Product Owner ruled it a product defect: the whole body names no id. The four `/api/v1/users/{id}/…` actions now carry `[IdFreeNotFoundResponse]`, and their 404 publishes the route template as `instance`. `detail`, the status codes and the 409 messages are unchanged, and no other endpoint is affected. The API test now checks every member except the random `traceId`. Mutation M16 pins `detail` and M23 pins `instance`. The route-restore defect above is also pinned through the real router, once per guard.

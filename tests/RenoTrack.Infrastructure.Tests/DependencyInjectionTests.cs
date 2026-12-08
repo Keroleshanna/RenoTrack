@@ -110,6 +110,32 @@ public sealed class DependencyInjectionTests
         Assert.IsType<LoggingNoOpEmailSender>(services.GetRequiredService<IEmailSender>());
         Assert.IsType<TokenLinkRepository>(services.GetRequiredService<ITokenLinkRepository>());
         Assert.IsType<TokenLinkService>(services.GetRequiredService<ITokenLinkService>());
+
+        // D117: the Application boundary and the concrete service the provisioning tool uses must be
+        // the same scoped instance, so a request never holds two Identity contexts.
+        var accounts = services.GetRequiredService<IStaffAccountService>();
+        Assert.IsType<StaffAccountService>(accounts);
+        Assert.Same(accounts, services.GetRequiredService<StaffAccountService>());
+    }
+
+    /// <summary>
+    /// D117: the provisioning tool's own composition builds and validates on its own — it must never
+    /// need the API's file-storage, token-link, JWT or email configuration — and it can only verify.
+    /// </summary>
+    [Fact]
+    public void The_account_provisioning_composition_builds_and_only_verifies()
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton<Microsoft.Extensions.Hosting.IHostEnvironment>(new TestHostEnvironment());
+        services.AddAccountProvisioning(
+            "Server=(localdb)\\MSSQLLocalDB;Database=RenoTrackInfrastructureTests;Trusted_Connection=True;TrustServerCertificate=True");
+
+        using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
+        using var scope = provider.CreateScope();
+
+        Assert.NotNull(scope.ServiceProvider.GetRequiredService<StaffAccountService>());
+        Assert.Equal(DatabaseInitializationMode.Verify, provider.GetRequiredService<DatabaseInitializationOptions>().Mode);
     }
 
     [Fact]

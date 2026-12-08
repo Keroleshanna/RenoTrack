@@ -60,11 +60,14 @@ public static class DependencyInjection
 
         services.AddDbContext<RenoTrackDbContext>(options => options.UseSqlServer(connectionString));
 
-        // No AddDefaultTokenProviders() — nothing yet needs password-reset/email-confirmation
-        // tokens (growth-on-demand, CLAUDE.md §4); add it only when a real command needs it.
-        services.AddIdentityCore<ApplicationUser>()
-            .AddRoles<IdentityRole<int>>()
-            .AddEntityFrameworkStores<RenoTrackDbContext>();
+        // One definition of the Identity store and its password/lockout policy, shared with the
+        // account-provisioning tool (D117) so the tool can never accept a password the API refuses.
+        IdentityRegistration.AddRenoTrackIdentityStore(services);
+
+        // Production account management (D117). Application's IStaffAccountService is implemented
+        // here because ApplicationUser and UserManager are Infrastructure-only (D53).
+        services.AddScoped<StaffAccountService>();
+        services.AddScoped<IStaffAccountService>(provider => provider.GetRequiredService<StaffAccountService>());
 
         // A dedicated service, not a static utility (D55) — matching every other Infrastructure
         // service's shape. Scoped, consistent with the rest of this file, even though it creates

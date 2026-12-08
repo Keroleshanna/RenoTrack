@@ -120,6 +120,11 @@ This mirrors standard Clean Architecture and keeps business rules (Angebot total
 |---|---|---|
 | Auth | `POST /api/v1/auth/login` | Anonymous. Email + password → access token + refresh token (SRS FR-10.1). **Row added in the Phase 8 completion sweep** — built in Phase 4 Slice 4 and never listed here. Every failure mode returns an identical 401 so login cannot become an account-enumeration oracle; FR-10.3's lockout is wired explicitly (D60). Deliberately outside the CQRS pipeline — no Application command exists or should |
 | Auth | `POST /api/v1/auth/refresh` | Anonymous. Exchanges a refresh token for a new pair. **Row added in the Phase 8 completion sweep.** Tokens are persisted as SHA-256 hashes only, rotated on every use, and presenting an already-revoked token revokes the whole chain for that user (D60) |
+| Account | `PUT /api/v1/account/password` | Admin/Inspector, own account (**D117**, `PermissionMatrix.md` §8). Body `{ currentPassword, newPassword }`. A wrong current password counts towards lockout and returns 400 keyed `CurrentPassword` (`PasswordMismatch`). Revokes every refresh token of the account and returns a fresh `AuthResponse`. **The only business endpoint reachable while a password change is forced** (`[AllowedDuringPasswordChange]`) |
+| Users | `GET /api/v1/users` | Admin/Inspector. Active staff for assignment pickers, optionally filtered by `role`. **Row added in Slice 1**: the endpoint already existed and was missing from this inventory |
+| Users | `GET /api/v1/users/accounts`, `GET /api/v1/users/{id}/open-work` | Admin only (**D117**). Every account with its derived role (`Unassigned`/`Inspector`/`Admin`) and its active and forced-change state, never a password, hash or token. `open-work` returns an Inspector's open Leads, Inspections and active Angebote, read before a deactivation. It refuses an unknown id (404) and a non-Inspector account (409) |
+| Users | `POST /api/v1/users/inspectors` | Admin only (**D117**). Body `{ name, email, temporaryPassword }`. The role is fixed by the endpoint and cannot be sent. Returns 201 with the account and no `Location`. A duplicate email (compared case-insensitively) → 409. A policy refusal → 400 keyed `TemporaryPassword`, by Identity error code. User and role are created in one transaction |
+| Users | `POST /api/v1/users/{id}/deactivate`, `POST /api/v1/users/{id}/reactivate`, `POST /api/v1/users/{id}/password-reset` | Admin only (**D117**). Refusals, in order: 400 shape → 404 unknown id (fixed detail, no id) → 409 non-Inspector target, the caller's own account included → 409 state ("already inactive" / "already active" / "Reactivate the account first."). Deactivate and reset revoke every refresh token. Access tokens already issued stay valid until they expire (accepted, §7.1) |
 | Leads | `POST /api/v1/leads` | Public — used by the website contact form |
 | Leads | `POST /api/v1/leads/manual` | Admin only (`PermissionMatrix.md` §1 "Create Lead manually", SRS FR-2.1). **Built in Phase 10.** A separate route from the anonymous contact form above, because one route cannot be both anonymous and Admin-only — `Sequence Diagram.md` §2 showed them sharing one and was corrected (**D86**). Body is `{ name, phone, email, source, address, notes }`; `source` is typed so that only `Phone`/`Email` are expressible, which is what keeps FR-9.2's "new website Lead" notification unreachable from this path. The creating Admin comes from the token (D61) and attributes the audit entry. Returns 201 with a `Location` |
 | Leads | `GET /api/v1/leads`, `GET /api/v1/leads/{id}` | Dashboard, Admin/Inspector (scoped) |
@@ -223,6 +228,12 @@ This same calculation is reused for Invoices, since an Invoice is essentially a 
 ### 7.1 Admin/Inspector (Dashboard)
 - ASP.NET Core Identity for user storage (hashed passwords, lockout policy).
 - JWT bearer tokens issued on login, short-lived access token + refresh token pattern.
+- **Staff accounts (D117).**
+  - The first Admin, and any additional one, comes from the console tool `tools/RenoTrack.AccountProvisioning`. The API has no path that creates an Admin.
+  - Inspectors are created by an Admin in the Dashboard, with a temporary password.
+  - The password policy is 12 characters minimum, with upper, lower, digit and non-alphanumeric characters. It is configured once, in `IdentityRegistration`, and shared by the API and the tool.
+  - **Forced password change:** while `AspNetUsers.MustChangePassword` is set, the access token carries `pwd_change_required`. `ForcedPasswordChangeMiddleware` then refuses every endpoint that requires authorization with 403, except `PUT /api/v1/account/password`. Anonymous endpoints are untouched.
+  - **Access-token tail:** a reset, an own change or a deactivation revokes refresh tokens immediately. Access tokens already issued stay valid until they expire (`Jwt:AccessTokenMinutes`, 15 by default). This is accepted by decision and tested.
 - Role claim (`Admin` / `Inspector`) drives authorization: `[Authorize(Roles = "Admin")]` on Admin-only endpoints (e.g. approve Angebot, manage invoices); Inspectors are further scoped to their own assigned Leads/Inspections/Angebot-drafts at the query level (not just via role, since two Inspectors share the same role).
 
 ### 7.2 Customer Token Links (No Account)
@@ -330,7 +341,7 @@ Deployment order:
 
 Startup **refuses to serve** when the database is unreachable, the migration history is incompatible in either direction, or a required role is missing. Migration-history compatibility compares the migrations this build knows about against `__EFMigrationsHistory`: missing ones mean the database is behind, and applied-but-unknown ones mean it is newer than this build (typically a rollback). It is a history comparison, not a schema diff.
 
-**A fresh database has schema and roles but no users.** In **Production this is unchanged and final** — no code path provisions an account, pending SRS OQ-1.
+**A fresh database has schema and roles but no users, and startup never adds one.** The first Admin is created by an explicit deployment step after initialization: the provisioning tool `tools/RenoTrack.AccountProvisioning` (**D117**). Like Production startup, it only verifies the database, and it refuses a second Admin unless `--additional-admin` is given. Inspectors are then created by that Admin in the Dashboard. See `DEPLOYMENT_CONFIGURATION.md`.
 
 ### 13.2 Development account bootstrap (D64)
 
@@ -350,7 +361,7 @@ Two accounts are provisioned — one Admin, one Inspector — because an Admin a
 
 Passwords have **no default and are never compiled in**. The recommended source is `dotnet user-secrets`, because the user-secrets configuration provider is registered only when the environment is Development — so the credential cannot reach a Production host at all, independently of the guard above. `appsettings.Development.json` (gitignored) and environment variables are also supported.
 
-**This does not resolve SRS OQ-1**, which concerns how real staff accounts are provisioned and remains open.
+**This is not how real staff accounts are provisioned.** SRS OQ-1 is resolved by D117 (§7.1 and §13.1). Development passwords must satisfy the same 12-character policy, or startup fails naming the account.
 
 ---
 

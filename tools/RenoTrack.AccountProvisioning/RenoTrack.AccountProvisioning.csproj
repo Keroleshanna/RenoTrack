@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Production account-provisioning tool (D117). Run by an operator as an explicit deployment step,
+    after migrations and before the API serves: it creates the first Admin account, and resets an
+    Admin's password as break-glass. Never referenced by the API, never run at startup, never deployed
+    as part of a web host. The API has no code path that creates or resets an Admin.
+  -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\RenoTrack.Infrastructure\RenoTrack.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\RenoTrack.Application\RenoTrack.Application.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="RenoTrack.AccountProvisioning.Tests" />
+  </ItemGroup>
+
+</Project>

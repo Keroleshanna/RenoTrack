@@ -25,7 +25,7 @@ READ FIRST, IN THIS ORDER, AND READ THEM IN FULL:
 2. PROJECT_STATE.md — where the project actually stands, newest entry first.
 3. NEXT_STEPS.md — known gaps and requirements that exist in the documents but are not built.
    §8 is the current list of candidate slices and recorded findings.
-4. ARCHITECTURE_DECISIONS.md — D1–D116. Read at least D100–D116 (the recent phases).
+4. ARCHITECTURE_DECISIONS.md — D1–D116 on main (D117 on the Slice 1 branch). Read at least D100 onwards.
 5. PROJECT_ROADMAP.md — the phase map and what remains.
 
 CURRENT STATE AT A GLANCE — verify every line yourself; the repository is authoritative.
@@ -47,6 +47,12 @@ CURRENT STATE AT A GLANCE — verify every line yourself; the repository is auth
   real API + Dashboard + Chrome + LocalDB), from the temporary, never-merged branch
   qa/finding-a-browser. See 8.
 - Migrations: 16 (#16 AddAngebotVersion, finding A / D115).
+- SLICE 1, PRODUCTION USER MANAGEMENT (D117, resolves SRS OQ-1): implemented, verified and
+  committed on feature/slice-1-user-management, NOT YET MERGED as of 2026-12-08. CI on the temporary
+  branch qa/slice-1-user-management (run 47951100787): 3,695 backend tests passing, Dashboard 197
+  specs, no model drift, 17 migrations, 29/29 mutations killed, browser QA 13/13. If origin/main
+  does not contain D117, Slice 1 is still not merged — check PROJECT_STATE.md's top entry. From this
+  branch on, the permanent ci.yml also lints, tests and builds the Dashboard (job `dashboard`).
 
 PHASES: 0–12 complete and merged. Phase 13 (public website) is PARKED BY DECISION after Slices
 5a/5v/5h — see below. Phase 14 (PDF): Slices 1, 2, 2b, 3a and 3b are COMPLETE and MERGED, which

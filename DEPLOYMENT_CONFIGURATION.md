@@ -126,9 +126,35 @@ The company's content is a **content pack**: a directory outside the application
 | *(no key)* — **time-zone data for `Europe/Berlin`** | Not configuration: the operating system's time-zone database. Invoice dates and invoice-number years are read in that zone, fixed by decision (D111 Part 6) | **Fails startup**, naming the zone. Windows has it; on Linux install `tzdata` — some minimal container images ship without it |
 | `FileStorage:RootPath` | Where inspection photos and — since Phase 14 Slice 3a — **every issued invoice's archived PDF** are stored (`invoices/{id}/…`, **D113**) | Fails startup. The archived PDF *is* the issued invoice and is never regenerated (BR-15), so this directory holds legal records: it must be durable, outside the application directory, and backed up. How long invoices must be kept is a legal question for the company and its adviser; no retention period is set or enforced by the system. |
 | `CompanyLegalIdentity:*` | Read by the **API** (see the rows in §2.2 for each key) | Does not fail startup — it warns. **Since Phase 14 Slice 3a, sending an invoice renders its PDF**, so without a complete identity every invoice send fails with a **500** (a deployment defect, deliberately never a 409, **D113**) and nothing is issued. |
-| `DevelopmentBootstrap:*` | Development-only account provisioning | Three independent guards; **enabled outside Development throws**, never silently skips. No password is ever compiled in. |
+| `DevelopmentBootstrap:*` | Development-only account provisioning | Three independent guards; **enabled outside Development throws**, never silently skips. No password is ever compiled in. Since D117 each password must satisfy the 12-character policy (upper, lower, digit, symbol), or startup fails naming the account and its key. |
+| `Jwt:AccessTokenMinutes` | Default 15 | **Also the access-token tail (D117):** after an Admin resets or deactivates an account, or a user changes their own password, access tokens already issued stay valid for up to this many minutes. Refresh tokens are revoked immediately. Raising it lengthens that window. |
 
 **`Email:AdminRecipients` is deliberately independent of the Identity Admin role (D71).** Holding the Admin role does not subscribe an account to operational mail, and appearing in this list confers no dashboard permission.
+
+---
+
+## 3a. The first Admin account — `tools/RenoTrack.AccountProvisioning` (D117)
+
+The API never creates a user at startup. A fresh deployment has schema and roles and **nobody able to sign in** until an operator runs the provisioning tool, once, after migrations and role initialization.
+
+| Input | How it is supplied |
+|---|---|
+| Target database | Environment variable **`ConnectionStrings__RenoTrackDb`**. Never an argument, so it does not land in shell history or the process list. |
+| Environment | `DOTNET_ENVIRONMENT`; defaults to `Production` when absent. |
+| Password | Prompted twice with hidden input, or the first line of redirected standard input. **Never an argument**: one containing `password`/`passwd`, or `-p`, is refused. |
+
+```
+provision-admin --email <address> --name <display name> [--additional-admin]
+reset-admin-password --email <address>
+```
+
+- **It verifies, it never migrates.** On a database that is not ready it exits 2 and changes nothing.
+- **Exactly one Admin unless asked.** A second `provision-admin` is refused (exit 3) unless `--additional-admin` is given. An existing email is refused, compared case-insensitively. Running it twice is safe.
+- **Exit codes:** 0 success · 1 usage · 2 database not ready · 3 refused · 4 password rejected by the policy (12+ characters, upper, lower, digit, symbol).
+- **`reset-admin-password`** is the break-glass path for a locked-out Admin. It sets a temporary password that must be changed at next sign-in, and ends every session the account holds.
+- It prints the new account's id and nothing secret, and writes an `AccountProvisioned` / `UserPasswordResetByAdmin` audit row with no actor.
+- The login it runs under needs to read and write `AspNetUsers`, `AspNetUserRoles`, `RefreshTokens` and `AuditLogs`. It needs **no** DDL permission.
+- **Inspectors are not created with this tool.** The Admin creates them in the Dashboard (`/benutzer`).
 
 ---
 
@@ -173,6 +199,7 @@ Both applications serve URLs whose path **is** a customer credential (`/angebot/
 - [ ] `TrustedForwarders` names the real proxy, and is not `0.0.0.0/0`.
 - [ ] No startup warning left unexplained — each one names a key that is genuinely intended to be unset.
 - [ ] Migrations applied by the deployment step; `Database:Mode` left at `Verify`.
+- [ ] **The first Admin provisioned with the tool (§3a)**, signed in once, and the Inspector accounts created from `/benutzer`. Each Inspector changes the temporary password at first sign-in. No `--additional-admin` account exists unless it was intended.
 - [ ] `CompanyLegalIdentity:*` is complete on the **API** host — legal name, street, postal code, locality, and a tax number or VAT ID. Without it no invoice can be sent (D113). Check by sending one test invoice and opening its PDF.
 - [ ] `FileStorage:RootPath` is on durable storage that is backed up: it holds every issued invoice's archived PDF, which is never regenerated (BR-15). Agree the retention period with the company's adviser.
 - [ ] The API host has time-zone data for `Europe/Berlin` (on Linux, the `tzdata` package). Without it the API refuses to start — by design, since invoice dates and number years depend on it (D111 Part 6).
