@@ -23,7 +23,7 @@ for (const [n, f, a, b] of M) {
     const r = spawnSync('npx', ['ng', 'test', '--watch=false', '--browsers=ChromeHeadless'], { cwd: 'src/RenoTrack.Dashboard', shell: true, encoding: 'utf8', maxBuffer: 1e9 });
     const tot = /TOTAL: .*|Executed \d+ of \d+[^\n]*FAILED[^\n]*$/m.exec(r.stdout)?.[0];
     const failed = [...new Set([...r.stdout.matchAll(/\) (.+?) (?:\x1b\[31m)?FAILED/g)].map(x => x[1]))].filter(x => !x.includes('Executed'));
-    const compile = /TSd+:|NGd+:/.test(r.stdout + r.stderr);
+    const compile = /TS\d+:|NG\d+:/.test(r.stdout + r.stderr);
     if (n === 'baseline' ? r.status !== 0 : r.status === 0 || compile || failed.length === 0) bad++;
     console.log(n, '| exit', r.status, '|', tot, '|', failed.join('; ').slice(0, 260), /TS\d+:|NG\d+:/.test(r.stdout + r.stderr) ? 'COMPILE ERROR' : '');
   } finally { fs.writeFileSync(f, o); }

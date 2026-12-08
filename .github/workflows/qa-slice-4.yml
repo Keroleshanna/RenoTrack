@@ -10,6 +10,10 @@ on:
   push:
     branches: [qa/slice-4-lead-disqualification]
 
+concurrency:
+  group: qa-slice-4
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -115,13 +119,13 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           dotnet tool install --global dotnet-ef --version 10.0.10
-          $env:ConnectionStrings__RenoTrackDb = 'Server=(localdb)MSSQLLocalDB;Database=RenoTrack_Slice4_Migration;Trusted_Connection=True;TrustServerCertificate=True'
+          $env:ConnectionStrings__RenoTrackDb = 'Server=(localdb)\MSSQLLocalDB;Database=RenoTrack_Slice4_Migration;Trusted_Connection=True;TrustServerCertificate=True'
           function Update-To([string]$target) {
             dotnet ef database update $target --project src/RenoTrack.Infrastructure --startup-project src/RenoTrack.Infrastructure --no-build --configuration Release | Select-Object -Last 3
             if ($LASTEXITCODE -ne 0) { throw "Update to $target failed." }
           }
           function Invoke-Sql([string]$sql) {
-            $c = [System.Data.Odbc.OdbcConnection]::new('Driver={ODBC Driver 17 for SQL Server};Server=(localdb)MSSQLLocalDB;Database=RenoTrack_Slice4_Migration;Trusted_Connection=yes')
+            $c = [System.Data.Odbc.OdbcConnection]::new('Driver={ODBC Driver 17 for SQL Server};Server=(localdb)\MSSQLLocalDB;Database=RenoTrack_Slice4_Migration;Trusted_Connection=yes')
             $c.Open(); try { $k = $c.CreateCommand(); $k.CommandText = $sql; return $k.ExecuteScalar() } finally { $c.Dispose() }
           }
           $columns = "SELECT STRING_AGG(CONCAT(COLUMN_NAME, ' ', DATA_TYPE, ' ', CHARACTER_MAXIMUM_LENGTH, ' ', IS_NULLABLE), '; ') FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'Leads' AND COLUMN_NAME LIKE 'Disqualif%'"
