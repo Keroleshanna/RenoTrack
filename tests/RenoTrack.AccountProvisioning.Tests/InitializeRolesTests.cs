@@ -13,7 +13,13 @@ namespace RenoTrack.AccountProvisioning.Tests;
 /// <c>initialize-roles</c> against real LocalDB (D119): the migration history is checked before anything
 /// is written, exactly two roles appear or none, and no account and no schema change ever does.
 /// </summary>
-/// <remarks>Its own database, rebuilt per test, because these tests damage the history on purpose.</remarks>
+/// <remarks>
+/// Its own database, rebuilt per test, because these tests damage the history on purpose. It still shares
+/// the collection with <see cref="AccountProvisioningRunnerTests"/>, so the two never run at the same
+/// time: dropping a database through EF Core clears every connection pool in the process, and the role
+/// transaction relies on the pool handing back its enlisted connection.
+/// </remarks>
+[Collection("Provisioning Database")]
 public sealed class InitializeRolesTests : IAsyncLifetime
 {
     private static readonly string ConnectionString =
@@ -41,7 +47,7 @@ public sealed class InitializeRolesTests : IAsyncLifetime
 
         var (code, output, error) = await RunAsync();
 
-        Assert.Equal(ProvisioningExitCodes.Success, code);
+        AssertSucceeded((code, output, error));
         Assert.Empty(error);
         Assert.Contains("No account was created", output, StringComparison.Ordinal);
         Assert.Equal(BothRoles, await RolesAsync());
@@ -52,12 +58,12 @@ public sealed class InitializeRolesTests : IAsyncLifetime
     [Fact]
     public async Task Running_it_again_changes_nothing()
     {
-        await RunAsync();
+        AssertSucceeded(await RunAsync());
         var before = await RoleRowsAsync();
 
         for (var run = 0; run < 3; run++)
         {
-            Assert.Equal(ProvisioningExitCodes.Success, (await RunAsync()).Code);
+            AssertSucceeded(await RunAsync());
         }
 
         Assert.Equal(before, await RoleRowsAsync());
@@ -70,7 +76,7 @@ public sealed class InitializeRolesTests : IAsyncLifetime
         await ExecuteAsync("INSERT INTO AspNetRoles (Name, NormalizedName) VALUES (N'Inspector', N'INSPECTOR')");
         var existing = Assert.Single(await RoleRowsAsync());
 
-        Assert.Equal(ProvisioningExitCodes.Success, (await RunAsync()).Code);
+        AssertSucceeded(await RunAsync());
 
         Assert.Equal(BothRoles, await RolesAsync());
         Assert.Contains(existing, await RoleRowsAsync());
@@ -136,7 +142,7 @@ public sealed class InitializeRolesTests : IAsyncLifetime
         Assert.Contains("Injected refusal", error, StringComparison.Ordinal);
         Assert.Empty(await RolesAsync());
 
-        Assert.Equal(ProvisioningExitCodes.Success, (await RunAsync()).Code);
+        AssertSucceeded(await RunAsync());
         Assert.Equal(BothRoles, await RolesAsync());
     }
 
@@ -159,7 +165,7 @@ public sealed class InitializeRolesTests : IAsyncLifetime
 
             var results = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => Task.Run(() => RunAsync())));
 
-            Assert.All(results, result => Assert.True(result.Code == ProvisioningExitCodes.Success, result.Error));
+            Assert.All(results, AssertSucceeded);
             Assert.Equal(BothRoles, await RolesAsync());
         }
 
@@ -167,6 +173,10 @@ public sealed class InitializeRolesTests : IAsyncLifetime
     }
 
     // ---- Helpers ------------------------------------------------------------------------------
+
+    /// <summary>Exit code 0 and nothing else; a failure shows what the tool wrote to its error output.</summary>
+    private static void AssertSucceeded((int Code, string Output, string Error) result) =>
+        Assert.True(result.Code == ProvisioningExitCodes.Success, $"Exit code {result.Code}: {result.Error}");
 
     private static async Task AssertRefusedUntouchedAsync(string expectedMessage)
     {

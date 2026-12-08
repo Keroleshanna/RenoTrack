@@ -1,0 +1,47 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit.Abstractions;
+
+namespace RenoTrack.AccountProvisioning.Tests;
+
+// QA only: what does the tool report when every pool is cleared while its role transaction is open?
+public sealed class PoolClearProbe(ITestOutputHelper log)
+{
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Probe(bool clear)
+    {
+        var connectionString = ProvisioningDatabaseFixture.ConnectionStringFor("RenoTrackQaProbe");
+        await using var context = ProvisioningDatabaseFixture.CreateContext(connectionString);
+        await context.Database.EnsureDeletedAsync();
+        await context.Database.MigrateAsync();
+        await context.Database.ExecuteSqlRawAsync("INSERT INTO AspNetRoles (Name, NormalizedName) VALUES (N'Inspector', N'INSPECTOR')");
+
+        var services = ProvisioningDatabaseFixture.Services(connectionString);
+        if (clear) services.AddScoped<IRoleValidator<IdentityRole<int>>, ClearingValidator>();
+        await using var provider = services.BuildServiceProvider();
+        Assert.True(ProvisioningCommandLine.TryParse(["initialize-roles"], out var command, out _));
+        var error = new StringWriter();
+        var code = await new AccountProvisioningRunner(provider, new NoPassword(), new StringWriter(), error).RunAsync(command!, default);
+        var roles = await context.Roles.CountAsync();
+        log.WriteLine($"QA-PROBE clear={clear} exit={code} roles={roles} error={error}");
+        await context.Database.EnsureDeletedAsync();
+
+        Assert.Equal(clear ? 2 : 0, code);
+        Assert.Equal(clear ? 1 : 2, roles);
+    }
+
+    private sealed class NoPassword : IPasswordSource { public string? ReadNewPassword() => null; }
+
+    private sealed class ClearingValidator : IRoleValidator<IdentityRole<int>>
+    {
+        public Task<IdentityResult> ValidateAsync(RoleManager<IdentityRole<int>> manager, IdentityRole<int> role)
+        {
+            SqlConnection.ClearAllPools();
+            return Task.FromResult(IdentityResult.Success);
+        }
+    }
+}
