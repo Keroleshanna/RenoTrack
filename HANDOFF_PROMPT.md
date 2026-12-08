@@ -47,11 +47,12 @@ CURRENT STATE AT A GLANCE — verify every line yourself; the repository is auth
   real API + Dashboard + Chrome + LocalDB), from the temporary, never-merged branch
   qa/finding-a-browser. See 8.
 - Migrations: 16 (#16 AddAngebotVersion, finding A / D115).
-- SLICE 1, PRODUCTION USER MANAGEMENT (D117, resolves SRS OQ-1): implemented and verified on
-  feature/slice-1-user-management, NOT YET COMMITTED OR MERGED as of 2026-12-05. CI on the temporary
-  branch qa/slice-1-user-management (run 47549414107): 3,695 backend tests passing, Dashboard 194
-  specs, no model drift, 17 migrations, 28/28 mutations killed, browser QA 13/13. If origin/main
-  does not contain D117, Slice 1 is still awaiting review — check PROJECT_STATE.md's top entry.
+- SLICE 1, PRODUCTION USER MANAGEMENT (D117, resolves SRS OQ-1): implemented, verified and
+  committed on feature/slice-1-user-management, NOT YET MERGED as of 2026-12-08. CI on the temporary
+  branch qa/slice-1-user-management (run 47947102528): 3,695 backend tests passing, Dashboard 197
+  specs, no model drift, 17 migrations, 29/29 mutations killed, browser QA 13/13. If origin/main
+  does not contain D117, Slice 1 is still not merged — check PROJECT_STATE.md's top entry. From this
+  branch on, the permanent ci.yml also lints, tests and builds the Dashboard (job `dashboard`).
 
 PHASES: 0–12 complete and merged. Phase 13 (public website) is PARKED BY DECISION after Slices
 5a/5v/5h — see below. Phase 14 (PDF): Slices 1, 2, 2b, 3a and 3b are COMPLETE and MERGED, which

@@ -1,6 +1,6 @@
 # PROJECT_STATE.md — Where RenoTrack Actually Stands
 
-> **2026-12-05 — Slice 1, Production User Management (D117): IMPLEMENTED AND VERIFIED. NOT COMMITTED, NOT MERGED, awaiting the Product Owner's review.** The work sits uncommitted on `feature/slice-1-user-management`, branched from `main` at `ffc12fc`. No PR exists. **Verify the actual branch and `origin/main` before relying on this entry.**
+> **2026-12-08 — Slice 1, Production User Management (D117): IMPLEMENTED, VERIFIED AND COMMITTED on `feature/slice-1-user-management`. NOT YET MERGED.** The branch starts from `main` at `ffc12fc`. **Verify the actual branch and `origin/main` before relying on this entry.**
 >
 > **What it is:** SRS **OQ-1 is resolved**.
 > - The first and any further Admins are created by `tools/RenoTrack.AccountProvisioning` after the deployment step. It verifies the database and never migrates, reads the password from stdin, and refuses a second Admin without `--additional-admin`.
@@ -9,15 +9,15 @@
 > - Every user can change their own password.
 > - Startup still creates no user. **Migration #17** is `AddUserMustChangePassword`. D117 is the full record.
 >
-> **Verification — all in GitHub Actions on the temporary, never-merged branch `qa/slice-1-user-management`, run `47549414107` (commit `512ac3b`, 31 of 31 jobs green):**
+> **Verification — all in GitHub Actions on the temporary, never-merged branch `qa/slice-1-user-management`, run `47947102528` (commit `a38dcf1`, 32 of 32 jobs green):**
 > - **Backend: 3,695 passing, 0 failing.**
 >   - Linux: Domain **488** · Application **690** · Website **1,321** · MediaPrep **20** · Documents **27**.
 >   - Windows/LocalDB: Infrastructure **484** · Api **642** · AccountProvisioning **23** (new).
 >   - Build 0 warnings and 0 errors on both runners.
 > - **Model drift:** `dotnet ef migrations has-pending-model-changes` reports none; **17 migrations**.
-> - **Dashboard** (first CI measurement): lint clean, **194 specs** passing, production build succeeds.
-> - **Mutations: 28 of 28 killed.**
->   - 22 backend: fixed role, Admin-target refusal, the state 409s, all three refresh revocations, the forced-change middleware (three ways), the refresh claim, transaction rollback, `RequireUniqueEmail`, the length policy, audit secrecy, the create role gate, the 404 detail, the tool's two refusals, and both directions of the refresh-reuse rule.
+> - **Dashboard** (first CI measurement): lint clean, **197 specs** passing, production build succeeds.
+> - **Mutations: 29 of 29 killed.**
+>   - 23 backend: fixed role, Admin-target refusal, the state 409s, all three refresh revocations, the forced-change middleware (three ways), the refresh claim, transaction rollback, `RequireUniqueEmail`, the length policy, audit secrecy, the create role gate, the 404 detail and instance, the tool's two refusals, and both directions of the refresh-reuse rule.
 >   - 6 Dashboard: capabilities ×3, the forced-change guard, the fail-secure flag, and restore.
 > - **Browser QA: 13 of 13 PASS**, with the real API (Verify mode, bootstrap disabled), real Dashboard, Chrome and LocalDB.
 >   - Gates: zero users after startup; the tool's five exit-code checks.
@@ -29,9 +29,12 @@
 > 2. **`RequireUniqueEmail` had no test of its own** (mutation M12 survived). A test now proves it independently of the UserName-is-email convention.
 > 3. **The header overflowed a 375 px screen by 37 px** after the new password link (browser QA). The wordmark is now hidden visually below 600 px.
 > 4. **Pre-existing since Phase 10: `Auth.restore()` rethrew on a refused refresh token**, leaving a blank page instead of the sign-in screen after a reload (browser QA). It now returns `false`.
-> 5. **Pre-existing documentation gap:** `GET /api/v1/users` was missing from `Architecture.md` §5.2's inventory. Added.
+> 5. **The account 404 named the requested id in `instance`** (browser QA case 7). `[IdFreeNotFoundResponse]` now publishes the route template there; `detail` was already correct.
+> 6. **Pre-existing documentation gap:** `GET /api/v1/users` was missing from `Architecture.md` §5.2's inventory. Added.
 >
-> **Not done by decision:** no commit, push of the feature branch, PR or merge. Slice 2 has not started. The QA branch and its artifacts (expiring 2026-12-19) are kept until deleted by decision.
+> **Permanent CI now covers the Dashboard.** `ci.yml` gained a `dashboard` job (install, lint, unit tests, production build), so the older statements below that CI does not build or test the Dashboard are history.
+>
+> **Not done:** the merge, which needs the Product Owner's approval. Slice 2 has not started. The QA branch and its artifacts (the latest run's expire 2026-12-21) are kept until deleted by decision.
 
 > *History — the entry below describes `main` before Slice 1.*
 
