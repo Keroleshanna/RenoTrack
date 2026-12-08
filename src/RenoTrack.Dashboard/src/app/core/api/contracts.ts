@@ -32,6 +32,56 @@ export interface AuthResponseDto {
   readonly email: string;
   /** Exactly the two Identity role names. */
   readonly role: 'Admin' | 'Inspector';
+  /**
+   * The account must change its password before doing anything else (D117). While it is `true` the
+   * server refuses every authenticated business endpoint except the password change and refresh,
+   * so the Dashboard routes to `/konto/passwort` rather than rendering screens that would 403.
+   */
+  readonly mustChangePassword: boolean;
+}
+
+// ---- Staff accounts (D117, PermissionMatrix.md §8) ---------------------------------------------
+
+/**
+ * The role an account holds, as the server derives it. `Unassigned` is an account holding neither
+ * role — reachable only through a broken provisioning step, and never manageable from here.
+ */
+export type StaffRoleDto = 'Unassigned' | 'Inspector' | 'Admin';
+
+/** One staff account. Carries no password, hash, stamp or token — by contract, not by omission. */
+export interface StaffAccountDto {
+  readonly id: number;
+  readonly name: string;
+  readonly email: string;
+  readonly role: StaffRoleDto;
+  readonly isActive: boolean;
+  readonly mustChangePassword: boolean;
+  readonly createdAt: string;
+}
+
+/** What an Inspector still has open — shown before deactivation so the Admin decides knowingly. */
+export interface InspectorOpenWorkDto {
+  readonly openLeads: number;
+  readonly openInspections: number;
+  readonly activeAngebote: number;
+}
+
+/** `POST /api/v1/users/inspectors`. The role is fixed by the endpoint, never sent. */
+export interface CreateInspectorAccountRequestDto {
+  readonly name: string;
+  readonly email: string;
+  readonly temporaryPassword: string;
+}
+
+/** `POST /api/v1/users/{id}/password-reset`. */
+export interface ResetStaffPasswordRequestDto {
+  readonly temporaryPassword: string;
+}
+
+/** `PUT /api/v1/account/password` — the caller's own account, identified by the token alone. */
+export interface ChangeOwnPasswordRequestDto {
+  readonly currentPassword: string;
+  readonly newPassword: string;
 }
 
 // ---- Leads --------------------------------------------------------------------------------------

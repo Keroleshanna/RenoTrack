@@ -69,6 +69,9 @@ describe('i18n', () => {
       // 'Name' and 'optional' are the same word in German and English.
       'leadForm.name',
       'leadForm.optional',
+      'users.name',
+      'users.columns.name',
+      'users.columns.status',
       // A brand name. Translating it would be wrong, not merely unnecessary.
       'contact.whatsApp',
       // "Pos." abbreviates Position in both languages — it is the column marker on the printed

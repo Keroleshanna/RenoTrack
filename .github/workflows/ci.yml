@@ -43,6 +43,34 @@ jobs:
           dotnet test tests/RenoTrack.MediaPrep.Tests/RenoTrack.MediaPrep.Tests.csproj --no-build --configuration Release
           dotnet test tests/RenoTrack.Documents.Tests/RenoTrack.Documents.Tests.csproj --no-build --configuration Release
 
+  # The Angular Dashboard (D117). It references no backend project, so it needs neither .NET nor a
+  # database and runs beside build-and-test rather than after it. --legacy-peer-deps: a plain
+  # `npm ci` fails on an existing Angular peer-dependency conflict. The lint script allows no
+  # warnings, and `npm run build` is the production build.
+  dashboard:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/RenoTrack.Dashboard
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Install
+        run: npm ci --legacy-peer-deps --no-audit --no-fund
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Test
+        run: npm run test:ci
+
+      - name: Build
+        run: npm run build
+
   # RenoTrack.Infrastructure.Tests deliberately runs against real SQL Server LocalDB, never EF
   # Core InMemory or SQLite (D40) — LocalDB doesn't enforce the unique constraints, FKs, or
   # decimal(18,2) precision this layer exists to verify. RenoTrack.Api.Tests joined this job in
@@ -73,7 +101,8 @@ jobs:
       - name: Build
         run: dotnet build RenoTrack.slnx --no-restore --configuration Release
 
-      - name: Test (Infrastructure, Api)
+      - name: Test (Infrastructure, Api, AccountProvisioning)
         run: |
           dotnet test tests/RenoTrack.Infrastructure.Tests/RenoTrack.Infrastructure.Tests.csproj --no-build --configuration Release
           dotnet test tests/RenoTrack.Api.Tests/RenoTrack.Api.Tests.csproj --no-build --configuration Release
+          dotnet test tests/RenoTrack.AccountProvisioning.Tests/RenoTrack.AccountProvisioning.Tests.csproj --no-build --configuration Release

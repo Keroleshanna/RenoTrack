@@ -13,6 +13,10 @@ import {
   CatalogItemDto,
   CatalogItemWrite,
   CorrectCustomerAddressRequestDto,
+  CreateInspectorAccountRequestDto,
+  InspectorOpenWorkDto,
+  ResetStaffPasswordRequestDto,
+  StaffAccountDto,
   CustomerDto,
   CreateInvoiceRequestDto,
   PAGE_SIZE_DEFAULT,
@@ -594,6 +598,38 @@ export class RenoTrackApi {
 
   staff(role?: 'Admin' | 'Inspector'): Observable<UserSummaryDto[]> {
     return this.http.get<UserSummaryDto[]>('/api/v1/users', { params: params({ role }) });
+  }
+
+  // ---- Staff accounts (Admin only — PermissionMatrix.md §8, D117) ------------------------------
+
+  /** Every staff account, Admins included, with the role the server derives. */
+  staffAccounts(): Observable<StaffAccountDto[]> {
+    return this.http.get<StaffAccountDto[]>('/api/v1/users/accounts');
+  }
+
+  /** What an Inspector still has open, read before asking the Admin to confirm a deactivation. */
+  inspectorOpenWork(id: number): Observable<InspectorOpenWorkDto> {
+    return this.http.get<InspectorOpenWorkDto>(`/api/v1/users/${id}/open-work`);
+  }
+
+  /** Creates an Inspector account. The role is the endpoint's, never a field of the request. */
+  createInspectorAccount(request: CreateInspectorAccountRequestDto): Observable<StaffAccountDto> {
+    return this.http.post<StaffAccountDto>('/api/v1/users/inspectors', request);
+  }
+
+  deactivateStaffAccount(id: number): Observable<StaffAccountDto> {
+    return this.http.post<StaffAccountDto>(`/api/v1/users/${id}/deactivate`, {});
+  }
+
+  reactivateStaffAccount(id: number): Observable<StaffAccountDto> {
+    return this.http.post<StaffAccountDto>(`/api/v1/users/${id}/reactivate`, {});
+  }
+
+  resetStaffPassword(
+    id: number,
+    request: ResetStaffPasswordRequestDto,
+  ): Observable<StaffAccountDto> {
+    return this.http.post<StaffAccountDto>(`/api/v1/users/${id}/password-reset`, request);
   }
 
   // ---- Notification deliveries (Admin only — PermissionMatrix.md §9) ----------------------------

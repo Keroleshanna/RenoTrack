@@ -14,8 +14,13 @@ public sealed class ApplicationUserConfiguration : IEntityTypeConfiguration<Appl
 {
     public void Configure(EntityTypeBuilder<ApplicationUser> builder)
     {
-        builder.Property(u => u.Name).IsRequired().HasMaxLength(200);
+        builder.Property(u => u.Name).IsRequired().HasMaxLength(ApplicationUser.MaxNameLength);
         builder.Property(u => u.IsActive).IsRequired();
         builder.Property(u => u.CreatedAt).IsRequired();
+
+        // D117. NOT NULL; the migration backfills false, so every account that exists before
+        // migration #17 keeps logging in exactly as before. No HasDefaultValue: a database default
+        // equal to the CLR default would make EF unable to tell "false" from "not set" on insert.
+        builder.Property(u => u.MustChangePassword).IsRequired();
     }
 }

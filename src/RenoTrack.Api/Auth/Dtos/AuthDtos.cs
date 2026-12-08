@@ -15,6 +15,11 @@ public sealed record RefreshRequest(string RefreshToken);
 /// render "signed in as ..." without decoding the JWT client-side — the token already contains the
 /// same values, so this exposes nothing new; it just avoids pushing token parsing into Angular for
 /// data the server can simply state.
+/// <para>
+/// <c>MustChangePassword</c> (D117) tells the Dashboard to send the user straight to the password
+/// change. It is a convenience only: the same fact is a claim in the access token, and the API
+/// enforces it server-side whatever the client does with this field.
+/// </para>
 /// </summary>
 public sealed record AuthResponse(
     string AccessToken,
@@ -24,4 +29,5 @@ public sealed record AuthResponse(
     int UserId,
     string Name,
     string Email,
-    string Role);
+    string Role,
+    bool MustChangePassword);

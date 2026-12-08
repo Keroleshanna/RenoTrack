@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 
-import { authGuard, roleGuard } from './core/auth/auth-guard';
+import { authGuard, passwordChangeGuard, roleGuard } from './core/auth/auth-guard';
 
 /**
  * The application's routes.
@@ -97,6 +97,19 @@ export const routes: Routes = [
     canActivate: [roleGuard('admin')],
     loadComponent: () =>
       import('./features/notifications/notifications-page').then((m) => m.NotificationsPage),
+  },
+  {
+    // `PermissionMatrix.md` §8 (D117): only Admin manages accounts, and only Inspector accounts.
+    path: 'benutzer',
+    canActivate: [roleGuard('admin')],
+    loadComponent: () => import('./features/benutzer/users-page').then((m) => m.UsersPage),
+  },
+  {
+    // The own password, for both roles. The one route a forced account may reach — so its guard
+    // checks the session only, and every other guard redirects here while the flag is set.
+    path: 'konto/passwort',
+    canActivate: [passwordChangeGuard],
+    loadComponent: () => import('./features/konto/password-page').then((m) => m.PasswordPage),
   },
   { path: '', pathMatch: 'full', redirectTo: 'cockpit' },
   { path: '**', redirectTo: 'cockpit' },

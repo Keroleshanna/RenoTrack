@@ -16,7 +16,8 @@ erDiagram
         string Name "App-specific addition beyond IdentityUser's own columns"
         string UserName UK "IdentityUser base column"
         string Email "IdentityUser base column — PasswordHash, SecurityStamp, LockoutEnd, AccessFailedCount, etc. also inherited, omitted here for brevity"
-        bool IsActive "App-specific addition — deactivation (PermissionMatrix.md, resolves SRS OQ-1), never deletion"
+        bool IsActive "App-specific addition — deactivation and reactivation (PermissionMatrix.md §8, D117), never deletion"
+        bool MustChangePassword "App-specific addition (migration 17, D117) — a temporary password must be changed before any business endpoint"
         datetime CreatedAt "App-specific addition"
     }
 
@@ -241,7 +242,7 @@ erDiagram
 
 | Table | Primary Key | Notable Foreign Keys | Unique Constraints | Notes |
 |---|---|---|---|---|
-| AspNetUsers | Id (int, identity) | — | UserName (filtered), NormalizedEmail (non-unique index) | ASP.NET Core Identity's own table (Phase 3, Slice 15) — `Name`/`IsActive`/`CreatedAt` are this project's additions; everything else (`PasswordHash`, `SecurityStamp`, `LockoutEnd`, etc.) is `IdentityUser<int>`'s own base shape. Password hashing delegated entirely to Identity's default `IPasswordHasher` — no custom hashing code. |
+| AspNetUsers | Id (int, identity) | — | UserName (filtered), NormalizedEmail (non-unique index) | ASP.NET Core Identity's own table (Phase 3, Slice 15) — `Name`/`IsActive`/`CreatedAt`, and since migration #17 `MustChangePassword` (`bit NOT NULL`, existing rows `0`, D117), are this project's additions. Emails are unique by Identity validation (`RequireUniqueEmail`, D117); under a concurrent race the unique `UserName` index is the database backstop, because staff accounts use the email as the user name; everything else (`PasswordHash`, `SecurityStamp`, `LockoutEnd`, etc.) is `IdentityUser<int>`'s own base shape. Password hashing delegated entirely to Identity's default `IPasswordHasher` — no custom hashing code. |
 | AspNetRoles | Id (int, identity) | — | NormalizedName | Plain `IdentityRole<int>`, no custom subclass — seeded with exactly `Admin`/`Inspector` (`IdentityRoleSeeder`, idempotent and safe under concurrent application startup). |
 | Leads | Id | AssignedInspectorId → AspNetUsers (nullable) | — | Status stored as string enum for readability in raw SQL during support/debugging. `AssignedInspectorId` FK added in the Identity slice (Phase 3, Slice 15, D44 resolved). |
 | ContactMessages | Id | LeadId → Leads | — | Raw form submissions kept even if the Lead is later edited |

@@ -116,11 +116,21 @@ There are two internal roles (Admin, Inspector). Public Visitors and Leads/Custo
 
 | Action | Admin | Inspector | Notes |
 |---|---|---|---|
-| Create/deactivate Inspector accounts | F* | — | *Resolves SRS Open Question OQ-1 as: yes, Admin manages Inspector accounts from the dashboard (recommended default — see note below) |
-| Change own password | F | F | Every authenticated user can manage their own credentials |
+| View staff accounts | F | — | `GET /api/v1/users/accounts`. Every account with its derived role and active/forced-change state; never a password, hash, stamp or token |
+| Create Inspector accounts | F | — | `POST /api/v1/users/inspectors`. The role is fixed by the endpoint and cannot be chosen by the body. The Admin sets a temporary password; the Inspector must change it at first sign-in (**D117**) |
+| Deactivate / reactivate Inspector accounts | F | — | `POST /api/v1/users/{id}/deactivate` and `/reactivate`. Deactivation revokes every refresh token. Assigned work stays assigned — the confirmation shows it (`GET /api/v1/users/{id}/open-work`) |
+| Reset an Inspector's password | F | — | `POST /api/v1/users/{id}/password-reset`. A new temporary password, a forced change, lockout cleared, every refresh token revoked. Refused for an inactive account ("Reactivate the account first.") |
+| Create, deactivate, reactivate or reset **Admin** accounts | — (tool only) | — | **Never in the dashboard.** The provisioning tool `tools/RenoTrack.AccountProvisioning` creates the first Admin, additional ones only with `--additional-admin`, and offers a break-glass Admin password reset. Every dashboard account action refuses any non-Inspector target with 409, **the calling Admin's own account included** |
+| Change own password | F | F | `PUT /api/v1/account/password`. Requires the current password (a wrong one counts towards lockout). Revokes every refresh token of the account and returns a fresh pair. The only business endpoint reachable while a password change is forced |
 | View Audit Log | F | — | Admin-only company-wide visibility; an Inspector's own actions still appear inside the Leads/Angebote they can already see (§1–3 above), just not as a separate global log screen |
 
-> **Note on OQ-1:** This matrix assumes Admin can manage Inspector accounts in-app (simpler for the client than asking a developer for DB access every time they hire someone) — flag if a one-time manual setup is preferred instead, and this row will be removed from v1 scope.
+All rows here are `F` or `—`, so no `IOwnershipValidator` call applies (`Architecture.md` §7.3).
+
+> **OQ-1 resolved (D117):** Admins manage Inspector accounts in the dashboard; Admin accounts come only from the provisioning tool.
+>
+> **Forced password change:** while an account must change its password, every endpoint that requires authorization refuses it with 403, except `PUT /api/v1/account/password`. Anonymous endpoints, including login and `POST /api/v1/auth/refresh`, are unaffected.
+>
+> **Access-token tail (accepted by decision):** a reset, an own change and a deactivation revoke refresh tokens immediately. **Access tokens already issued stay valid until they expire** (`Jwt:AccessTokenMinutes`, 15 by default). A deactivated or reset user can therefore keep acting for at most that long. This is tested, not assumed.
 
 ---
 

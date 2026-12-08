@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text.Json.Serialization;
 using Microsoft.Extensions.Options;
+using RenoTrack.Api.Auth;
 using RenoTrack.Api.ErrorHandling;
 using RenoTrack.Api.OpenApi;
 using RenoTrack.Api.RateLimiting;
@@ -153,11 +154,13 @@ app.UseRouting();
 // the endpoint and route values before any IExceptionHandler runs, so a token-bearing path cannot
 // be recognised as such later — and would be echoed verbatim into logs and ProblemDetails
 // `instance`. See RouteDiagnostics for the full reasoning and how it was found. The same constraint
-// applies to an endpoint's generic-409 marker (D115), so it is captured here too.
+// applies to an endpoint's generic-409 marker (D115) and id-free-404 marker (D117), so both are
+// captured here too.
 app.Use(async (context, next) =>
 {
     RouteDiagnostics.Capture(context);
     GenericConflictResponseAttribute.Capture(context);
+    IdFreeNotFoundResponseAttribute.Capture(context);
     await next(context);
 });
 
@@ -171,6 +174,11 @@ app.UseRateLimiter();
 // decides what they may do with that identity.
 app.UseAuthentication();
 app.UseAuthorization();
+
+// After authorization, so it sees the authenticated caller and the matched endpoint's metadata, and
+// before the endpoint runs: a caller who must change their password reaches nothing but the password
+// change and the (anonymous) refresh (D117).
+app.UseMiddleware<ForcedPasswordChangeMiddleware>();
 
 app.MapControllers();
 
