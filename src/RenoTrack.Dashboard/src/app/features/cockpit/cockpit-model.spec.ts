@@ -173,6 +173,13 @@ describe('CockpitModel', () => {
     expect(ids).not.toContain('Lost');
   });
 
+  /** BR-16: a disqualified enquiry was never decided by a customer. Every status answers 3 here. */
+  it('leaves disqualified enquiries out of the success rate', () => {
+    const { cockpit } = load('admin');
+
+    expect(cockpit?.funnelSummary).toContain('3 von 6');
+  });
+
   it('gives every decision a route, so the cockpit always leads to real work', () => {
     const { cockpit } = load('admin');
 

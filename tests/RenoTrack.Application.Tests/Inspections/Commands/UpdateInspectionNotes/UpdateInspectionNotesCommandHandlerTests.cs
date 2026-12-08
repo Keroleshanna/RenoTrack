@@ -4,6 +4,7 @@ using RenoTrack.Application.Common.Exceptions;
 using RenoTrack.Application.Inspections.Commands.UpdateInspectionNotes;
 using RenoTrack.Application.Tests.Fakes;
 using RenoTrack.Domain.Entities;
+using RenoTrack.Domain.Enums;
 
 namespace RenoTrack.Application.Tests.Inspections.Commands.UpdateInspectionNotes;
 
@@ -13,14 +14,19 @@ public class UpdateInspectionNotesCommandHandlerTests
     private const int AssignedInspectorId = 5;
 
     private readonly FakeInspectionRepository _inspectionRepository = new();
+    private readonly FakeLeadRepository _leadRepository = new();
     private readonly FakeUnitOfWork _unitOfWork = new();
     private readonly UpdateInspectionNotesCommandHandler _handler;
 
     public UpdateInspectionNotesCommandHandlerTests()
     {
+        // The Lead (id 1) every seeded Inspection belongs to: the handler asks it BR-16's question.
+        _leadRepository.Seed(Lead.Create("Jane Doe", "0176 1234567", "jane@example.com", LeadSource.Phone));
+
         _handler = new UpdateInspectionNotesCommandHandler(
             new UpdateInspectionNotesCommandValidator(),
             _inspectionRepository,
+            _leadRepository,
             _unitOfWork,
             new OwnershipValidator());
     }

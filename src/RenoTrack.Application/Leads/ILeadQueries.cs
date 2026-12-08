@@ -24,6 +24,10 @@ public interface ILeadQueries
     /// The Lead pipeline (SRS FR-2.4, Wireframe B2): filterable by status, assigned Inspector, and
     /// creation date range — exactly the three filters that wireframe's filter row shows, no more.
     /// </summary>
+    /// <param name="status">
+    /// <see langword="null"/> means every status except <c>Disqualified</c> (D120), which is returned
+    /// only when asked for by name — the same stance as a retired Catalog item (BR-12).
+    /// </param>
     /// <param name="assignedInspectorId">
     /// <b>Also the scoping mechanism, not merely a filter.</b> <c>PermissionMatrix.md</c> §1 states
     /// an Inspector's pipeline is "filtered server-side"; the API layer sets this to the caller's

@@ -42,6 +42,32 @@ public sealed class LeadPersistenceTests(RenoTrackDbContextFixture fixture)
         Assert.Null(reloaded.AssignedInspectorId);
     }
 
+    /// <summary>Text, not an ordinal: the reason is meant to be queried and read in raw SQL (D120).</summary>
+    [Fact]
+    public async Task ADisqualifiedLead_PersistsStatusReasonAndTime_AsReadableText()
+    {
+        var at = new DateTime(2026, 12, 8, 9, 30, 0, DateTimeKind.Utc);
+        var lead = Lead.Create("Max Klein", "0176 9999999", "max@example.com", LeadSource.Phone);
+        lead.Disqualify(LeadDisqualificationReason.DeclinedByCompany, at);
+
+        await using (var writeContext = fixture.CreateContext())
+        {
+            writeContext.Leads.Add(lead);
+            await writeContext.SaveChangesAsync();
+        }
+
+        await using var readContext = fixture.CreateContext();
+        var reloaded = await readContext.Leads.SingleAsync(l => l.Id == lead.Id);
+        Assert.Equal(LeadStatus.Disqualified, reloaded.Status);
+        Assert.Equal(LeadDisqualificationReason.DeclinedByCompany, reloaded.DisqualificationReason);
+        Assert.Equal(at, reloaded.DisqualifiedAt);
+
+        var raw = await readContext.Database
+            .SqlQuery<string>($"SELECT Status + '/' + DisqualificationReason AS Value FROM Leads WHERE Id = {lead.Id}")
+            .SingleAsync();
+        Assert.Equal("Disqualified/DeclinedByCompany", raw);
+    }
+
     [Fact]
     public async Task AssigningAnInspectorAndTransitioningStatus_PersistsBothChanges()
     {

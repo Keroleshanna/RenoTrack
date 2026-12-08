@@ -1,0 +1,235 @@
+# TEMPORARY — verification for Slice 4, Lead Disqualification (D120). Lives only on the throwaway
+# branch qa/slice-4-lead-disqualification and is never merged.
+#
+# Migration 18 is generated here by `dotnet ef`, because Smart App Control blocks it on the
+# development machine. While the branch has no migration 18, every job uses the generated one; once
+# it is committed, the first job only proves that the model has no further changes.
+name: QA Slice 4 (temporary)
+
+on:
+  push:
+    branches: [qa/slice-4-lead-disqualification]
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_NOLOGO: "1"
+  NG_CLI_ANALYTICS: "false"
+
+jobs:
+  migration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Generate migration 18 if the branch has none, then check for drift
+        run: |
+          set -euo pipefail
+          dir=src/RenoTrack.Infrastructure/Persistence/Migrations
+          ef() { dotnet ef "$@" --project src/RenoTrack.Infrastructure --startup-project src/RenoTrack.Api; }
+          dotnet tool install --global dotnet-ef --version 10.0.10
+          export PATH="$PATH:$HOME/.dotnet/tools"
+          dotnet build src/RenoTrack.Api -v q
+          mkdir -p "$RUNNER_TEMP/migration"
+          if ! ls $dir/*_AddLeadDisqualification.cs >/dev/null 2>&1; then
+            ef migrations add AddLeadDisqualification --output-dir Persistence/Migrations
+            git status --short
+            git diff -- $dir
+            cat $dir/*_AddLeadDisqualification.cs
+          fi
+          ef migrations has-pending-model-changes
+          count=$(ls $dir/*.cs | grep -v Designer | grep -vc Snapshot)
+          echo "Migrations: $count" | tee -a "$GITHUB_STEP_SUMMARY"
+          test "$count" = 18
+          ef migrations script AddUserMustChangePassword --idempotent | tail -n 60
+          cp $dir/*_AddLeadDisqualification*.cs $dir/RenoTrackDbContextModelSnapshot.cs "$RUNNER_TEMP/migration/"
+          (cd "$RUNNER_TEMP/migration" && sha256sum *)
+          echo "BEGIN-MIGRATION"
+          tar -C "$RUNNER_TEMP/migration" -cf - . | gzip -9 | base64 -w 400
+          echo "END-MIGRATION"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: migration-18
+          path: ${{ runner.temp }}/migration
+          retention-days: 14
+
+  linux-suites:
+    needs: migration
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: migration-18
+          path: src/RenoTrack.Infrastructure/Persistence/Migrations
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Build (Release, warnings are errors)
+        run: dotnet build RenoTrack.slnx --configuration Release
+      - name: Test (Domain, Application, Website, MediaPrep, Documents)
+        run: |
+          set -o pipefail
+          for p in Domain Application Website MediaPrep Documents; do
+            dotnet test tests/RenoTrack.$p.Tests --no-build --configuration Release | tail -n 40
+          done
+      - name: Dashboard (install, lint, test, build)
+        working-directory: src/RenoTrack.Dashboard
+        run: |
+          npm ci --legacy-peer-deps --no-audit --no-fund
+          npm run lint
+          npm run test:ci
+          npm run build
+
+  windows-suites:
+    needs: migration
+    runs-on: windows-latest
+    timeout-minutes: 75
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: migration-18
+          path: src/RenoTrack.Infrastructure/Persistence/Migrations
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - run: sqllocaldb start MSSQLLocalDB
+      - name: Build (Release, warnings are errors)
+        run: dotnet build RenoTrack.slnx --configuration Release
+      - name: Race tests by name (READ_COMMITTED_SNAPSHOT ON and OFF)
+        run: dotnet test tests/RenoTrack.Infrastructure.Tests --no-build --configuration Release --filter LeadConcurrencyTests --logger "console;verbosity=normal"
+      - name: Test (Infrastructure, Api, AccountProvisioning)
+        if: always()
+        run: |
+          $failed = @()
+          foreach ($p in 'Infrastructure', 'Api', 'AccountProvisioning') {
+            dotnet test "tests/RenoTrack.$p.Tests" --no-build --configuration Release
+            if ($LASTEXITCODE -ne 0) { $failed += $p }
+          }
+          if ($failed) { throw "Failing suites: $($failed -join ', ')" }
+
+  mutations:
+    needs: migration
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: migration-18
+          path: src/RenoTrack.Infrastructure/Persistence/Migrations
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: sqllocaldb start MSSQLLocalDB
+      - run: node qa/slice-4/mutate.mjs
+
+  browser-qa:
+    needs: migration
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      PLAYWRIGHT_VERSION: "1.65.1"
+      CI: "true"
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: migration-18
+          path: src/RenoTrack.Infrastructure/Persistence/Migrations
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Generate run-scoped credentials (masked)
+        run: |
+          function New-Secret([int]$bytes) {
+            $b = [byte[]]::new($bytes); [System.Security.Cryptography.RandomNumberGenerator]::Fill($b)
+            return [Convert]::ToHexString($b)
+          }
+          $key = New-Secret 48; $admin = "Qa#" + (New-Secret 12) + "zZ9"; $inspector = "Qa#" + (New-Secret 12) + "zZ9"
+          foreach ($s in $key, $admin, $inspector) { Write-Output "::add-mask::$s" }
+          $qa = Join-Path $env:RUNNER_TEMP 'qa'
+          New-Item -ItemType Directory -Force "$qa\out", "$qa\logs", "$qa\storage" | Out-Null
+          @(
+            "QA_DIR=$qa", "QA_OUT=$qa\out", "QA_JWT_KEY=$key",
+            "QA_ADMIN_EMAIL=qa-verwaltung@renotrack.test", "QA_ADMIN_PW=$admin",
+            "QA_INSPECTOR_EMAIL=qa-bauleitung@renotrack.test", "QA_INSPECTOR_PW=$inspector"
+          ) | Add-Content $env:GITHUB_ENV
+      - run: sqllocaldb start MSSQLLocalDB
+      - name: Build API
+        run: |
+          dotnet build src/RenoTrack.Api --configuration Debug
+          if ($LASTEXITCODE -ne 0) { throw 'API build failed.' }
+          dotnet dev-certs https
+      - name: Install Dashboard dependencies
+        working-directory: src/RenoTrack.Dashboard
+        run: npm ci --legacy-peer-deps --no-audit --no-fund
+      - name: Install Playwright outside the repository
+        run: |
+          $pw = Join-Path $env:RUNNER_TEMP 'pw'
+          New-Item -ItemType Directory -Force $pw | Out-Null
+          npm install --prefix $pw --no-save --no-package-lock --no-audit --no-fund "playwright@$env:PLAYWRIGHT_VERSION"
+          "NODE_PATH=$pw\node_modules" | Add-Content $env:GITHUB_ENV
+      # The API, ng serve and the browser share one step: Actions ends a step's processes with it.
+      - name: Browser QA
+        timeout-minutes: 35
+        run: |
+          $env:ConnectionStrings__RenoTrackDb = "Server=(localdb)\MSSQLLocalDB;Database=RenoTrack_Slice4_QA;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=true"
+          $env:Database__Mode = 'Migrate'
+          $env:Jwt__Issuer = 'RenoTrack.QA'
+          $env:Jwt__Audience = 'RenoTrack.QA.Dashboard'
+          $env:Jwt__SigningKey = $env:QA_JWT_KEY
+          $env:FileStorage__RootPath = "$env:QA_DIR\storage"
+          $env:DevelopmentBootstrap__Enabled = 'true'
+          $env:DevelopmentBootstrap__Admin__Email = $env:QA_ADMIN_EMAIL
+          $env:DevelopmentBootstrap__Admin__Password = $env:QA_ADMIN_PW
+          $env:DevelopmentBootstrap__Inspector__Email = $env:QA_INSPECTOR_EMAIL
+          $env:DevelopmentBootstrap__Inspector__Password = $env:QA_INSPECTOR_PW
+          $log = "$env:QA_DIR\logs\api.log"
+          $p = Start-Process dotnet -ArgumentList 'run','--project','src/RenoTrack.Api','--launch-profile','https','--no-build' `
+                 -RedirectStandardOutput $log -RedirectStandardError "$env:QA_DIR\logs\api.err.log" -PassThru -NoNewWindow
+          $ng = Join-Path $PWD 'src/RenoTrack.Dashboard/node_modules/@angular/cli/bin/ng.js'
+          $d = Start-Process node -ArgumentList $ng,'serve','--port','4200' -WorkingDirectory src/RenoTrack.Dashboard `
+                 -RedirectStandardOutput "$env:QA_DIR\logs\dashboard.log" -RedirectStandardError "$env:QA_DIR\logs\dashboard.err.log" -PassThru -NoNewWindow
+          $body = @{ email = $env:QA_ADMIN_EMAIL; password = $env:QA_ADMIN_PW } | ConvertTo-Json
+          $up = $false
+          for ($i = 0; $i -lt 150 -and -not $up; $i++) {
+            if ($p.HasExited) { Get-Content $log -Tail 60; throw "The API exited with code $($p.ExitCode)." }
+            if ($d.HasExited) { Get-Content "$env:QA_DIR\logs\dashboard.err.log" -Tail 60; throw 'ng serve exited.' }
+            Start-Sleep -Seconds 2
+            try { $up = (Invoke-WebRequest -Uri 'http://localhost:4200/api/v1/auth/login' -Method Post -Body $body -ContentType 'application/json' -SkipHttpErrorCheck).StatusCode -eq 200 } catch { }
+          }
+          if (-not $up) { Get-Content $log -Tail 60; throw 'No Admin login through the Dashboard within 300 s.' }
+          'Migrated database, API and Dashboard are up; the Admin logs in.'
+          node qa/slice-4/slice-4.qa.mjs
+          $code = $LASTEXITCODE
+          if (Select-String -Path "$env:QA_DIR\logs\*.log", "$env:QA_OUT\results.json" -SimpleMatch -Quiet -Pattern $env:QA_ADMIN_PW, $env:QA_INSPECTOR_PW) { throw 'A password reached a log.' }
+          exit $code
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: slice-4-browser-qa
+          path: ${{ runner.temp }}/qa/out
+          retention-days: 14

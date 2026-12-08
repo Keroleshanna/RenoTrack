@@ -20,6 +20,7 @@ This document formally defines every state, transition, guard condition, and sid
 | `AngebotSent` | The Angebot has been sent to the Lead and awaits their decision |
 | `Won` | The Lead approved the Angebot and it became a Project |
 | `Lost` | The Lead rejected the Angebot (terminal) |
+| `Disqualified` | An Admin decided not to pursue the enquiry, before any Angebot existed (terminal; BR-16, **D120**) |
 
 ### 1.2 Diagram
 
@@ -33,8 +34,12 @@ stateDiagram-v2
     AngebotInProgress --> AngebotSent : Angebot Approved & Sent (Admin)
     AngebotSent --> Won : Customer Approves
     AngebotSent --> Lost : Customer Rejects
+    New --> Disqualified : DisqualifyLead (Admin)
+    InspectionScheduled --> Disqualified : DisqualifyLead (Admin)
+    InspectionDone --> Disqualified : DisqualifyLead (Admin)
     Won --> [*]
     Lost --> [*]
+    Disqualified --> [*]
 ```
 
 ### 1.3 Transition Table
@@ -48,8 +53,10 @@ stateDiagram-v2
 | `AngebotInProgress` | Angebot reaches `Sent` | Angebot.Status == Sent | `AngebotSent` | Token link emailed to Lead |
 | `AngebotSent` | Angebot decision == Approved | TokenLink valid & unused | `Won` | Triggers eligibility for `ConvertAngebotToProject` |
 | `AngebotSent` | Angebot decision == Rejected | TokenLink valid & unused | `Lost` | Terminal — no further action expected on this Lead |
+| `New`, `InspectionScheduled`, `InspectionDone` | `DisqualifyLead` (Admin) | A valid reason; the Lead is still in the status the Admin saw (`expectedStatus`) | `Disqualified` | Terminal. Reason and time stored; AuditLog entry; no email. An open Inspection is no longer actionable and leaves the schedule (BR-16, D120) |
 
 ### 1.4 Notes
+- **`Disqualified` is terminal and has no outbound transition (BR-16, D120).** It is refused from `AngebotInProgress` onwards. Every Lead transition is protected by a concurrency token on `Leads.Status`, so a disqualification and another transition cannot both commit.
 - `Won` and `Lost` are terminal for the Lead entity itself. A rejected Lead is not automatically deleted or hidden — it remains visible in the pipeline for historical/reporting purposes (Future Enhancement §9 in SRS covers reporting).
 - Per SRS OQ-4 (open question), if "revise and resend" after rejection is approved later, `Lost` would need an additional outbound transition back to `AngebotInProgress` — deliberately not modeled yet since it's still an open decision.
 
@@ -235,6 +242,7 @@ document; none of them changes a decision made elsewhere.*
 | Rule | Enforced By |
 |---|---|
 | A Lead cannot reach `Won` unless its Angebot reached `CustomerApproved` | Lead.Status is only set to `Won` inside the same transaction as the Angebot decision handler (Sequence Diagram §6) |
+| A `Disqualified` Lead has no Angebot, and none can be created for it | `Lead.Disqualify` refuses from `AngebotInProgress` on; `Lead.MarkAngebotInProgress` requires `InspectionDone`; the token on `Leads.Status` refuses the second of two concurrent writers (D120) |
 | A Project cannot be created from a non-`CustomerApproved` Angebot | Guard clause in `ConvertAngebotToProjectCommand` (Sequence Diagram §7) |
 | An Invoice cannot exist without a `Active`/`OnHold` Project | Foreign key + guard clause in `CreateInvoiceCommand` |
 | A Project cannot silently become `Completed` with unpaid Invoices | Guard clause in `CompleteProjectCommand`, explicit override path only (FR-8.6) |

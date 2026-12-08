@@ -83,6 +83,34 @@ sequenceDiagram
 >
 > **No notification step appears here, and that is deliberate**, not an omission of the kind corrected in §4: FR-9.2's new-Lead notification exists to tell an Admin something arrived unattended. An Admin logging a phone call is already at the keyboard.
 
+
+### 2a. Disqualifying a Lead
+**Covers:** FR-2.6, BR-16 (`ARCHITECTURE_DECISIONS.md` D120)
+
+```mermaid
+sequenceDiagram
+    actor AD as Admin
+    participant DASH as Dashboard (Angular)
+    participant API as API: LeadsController
+    participant APP as Application: DisqualifyLeadCommandHandler
+    participant DB as SQL Server
+    participant AUD as IAuditService
+
+    AD->>DASH: Choose a reason and confirm
+    DASH->>API: POST /api/v1/leads/{id}/disqualify { reason, expectedStatus }
+    API->>API: [Authorize(Roles="Admin")]
+    API->>APP: HandleAsync(DisqualifyLeadCommand)
+    APP->>DB: Load Lead
+    APP->>APP: Lead.Status == expectedStatus? (else 409)
+    APP->>APP: Lead.Disqualify(reason, now) (state guard, else 409)
+    APP->>DB: UPDATE Leads ... WHERE Id = @id AND Status = @statusRead
+    Note over APP,DB: No row matched: another transition won. 409, nothing saved
+    APP->>AUD: LogAsync(LeadDisqualified, by=Admin)
+    APP-->>DASH: 200 LeadDto
+```
+
+> **No notification step, deliberately.** No document asks for one, and the Dashboard tells the Admin to inform the customer and the Inspector of a cancelled visit themselves.
+
 ---
 
 ## 3. Scheduling & Completing an Inspection

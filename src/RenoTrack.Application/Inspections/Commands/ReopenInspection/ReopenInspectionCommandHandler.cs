@@ -31,6 +31,7 @@ namespace RenoTrack.Application.Inspections.Commands.ReopenInspection;
 public sealed class ReopenInspectionCommandHandler(
     IValidator<ReopenInspectionCommand> validator,
     IInspectionRepository inspectionRepository,
+    ILeadRepository leadRepository,
     IUnitOfWork unitOfWork,
     IOwnershipValidator ownershipValidator,
     IAuditService auditService) : ICommandHandler<ReopenInspectionCommand, InspectionDto>
@@ -45,6 +46,11 @@ public sealed class ReopenInspectionCommandHandler(
             ?? throw new NotFoundException(nameof(Inspection), command.InspectionId);
 
         ownershipValidator.EnsureInspectionOwnership(inspection, command.ReopenedByInspectorId);
+
+        var lead = await leadRepository.GetByIdAsync(inspection.LeadId, cancellationToken)
+            ?? throw new NotFoundException(nameof(Lead), inspection.LeadId);
+
+        lead.EnsureInspectionWorkAllowed(); // BR-16
 
         // Refuses with 409 if it was never completed — the handler does not pre-check (CLAUDE.md §6).
         inspection.Reopen();

@@ -1,6 +1,6 @@
 # PROJECT_STATE.md — Where RenoTrack Actually Stands
 
-> **2026-12-08 — Slice 3, Production Runtime Package (D119): IMPLEMENTED on `feature/slice-3-production-runtime-package`, off `main` at `71ec96b`. NOT MERGED. Verified in CI on a temporary QA branch.** **Verify the actual branch and `origin/main` before relying on this entry.**
+> **2026-12-08 — Slice 3, Production Runtime Package (D119): MERGED to `main` (PR #44, merge commit `8f70526`, production commit `9c29798`) and verified.** CI on the merge commit, run `48047957862`, all five jobs green.
 >
 > **What it is:**
 > - CI builds one package per commit, `renotrack-<commit>`: the API with the Dashboard inside it, the Website, the provisioning tool, the migration bundles and `RUNBOOK.md`.

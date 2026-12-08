@@ -41,6 +41,7 @@ public sealed class CompleteInspectionCommandHandler(
         var lead = await leadRepository.GetByIdAsync(inspection.LeadId, cancellationToken)
             ?? throw new NotFoundException(nameof(Lead), inspection.LeadId);
 
+        lead.EnsureInspectionWorkAllowed(); // BR-16
         inspection.Complete();
 
         // Only on the *first* completion. A visit reopened under BR-10 (Inspection.Reopen) has

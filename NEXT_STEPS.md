@@ -318,7 +318,7 @@ Phase 10 (the Dashboard) is complete on `feature/phase-10-dashboard` and accepte
 
 It is no longer a candidate. No other candidate below has started — not B, not the time-policy slice, not anything else. Everything below is **recorded, not approved for implementation, and not ordered**: the order of these slices is decided by the Product Owner after A and B have had their own design reviews. Nothing listed here is built by Slice 2.
 
-**Slice 1, Production User Management (D117, SRS OQ-1), is merged (PR #42, `33ab87a`) and verified** (`PROJECT_STATE.md`). It is not a candidate below. **Slice 2, Website → Lead Intake (D118), is merged (PR #43, `71ec96b`) and verified. Slice 3, Production Runtime Package (D119), is implemented on `feature/slice-3-production-runtime-package` and not merged; what it left open is §8i.** What Slice 2 still needs from outside is the website itself: `LEAD_INTAKE_INTEGRATION.md`.
+**Slice 1, Production User Management (D117, SRS OQ-1), is merged (PR #42, `33ab87a`) and verified** (`PROJECT_STATE.md`). It is not a candidate below. **Slice 2, Website → Lead Intake (D118), is merged (PR #43, `71ec96b`) and verified. Slice 3, Production Runtime Package (D119), is merged (PR #44, `8f70526`) and verified; what it left open is §8i. Slice 4, Lead Disqualification (D120), is implemented on `feature/slice-4-lead-disqualification` and not merged; what it left open is §8j.** What Slice 2 still needs from outside is the website itself: `LEAD_INTAKE_INTEGRATION.md`.
 
 ### 8a. Three workflows that must stay separate
 
@@ -405,3 +405,11 @@ The two hazards this design was concerned with (stored totals drifting from the 
 - **Login has no rate limit per client**, only Identity's lockout per account.
 - **No health endpoint, no service installation, no automatic deployment, no code signing.** They depend on the hosting decision, which has not been made.
 - **A full staging rehearsal of the business workflow** (Lead to accepted Angebot, with real email) has not been done. The CI rehearsal proves the deployment only.
+
+### 8j. Recorded during Slice 4 (Lead Disqualification) — not built, and not fixed in passing
+
+- **MUST before real internal use: moving an inspection appointment.** `Inspection.ScheduledAt` is set once and nothing can change it, and a second visit cannot be scheduled because the Lead must be `New`. Until it is built, staff have to correct a moved appointment by talking to each other. It did not overtake Slice 4 by Product Owner decision.
+- **External / conditional MUST: E-Rechnung.** RenoTrack issues PDF invoices. It has no E-Rechnung requirement, format or implementation. The company and its tax adviser must decide whether the PDF is sufficient for its actual customers, and from when. If structured e-invoicing is required before real invoicing, it becomes its own slice before those invoices are issued. Neither resolved nor ruled out.
+- **A Lead with an Angebot still cannot be closed by staff.** A customer who cancels during drafting, declines by phone or never answers leaves the Lead open. It belongs with finding B (§8c).
+- **No procedure for deleting personal data is written down.** `Architecture.md` allows a manual one. It matters before a website is connected, because disqualified spam keeps the sender's details.
+- **FR-2.5's activity timeline is still not on the Lead page** (Phase 15). Reason and date of a disqualification are shown from the Lead itself.

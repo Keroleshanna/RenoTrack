@@ -24,6 +24,19 @@
         <app-status-chip kind="lead" [value]="lead.status" />
       </header>
 
+      @if (lead.status === 'Disqualified') {
+        <section class="rt-panel disqualified">
+          <p class="disqualified__title">{{ t().leadDetail.disqualifiedBanner }}</p>
+          @if (lead.disqualificationReason; as reason) {
+            <p class="rt-caption">
+              {{ t().leadDetail.disqualifyReason }}: {{ t().leadDisqualificationReason[reason] }}
+              <span aria-hidden="true"> · </span>
+              {{ lead.disqualifiedAt | date: t().formats.date : undefined : locale() }}
+            </p>
+          }
+        </section>
+      }
+
       <section class="rt-panel contact">
         <h2 class="rt-subtitle">{{ t().leadDetail.contact }}</h2>
         <dl class="facts">
@@ -107,6 +120,17 @@
                 {{ t().leadDetail.createAngebot }}
               </button>
             }
+          }
+
+          @if (canDisqualify()) {
+            <button
+              type="button"
+              class="rt-button rt-button--danger"
+              [disabled]="busy()"
+              (click)="openDisqualify()"
+            >
+              {{ t().leadDetail.disqualify }}
+            </button>
           }
         </footer>
       </section>
@@ -263,6 +287,49 @@
             (click)="saveContact()"
           >
             {{ t().actions.save }}
+          </button>
+        </ng-container>
+      </app-dialog>
+
+      <!-- BR-16. Final, and nobody is told automatically, so both facts are said before it runs. -->
+      <app-dialog
+        [open]="disqualifyOpen()"
+        [heading]="t().leadDetail.disqualifyTitle"
+        [description]="t().leadDetail.disqualifyBody"
+        (closed)="disqualifyOpen.set(false)"
+      >
+        @if (lead.status === 'InspectionScheduled') {
+          <p class="disqualify-warning">{{ t().leadDetail.disqualifyVisitWarning }}</p>
+        }
+
+        <form [formGroup]="disqualifyForm">
+          <div class="rt-field">
+            <label class="rt-field__label" for="disqualify-reason">
+              {{ t().leadDetail.disqualifyReason }}
+            </label>
+            <select id="disqualify-reason" class="rt-select" formControlName="reason">
+              <option [ngValue]="null">{{ t().leadDetail.chooseInspector }}</option>
+              @for (reason of disqualificationReasons; track reason) {
+                <option [ngValue]="reason">{{ t().leadDisqualificationReason[reason] }}</option>
+              }
+            </select>
+            @if (disqualifyForm.controls.reason.touched && disqualifyForm.controls.reason.invalid) {
+              <span class="rt-field__error">{{ t().angebotDetail.required }}</span>
+            }
+          </div>
+        </form>
+
+        <ng-container dialogActions>
+          <button type="button" class="rt-button" (click)="disqualifyOpen.set(false)">
+            {{ t().actions.cancel }}
+          </button>
+          <button
+            type="button"
+            class="rt-button rt-button--danger"
+            [disabled]="busy()"
+            (click)="disqualify()"
+          >
+            {{ t().actions.confirm }}
           </button>
         </ng-container>
       </app-dialog>

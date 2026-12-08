@@ -102,3 +102,22 @@
     width: 100%;
   }
 }
+
+// BR-16: the enquiry has ended. Stated before anything else on the page.
+.disqualified {
+  margin-bottom: var(--rt-space-5);
+}
+
+.disqualified__title {
+  margin: 0;
+  font-weight: 600;
+}
+
+.disqualify-warning {
+  margin: 0 0 var(--rt-space-4);
+  padding: var(--rt-space-3) var(--rt-space-4);
+  background: var(--rt-surface-sunken);
+  border-left: 3px solid var(--rt-danger);
+  border-radius: var(--rt-radius-md);
+  font-size: 13px;
+}

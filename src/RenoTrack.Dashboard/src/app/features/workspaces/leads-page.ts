@@ -290,7 +290,8 @@ export class LeadsPage extends WorkspacePage<LeadDto> {
   );
 
   protected readonly filters = computed<readonly FilterOption[]>(() => [
-    { value: null, label: this.t().filters.allStatuses },
+    // The server leaves disqualified Leads out unless their own status is asked for (BR-16).
+    { value: null, label: this.t().filters.allLeads },
     ...LEAD_STATUSES.map((status) => ({ value: status, label: this.t().leadStatus[status] })),
   ]);
 

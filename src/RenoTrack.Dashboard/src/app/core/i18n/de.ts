@@ -478,6 +478,18 @@ export const DE = {
     assignHint:
       'Die zugewiesene Bauleitung sieht diese Anfrage in ihrer eigenen Übersicht. Der Status der Anfrage ändert sich dadurch nicht.',
     assigned: 'Bauleitung wurde zugewiesen.',
+
+    disqualify: 'Anfrage nicht weiterverfolgen',
+    disqualifyTitle: 'Anfrage nicht weiterverfolgen?',
+    disqualifyBody:
+      'Das kann nicht rückgängig gemacht werden. Die Anfrage bleibt gespeichert und ist über den Filter „Nicht weiterverfolgt“ auffindbar.',
+    disqualifyVisitWarning:
+      'Für diese Anfrage ist eine Besichtigung geplant. Sie verschwindet aus dem Terminplan, und niemand wird automatisch benachrichtigt. Bitte informieren Sie den Kunden und die Bauleitung selbst.',
+    disqualifyReason: 'Grund',
+    disqualified: 'Die Anfrage wird nicht weiterverfolgt.',
+    disqualifiedBanner: 'Diese Anfrage wird nicht weiterverfolgt.',
+    conflictReloaded:
+      'Die Anfrage wurde inzwischen geändert. Der aktuelle Stand wurde neu geladen — bitte prüfen und bei Bedarf erneut versuchen.',
   },
 
   /** Die Vor-Ort-Ansicht (Wireframe C3) — der einzige bewusst mobil-zuerst gebaute Bildschirm. */
@@ -516,6 +528,9 @@ export const DE = {
     reassignHint:
       'Die Anfrage wird derselben Bauleitung zugewiesen (BR-13). Nach dem Abschluss ist eine Übertragung nicht mehr möglich.',
     reassigned: 'Besichtigung wurde übertragen.',
+
+    leadDisqualifiedHint:
+      'Die zugehörige Anfrage wird nicht weiterverfolgt. Diese Besichtigung kann nicht mehr bearbeitet werden.',
   },
 
   /** Die Projekt-Detailseite mit dem Rechnungsablauf (Wireframes E1–E3). */
@@ -816,6 +831,15 @@ export const DE = {
     AngebotSent: 'Angebot versendet',
     Won: 'Gewonnen',
     Lost: 'Verloren',
+    Disqualified: 'Nicht weiterverfolgt',
+  },
+
+  leadDisqualificationReason: {
+    SpamOrInvalid: 'Spam oder ungültig',
+    Duplicate: 'Doppelte Anfrage',
+    Unreachable: 'Kunde nicht erreichbar',
+    CustomerWithdrew: 'Kunde hat abgesagt',
+    DeclinedByCompany: 'Von uns abgelehnt',
   },
 
   leadSource: {
@@ -825,6 +849,7 @@ export const DE = {
   },
 
   filters: {
+    allLeads: 'Alle außer nicht weiterverfolgte',
     legend: 'Filter',
     status: 'Status',
     allStatuses: 'Alle Status',

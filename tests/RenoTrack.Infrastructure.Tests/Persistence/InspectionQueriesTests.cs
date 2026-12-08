@@ -53,6 +53,40 @@ public sealed class InspectionQueriesTests(RenoTrackDbContextFixture fixture)
         return (inspection.Id, lead.Id, leadName);
     }
 
+    /// <summary>BR-16: an open visit of a disqualified Lead leaves the schedule; a completed one is history.</summary>
+    [Fact]
+    public async Task The_schedule_drops_open_visits_of_disqualified_leads_and_keeps_completed_ones()
+    {
+        var inspectorId = await SeedInspectorAsync("Disqualified Schedule");
+        var day = new DateTime(2031, 3, 4, 0, 0, 0, DateTimeKind.Utc);
+        var open = await SeedInspectionAsync(inspectorId, day.AddHours(8));
+        var dropped = await SeedInspectionAsync(inspectorId, day.AddHours(9));
+        var history = await SeedInspectionAsync(inspectorId, day.AddHours(10), complete: true);
+
+        await using (var write = fixture.CreateContext())
+        {
+            foreach (var leadId in new[] { dropped.LeadId, history.LeadId })
+            {
+                (await write.Leads.FindAsync(leadId))!.Disqualify(LeadDisqualificationReason.CustomerWithdrew, DateTime.UtcNow);
+            }
+
+            await write.SaveChangesAsync();
+        }
+
+        await using var context = fixture.CreateContext();
+        var queries = new InspectionQueries(context);
+
+        var all = await queries.GetScheduledAsync(day, day.AddDays(1), inspectorId, includeCompleted: true, default);
+        Assert.Equal([open.InspectionId, history.InspectionId], all.Select(i => i.Id));
+
+        var outstanding = await queries.GetScheduledAsync(day, day.AddDays(1), inspectorId, includeCompleted: false, default);
+        Assert.Equal([open.InspectionId], outstanding.Select(i => i.Id));
+
+        // Still readable by id, with the status the page needs to explain itself.
+        var detail = await queries.GetByIdAsync(dropped.InspectionId, inspectorId, default);
+        Assert.Equal(LeadStatus.Disqualified, detail!.LeadStatus);
+    }
+
     // ---- The single read -------------------------------------------------------------------------
 
     /// <summary>

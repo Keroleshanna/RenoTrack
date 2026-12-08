@@ -1,3 +1,4 @@
+import { LeadStatusDto } from '../../core/api/contracts';
 import { Role } from '../../core/auth/auth';
 
 /**
@@ -8,6 +9,10 @@ import { Role } from '../../core/auth/auth';
  * A completed Inspection is **immutable**: no photo, no note, no second completion. The aggregate
  * enforces that itself (`Inspection.AddPhoto`/`UpdateNotes`/`Complete` all guard on `CompletedAt`),
  * and this mirrors it so the screen does not offer controls that would be refused with a 409.
+ *
+ * ## A disqualified enquiry closes its visit too (BR-16)
+ *
+ * Nothing on it can be changed any more, by either role, open or completed.
  *
  * ## Admin may look, never touch
  *
@@ -49,8 +54,10 @@ export interface InspectionCapabilities {
 export function inspectionCapabilitiesFor(
   role: Role | null,
   completedAt: string | null,
+  leadStatus: LeadStatusDto,
 ): InspectionCapabilities {
-  const stillOpen = completedAt === null;
+  const pursued = leadStatus !== 'Disqualified';
+  const stillOpen = completedAt === null && pursued;
   const open = role === 'inspector' && stillOpen;
 
   return {
@@ -58,6 +65,6 @@ export function inspectionCapabilitiesFor(
     canUploadPhoto: open,
     canComplete: open,
     canReassign: role === 'admin' && stillOpen,
-    canReopen: role === 'inspector' && !stillOpen,
+    canReopen: role === 'inspector' && completedAt !== null && pursued,
   };
 }

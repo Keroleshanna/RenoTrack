@@ -59,6 +59,7 @@ public sealed class ReassignInspectionCommandHandler(
         var lead = await leadRepository.GetByIdAsync(inspection.LeadId, cancellationToken)
             ?? throw new NotFoundException(nameof(Lead), inspection.LeadId);
 
+        lead.EnsureInspectionWorkAllowed(); // BR-16
         inspection.Reassign(command.InspectorId); // BR-10 self-guard fires here
         lead.AssignInspector(command.InspectorId); // BR-13
 

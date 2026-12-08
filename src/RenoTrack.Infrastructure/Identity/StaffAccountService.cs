@@ -245,11 +245,14 @@ public sealed class StaffAccountService(
         var openLeads = await dbContext.Leads.CountAsync(
             lead => lead.AssignedInspectorId == inspectorId
                 && lead.Status != LeadStatus.Won
-                && lead.Status != LeadStatus.Lost,
+                && lead.Status != LeadStatus.Lost
+                && lead.Status != LeadStatus.Disqualified,
             cancellationToken);
 
         var openInspections = await dbContext.Inspections.CountAsync(
-            inspection => inspection.InspectorId == inspectorId && inspection.CompletedAt == null,
+            inspection => inspection.InspectorId == inspectorId
+                && inspection.CompletedAt == null
+                && !dbContext.Leads.Any(lead => lead.Id == inspection.LeadId && lead.Status == LeadStatus.Disqualified),
             cancellationToken);
 
         // StateMachine.md §2.4's definition of a still-active Angebot: the customer has not decided.

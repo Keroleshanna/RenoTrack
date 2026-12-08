@@ -104,7 +104,7 @@ export class CockpitModel {
     const weekEnd = addDays(now, 7);
 
     return forkJoin({
-      // One request per Lead status: TotalCount is exact, and seven single-row reads cost less than
+      // One request per Lead status: TotalCount is exact, and eight single-row reads cost less than
       // paging the table.
       leadCounts: forkJoin(
         Object.fromEntries(

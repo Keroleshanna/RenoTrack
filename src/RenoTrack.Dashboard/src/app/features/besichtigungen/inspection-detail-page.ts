@@ -89,9 +89,14 @@ export class InspectionDetailPage {
     notes: new FormControl('', { nonNullable: true }),
   });
 
-  protected readonly capabilities = computed<InspectionCapabilities>(() =>
-    inspectionCapabilitiesFor(this.auth.role(), this.inspection()?.completedAt ?? null),
-  );
+  protected readonly capabilities = computed<InspectionCapabilities>(() => {
+    const inspection = this.inspection();
+
+    // No role until the visit is loaded: nothing is offered on a record nobody has read yet.
+    return inspection
+      ? inspectionCapabilitiesFor(this.auth.role(), inspection.completedAt, inspection.leadStatus)
+      : inspectionCapabilitiesFor(null, null, 'New');
+  });
 
   constructor() {
     this.load();

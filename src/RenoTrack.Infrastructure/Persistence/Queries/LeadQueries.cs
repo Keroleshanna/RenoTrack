@@ -31,6 +31,10 @@ public sealed class LeadQueries(RenoTrackDbContext dbContext) : ILeadQueries
         {
             query = query.Where(lead => lead.Status == status.Value);
         }
+        else
+        {
+            query = query.Where(lead => lead.Status != LeadStatus.Disqualified);
+        }
 
         if (assignedInspectorId.HasValue)
         {
@@ -70,7 +74,9 @@ public sealed class LeadQueries(RenoTrackDbContext dbContext) : ILeadQueries
                 lead.Source,
                 lead.Status,
                 lead.AssignedInspectorId,
-                lead.CreatedAt))
+                lead.CreatedAt,
+                lead.DisqualificationReason,
+                lead.DisqualifiedAt))
             .ToListAsync(cancellationToken);
 
         return new PagedResult<LeadDto>(items, page, pageSize, totalCount);

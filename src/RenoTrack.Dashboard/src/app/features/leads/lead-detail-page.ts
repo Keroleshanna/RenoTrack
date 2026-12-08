@@ -6,7 +6,13 @@ import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 
 import { ApiError } from '../../core/api/api-error';
-import { AngebotHeaderDto, LeadDto, UserSummaryDto } from '../../core/api/contracts';
+import {
+  AngebotHeaderDto,
+  LEAD_DISQUALIFICATION_REASONS,
+  LeadDisqualificationReasonDto,
+  LeadDto,
+  UserSummaryDto,
+} from '../../core/api/contracts';
 import { RenoTrackApi } from '../../core/api/renotrack-api';
 import { Auth } from '../../core/auth/auth';
 import { I18n } from '../../core/i18n/i18n';
@@ -15,19 +21,21 @@ import { Dialog } from '../../shared/ui/dialog';
 import { Notifier } from '../../shared/ui/notifier';
 import { ErrorState, Skeleton } from '../../shared/ui/state-panels';
 import { StatusChip } from '../../shared/ui/status-chip';
+import { canDisqualifyLead } from './lead-capabilities';
 
 /**
- * Wireframe **C1** — one enquiry, and the two actions that move it forward.
+ * Wireframe **C1** — one enquiry, the two actions that move it forward, and the one that ends it.
  *
  * This screen exists because a pipeline that cannot be acted on is a report. `PermissionMatrix.md`
  * §1 forbids editing a Lead's status directly (BR-7): a Lead moves **only** as a side effect of the
- * action that causes the move, and both of those actions live here.
+ * action that causes the move, and these actions live here.
  *
  * - **Schedule an Inspection** (Admin, §2 `F`, Wireframe C2). BR-13 also assigns that Inspector to
  *   the Lead, which is why no separate "assign" control exists beside it.
  * - **Start an Angebot** (Inspector, §3 `S`). The Lead's own guard is what requires `InspectionDone`
  *   first, and it surfaces as 409 — the button is offered on the state the workflow expects, and the
  *   refusal is reported rather than pre-empted.
+ * - **Stop pursuing it** (Admin, BR-16, D120). Final, so it is confirmed first and needs a reason.
  *
  * **The Activity Timeline C1 also draws is deliberately absent.** `GET /api/v1/audit-logs` does not
  * exist — `PermissionMatrix.md` §8 assigns the Audit Log screen to Admin and `PROJECT_ROADMAP.md`
@@ -74,6 +82,8 @@ export class LeadDetailPage {
   protected readonly scheduleOpen = signal(false);
   protected readonly editContactOpen = signal(false);
   protected readonly assignOpen = signal(false);
+  protected readonly disqualifyOpen = signal(false);
+  protected readonly disqualificationReasons = LEAD_DISQUALIFICATION_REASONS;
 
   protected readonly isAdmin = computed(() => this.auth.role() === 'admin');
 
@@ -102,6 +112,18 @@ export class LeadDetailPage {
   protected readonly canCreateAngebot = computed(
     () => this.auth.role() === 'inspector' && this.lead()?.status === 'InspectionDone',
   );
+
+  protected readonly canDisqualify = computed(() => {
+    const lead = this.lead();
+    return lead !== null && canDisqualifyLead(this.auth.role(), lead.status);
+  });
+
+  /** Nothing preselected: a default reason would become the recorded one. */
+  protected readonly disqualifyForm = new FormGroup({
+    reason: new FormControl<LeadDisqualificationReasonDto | null>(null, {
+      validators: [Validators.required],
+    }),
+  });
 
   protected readonly scheduleForm = new FormGroup({
     scheduledAt: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
@@ -294,6 +316,47 @@ export class LeadDetailPage {
         this.notifier.error(this.messageFor(error));
       },
     });
+  }
+
+  protected openDisqualify(): void {
+    this.disqualifyForm.reset({ reason: null });
+    this.disqualifyOpen.set(true);
+  }
+
+  /**
+   * Ends the enquiry. A 409 means it moved on since this screen read it, so the dialog closes and
+   * the current state is loaded before the Admin decides again (D115's pattern).
+   */
+  protected disqualify(): void {
+    const lead = this.lead();
+    if (!lead || this.disqualifyForm.invalid) {
+      this.disqualifyForm.markAllAsTouched();
+      return;
+    }
+
+    this.busy.set(true);
+
+    this.api
+      .disqualifyLead(this.id, this.disqualifyForm.getRawValue().reason!, lead.status)
+      .subscribe({
+        next: () => {
+          this.busy.set(false);
+          this.disqualifyOpen.set(false);
+          this.notifier.success(this.t().leadDetail.disqualified);
+          this.load();
+        },
+        error: (error: unknown) => {
+          this.busy.set(false);
+          this.disqualifyOpen.set(false);
+
+          if (error instanceof ApiError && error.kind === 'conflict') {
+            this.notifier.error(this.t().leadDetail.conflictReloaded);
+            this.load();
+            return;
+          }
+          this.notifier.error(this.messageFor(error));
+        },
+      });
   }
 
   private messageFor(error: unknown): string {
