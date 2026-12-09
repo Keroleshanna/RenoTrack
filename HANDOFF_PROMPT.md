@@ -2,7 +2,7 @@
 
 Copy everything in the code block below into the first message of a brand-new conversation.
 
-**Last updated: 2026-12-08, after Slice 3's merge (PR #44, `8f70526`).** It describes `main` at
+**Last updated: 2026-12-09, after Slice 5's merge (PR #47, `50b712c`).** It describes `main` at
 that merge. A later documentation-only merge may sit on top of it; verify origin/main before relying
 on anything below. Keep this file current whenever a phase or slice is merged — it is the one file a
 fresh session is pointed at first.
@@ -25,30 +25,29 @@ READ FIRST, IN THIS ORDER, AND READ THEM IN FULL:
 2. PROJECT_STATE.md — where the project actually stands, newest entry first.
 3. NEXT_STEPS.md — known gaps and requirements that exist in the documents but are not built.
    §8 is the current list of candidate slices and recorded findings.
-4. ARCHITECTURE_DECISIONS.md — D1–D121 (D121 on the Slice 5 branch until it merges). Read at least D100 onwards.
+4. ARCHITECTURE_DECISIONS.md — D1–D121. Read at least D100 onwards.
 5. PROJECT_ROADMAP.md — the phase map and what remains.
 
 CURRENT STATE AT A GLANCE — verify every line yourself; the repository is authoritative.
 
-- origin/main: 4e974ea4e4f80fd7bff0eab451c5ad408dc6d262 — PR #46 (CI hardening), a true merge commit
-  on top of 80b7ea4 (PR #45, Slice 4, D120). Its second parent is 357e030 (the PR head). A later documentation-only merge may sit on top. VERIFY origin/main yourself.
+- origin/main: 50b712c1cd8dc4a0f61d098ff2ccffd236126bda — PR #47 (Slice 5, D121), a true merge commit
+  on top of 4e974ea (PR #46, CI hardening). Its second parent is ee33198 (the PR head). A later documentation-only merge may sit on top. VERIFY origin/main yourself.
 - PRs #28 (Phase 13 parked), #29 (Slice 7), #30 (Phase 14 Slice 1), #31, #33 and #35 (handoffs),
   #32 (Phase 14 Slice 2), #34 (Phase 14 Slice 2b), #36 (Phase 14 Slice 3a), #37 (Phase 14
   Slice 3b), #38 (documentation reconciliation), #40 (D116, Pkcs security pin) and #39 (finding A,
   D115) are MERGED, in that order for the last three: #38, then #40, then #39. #41 (documentation),
-  #42 (Slice 1, D117), #43 (Slice 2, D118), #44 (Slice 3, D119), #45 (Slice 4, D120) and #46 (CI
-  hardening) followed.
+  #42 (Slice 1, D117), #43 (Slice 2, D118), #44 (Slice 3, D119), #45 (Slice 4, D120), #46 (CI
+  hardening) and #47 (Slice 5, D121) followed.
 - Build: 0 Warnings, 0 Errors (TreatWarningsAsErrors solution-wide).
-- CI on main's merge commit 4e974ea: run 48160201978, all five jobs green. Test counts, measured for
-  Slice 4 (run 48065966875) — 3,895 passing, 0 failing: Domain 513 · Application 710 ·
-  Infrastructure 533 (LocalDB) · Api 735 (LocalDB) · AccountProvisioning 36 (LocalDB) ·
-  Website 1,321 · MediaPrep 20 · Documents 27. Dashboard: 205 specs. Re-run everything yourself
+- CI on main's merge commit 50b712c: run 48305756266, all five jobs green. Test counts, measured for
+  Slice 5 (run 48265651614) — 3,958 passing, 0 failing: Domain 524 · Application 722 ·
+  Infrastructure 554 (LocalDB) · Api 754 (LocalDB) · AccountProvisioning 36 (LocalDB) ·
+  Website 1,321 · MediaPrep 20 · Documents 27. Dashboard: 212 specs. Re-run everything yourself
   before relying on it.
 - Browser QA of finding A: 13/13 cases PASS in GitHub Actions run 46440689002 (windows-latest,
   real API + Dashboard + Chrome + LocalDB), from the temporary, never-merged branch
   qa/finding-a-browser. See 8.
-- Migrations: 18 on main (#18 AddLeadDisqualification, D120). The Slice 5 branch adds #19, which is
-  empty on purpose (D121).
+- Migrations: 19 on main (#19 AddInspectionScheduledAtConcurrencyToken, D121, empty on purpose).
 - SLICE 1, PRODUCTION USER MANAGEMENT (D117, resolves SRS OQ-1): MERGED (PR #42) and
   verified. Before the merge, on the temporary branch qa/slice-1-user-management (run 47951100787):
   29/29 mutations killed, browser QA 13/13, no model drift. The permanent ci.yml now also lints,
@@ -58,9 +57,9 @@ CURRENT STATE AT A GLANCE — verify every line yourself; the repository is auth
 - SLICE 3, PRODUCTION RUNTIME PACKAGE (D119): MERGED (PR #44) and verified. Installing and operating:
   RUNBOOK.md. Open items: NEXT_STEPS.md §8i.
 - SLICE 4, LEAD DISQUALIFICATION (D120): MERGED (PR #45) and verified. Open items: NEXT_STEPS.md §8j.
-- SLICE 5, MOVE AN INSPECTION APPOINTMENT (D121): implemented on
-  feature/slice-5-move-inspection-appointment, not merged and not yet verified in CI. See
-  PROJECT_STATE.md's top entry. The second visit is NOT part of it: NEXT_STEPS.md §8k.
+- SLICE 5, MOVE AN INSPECTION APPOINTMENT (D121): MERGED (PR #47) and verified. See
+  PROJECT_STATE.md's top entry. The second visit is NOT part of it and stays deferred:
+  NEXT_STEPS.md §8k.
 
 PHASES: 0–12 complete and merged. Phase 13 (public website) is PARKED BY DECISION after Slices
 5a/5v/5h — see below. Phase 14 (PDF): Slices 1, 2, 2b, 3a and 3b are COMPLETE and MERGED, which
