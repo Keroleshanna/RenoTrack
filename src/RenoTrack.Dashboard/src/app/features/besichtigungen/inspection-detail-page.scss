@@ -108,7 +108,9 @@
 
 .actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
+  gap: var(--rt-space-3);
 }
 
 // On a phone, in a stairwell, one-handed: every control is full width and comfortably tappable.

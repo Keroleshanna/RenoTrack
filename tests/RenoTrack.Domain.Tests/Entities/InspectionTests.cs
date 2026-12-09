@@ -298,4 +298,50 @@ public class InspectionTests
 
         Assert.Equal(3, inspection.InspectorId);
     }
+
+    // ---- Reschedule (D121) -----------------------------------------------
+
+    [Fact]
+    public void Reschedule_ChangesOnlyTheAppointment()
+    {
+        var inspection = Inspection.Schedule(7, ScheduledAt, 3);
+        inspection.UpdateNotes("Bad im Erdgeschoss");
+        var photo = inspection.AddPhoto("inspections/1/a.jpg");
+
+        // A past date is allowed, as in scheduling.
+        inspection.Reschedule(ScheduledAt.AddYears(-5));
+
+        Assert.Equal(ScheduledAt.AddYears(-5), inspection.ScheduledAt);
+        Assert.Equal((7, 3, "Bad im Erdgeschoss"), (inspection.LeadId, inspection.InspectorId, inspection.Notes));
+        Assert.Same(photo, Assert.Single(inspection.Photos));
+        Assert.Null(inspection.CompletedAt);
+    }
+
+    [Fact]
+    public void Reschedule_ThrowsAfterCompletion_AndKeepsTheAppointment_BR10()
+    {
+        var inspection = Inspection.Schedule(7, ScheduledAt, 3);
+        inspection.Complete();
+
+        var exception = Assert.Throws<InvalidOperationException>(() => inspection.Reschedule(ScheduledAt.AddDays(1)));
+
+        Assert.Contains("BR-10", exception.Message);
+        Assert.Equal(ScheduledAt, inspection.ScheduledAt);
+    }
+
+    /// <summary>
+    /// This aggregate cannot tell a reopened visit from one still ahead. The Lead can, and
+    /// <c>Lead.EnsureAppointmentCanBeMoved</c> is what refuses it.
+    /// </summary>
+    [Fact]
+    public void Reschedule_OfAReopenedVisit_IsTheLeadsDecision()
+    {
+        var inspection = Inspection.Schedule(7, ScheduledAt, 3);
+        inspection.Complete();
+        inspection.Reopen();
+
+        inspection.Reschedule(ScheduledAt.AddDays(1));
+
+        Assert.Equal(ScheduledAt.AddDays(1), inspection.ScheduledAt);
+    }
 }

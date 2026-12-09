@@ -1,6 +1,26 @@
 # PROJECT_STATE.md — Where RenoTrack Actually Stands
 
-> **2026-12-08 — Slice 4, Lead Disqualification (D120): IMPLEMENTED on `feature/slice-4-lead-disqualification`, off `main` at `8f70526`. NOT MERGED. Verified in CI on a temporary QA branch.** **Verify the actual branch and `origin/main` before relying on this entry.**
+> **2026-12-08 — Slice 5, Move an Inspection Appointment (D121): IMPLEMENTED on `feature/slice-5-move-inspection-appointment`, off `main` at `4e974ea`. NOT MERGED, and NOT YET VERIFIED IN CI.** **Verify the actual branch and `origin/main` before relying on this entry.**
+>
+> **What it is:**
+> - An Admin can move an open visit to another time while the Lead is `InspectionScheduled`: `PUT /api/v1/inspections/{id}/appointment`, "Termin verschieben" on the visit's page. The same row is updated; Inspector, notes, photos and Lead status stay. Nobody is notified, and the dialog says so.
+> - The appointment in the Leads list links to its visit, which is how a missed one is reached. That list looks back 90 days.
+> - The caller sends the appointment it read (`expectedScheduledAt`), and `Inspections.ScheduledAt` is now an optimistic-concurrency token. Migration 19, `AddInspectionScheduledAtConcurrencyToken`, is empty on purpose (D121).
+> - A second visit is not part of it (`NEXT_STEPS.md` §8k).
+>
+> **Verification so far, local only:**
+> - Build: 0 warnings, 0 errors. Application **722** · Website **1,321** · MediaPrep **20**, all passing. Dashboard: lint clean, **212** specs, production build.
+> - Six mutations checked against the Application tests: all caught.
+>
+> **Not run yet:** Domain and Documents (Windows Application Control blocks their assemblies on the development machine), every LocalDB suite (Infrastructure, Api, AccountProvisioning), so every race test, the mutations that need LocalDB, the model-drift check and the Browser QA.
+
+> *History — the entry below describes the CI hardening.*
+
+> **2026-12-08 — CI hardening: MERGED to `main` (PR #46, merge commit `4e974ea`, commit `357e030`).** CI on the merge commit, run `48160201978`, all five jobs green. The Infrastructure, Api and AccountProvisioning suites run as separate steps, because in the shared PowerShell step only the last suite's exit code decided the result. `InitializeRolesTests` joined the existing "Provisioning Database" collection. No production code changed.
+
+> *History — the entry below describes Slice 4.*
+
+> **2026-12-08 — Slice 4, Lead Disqualification (D120): MERGED to `main` (PR #45, merge commit `80b7ea4`, production commit `e45ae82`) and verified.**
 >
 > **What it is:**
 > - An Admin can end a Lead that will not be pursued (`Disqualified`, German "Nicht weiterverfolgt"), with one of five reasons, before an Angebot exists. It is final, and nothing is deleted (BR-16).

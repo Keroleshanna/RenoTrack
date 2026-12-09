@@ -318,7 +318,7 @@ Phase 10 (the Dashboard) is complete on `feature/phase-10-dashboard` and accepte
 
 It is no longer a candidate. No other candidate below has started — not B, not the time-policy slice, not anything else. Everything below is **recorded, not approved for implementation, and not ordered**: the order of these slices is decided by the Product Owner after A and B have had their own design reviews. Nothing listed here is built by Slice 2.
 
-**Slice 1, Production User Management (D117, SRS OQ-1), is merged (PR #42, `33ab87a`) and verified** (`PROJECT_STATE.md`). It is not a candidate below. **Slice 2, Website → Lead Intake (D118), is merged (PR #43, `71ec96b`) and verified. Slice 3, Production Runtime Package (D119), is merged (PR #44, `8f70526`) and verified; what it left open is §8i. Slice 4, Lead Disqualification (D120), is implemented on `feature/slice-4-lead-disqualification` and not merged; what it left open is §8j.** What Slice 2 still needs from outside is the website itself: `LEAD_INTAKE_INTEGRATION.md`.
+**Slice 1, Production User Management (D117, SRS OQ-1), is merged (PR #42, `33ab87a`) and verified** (`PROJECT_STATE.md`). It is not a candidate below. **Slice 2, Website → Lead Intake (D118), is merged (PR #43, `71ec96b`) and verified. Slice 3, Production Runtime Package (D119), is merged (PR #44, `8f70526`) and verified; what it left open is §8i. Slice 4, Lead Disqualification (D120), is merged (PR #45, `80b7ea4`) and verified; what it left open is §8j.** Slice 5, Move an Inspection Appointment (D121), is implemented on `feature/slice-5-move-inspection-appointment`, not merged and not yet verified in CI; what it left open is §8k. What Slice 2 still needs from outside is the website itself: `LEAD_INTAKE_INTEGRATION.md`.
 
 ### 8a. Three workflows that must stay separate
 
@@ -408,10 +408,16 @@ The two hazards this design was concerned with (stored totals drifting from the 
 
 ### 8j. Recorded during Slice 4 (Lead Disqualification) — not built, and not fixed in passing
 
-- **MUST before real internal use: moving an inspection appointment.** `Inspection.ScheduledAt` is set once and nothing can change it, and a second visit cannot be scheduled because the Lead must be `New`. Until it is built, staff have to correct a moved appointment by talking to each other. It did not overtake Slice 4 by Product Owner decision.
+- ~~**MUST before real internal use: moving an inspection appointment.**~~ Implemented in Slice 5 (D121); usable once that is verified and merged. The second visit is separate and deferred: §8k.
 - **External / conditional MUST: E-Rechnung.** RenoTrack issues PDF invoices. It has no E-Rechnung requirement, format or implementation. The company and its tax adviser must decide whether the PDF is sufficient for its actual customers, and from when. If structured e-invoicing is required before real invoicing, it becomes its own slice before those invoices are issued. Neither resolved nor ruled out.
 - **A Lead with an Angebot still cannot be closed by staff.** A customer who cancels during drafting, declines by phone or never answers leaves the Lead open. It belongs with finding B (§8c).
 - **No procedure for deleting personal data is written down.** `Architecture.md` allows a manual one. It matters before a website is connected, because disqualified spam keeps the sender's details.
 - **FR-2.5's activity timeline is still not on the Lead page** (Phase 15). Reason and date of a disqualification are shown from the Lead itself.
 - **`dotnet run --project src/RenoTrack.Api` fails on `main` since Slice 3** (MSB5029: the unset `DashboardDist` is expanded to `/**`). The deployed package is not affected; starting the built DLL works.
 - **MUST before going live: the Dashboard's main navigation at 375 px.** It is 31 px wide, so only part of "Cockpit" is visible and the rest must be scrolled to. Slice 4 does not touch the header.
+
+### 8k. Recorded during Slice 5 (Move an Inspection Appointment) — not built, and not fixed in passing
+
+- **A second visit for the same Lead is deferred.** Scheduling requires a `New` Lead, so there is exactly one visit per Lead. It needs business decisions first: at which Lead statuses a second visit is allowed, which visit an Angebot refers to, what completing the second one does to the Lead, and whether a second Inspector may do it.
+- **Not part of Slice 5 by decision:** cancelling a visit, postponing it without a new date, notifying anyone, and detecting calendar conflicts.
+- **A visit missed more than 90 days ago is not linked from the Leads list**, because that list reads appointments from the last 90 days. Its own address still opens it.

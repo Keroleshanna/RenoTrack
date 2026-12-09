@@ -61,6 +61,7 @@ using RenoTrack.Application.Common.Interfaces;
 using RenoTrack.Application.Inspections.Commands.CompleteInspection;
 using RenoTrack.Application.Inspections.Commands.ReassignInspection;
 using RenoTrack.Application.Inspections.Commands.ReopenInspection;
+using RenoTrack.Application.Inspections.Commands.RescheduleInspection;
 using RenoTrack.Application.Inspections.Commands.ScheduleInspection;
 using RenoTrack.Application.Inspections.Commands.UpdateInspectionNotes;
 using RenoTrack.Application.Inspections.Commands.UploadInspectionPhoto;
@@ -161,6 +162,7 @@ public static class DependencyInjection
         services.AddScoped<IValidator<AssignLeadInspectorCommand>, AssignLeadInspectorCommandValidator>();
         services.AddScoped<IValidator<DisqualifyLeadCommand>, DisqualifyLeadCommandValidator>();
         services.AddScoped<IValidator<ReassignInspectionCommand>, ReassignInspectionCommandValidator>();
+        services.AddScoped<IValidator<RescheduleInspectionCommand>, RescheduleInspectionCommandValidator>();
         services.AddScoped<IValidator<ReopenInspectionCommand>, ReopenInspectionCommandValidator>();
         services.AddScoped<IValidator<PutProjectOnHoldCommand>, PutProjectOnHoldCommandValidator>();
         services.AddScoped<IValidator<ResumeProjectCommand>, ResumeProjectCommandValidator>();
@@ -241,6 +243,7 @@ public static class DependencyInjection
         services.AddScoped<ICommandHandler<UploadInspectionPhotoCommand, PhotoDto>, UploadInspectionPhotoCommandHandler>();
         services.AddScoped<ICommandHandler<UpdateInspectionNotesCommand, InspectionDto>, UpdateInspectionNotesCommandHandler>();
         services.AddScoped<ICommandHandler<ReassignInspectionCommand, InspectionDto>, ReassignInspectionCommandHandler>();
+        services.AddScoped<ICommandHandler<RescheduleInspectionCommand, InspectionDto>, RescheduleInspectionCommandHandler>();
         services.AddScoped<ICommandHandler<ReopenInspectionCommand, InspectionDto>, ReopenInspectionCommandHandler>();
 
         services.AddScoped<ICommandHandler<CreateAngebotCommand, AngebotDto>, CreateAngebotCommandHandler>();

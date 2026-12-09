@@ -41,6 +41,12 @@ export interface InspectionCapabilities {
   readonly canReassign: boolean;
 
   /**
+   * Moving the appointment (D121, Admin only). Stricter than reassigning: the enquiry must still be
+   * at `InspectionScheduled`, so a *reopened* visit keeps the date it took place on.
+   */
+  readonly canReschedule: boolean;
+
+  /**
    * Reopening a completed visit so its record can be corrected (BR-10's own named remedy).
    *
    * **The exact inverse of the on-site controls**: available only once the visit is complete, and
@@ -65,6 +71,7 @@ export function inspectionCapabilitiesFor(
     canUploadPhoto: open,
     canComplete: open,
     canReassign: role === 'admin' && stillOpen,
+    canReschedule: role === 'admin' && completedAt === null && leadStatus === 'InspectionScheduled',
     canReopen: role === 'inspector' && completedAt !== null && pursued,
   };
 }

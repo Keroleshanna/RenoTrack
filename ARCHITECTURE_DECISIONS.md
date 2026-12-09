@@ -3772,3 +3772,37 @@ A duplicate email is 409 "An account with this email already exists.", compared 
 - A contact edit, an assignment or work on the visit that races a status transition can now get 409 instead of both landing. For the visit that includes transitions other than disqualifying, such as an Angebot being created in the same instant.
 - A losing Angebot creation has already taken its number, so the sequence can show a gap, as any failed creation already could (D52).
 - A customer who cancels while the Angebot is being drafted still cannot be closed. That belongs to the Angebot dead-ends work (`NEXT_STEPS.md` §8c, §8j).
+
+---
+
+## D121 — An Inspection Appointment Is Moved on Its Own Row, Only Until the Visit Is Completed
+
+**Date:** 2026-12-08 (Slice 5). **Status:** Accepted. **Migration #19 `AddInspectionScheduledAtConcurrencyToken`, deliberately empty.** Adds a fourth recorded exception to CLAUDE.md §6.
+
+**Context.** `Inspection.ScheduledAt` was set once and nothing could change it. A postponed or missed visit could only be corrected by talking to each other.
+
+**Decision.**
+1. **The existing Inspection is updated.** It is the same visit, so its id, Inspector, notes and photos stay. The previous time goes into the audit entry.
+2. **Only while the Lead is `InspectionScheduled`.** `Lead.EnsureAppointmentCanBeMoved()` says so, and `Inspection.Reschedule` refuses a completed visit itself (BR-10). Together they also refuse a *reopened* visit: "reopen, then move" would rewrite when a visit took place, possibly after its Angebot was sent.
+3. **The request carries `expectedScheduledAt`**, like D120's `expectedStatus`. It asks whether the Admin was looking at the current appointment.
+4. **`Inspections.ScheduledAt` is an EF optimistic-concurrency token.** `expectedScheduledAt` closes the gap between two requests, the token the gap inside one. Neither replaces the other.
+5. **The Lead check holds until the commit**, through D120's existing `RefuseCommitIfStatusChanged`.
+6. **Admin only, one generic 409, an id-free 404.** Moving to the same time is 400: nothing would be written, and the audit trail would claim a move.
+7. **Times stay local wall-clock values**, exactly as in scheduling. No UTC conversion, so a 09:00 visit moved across a clock change is still at 09:00. Past dates stay allowed, as in scheduling.
+8. **Audit:** `InspectionRescheduled` against the Lead, details `From=<old>; To=<new>`, after the commit and best effort (D50). No email; the dialog says that nobody is notified.
+
+**What "protected" means, precisely.** Not "exactly one of two operations succeeds":
+- Two moves that started from the same appointment: exactly one succeeds, the other gets 409.
+- A completion or disqualification that commits first: the move gets 409.
+- A move that commits first: a disqualification still succeeds, and so does a completion that reads the visit afterwards. A completion that had already loaded the old appointment gets 409 and works on retry.
+
+**Why the migration is empty.** A token that is not a `rowversion` only adds a `WHERE` condition to EF's updates, so there is no column to change. It is still part of the EF model, and the model snapshot changes only through a migration. **It is not an accidental no-op: do not delete it.** It must be applied like any other, because startup compares the migration history in both directions (D63).
+
+**Alternatives considered:**
+- (a) A new Inspection row per appointment. Rejected: it needs the cancelled-appointment concept D120 ruled out.
+- (b) `CompletedAt` as a second token. Not needed: while the Lead is `InspectionScheduled`, completing the visit always changes `Leads.Status`.
+- (c) Allowing the second visit in the same slice. Deferred: it needs business decisions (`NEXT_STEPS.md` §8k).
+
+**Consequences:**
+- Every update of an Inspection row now compares the appointment. Saving notes, reassigning, completing or reopening in the same instant as a move can get 409 and works on retry. Adding a photo does not update the row and is unaffected.
+- The Leads list links each appointment to its visit. Besichtigungen starts at the current week, so a visit missed earlier was otherwise unreachable. The list looks back 90 days.

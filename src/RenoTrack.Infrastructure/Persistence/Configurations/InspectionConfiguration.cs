@@ -19,7 +19,12 @@ public sealed class InspectionConfiguration : IEntityTypeConfiguration<Inspectio
 
         builder.Property(i => i.LeadId).IsRequired();
         builder.Property(i => i.InspectorId).IsRequired();
-        builder.Property(i => i.ScheduledAt).IsRequired();
+
+        // The appointment is also the optimistic-concurrency token (D121): of two Admins who move the
+        // same visit at once, the second matches no row and gets a 409. The token changes no schema,
+        // so its migration, AddInspectionScheduledAtConcurrencyToken, is empty on purpose.
+        builder.Property(i => i.ScheduledAt).IsRequired().IsConcurrencyToken();
+
         builder.Property(i => i.Notes).HasMaxLength(2000);
         builder.Property(i => i.CompletedAt);
 

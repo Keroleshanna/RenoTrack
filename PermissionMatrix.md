@@ -36,9 +36,9 @@ There are two internal roles (Admin, Inspector). Public Visitors and Leads/Custo
 | Mark Inspection complete | — | S | Assigned Inspector only |
 | Reopen a completed Inspection | — | S | Assigned Inspector only. *Built in Phase 10 QA as `POST /api/v1/inspections/{id}/reopen`* (`ARCHITECTURE_DECISIONS.md` **D92**). **This is the explicit action BR-10 itself names as the way to correct a completed record** — it does not weaken the rule: photo upload, notes and reassignment still refuse while the visit is complete. Assigned to the Inspector rather than Admin for the same chain-of-custody reason as the three rows above: the action that *re-enables* those edits belongs to whoever was on site. The Lead stays at `InspectionDone`, and the audit trail — not `CompletedAt` — is what records that the visit had been completed |
 | Reassign an Inspection to a different Inspector | F | — | Admin only. *Built in Phase 10 as `PUT /api/v1/inspections/{id}/inspector`.* **Re-applies BR-13**, so the Lead's assigned Inspector moves with the visit in the same commit — otherwise the outgoing Inspector would keep the Lead in their server-side-filtered pipeline (§1) while the incoming one could not see it. **Refused with 409 once the visit is completed**: BR-10 makes it immutable evidence of who was actually on site, which is why this transition is guarded where the Lead-level assignment above is not (`ARCHITECTURE_DECISIONS.md` **D89**) |
+| Move an Inspection appointment ("Termin verschieben") | F | — | FR-2.3, **D121**. `PUT /api/v1/inspections/{id}/appointment`. Only while the visit is open and its Lead is `InspectionScheduled`, so a completed or reopened visit is refused with 409. The Inspector, notes, photos and Lead status stay as they are, and nobody is notified |
 
-
-**On a disqualified Lead (BR-16, D120)** every writing action in this table is refused with 409: notes, photos, completing, reopening and reassigning. Viewing is unchanged.
+**On a disqualified Lead (BR-16, D120)** every writing action in this table is refused with 409: notes, photos, completing, reopening, reassigning and moving. Viewing is unchanged.
 
 ---
 

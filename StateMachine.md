@@ -54,9 +54,11 @@ stateDiagram-v2
 | `AngebotSent` | Angebot decision == Approved | TokenLink valid & unused | `Won` | Triggers eligibility for `ConvertAngebotToProject` |
 | `AngebotSent` | Angebot decision == Rejected | TokenLink valid & unused | `Lost` | Terminal — no further action expected on this Lead |
 | `New`, `InspectionScheduled`, `InspectionDone` | `DisqualifyLead` (Admin) | A valid reason; the Lead is still in the status the Admin saw (`expectedStatus`) | `Disqualified` | Terminal. Reason and time stored; AuditLog entry; no email. An open Inspection is no longer actionable and leaves the schedule (BR-16, D120) |
+| `InspectionScheduled` | `RescheduleInspection` (Admin) | The visit is open; the appointment is still the one the Admin saw (`expectedScheduledAt`) | `InspectionScheduled` (no Lead-level change) | Inspection.ScheduledAt replaced on the same record; AuditLog entry; no email (D121) |
 
 ### 1.4 Notes
 - **`Disqualified` is terminal and has no outbound transition (BR-16, D120).** It is refused from `AngebotInProgress` onwards. Every Lead transition is protected by a concurrency token on `Leads.Status`, so a disqualification and another transition cannot both commit.
+- **Moving an appointment is not a transition (D121).** It is allowed only while the Lead is `InspectionScheduled`, and its commit is refused if the Lead has left that status in the meantime. A move that commits first does not stop a later completion or disqualification.
 - `Won` and `Lost` are terminal for the Lead entity itself. A rejected Lead is not automatically deleted or hidden — it remains visible in the pipeline for historical/reporting purposes (Future Enhancement §9 in SRS covers reporting).
 - Per SRS OQ-4 (open question), if "revise and resend" after rejection is approved later, `Lost` would need an additional outbound transition back to `AngebotInProgress` — deliberately not modeled yet since it's still an open decision.
 
