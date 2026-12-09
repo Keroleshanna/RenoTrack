@@ -75,6 +75,8 @@ import { canManageStaffAccounts } from '../features/benutzer/user-capabilities';
   `,
   styles: `
     .bar {
+      /* The width rules below ask how wide the bar is, not the window. */
+      container-type: inline-size;
       background: var(--rt-surface-inverse);
       color: var(--rt-text-inverse);
       box-shadow: var(--rt-shadow-2);
@@ -83,10 +85,14 @@ import { canManageStaffAccounts } from '../features/benutzer/user-capabilities';
       display: flex;
       align-items: center;
       gap: var(--rt-space-5);
-      height: var(--rt-header-height);
+      /*
+       * A minimum, not a fixed height: when the navigation needs a second line the bar grows
+       * around it. While everything fits on one line the bar is exactly this height, as before.
+       */
+      min-height: var(--rt-header-height);
       max-width: var(--rt-content-max);
       margin: 0 auto;
-      padding: 0 var(--rt-space-6);
+      padding: var(--rt-space-2) var(--rt-space-6);
     }
     .bar__brand {
       display: inline-flex;
@@ -105,12 +111,18 @@ import { canManageStaffAccounts } from '../features/benutzer/user-capabilities';
       background: var(--rt-accent);
       box-shadow: inset 0 0 0 2px rgb(255 255 255 / 18%);
     }
+    /*
+     * The links wrap onto another line rather than scroll. What the navigation has room for
+     * depends on the role's links, the language and the signed-in user's name, so no width can
+     * be chosen at which it fits; a scrolling navigation hid Admin links at every desktop width
+     * up to 1440 px, and at 1920 px for a longer name. Wrapping needs no such width.
+     */
     .bar__nav {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: 2px;
       margin-right: auto;
-      overflow-x: auto;
     }
     .bar__link {
       padding: var(--rt-space-2) var(--rt-space-3);
@@ -197,7 +209,11 @@ import { canManageStaffAccounts } from '../features/benutzer/user-capabilities';
     .bar__logout:hover {
       color: #fff;
     }
-    @media (max-width: 899px) {
+    /*
+     * Every width rule asks how wide the bar is, never the window, so the rules below cannot
+     * disagree with each other: with a vertical scrollbar the bar is narrower than the window.
+     */
+    @container (max-width: 899px) {
       .bar__inner {
         gap: var(--rt-space-3);
         padding: 0 var(--rt-space-4);
@@ -212,7 +228,7 @@ import { canManageStaffAccounts } from '../features/benutzer/user-capabilities';
      * and the mark still identifies the product. Without this the bar is 37 px wider than a 375 px
      * screen (D117 browser QA).
      */
-    @media (max-width: 599px) {
+    @container (max-width: 599px) {
       .bar__brand-name {
         position: absolute;
         width: 1px;
@@ -220,6 +236,29 @@ import { canManageStaffAccounts } from '../features/benutzer/user-capabilities';
         overflow: hidden;
         clip-path: inset(50%);
         white-space: nowrap;
+      }
+    }
+    /*
+     * Below 900 px the navigation gets a row of its own under the bar and wraps there, so every
+     * workspace is visible without scrolling. Squeezed into the first row it was 31 px wide at
+     * 375 px and showed part of one link, the rest reachable only by a horizontal scroll nobody
+     * would guess at. The first row keeps its height and holds the mark, the language switch,
+     * the password link and logout, as before.
+     */
+    @container (max-width: 899px) {
+      .bar__inner {
+        flex-wrap: wrap;
+        row-gap: 0;
+      }
+      .bar__brand {
+        height: var(--rt-header-height);
+        margin-right: auto;
+      }
+      .bar__nav {
+        order: 1;
+        flex: 1 0 100%;
+        margin-right: 0;
+        padding-bottom: var(--rt-space-2);
       }
     }
   `,
