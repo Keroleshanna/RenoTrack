@@ -318,7 +318,7 @@ Phase 10 (the Dashboard) is complete on `feature/phase-10-dashboard` and accepte
 
 It is no longer a candidate. No other candidate below has started — not B, not the time-policy slice, not anything else. Everything below is **recorded, not approved for implementation, and not ordered**: the order of these slices is decided by the Product Owner after A and B have had their own design reviews. Nothing listed here is built by Slice 2.
 
-**Slice 1, Production User Management (D117, SRS OQ-1), is merged (PR #42, `33ab87a`) and verified** (`PROJECT_STATE.md`). It is not a candidate below. **Slice 2, Website → Lead Intake (D118), is merged (PR #43, `71ec96b`) and verified. Slice 3, Production Runtime Package (D119), is merged (PR #44, `8f70526`) and verified; what it left open is §8i. Slice 4, Lead Disqualification (D120), is merged (PR #45, `80b7ea4`) and verified; what it left open is §8j.** Slice 5, Move an Inspection Appointment (D121), is implemented on `feature/slice-5-move-inspection-appointment`, not merged and not yet verified in CI; what it left open is §8k. What Slice 2 still needs from outside is the website itself: `LEAD_INTAKE_INTEGRATION.md`.
+**Slice 1, Production User Management (D117, SRS OQ-1), is merged (PR #42, `33ab87a`) and verified** (`PROJECT_STATE.md`). It is not a candidate below. **Slice 2, Website → Lead Intake (D118), is merged (PR #43, `71ec96b`) and verified. Slice 3, Production Runtime Package (D119), is merged (PR #44, `8f70526`) and verified; what it left open is §8i. Slice 4, Lead Disqualification (D120), is merged (PR #45, `80b7ea4`) and verified; what it left open is §8j.** Slice 5, Move an Inspection Appointment (D121), is merged (PR #47, `50b712c`) and verified; what it left open is §8k. What Slice 2 still needs from outside is the website itself: `LEAD_INTAKE_INTEGRATION.md`.
 
 ### 8a. Three workflows that must stay separate
 
@@ -408,7 +408,7 @@ The two hazards this design was concerned with (stored totals drifting from the 
 
 ### 8j. Recorded during Slice 4 (Lead Disqualification) — not built, and not fixed in passing
 
-- ~~**MUST before real internal use: moving an inspection appointment.**~~ Implemented in Slice 5 (D121); usable once that is verified and merged. The second visit is separate and deferred: §8k.
+- ~~**MUST before real internal use: moving an inspection appointment.**~~ **Done:** Slice 5 (D121), merged (PR #47, `50b712c`) and verified. The second visit is separate and deferred: §8k.
 - **External / conditional MUST: E-Rechnung.** RenoTrack issues PDF invoices. It has no E-Rechnung requirement, format or implementation. The company and its tax adviser must decide whether the PDF is sufficient for its actual customers, and from when. If structured e-invoicing is required before real invoicing, it becomes its own slice before those invoices are issued. Neither resolved nor ruled out.
 - **A Lead with an Angebot still cannot be closed by staff.** A customer who cancels during drafting, declines by phone or never answers leaves the Lead open. It belongs with finding B (§8c).
 - **No procedure for deleting personal data is written down.** `Architecture.md` allows a manual one. It matters before a website is connected, because disqualified spam keeps the sender's details.

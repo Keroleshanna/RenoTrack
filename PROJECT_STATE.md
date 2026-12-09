@@ -1,6 +1,6 @@
 # PROJECT_STATE.md — Where RenoTrack Actually Stands
 
-> **2026-12-08 — Slice 5, Move an Inspection Appointment (D121): IMPLEMENTED on `feature/slice-5-move-inspection-appointment`, off `main` at `4e974ea`. NOT MERGED, and NOT YET VERIFIED IN CI.** **Verify the actual branch and `origin/main` before relying on this entry.**
+> **2026-12-09 — Slice 5, Move an Inspection Appointment (D121): MERGED to `main` (PR #47, merge commit `50b712c`, production commit `ee33198`) and verified.** CI on the merge commit, run `48305756266`, all five jobs green. **Verify `origin/main` before relying on this entry.**
 >
 > **What it is:**
 > - An Admin can move an open visit to another time while the Lead is `InspectionScheduled`: `PUT /api/v1/inspections/{id}/appointment`, "Termin verschieben" on the visit's page. The same row is updated; Inspector, notes, photos and Lead status stay. Nobody is notified, and the dialog says so.
@@ -8,11 +8,12 @@
 > - The caller sends the appointment it read (`expectedScheduledAt`), and `Inspections.ScheduledAt` is now an optimistic-concurrency token. Migration 19, `AddInspectionScheduledAtConcurrencyToken`, is empty on purpose (D121).
 > - A second visit is not part of it (`NEXT_STEPS.md` §8k).
 >
-> **Verification so far, local only:**
-> - Build: 0 warnings, 0 errors. Application **722** · Website **1,321** · MediaPrep **20**, all passing. Dashboard: lint clean, **212** specs, production build.
-> - Six mutations checked against the Application tests: all caught.
->
-> **Not run yet:** Domain and Documents (Windows Application Control blocks their assemblies on the development machine), every LocalDB suite (Infrastructure, Api, AccountProvisioning), so every race test, the mutations that need LocalDB, the model-drift check and the Browser QA.
+> **Verification** (GitHub Actions run `48265651614`, on the temporary QA branch `qa/slice-5-move-inspection-appointment`, which is never merged; LocalDB suites on real LocalDB):
+> - Build: 0 warnings, 0 errors. **3,958 backend tests, all passing:** Domain **524** · Application **722** · Website **1,321** · MediaPrep **20** · Documents **27** · Infrastructure **554** · Api **754** · AccountProvisioning **36**. Dashboard: lint clean, **212** specs, production build.
+> - Race suite (`LeadConcurrencyTests`): **65 of 65**, with `READ_COMMITTED_SNAPSHOT` on and off, and in each of five repeated rounds. It covers two moves from the same appointment, a move against a disqualification and against a completion in both orders, a stale `expectedScheduledAt`, the exact round trip across the clock changes, and photos saved alongside a move.
+> - Mutations: **22 of 22** caught. Removing the `ScheduledAt` concurrency token was caught in three of three runs.
+> - Migration 19 on real LocalDB: applied with the `Inspections` schema unchanged, rolled back and re-applied. No model drift.
+> - Browser QA: **8 of 8**.
 
 > *History — the entry below describes the CI hardening.*
 
