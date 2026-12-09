@@ -108,7 +108,7 @@ jobs:
           if ([int]($down | Select-Object -Last 1).Trim() -ne 0) { throw 'Rolling back did not remove the history row.' }
           Run-Ef database update
           'Applied, schema unchanged, rolled back, re-applied.'
-          sqlcmd -S '(localdb)MSSQLLocalDB' -b -Q "ALTER DATABASE RenoTrack_Slice5_Migration SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE RenoTrack_Slice5_Migration;"
+          sqlcmd -S '(localdb)\MSSQLLocalDB' -b -Q "ALTER DATABASE RenoTrack_Slice5_Migration SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE RenoTrack_Slice5_Migration;"
       - name: Test (Infrastructure, Api, AccountProvisioning)
         if: always()
         run: |
