@@ -226,8 +226,10 @@ try {
     assert((await read(visit)).scheduledAt === '2027-03-29T09:00:00', 'Stored differently.');
     await open(B, visit.url);
     assert(await B.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone) === 'America/New_York', 'The time zone was not emulated.');
-    await B.getByText(/29 Mar 2027 · 09:00/).waitFor();
-    return 'stored without a zone, shown as entered in both zones';
+    // A fresh page load is German again (the language is runtime state only); case 6 covers English.
+    await B.getByText('29.03.2027 · 09:00').waitFor();
+    assert((await read(visit)).scheduledAt === '2027-03-29T09:00:00', 'Stored differently after the second read.');
+    return 'stored without a zone, shown as 09:00 in Berlin and in New York';
   });
 
   await run(8, '375 px and keyboard', async () => {
