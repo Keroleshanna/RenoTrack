@@ -27,8 +27,7 @@ jobs:
         run: |
           set -euo pipefail
           dir=src/RenoTrack.Infrastructure/Persistence/Migrations
-          dotnet tool install --global dotnet-ef --version 10.0.10
-          export PATH="$PATH:$HOME/.dotnet/tools"
+          dotnet tool restore
           dotnet build src/RenoTrack.Api -v q
           ef() { dotnet ef "$@" --no-build --project src/RenoTrack.Infrastructure --startup-project src/RenoTrack.Api; }
           ef migrations has-pending-model-changes
@@ -91,7 +90,7 @@ jobs:
         if: always()
         run: |
           $ErrorActionPreference = 'Stop'
-          dotnet tool install --global dotnet-ef --version 10.0.10
+          dotnet tool restore
           $cs = 'Server=(localdb)\MSSQLLocalDB;Database=RenoTrack_Slice5_Migration;Trusted_Connection=True;TrustServerCertificate=True'
           $ef = @('--no-build', '--configuration', 'Release', '--project', 'src/RenoTrack.Infrastructure', '--startup-project', 'src/RenoTrack.Api', '--connection', $cs)
           $cols = "SET NOCOUNT ON; SELECT c.name, t.name, c.max_length, c.precision, c.scale, c.is_nullable FROM sys.columns c JOIN sys.types t ON t.user_type_id = c.user_type_id WHERE c.object_id = OBJECT_ID('Inspections') ORDER BY c.column_id; SELECT name FROM sys.indexes WHERE object_id = OBJECT_ID('Inspections') ORDER BY name;"
