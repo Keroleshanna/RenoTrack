@@ -108,7 +108,7 @@ jobs:
           if ([int]($down | Select-Object -Last 1).Trim() -ne 0) { throw 'Rolling back did not remove the history row.' }
           Run-Ef database update
           'Applied, schema unchanged, rolled back, re-applied.'
-          Run-Ef database drop --force
+          sqlcmd -S '(localdb)MSSQLLocalDB' -b -Q "ALTER DATABASE RenoTrack_Slice5_Migration SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE RenoTrack_Slice5_Migration;"
       - name: Test (Infrastructure, Api, AccountProvisioning)
         if: always()
         run: |
@@ -198,7 +198,11 @@ jobs:
           $env:DevelopmentBootstrap__Inspector__Email = $env:QA_INSPECTOR_EMAIL
           $env:DevelopmentBootstrap__Inspector__Password = $env:QA_INSPECTOR_PW
           $log = "$env:QA_DIR\logs\api.log"
-          $p = Start-Process dotnet -ArgumentList 'run','--project','src/RenoTrack.Api','--launch-profile','https','--no-build' `
+          # The built DLL, as NEXT_STEPS.md §8j records: `dotnet run` fails with MSB5029 since Slice 3.
+          # Same environment and addresses as the launch profile "https".
+          $env:ASPNETCORE_ENVIRONMENT = 'Development'
+          $env:ASPNETCORE_URLS = 'https://localhost:7060;http://localhost:5294'
+          $p = Start-Process dotnet -ArgumentList (Resolve-Path 'src/RenoTrack.Api/bin/Debug/net10.0/RenoTrack.Api.dll') -WorkingDirectory src/RenoTrack.Api `
                  -RedirectStandardOutput $log -RedirectStandardError "$env:QA_DIR\logs\api.err.log" -PassThru -NoNewWindow
           $ng = Join-Path $PWD 'src/RenoTrack.Dashboard/node_modules/@angular/cli/bin/ng.js'
           $d = Start-Process node -ArgumentList $ng,'serve','--port','4200' -WorkingDirectory src/RenoTrack.Dashboard `
