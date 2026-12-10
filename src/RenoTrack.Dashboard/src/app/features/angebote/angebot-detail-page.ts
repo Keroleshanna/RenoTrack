@@ -109,6 +109,32 @@ export class AngebotDetailPage {
   protected readonly leadName = signal<string | null>(null);
 
   /**
+   * The quote's progress through its workflow, for the side panel: five steps, each done, current
+   * or still to come. `ChangesRequested` is back at the draft; a decided quote has every step done,
+   * the decision itself being told by the status chip (accepted or rejected).
+   */
+  protected readonly steps = computed(() => {
+    const labels = this.t().angebotDetail.steps;
+    const status = this.detail()?.status;
+    const current =
+      status === 'InReview'
+        ? 1
+        : status === 'ApprovedInternally'
+          ? 2
+          : status === 'Sent'
+            ? 3
+            : status === 'CustomerApproved' || status === 'CustomerRejected'
+              ? 5
+              : 0;
+
+    return (['draft', 'review', 'approved', 'sent', 'decision'] as const).map((id, index) => ({
+      id,
+      label: labels[id],
+      state: index < current ? 'done' : index === current ? 'current' : 'todo',
+    }));
+  });
+
+  /**
    * The quote's author, for the Admin's confirmations (D115): submitting or taking back someone
    * else's quote names whose quote it is. Read from the staff list only an Admin may request; an
    * author not found there (e.g. a deactivated account) falls back to a generic phrase rather than

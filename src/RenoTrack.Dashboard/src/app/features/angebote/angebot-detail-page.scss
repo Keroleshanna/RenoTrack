@@ -33,18 +33,152 @@
   text-decoration: underline;
 }
 
-.head__status {
+// ---- Workspace: the paper on the left, the side panel on the right ---------------------------
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  align-items: start;
+  gap: var(--rt-space-5);
+}
+
+// The quote laid out like the page the customer receives: a white sheet, a letterhead rule, the
+// positions, and the totals at the foot.
+.paper {
+  min-width: 0;
+  padding: var(--rt-space-8) var(--rt-space-10);
+  background: var(--rt-surface-raised);
+  border-radius: var(--rt-radius-lg);
+  box-shadow: var(--rt-shadow-1);
+}
+
+.paper__letterhead {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: var(--rt-space-4);
+  margin-bottom: var(--rt-space-6);
+  padding-bottom: var(--rt-space-4);
+  border-bottom: 2px solid var(--rt-text);
+}
+
+.paper__label {
+  display: block;
+  color: var(--rt-accent-strong);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.paper__number {
+  display: block;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.paper__recipient {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 2px;
+  text-align: right;
 }
 
-.head__total {
-  font-size: 22px;
+.paper__customer {
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
+}
+
+.side {
+  position: sticky;
+  top: var(--rt-space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--rt-space-4);
+}
+
+.side-card {
+  padding: var(--rt-space-5);
+  background: var(--rt-surface-raised);
+  border-radius: var(--rt-radius-lg);
+  box-shadow: var(--rt-shadow-1);
+}
+
+.status-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.status-card__total {
+  margin: 2px 0 var(--rt-space-5);
+  font-size: 28px;
+  font-weight: 800;
   letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+// The workflow as a vertical stepper: green ticks behind, the current step ringed in orange.
+.steps {
+  margin: 0 0 var(--rt-space-5);
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--rt-space-3);
+  padding-bottom: 14px;
+  color: var(--rt-text-muted);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.step:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 26px;
+  bottom: 2px;
+  left: 11px;
+  width: 2px;
+  background: var(--rt-border);
+}
+
+.step__dot {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--rt-surface-sunken);
+  font-size: 11.5px;
+  font-weight: 800;
+}
+
+.step--done {
+  color: var(--rt-text);
+}
+
+.step--done .step__dot {
+  background: var(--rt-success);
+  color: #fff;
+}
+
+.step--done:not(:last-child)::after {
+  background: var(--rt-success);
+}
+
+.step--current {
+  color: var(--rt-text);
+  font-weight: 800;
+}
+
+.step--current .step__dot {
+  background: var(--rt-accent);
+  color: #fff;
+  box-shadow: 0 0 0 5px var(--rt-accent-soft);
 }
 
 // Explains a state whose next step is not a button — never a disabled control with no account of why.
@@ -95,6 +229,15 @@
 }
 
 .document {
+  display: flex;
+  flex-direction: column;
+}
+
+.document > .rt-panel__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--rt-space-4);
   margin-bottom: var(--rt-space-5);
 }
 
@@ -162,8 +305,12 @@
 
 // ---- Summary --------------------------------------------------------------------------------
 
+// The totals at the foot of the sheet, right-aligned like the printed quote.
 .summary {
-  margin-bottom: var(--rt-space-5);
+  display: flex;
+  margin-top: var(--rt-space-6);
+  padding-top: var(--rt-space-4);
+  border-top: 1px solid var(--rt-border);
 }
 
 .summary__list {
@@ -197,17 +344,15 @@
 }
 
 .summary__row--total {
-  padding-top: var(--rt-space-2);
-  border-top: 1px solid var(--rt-border-strong);
-  font-size: 16px;
-  font-weight: 700;
+  margin-top: var(--rt-space-2);
+  padding-top: var(--rt-space-3);
+  border-top: 2px solid var(--rt-text);
+  font-size: 19px;
+  font-weight: 800;
 }
 
 // ---- Review ---------------------------------------------------------------------------------
 
-.review {
-  margin-bottom: var(--rt-space-5);
-}
 
 .comments {
   display: flex;
@@ -237,11 +382,15 @@
 
 // ---- Actions --------------------------------------------------------------------------------
 
+// In the side panel the actions stack: the primary (orange) one first, full width, the rest below.
 .actions {
   display: flex;
-  justify-content: flex-end;
+  flex-direction: column-reverse;
   gap: var(--rt-space-2);
-  flex-wrap: wrap;
+}
+
+.actions .rt-button {
+  width: 100%;
 }
 
 // ---- Item form ------------------------------------------------------------------------------
@@ -271,15 +420,28 @@
   align-self: flex-start;
 }
 
+@media (max-width: 1099px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  // On a narrower screen the status and actions come first: they are what the page is opened for.
+  .side {
+    position: static;
+    order: -1;
+  }
+}
+
 @media (max-width: 599px) {
-  .head__status {
+  .paper {
+    padding: var(--rt-space-5);
+  }
+  .paper__letterhead {
+    flex-direction: column;
     align-items: flex-start;
   }
-  .actions {
-    flex-direction: column-reverse;
-  }
-  .actions button {
-    width: 100%;
+  .paper__recipient {
+    align-items: flex-start;
+    text-align: left;
   }
   .item-form__grid {
     grid-template-columns: minmax(0, 1fr);

@@ -312,10 +312,10 @@ type LoadState = 'loading' | 'error' | 'ready';
     .dialog-error {
       margin: 0;
       padding: var(--rt-space-3);
-      background: var(--rt-status-lost-bg);
-      border: 1px solid var(--rt-status-lost-border);
+      background: var(--rt-danger-bg);
+      border: 1px solid var(--rt-danger-bg);
       border-radius: var(--rt-radius-md);
-      color: var(--rt-status-lost-fg);
+      color: var(--rt-danger);
       font-size: 13px;
     }
   `,

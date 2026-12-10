@@ -226,6 +226,13 @@ export const EN: Strings = {
     noVisit: 'Not scheduled',
     visitDone: 'done',
     newLead: 'New lead',
+    view: 'View',
+    viewBoard: 'Board',
+    viewList: 'List',
+    boardColumnEmpty: 'No enquiries',
+    waitingPrefix: 'For',
+    waitingSuffix: 'days without a visit',
+    boardPageHint: 'The board shows the enquiries on this page. More via “Next”.',
   },
 
   /** The form for manual entry (FR-2.1) and for correcting contact details. */
@@ -274,6 +281,14 @@ export const EN: Strings = {
 
   /** The quote document — Wireframes D1 (builder) and D3 (review). */
   angebotDetail: {
+    progress: 'Progress',
+    steps: {
+      draft: 'Draft',
+      review: 'Review',
+      approved: 'Approved',
+      sent: 'With customer',
+      decision: 'Decision',
+    },
     backToList: 'Back to quotes',
     documentLabel: 'Quote',
     createdOn: 'created on',

@@ -1,5 +1,5 @@
-// The Cockpit's composition. The panel, table and typography primitives live in `styles/_base.scss`
-// because every workspace renders the same shapes; what stays here is layout.
+// The Cockpit's composition (redesign A). The panel, table and typography primitives live in
+// `styles/_base.scss`; what stays here is layout and the Cockpit's own surfaces.
 
 :host {
   display: block;
@@ -9,11 +9,11 @@
 
 .head {
   display: flex;
-  align-items: flex-start;
+  align-items: flex-end;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: var(--rt-space-4);
-  margin-bottom: var(--rt-space-8);
+  margin-bottom: var(--rt-space-6);
 }
 
 .head__subtitle {
@@ -26,77 +26,145 @@
   gap: var(--rt-space-3);
 }
 
-.head__refresh {
-  padding: var(--rt-space-2) var(--rt-space-4);
-  background: var(--rt-surface-raised);
-  border: 1px solid var(--rt-border-strong);
-  border-radius: var(--rt-radius-md);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-}
+// ---- Hero: the state of the business ----------------------------------------------------------
+//
+// The one dark surface on the page. The first figure is the headline; the others are smaller tiles
+// on the same card, so the eye reads one number first and the rest as its context.
 
-.head__refresh:hover {
-  border-color: var(--rt-brand);
-  color: var(--rt-brand);
-}
-
-// ---- KPI row --------------------------------------------------------------------------------
-
-.kpis {
+.hero {
+  position: relative;
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: var(--rt-space-4);
-  margin-bottom: var(--rt-space-5);
+  grid-template-columns: minmax(240px, 0.9fr) 2fr;
+  gap: var(--rt-space-6);
+  margin-bottom: var(--rt-space-6);
+  padding: var(--rt-space-6);
+  overflow: hidden;
+  background: var(--rt-brand);
+  border-radius: var(--rt-radius-lg);
+  box-shadow: 0 18px 40px rgb(27 47 78 / 22%);
+  color: #fff;
 }
 
-.kpi {
+// A soft orange glow in the corner: the brand accent as light, not as a fill.
+.hero::after {
+  content: '';
+  position: absolute;
+  top: -90px;
+  right: -90px;
+  width: 280px;
+  height: 280px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(239 125 26 / 35%), transparent 70%);
+  pointer-events: none;
+}
+
+.hero__lead {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
-  padding: var(--rt-space-5);
-  background: var(--rt-surface-raised);
-  border-radius: var(--rt-radius-lg);
-  box-shadow: var(--rt-shadow-1);
+  justify-content: center;
+  padding: var(--rt-space-2);
+  border-radius: var(--rt-radius-md);
   color: inherit;
   text-decoration: none;
-  transition: box-shadow var(--rt-motion-fast) var(--rt-ease),
-    transform var(--rt-motion-fast) var(--rt-ease);
 }
 
-// Only the tiles that lead somewhere lift — the affordance has to mean something.
-a.kpi:hover {
-  box-shadow: var(--rt-shadow-2);
-  transform: translateY(-1px);
+a.hero__lead:hover .hero__value {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
 }
 
-// The figure is the point of the tile, so it takes the weight and the tabular figures.
-.kpi__value {
-  margin: var(--rt-space-3) 0 var(--rt-space-2);
-  font-size: 25px;
+.hero__label {
+  color: #a9b8d1;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.hero__value {
+  margin: 6px 0;
+  font-size: 44px;
   font-weight: 700;
   line-height: 1.05;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
 }
 
-.kpi__hint {
-  margin-top: auto;
-  color: var(--rt-text-muted);
-  font-size: 11.5px;
-  line-height: 1.35;
+.hero__hint {
+  color: #a9b8d1;
+  font-size: 12.5px;
 }
 
-// A hairline of tone rather than a coloured card. Six coloured tiles in a row would shout, and
-// nothing on the page would read as more urgent than anything else.
-.kpi--good {
-  box-shadow: inset 0 2px 0 var(--rt-money-paid), var(--rt-shadow-1);
+.hero__tiles {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--rt-space-3);
 }
-.kpi--warn {
-  box-shadow: inset 0 2px 0 var(--rt-accent), var(--rt-shadow-1);
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 14px 16px;
+  background: rgb(255 255 255 / 7%);
+  border: 1px solid rgb(255 255 255 / 8%);
+  border-radius: var(--rt-radius-md);
+  color: inherit;
+  text-decoration: none;
+  transition: background var(--rt-motion-fast) var(--rt-ease);
 }
-.kpi--bad {
-  box-shadow: inset 0 2px 0 var(--rt-money-overdue), var(--rt-shadow-1);
+
+a.tile:hover {
+  background: rgb(255 255 255 / 13%);
+}
+
+.tile__label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #a9b8d1;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+// The tone is a dot beside the label: enough to find the overdue figure, not enough to shout.
+.tile__label::before {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 30%);
+}
+
+.tile--good .tile__label::before {
+  background: #4fd394;
+}
+.tile--warn .tile__label::before {
+  background: var(--rt-accent);
+}
+.tile--bad .tile__label::before {
+  background: #ff7a6a;
+}
+
+.tile__value {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.tile--bad .tile__value {
+  color: #ffb3a8;
+}
+
+.tile__hint {
+  color: rgb(255 255 255 / 55%);
+  font-size: 11.5px;
+  line-height: 1.35;
 }
 
 // ---- Panel grid -----------------------------------------------------------------------------
@@ -105,39 +173,54 @@ a.kpi:hover {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   gap: var(--rt-space-5);
-  padding-bottom: var(--rt-space-16);
+  padding-bottom: var(--rt-space-8);
 }
 
 .grid > .rt-panel {
-  grid-column: span 4;
+  grid-column: span 6;
 }
 
-.grid > .panel--wide {
+.grid > .panel--decisions {
+  grid-column: span 7;
+}
+
+.grid > .panel--day {
+  grid-column: span 5;
+}
+
+.grid > .panel--full {
   grid-column: span 12;
 }
 
-// The one accented surface: the only panel that is work rather than information.
-.panel--decisions {
-  box-shadow: inset 3px 0 0 var(--rt-accent), var(--rt-shadow-1);
+.count-pill {
+  padding: 3px 10px;
+  border-radius: var(--rt-radius-pill);
+  background: var(--rt-accent-soft);
+  color: var(--rt-accent-strong);
+  font-size: 12px;
+  font-weight: 700;
 }
 
-// ---- Decisions ------------------------------------------------------------------------------
+// ---- Decisions: the to-do list --------------------------------------------------------------
 
 .decisions {
   display: flex;
   flex-direction: column;
-  gap: var(--rt-space-2);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+.decisions li + li {
+  border-top: 1px dashed var(--rt-border);
+}
+
 .decision {
   display: grid;
-  grid-template-columns: 38px 1fr auto;
+  grid-template-columns: 42px 1fr auto auto;
   align-items: center;
   gap: var(--rt-space-3);
-  padding: var(--rt-space-3) var(--rt-space-3) var(--rt-space-3) var(--rt-space-2);
+  padding: 12px var(--rt-space-2);
   border-radius: var(--rt-radius-md);
   color: inherit;
   text-decoration: none;
@@ -148,21 +231,29 @@ a.kpi:hover {
   background: var(--rt-surface-sunken);
 }
 
+// The count sits in a tinted tile coloured by urgency: red needs you now, orange soon, blue is FYI.
 .decision__count {
-  font-size: 20px;
-  font-weight: 700;
-  text-align: center;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  font-size: 16px;
+  font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
 
 .decision--high .decision__count {
-  color: var(--rt-money-overdue);
+  background: var(--rt-danger-bg);
+  color: var(--rt-danger);
 }
 .decision--medium .decision__count {
-  color: var(--rt-accent);
+  background: var(--rt-accent-soft);
+  color: var(--rt-accent-strong);
 }
 .decision--info .decision__count {
-  color: var(--rt-text-muted);
+  background: var(--rt-status-scheduled-bg);
+  color: var(--rt-status-scheduled-fg);
 }
 
 .decision__body {
@@ -173,20 +264,39 @@ a.kpi:hover {
 }
 
 .decision__title {
-  font-size: 13.5px;
-  font-weight: 650;
+  font-size: 14px;
+  font-weight: 700;
 }
 
 .decision__hint {
   color: var(--rt-text-muted);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 .decision__value {
-  font-size: 13px;
-  font-weight: 650;
+  font-size: 13.5px;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+.decision__go {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: var(--rt-surface-sunken);
+  color: var(--rt-brand);
+  font-weight: 700;
+  transition:
+    background var(--rt-motion-fast) var(--rt-ease),
+    color var(--rt-motion-fast) var(--rt-ease);
+}
+
+.decision:hover .decision__go {
+  background: var(--rt-brand);
+  color: #fff;
 }
 
 .funnel-summary {
@@ -197,25 +307,39 @@ a.kpi:hover {
   font-weight: 600;
 }
 
-// ---- The day --------------------------------------------------------------------------------
+// ---- The day: a timeline --------------------------------------------------------------------
 
-.day--next {
-  margin-top: var(--rt-space-5);
-  padding-top: var(--rt-space-4);
-  border-top: 1px solid var(--rt-border);
+.timeline {
+  position: relative;
+  padding-left: 22px;
+}
+
+// The rail the appointments hang on.
+.timeline::before {
+  content: '';
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: 6px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--rt-border);
 }
 
 .day__label {
-  margin: 0 0 var(--rt-space-3);
+  position: relative;
+  margin: 0 0 var(--rt-space-2);
   color: var(--rt-text-muted);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+}
+
+.day__label--next {
+  margin-top: var(--rt-space-5);
 }
 
 .day__empty {
-  margin: 0;
+  margin: 0 0 var(--rt-space-2);
   color: var(--rt-text-muted);
   font-size: 12.5px;
 }
@@ -223,12 +347,12 @@ a.kpi:hover {
 // Each appointment links to the on-site screen (C3) — the Cockpit lists work, and every entry must
 // reach the place that work is actually done.
 .slot {
+  position: relative;
   display: grid;
-  grid-template-columns: 44px 1fr auto;
-  align-items: center;
-  gap: var(--rt-space-3);
-  padding: var(--rt-space-2);
-  margin: 0 calc(-1 * var(--rt-space-2));
+  grid-template-columns: auto 1fr;
+  column-gap: var(--rt-space-3);
+  margin: 0 0 var(--rt-space-2) -8px;
+  padding: 8px;
   border-radius: var(--rt-radius-sm);
   color: inherit;
   text-decoration: none;
@@ -238,89 +362,60 @@ a.kpi:hover {
   background: var(--rt-surface-sunken);
 }
 
+// The dot on the rail: orange for today, grey for tomorrow.
+.slot::before {
+  content: '';
+  position: absolute;
+  top: 12px;
+  left: -21px;
+  width: 10px;
+  height: 10px;
+  border: 3px solid var(--rt-accent);
+  border-radius: 50%;
+  background: #fff;
+}
+
+.slot--next::before {
+  border-color: var(--rt-border-strong);
+}
+
 // A completed visit stays on the plan — it shows what has been done — but recedes.
 .slot--done {
   opacity: 0.55;
 }
 
-.slot__time {
-  font-size: 13px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: var(--rt-brand);
+.slot--done::before {
+  border-color: var(--rt-success);
+  background: var(--rt-success);
 }
 
-.slot__body {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
+.slot__time {
+  grid-row: span 2;
+  color: var(--rt-brand);
+  font-size: 13px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
 }
 
 .slot__customer {
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 13.5px;
+  font-weight: 700;
 }
 
 .slot__address {
-  color: var(--rt-text-muted);
-  font-size: 11.5px;
+  grid-column: 2;
   overflow: hidden;
+  color: var(--rt-text-muted);
+  font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .slot__done {
+  grid-column: 2;
   color: var(--rt-success);
-  font-size: 11px;
-  font-weight: 650;
-}
-
-// ---- Responsive -------------------------------------------------------------------------------
-// Desktop is the business workstation. On mobile the ORDER changes rather than the layout merely
-// narrowing: decisions and the day come first, because that is what a phone is used for on site.
-
-@media (max-width: 1279px) {
-  .kpis {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .grid > .rt-panel {
-    grid-column: span 6;
-  }
-}
-
-@media (max-width: 899px) {
-  .kpis {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--rt-space-3);
-  }
-
-  .grid > .rt-panel,
-  .grid > .panel--wide {
-    grid-column: span 12;
-  }
-
-  .panel--decisions {
-    order: -2;
-  }
-
-  .panel--day {
-    order: -1;
-  }
-
-  .kpi {
-    padding: var(--rt-space-4);
-  }
-
-  .kpi__value {
-    font-size: 21px;
-  }
-
-  .head__actions {
-    width: 100%;
-    justify-content: space-between;
-  }
+  font-size: 11.5px;
+  font-weight: 700;
 }
 
 // A project row is a destination: the Cockpit lists work, and every entry must reach the place the
@@ -333,4 +428,58 @@ a.kpi:hover {
 
 .row-link:hover {
   text-decoration: underline;
+}
+
+// ---- Responsive -------------------------------------------------------------------------------
+// Desktop is the business workstation. On mobile the ORDER changes rather than the layout merely
+// narrowing: decisions and the day come first, because that is what a phone is used for on site.
+
+@media (max-width: 1279px) {
+  .hero {
+    grid-template-columns: 1fr;
+  }
+
+  .grid > .rt-panel,
+  .grid > .panel--decisions,
+  .grid > .panel--day {
+    grid-column: span 6;
+  }
+
+  .grid > .panel--full {
+    grid-column: span 12;
+  }
+}
+
+@media (max-width: 899px) {
+  .hero {
+    padding: var(--rt-space-5);
+  }
+
+  .hero__value {
+    font-size: 34px;
+  }
+
+  .hero__tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .grid > .rt-panel,
+  .grid > .panel--decisions,
+  .grid > .panel--day,
+  .grid > .panel--full {
+    grid-column: span 12;
+  }
+
+  .panel--decisions {
+    order: -2;
+  }
+
+  .panel--day {
+    order: -1;
+  }
+
+  .head__actions {
+    width: 100%;
+    justify-content: space-between;
+  }
 }

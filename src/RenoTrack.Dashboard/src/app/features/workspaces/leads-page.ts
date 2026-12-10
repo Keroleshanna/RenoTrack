@@ -18,6 +18,7 @@ import {
   MANUAL_LEAD_SOURCES,
   ManualLeadSourceDto,
   PagedResult,
+  TERMINAL_LEAD_STATUSES,
 } from '../../core/api/contracts';
 import { Dialog } from '../../shared/ui/dialog';
 import { Notifier } from '../../shared/ui/notifier';
@@ -25,8 +26,19 @@ import { StatusChip } from '../../shared/ui/status-chip';
 import { FilterOption, WorkspaceChrome } from './workspace-chrome';
 import { WorkspacePage } from './workspace-page';
 
+const VIEW_KEY = 'renotrack.leads.view';
+
+function readStoredView(): 'board' | 'list' | null {
+  try {
+    const stored = localStorage.getItem(VIEW_KEY);
+    return stored === 'board' || stored === 'list' ? stored : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
- * The Leads workspace — the pipeline as a working list.
+ * The Leads workspace — the pipeline as a board or a working list.
  *
  * **This is where inventory belongs**, which is why the Cockpit shows a funnel instead: a list
  * answers "which enquiry is where and what do I do with it", a funnel answers "where does the
@@ -71,12 +83,85 @@ import { WorkspacePage } from './workspace-page';
       (pageChange)="goToPage($event)"
       (reload)="load()"
     >
+      <div chromeActions class="view-toggle" role="group" [attr.aria-label]="t().leads.view">
+        <button
+          type="button"
+          class="view-toggle__option"
+          [class.view-toggle__option--active]="view() === 'board'"
+          [attr.aria-pressed]="view() === 'board'"
+          (click)="setView('board')"
+        >
+          {{ t().leads.viewBoard }}
+        </button>
+        <button
+          type="button"
+          class="view-toggle__option"
+          [class.view-toggle__option--active]="view() === 'list'"
+          [attr.aria-pressed]="view() === 'list'"
+          (click)="setView('list')"
+        >
+          {{ t().leads.viewList }}
+        </button>
+      </div>
+
       @if (isAdmin()) {
         <button chromeActions type="button" class="rt-button rt-button--primary" (click)="openCreate()">
           {{ t().leads.newLead }}
         </button>
       }
 
+      @if (view() === 'board') {
+        <!--
+          The board: one column per status, one card per enquiry. Read-only like the list — a
+          status moves only through the action that causes it (BR-7), so cards cannot be dragged.
+        -->
+        <div class="board" [style.--columns]="boardColumns().length">
+          @for (column of boardColumns(); track column.status) {
+            <section class="board__column" [attr.aria-label]="column.label">
+              <header class="board__head">
+                <span>{{ column.label }}</span>
+                <span class="board__count">{{ column.leads.length }}</span>
+              </header>
+
+              @for (lead of column.leads; track lead.id) {
+                <a class="card" [class.card--hot]="waitingDays(lead) !== null" [routerLink]="['/leads', lead.id]">
+                  <span class="card__top">
+                    <span class="card__avatar" aria-hidden="true">{{ initials(lead.name) }}</span>
+                    <span class="card__source">{{ t().leadSource[lead.source] }}</span>
+                  </span>
+                  <span class="card__name">{{ lead.name }}</span>
+                  @if (lead.address) {
+                    <span class="card__meta">{{ lead.address }}</span>
+                  }
+                  <span class="card__meta">{{ lead.phone }}</span>
+
+                  @if (visitFor(lead.id); as visit) {
+                    <span class="card__visit" [class.card__visit--done]="visit.completedAt">
+                      {{ visit.scheduledAt | date: t().formats.date : undefined : locale() }}
+                      · {{ visit.scheduledAt | date: t().formats.time : undefined : locale() }}
+                      @if (visit.completedAt) {
+                        · {{ t().leads.visitDone }}
+                      }
+                    </span>
+                  }
+
+                  @if (waitingDays(lead); as days) {
+                    <span class="card__warn">
+                      {{ t().leads.waitingPrefix }} {{ days }} {{ t().leads.waitingSuffix }}
+                    </span>
+                  }
+                </a>
+              } @empty {
+                <p class="board__empty">{{ t().leads.boardColumnEmpty }}</p>
+              }
+            </section>
+          }
+        </div>
+
+        @if (hasPrevious() || hasNext()) {
+          <p class="rt-caption hint">{{ t().leads.boardPageHint }}</p>
+        }
+      } @else {
       <div class="rt-table-wrap">
         <table class="rt-table">
           <thead>
@@ -138,6 +223,7 @@ import { WorkspacePage } from './workspace-page';
           </tbody>
         </table>
       </div>
+      }
 
       <p class="rt-caption hint">{{ t().leads.readOnlyHint }}</p>
     </app-workspace-chrome>
@@ -231,6 +317,149 @@ import { WorkspacePage } from './workspace-page';
     .row-link:hover {
       text-decoration: underline;
     }
+    .view-toggle {
+      display: inline-flex;
+      padding: 4px;
+      background: var(--rt-surface-raised);
+      border: 1px solid var(--rt-border);
+      border-radius: var(--rt-radius-md);
+    }
+    .view-toggle__option {
+      padding: 6px 14px;
+      background: transparent;
+      border: 0;
+      border-radius: var(--rt-radius-sm);
+      color: var(--rt-text-muted);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 650;
+      cursor: pointer;
+    }
+    .view-toggle__option--active {
+      background: var(--rt-brand);
+      color: #fff;
+    }
+
+    /* ---- Board ---- */
+    .board {
+      display: grid;
+      grid-template-columns: repeat(var(--columns), minmax(190px, 1fr));
+      gap: var(--rt-space-3);
+      overflow-x: auto;
+      padding-bottom: var(--rt-space-2);
+    }
+    .board__column {
+      display: flex;
+      flex-direction: column;
+      gap: var(--rt-space-2);
+      min-width: 0;
+      padding: var(--rt-space-3);
+      background: var(--rt-surface-sunken);
+      border-radius: var(--rt-radius-lg);
+    }
+    .board__head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 2px 4px 6px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .board__count {
+      padding: 1px 9px;
+      background: var(--rt-surface-raised);
+      border-radius: var(--rt-radius-pill);
+      color: var(--rt-text-muted);
+      font-size: 12px;
+    }
+    .board__empty {
+      margin: 0;
+      padding: var(--rt-space-4) var(--rt-space-2);
+      border: 1.5px dashed var(--rt-border-strong);
+      border-radius: var(--rt-radius-md);
+      color: var(--rt-text-muted);
+      font-size: 12px;
+      text-align: center;
+    }
+    .card {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 12px 13px;
+      background: var(--rt-surface-raised);
+      border-radius: var(--rt-radius-md);
+      box-shadow: 0 1px 2px rgb(20 24 33 / 6%);
+      color: inherit;
+      text-decoration: none;
+      transition:
+        box-shadow var(--rt-motion-fast) var(--rt-ease),
+        transform var(--rt-motion-fast) var(--rt-ease);
+    }
+    .card:hover {
+      box-shadow: var(--rt-shadow-2);
+      transform: translateY(-1px);
+    }
+    /* A new enquiry left waiting: outlined in red so it is found before anything else. */
+    .card--hot {
+      box-shadow: inset 0 0 0 2px #ff8a7a;
+    }
+    .card__top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+    .card__avatar {
+      display: grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #dfe5f0;
+      color: var(--rt-brand);
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .card__source {
+      padding: 2px 8px;
+      background: var(--rt-surface-sunken);
+      border-radius: var(--rt-radius-sm);
+      color: var(--rt-text-muted);
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .card__name {
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .card__meta {
+      overflow: hidden;
+      color: var(--rt-text-muted);
+      font-size: 12px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .card__visit {
+      align-self: flex-start;
+      margin-top: 8px;
+      padding: 3px 8px;
+      background: var(--rt-accent-soft);
+      border-radius: var(--rt-radius-sm);
+      color: var(--rt-accent-strong);
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+    .card__visit--done {
+      background: var(--rt-status-won-bg);
+      color: var(--rt-status-won-fg);
+    }
+    .card__warn {
+      margin-top: 8px;
+      color: var(--rt-danger);
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
     .fields {
       display: grid;
       gap: var(--rt-space-4);
@@ -295,6 +524,61 @@ export class LeadsPage extends WorkspacePage<LeadDto> {
     { value: null, label: this.t().filters.allLeads },
     ...LEAD_STATUSES.map((status) => ({ value: status, label: this.t().leadStatus[status] })),
   ]);
+
+  /** Board or list; remembered per browser, the board by default. */
+  protected readonly view = signal<'board' | 'list'>(
+    readStoredView() ?? 'board',
+  );
+
+  protected setView(view: 'board' | 'list'): void {
+    this.view.set(view);
+    try {
+      localStorage.setItem(VIEW_KEY, view);
+    } catch {
+      // Storage unavailable (private mode): the choice simply lasts for this visit.
+    }
+  }
+
+  /**
+   * The board's columns: every open status in pipeline order, plus the closed ones only when an
+   * enquiry on this page is in them — or exactly the filtered status, when a filter is set.
+   */
+  protected readonly boardColumns = computed(() => {
+    const t = this.t();
+    const rows = this.rows();
+    const filter = this.statusFilter() as LeadStatusDto | null;
+
+    const statuses = filter
+      ? [filter]
+      : LEAD_STATUSES.filter(
+          (status) => !TERMINAL_LEAD_STATUSES.includes(status) || status === 'Won' || rows.some((lead) => lead.status === status),
+        );
+
+    return statuses.map((status) => ({
+      status,
+      label: t.leadStatus[status],
+      leads: rows.filter((lead) => lead.status === status),
+    }));
+  });
+
+  protected initials(name: string): string {
+    const parts = name.trim().split(/\s+/).filter(Boolean);
+    const first = parts[0]?.[0] ?? '';
+    const last = parts.length > 1 ? parts[parts.length - 1][0] : '';
+    return (first + last).toUpperCase();
+  }
+
+  /**
+   * Days a new enquiry has waited without a visit being planned — shown from the second day, when
+   * the customer is likely to start calling someone else. Null when there is nothing to flag.
+   */
+  protected waitingDays(lead: LeadDto): number | null {
+    if (lead.status !== 'New' || this.visitFor(lead.id)) {
+      return null;
+    }
+    const days = Math.floor((Date.now() - new Date(lead.createdAt).getTime()) / 86_400_000);
+    return days >= 2 ? days : null;
+  }
 
   protected readonly chromeState = computed(() => {
     const state = this.state();

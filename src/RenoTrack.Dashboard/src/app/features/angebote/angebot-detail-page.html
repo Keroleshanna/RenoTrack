@@ -24,16 +24,8 @@
             {{ angebot.createdAt | date: t().formats.date : undefined : locale() }}
           </p>
         </div>
-
-        <div class="head__status">
-          <app-status-chip kind="angebot" [value]="angebot.status" />
-          <span class="head__total">{{
-            angebot.grossTotal | currency: 'EUR' : 'symbol' : '1.2-2' : locale()
-          }}</span>
-          <span class="rt-caption">{{ t().angebotDetail.grossTotal }}</span>
-        </div>
+        <app-status-chip kind="angebot" [value]="angebot.status" />
       </header>
-
       <!--
         The state explanation. `ChangesRequested` is the one state whose next step is not a button:
         editing is what returns the quote to `Draft` (StateMachine.md §2.3), and there is no reopen
@@ -84,319 +76,357 @@
         </section>
       }
 
-      <section class="rt-panel document">
-        <header class="rt-panel__head">
-          <div>
-            <h2 class="rt-subtitle">{{ t().angebotDetail.positions }}</h2>
-            <p class="rt-panel__sub">{{ t().angebotDetail.positionsHint }}</p>
+
+      <div class="workspace">
+        <!-- The quote itself, laid out like the page the customer receives. -->
+        <div class="paper">
+          <div class="paper__letterhead">
+            <div>
+              <span class="paper__label">{{ t().angebotDetail.documentLabel }}</span>
+              <span class="paper__number">{{ angebot.angebotNumber }}</span>
+            </div>
+            <div class="paper__recipient">
+              @if (leadName(); as name) {
+                <span class="paper__customer">{{ name }}</span>
+              }
+              <span class="rt-caption">{{ angebot.createdAt | date: t().formats.date : undefined : locale() }}</span>
+            </div>
           </div>
-          @if (capabilities().canEdit) {
-            <button
-              type="button"
-              class="rt-button rt-button--primary"
-              [disabled]="busy()"
-              (click)="openSectionDialog()"
-            >
-              {{ t().angebotDetail.addSection }}
-            </button>
-          }
-        </header>
-
-        @if (isEmptyDocument()) {
-          <app-empty-state
-            [title]="t().angebotDetail.emptyTitle"
-            [body]="
-              capabilities().canEdit ? t().angebotDetail.emptyBody : t().angebotDetail.emptyBodyRead
-            "
-          />
-        }
-
-        @for (section of angebot.sections; track section.id) {
-          <article class="section">
-            <header class="section__head">
+          <section class="document">
+            <header class="rt-panel__head">
               <div>
-                <span class="rt-label">{{ t().angebotDetail.position }} {{ section.sortOrder }}</span>
-                <h3 class="rt-subtitle">{{ section.title }}</h3>
+                <h2 class="rt-subtitle">{{ t().angebotDetail.positions }}</h2>
+                <p class="rt-panel__sub">{{ t().angebotDetail.positionsHint }}</p>
               </div>
-              <div class="section__aside">
-                <span class="rt-caption">{{ t().angebotDetail.subtotal }}</span>
-                <span class="section__subtotal">{{
-                  section.subtotal | currency: 'EUR' : 'symbol' : '1.2-2' : locale()
-                }}</span>
+              @if (capabilities().canEdit) {
+                <button
+                  type="button"
+                  class="rt-button rt-button--primary"
+                  [disabled]="busy()"
+                  (click)="openSectionDialog()"
+                >
+                  {{ t().angebotDetail.addSection }}
+                </button>
+              }
+            </header>
+
+            @if (isEmptyDocument()) {
+              <app-empty-state
+                [title]="t().angebotDetail.emptyTitle"
+                [body]="
+                  capabilities().canEdit ? t().angebotDetail.emptyBody : t().angebotDetail.emptyBodyRead
+                "
+              />
+            }
+
+            @for (section of angebot.sections; track section.id) {
+              <article class="section">
+                <header class="section__head">
+                  <div>
+                    <span class="rt-label">{{ t().angebotDetail.position }} {{ section.sortOrder }}</span>
+                    <h3 class="rt-subtitle">{{ section.title }}</h3>
+                  </div>
+                  <div class="section__aside">
+                    <span class="rt-caption">{{ t().angebotDetail.subtotal }}</span>
+                    <span class="section__subtotal">{{
+                      section.subtotal | currency: 'EUR' : 'symbol' : '1.2-2' : locale()
+                    }}</span>
+                  </div>
+                </header>
+
+                @if (section.items.length) {
+                  <div class="rt-table-wrap">
+                    <table class="rt-table">
+                      <thead>
+                        <tr>
+                          <th>{{ t().angebotDetail.columns.description }}</th>
+                          <th class="rt-numeric">{{ t().angebotDetail.columns.quantity }}</th>
+                          <th>{{ t().angebotDetail.columns.unit }}</th>
+                          <th class="rt-numeric">{{ t().angebotDetail.columns.unitPrice }}</th>
+                          <th class="rt-numeric">{{ t().angebotDetail.columns.vat }}</th>
+                          <th class="rt-numeric">{{ t().angebotDetail.columns.lineTotal }}</th>
+                          @if (capabilities().canEdit || capabilities().canSaveCustomItemToCatalog) {
+                            <th><span class="rt-visually-hidden">{{ t().angebotDetail.columns.actions }}</span></th>
+                          }
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (item of section.items; track item.id) {
+                          <tr>
+                            <td>
+                              <span class="rt-table__primary">{{ item.description }}</span>
+                              @if (item.specification) {
+                                <span class="rt-table__secondary">{{ item.specification }}</span>
+                              }
+                              <!--
+                                Two independent facts, not one. `catalogItemId` means the line was
+                                created *from* the Catalog (BR-8); `savedToCatalog` means a Catalog
+                                entry was created *from this line* (FR-4.10). A line can carry either,
+                                both or neither, and conflating them is what left "save to Catalog" on
+                                offer after it had already been used.
+                              -->
+                              @if (item.catalogItemId) {
+                                <span class="tag">{{ t().angebotDetail.fromCatalog }}</span>
+                              }
+                              @if (item.savedToCatalog) {
+                                <span class="tag tag--saved">{{ t().angebotDetail.inCatalog }}</span>
+                              }
+                            </td>
+                            <td class="rt-numeric">{{ item.quantity }}</td>
+                            <td>{{ item.unit }}</td>
+                            <td class="rt-numeric">
+                              {{ item.unitPrice | currency: 'EUR' : 'symbol' : '1.2-2' : locale() }}
+                            </td>
+                            <td class="rt-numeric">{{ vatPercent(item.vatRate) }} %</td>
+                            <td class="rt-numeric strong">
+                              {{ item.lineTotal | currency: 'EUR' : 'symbol' : '1.2-2' : locale() }}
+                            </td>
+                            @if (capabilities().canEdit || capabilities().canSaveCustomItemToCatalog) {
+                              <td class="row-actions">
+                                <!--
+                                  Offered on a hand-written line that has not been contributed yet.
+                                  `savedToCatalog` is the server's answer to "is this already in the
+                                  library", so the button disappears after the first successful save
+                                  rather than staying on offer forever.
+                                -->
+                                @if (
+                                  capabilities().canSaveCustomItemToCatalog &&
+                                  !item.catalogItemId &&
+                                  !item.savedToCatalog
+                                ) {
+                                  <button
+                                    type="button"
+                                    class="rt-button rt-button--small"
+                                    [disabled]="busy()"
+                                    (click)="saveToCatalog(item)"
+                                  >
+                                    {{ t().angebotDetail.saveToCatalog }}
+                                  </button>
+                                }
+                                @if (capabilities().canEdit) {
+                                  <button
+                                    type="button"
+                                    class="rt-button rt-button--small"
+                                    [disabled]="busy()"
+                                    (click)="openEditItem(section, item)"
+                                  >
+                                    {{ t().actions.edit }}
+                                  </button>
+                                }
+                                @if (capabilities().canEdit) {
+                                  <button
+                                    type="button"
+                                    class="rt-button rt-button--small rt-button--danger"
+                                    [disabled]="busy()"
+                                    (click)="removeItem(item)"
+                                  >
+                                    {{ t().actions.remove }}
+                                  </button>
+                                }
+                              </td>
+                            }
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                } @else {
+                  <p class="rt-caption section__empty">{{ t().angebotDetail.sectionEmpty }}</p>
+                }
+
+                @if (capabilities().canEdit) {
+                  <footer class="section__foot">
+                    <button
+                      type="button"
+                      class="rt-button rt-button--small"
+                      [disabled]="busy()"
+                      (click)="openItemDialog(section)"
+                    >
+                      {{ t().angebotDetail.addItem }}
+                    </button>
+                    <button
+                      type="button"
+                      class="rt-button rt-button--small rt-button--danger"
+                      [disabled]="busy()"
+                      (click)="removeSection(section)"
+                    >
+                      {{ t().angebotDetail.removeSection }}
+                    </button>
+                  </footer>
+                }
+              </article>
+            }
+          </section>
+          <!-- The summary block, exactly as the printed document reads it (Architecture.md §6.1). -->
+          <section class="summary">
+            <h2 class="rt-visually-hidden">{{ t().angebotDetail.summary }}</h2>
+            <dl class="summary__list">
+              <div class="summary__row">
+                <dt>{{ t().angebotDetail.netTotal }}</dt>
+                <dd>{{ angebot.netTotal | currency: 'EUR' : 'symbol' : '1.2-2' : locale() }}</dd>
+              </div>
+              @for (line of angebot.vatBreakdown; track line.rate) {
+                <div class="summary__row summary__row--muted">
+                  <dt>{{ vatLabel(line.rate) }}</dt>
+                  <dd>{{ line.vatAmount | currency: 'EUR' : 'symbol' : '1.2-2' : locale() }}</dd>
+                </div>
+              }
+              <div class="summary__row summary__row--total">
+                <dt>{{ t().angebotDetail.grossTotal }}</dt>
+                <dd>{{ angebot.grossTotal | currency: 'EUR' : 'symbol' : '1.2-2' : locale() }}</dd>
+              </div>
+            </dl>
+          </section>
+        </div>
+
+        <aside class="side">
+          <!-- Where this quote stands, what it is worth, and the actions this role may take now. -->
+          <section class="side-card status-card">
+            <span class="rt-caption">{{ t().angebotDetail.grossTotal }}</span>
+            <span class="status-card__total">{{
+              angebot.grossTotal | currency: 'EUR' : 'symbol' : '1.2-2' : locale()
+            }}</span>
+
+            <h2 class="rt-visually-hidden">{{ t().angebotDetail.progress }}</h2>
+            <ol class="steps">
+              @for (step of steps(); track step.id) {
+                <li class="step" [class]="'step--' + step.state">
+                  <span class="step__dot" aria-hidden="true">{{ step.state === 'done' ? '✓' : $index + 1 }}</span>
+                  <span class="step__label">{{ step.label }}</span>
+                </li>
+              }
+            </ol>
+
+          <!-- Every action this role may take on this document, in the order the workflow runs. -->
+          @if (
+            capabilities().canSubmitForReview ||
+            capabilities().canReview ||
+            capabilities().canReturnForCorrection ||
+            capabilities().canSend ||
+            capabilities().canResend ||
+            capabilities().canConvertToProject ||
+            capabilities().canDuplicate
+          ) {
+            <footer class="actions">
+              <!--
+                FR-4.11. Offered from every status: a decided quote is the most useful template there
+                is, and §3's own wording covers past drafts and decided quotes alike.
+              -->
+              @if (capabilities().canDuplicate) {
+                <button type="button" class="rt-button" [disabled]="busy()" (click)="openDuplicate()">
+                  {{ t().angebotDetail.duplicate }}
+                </button>
+              }
+              @if (capabilities().canSubmitForReview) {
+                <button
+                  type="button"
+                  class="rt-button rt-button--primary"
+                  [disabled]="busy()"
+                  (click)="confirm('submit')"
+                >
+                  {{ t().angebotDetail.submitForReview }}
+                </button>
+              }
+              <!--
+                "Zur Korrektur zurückholen" (D115): the reviewer's third option, for a small fix they
+                would rather make themselves than send back to the author with a comment and an email.
+              -->
+              @if (capabilities().canReturnForCorrection) {
+                <button
+                  type="button"
+                  class="rt-button"
+                  [disabled]="busy()"
+                  (click)="confirm('returnForCorrection')"
+                >
+                  {{ t().angebotDetail.returnForCorrection }}
+                </button>
+              }
+              @if (capabilities().canReview) {
+                <button
+                  type="button"
+                  class="rt-button"
+                  [disabled]="busy()"
+                  (click)="openChangesDialog()"
+                >
+                  {{ t().angebotDetail.requestChanges }}
+                </button>
+                <button
+                  type="button"
+                  class="rt-button rt-button--primary"
+                  [disabled]="busy()"
+                  (click)="confirm('approve')"
+                >
+                  {{ t().angebotDetail.approve }}
+                </button>
+              }
+              @if (capabilities().canSend) {
+                <button
+                  type="button"
+                  class="rt-button rt-button--primary"
+                  [disabled]="busy()"
+                  (click)="confirm('send')"
+                >
+                  {{ t().angebotDetail.send }}
+                </button>
+              }
+              <!--
+                FR-6.1a / D99. Deliberately not a primary button: while the quote is `Sent` the expected
+                next event is the customer's decision, not another email. This is the recovery path for a
+                link that never arrived, so it is offered without being suggested.
+              -->
+              @if (capabilities().canResend) {
+                <button
+                  type="button"
+                  class="rt-button"
+                  [disabled]="busy()"
+                  (click)="confirm('resend')"
+                >
+                  {{ t().angebotDetail.resend }}
+                </button>
+              }
+              @if (capabilities().canConvertToProject) {
+                <button
+                  type="button"
+                  class="rt-button rt-button--primary"
+                  [disabled]="busy()"
+                  (click)="confirm('convert')"
+                >
+                  {{ t().angebotDetail.convert }}
+                </button>
+              }
+            </footer>
+          }
+          </section>
+
+          <!-- The internal review log (FR-5.4). Readable by both roles; only an Admin ever writes one. -->
+          <section class="side-card review">
+            <header class="rt-panel__head">
+              <div>
+                <h2 class="rt-subtitle">{{ t().angebotDetail.reviewHistory }}</h2>
+                <p class="rt-panel__sub">{{ t().angebotDetail.reviewHistoryHint }}</p>
               </div>
             </header>
 
-            @if (section.items.length) {
-              <div class="rt-table-wrap">
-                <table class="rt-table">
-                  <thead>
-                    <tr>
-                      <th>{{ t().angebotDetail.columns.description }}</th>
-                      <th class="rt-numeric">{{ t().angebotDetail.columns.quantity }}</th>
-                      <th>{{ t().angebotDetail.columns.unit }}</th>
-                      <th class="rt-numeric">{{ t().angebotDetail.columns.unitPrice }}</th>
-                      <th class="rt-numeric">{{ t().angebotDetail.columns.vat }}</th>
-                      <th class="rt-numeric">{{ t().angebotDetail.columns.lineTotal }}</th>
-                      @if (capabilities().canEdit || capabilities().canSaveCustomItemToCatalog) {
-                        <th><span class="rt-visually-hidden">{{ t().angebotDetail.columns.actions }}</span></th>
-                      }
-                    </tr>
-                  </thead>
-                  <tbody>
-                    @for (item of section.items; track item.id) {
-                      <tr>
-                        <td>
-                          <span class="rt-table__primary">{{ item.description }}</span>
-                          @if (item.specification) {
-                            <span class="rt-table__secondary">{{ item.specification }}</span>
-                          }
-                          <!--
-                            Two independent facts, not one. `catalogItemId` means the line was
-                            created *from* the Catalog (BR-8); `savedToCatalog` means a Catalog
-                            entry was created *from this line* (FR-4.10). A line can carry either,
-                            both or neither, and conflating them is what left "save to Catalog" on
-                            offer after it had already been used.
-                          -->
-                          @if (item.catalogItemId) {
-                            <span class="tag">{{ t().angebotDetail.fromCatalog }}</span>
-                          }
-                          @if (item.savedToCatalog) {
-                            <span class="tag tag--saved">{{ t().angebotDetail.inCatalog }}</span>
-                          }
-                        </td>
-                        <td class="rt-numeric">{{ item.quantity }}</td>
-                        <td>{{ item.unit }}</td>
-                        <td class="rt-numeric">
-                          {{ item.unitPrice | currency: 'EUR' : 'symbol' : '1.2-2' : locale() }}
-                        </td>
-                        <td class="rt-numeric">{{ vatPercent(item.vatRate) }} %</td>
-                        <td class="rt-numeric strong">
-                          {{ item.lineTotal | currency: 'EUR' : 'symbol' : '1.2-2' : locale() }}
-                        </td>
-                        @if (capabilities().canEdit || capabilities().canSaveCustomItemToCatalog) {
-                          <td class="row-actions">
-                            <!--
-                              Offered on a hand-written line that has not been contributed yet.
-                              `savedToCatalog` is the server's answer to "is this already in the
-                              library", so the button disappears after the first successful save
-                              rather than staying on offer forever.
-                            -->
-                            @if (
-                              capabilities().canSaveCustomItemToCatalog &&
-                              !item.catalogItemId &&
-                              !item.savedToCatalog
-                            ) {
-                              <button
-                                type="button"
-                                class="rt-button rt-button--small"
-                                [disabled]="busy()"
-                                (click)="saveToCatalog(item)"
-                              >
-                                {{ t().angebotDetail.saveToCatalog }}
-                              </button>
-                            }
-                            @if (capabilities().canEdit) {
-                              <button
-                                type="button"
-                                class="rt-button rt-button--small"
-                                [disabled]="busy()"
-                                (click)="openEditItem(section, item)"
-                              >
-                                {{ t().actions.edit }}
-                              </button>
-                            }
-                            @if (capabilities().canEdit) {
-                              <button
-                                type="button"
-                                class="rt-button rt-button--small rt-button--danger"
-                                [disabled]="busy()"
-                                (click)="removeItem(item)"
-                              >
-                                {{ t().actions.remove }}
-                              </button>
-                            }
-                          </td>
-                        }
-                      </tr>
-                    }
-                  </tbody>
-                </table>
-              </div>
+            @if (comments().length === 0) {
+              <p class="rt-caption">{{ t().angebotDetail.noComments }}</p>
             } @else {
-              <p class="rt-caption section__empty">{{ t().angebotDetail.sectionEmpty }}</p>
+              <ol class="comments">
+                @for (comment of comments(); track comment.id) {
+                  <li class="comment">
+                    <p class="comment__meta rt-caption">
+                      {{ t().angebotDetail.byAdmin }}
+                      <span aria-hidden="true"> · </span>
+                      {{ comment.createdAt | date: t().formats.dateTime : undefined : locale() }}
+                    </p>
+                    <p class="comment__text">{{ comment.comment }}</p>
+                  </li>
+                }
+              </ol>
             }
+          </section>
+        </aside>
+      </div>
 
-            @if (capabilities().canEdit) {
-              <footer class="section__foot">
-                <button
-                  type="button"
-                  class="rt-button rt-button--small"
-                  [disabled]="busy()"
-                  (click)="openItemDialog(section)"
-                >
-                  {{ t().angebotDetail.addItem }}
-                </button>
-                <button
-                  type="button"
-                  class="rt-button rt-button--small rt-button--danger"
-                  [disabled]="busy()"
-                  (click)="removeSection(section)"
-                >
-                  {{ t().angebotDetail.removeSection }}
-                </button>
-              </footer>
-            }
-          </article>
-        }
-      </section>
-
-      <!-- The summary block, exactly as the printed document reads it (Architecture.md §6.1). -->
-      <section class="rt-panel summary">
-        <h2 class="rt-subtitle">{{ t().angebotDetail.summary }}</h2>
-        <dl class="summary__list">
-          <div class="summary__row">
-            <dt>{{ t().angebotDetail.netTotal }}</dt>
-            <dd>{{ angebot.netTotal | currency: 'EUR' : 'symbol' : '1.2-2' : locale() }}</dd>
-          </div>
-          @for (line of angebot.vatBreakdown; track line.rate) {
-            <div class="summary__row summary__row--muted">
-              <dt>{{ vatLabel(line.rate) }}</dt>
-              <dd>{{ line.vatAmount | currency: 'EUR' : 'symbol' : '1.2-2' : locale() }}</dd>
-            </div>
-          }
-          <div class="summary__row summary__row--total">
-            <dt>{{ t().angebotDetail.grossTotal }}</dt>
-            <dd>{{ angebot.grossTotal | currency: 'EUR' : 'symbol' : '1.2-2' : locale() }}</dd>
-          </div>
-        </dl>
-      </section>
-
-      <!-- The internal review log (FR-5.4). Readable by both roles; only an Admin ever writes one. -->
-      <section class="rt-panel review">
-        <header class="rt-panel__head">
-          <div>
-            <h2 class="rt-subtitle">{{ t().angebotDetail.reviewHistory }}</h2>
-            <p class="rt-panel__sub">{{ t().angebotDetail.reviewHistoryHint }}</p>
-          </div>
-        </header>
-
-        @if (comments().length === 0) {
-          <p class="rt-caption">{{ t().angebotDetail.noComments }}</p>
-        } @else {
-          <ol class="comments">
-            @for (comment of comments(); track comment.id) {
-              <li class="comment">
-                <p class="comment__meta rt-caption">
-                  {{ t().angebotDetail.byAdmin }}
-                  <span aria-hidden="true"> · </span>
-                  {{ comment.createdAt | date: t().formats.dateTime : undefined : locale() }}
-                </p>
-                <p class="comment__text">{{ comment.comment }}</p>
-              </li>
-            }
-          </ol>
-        }
-      </section>
-
-      <!-- Every action this role may take on this document, in the order the workflow runs. -->
-      @if (
-        capabilities().canSubmitForReview ||
-        capabilities().canReview ||
-        capabilities().canReturnForCorrection ||
-        capabilities().canSend ||
-        capabilities().canResend ||
-        capabilities().canConvertToProject ||
-        capabilities().canDuplicate
-      ) {
-        <footer class="actions">
-          <!--
-            FR-4.11. Offered from every status: a decided quote is the most useful template there
-            is, and §3's own wording covers past drafts and decided quotes alike.
-          -->
-          @if (capabilities().canDuplicate) {
-            <button type="button" class="rt-button" [disabled]="busy()" (click)="openDuplicate()">
-              {{ t().angebotDetail.duplicate }}
-            </button>
-          }
-          @if (capabilities().canSubmitForReview) {
-            <button
-              type="button"
-              class="rt-button rt-button--primary"
-              [disabled]="busy()"
-              (click)="confirm('submit')"
-            >
-              {{ t().angebotDetail.submitForReview }}
-            </button>
-          }
-          <!--
-            "Zur Korrektur zurückholen" (D115): the reviewer's third option, for a small fix they
-            would rather make themselves than send back to the author with a comment and an email.
-          -->
-          @if (capabilities().canReturnForCorrection) {
-            <button
-              type="button"
-              class="rt-button"
-              [disabled]="busy()"
-              (click)="confirm('returnForCorrection')"
-            >
-              {{ t().angebotDetail.returnForCorrection }}
-            </button>
-          }
-          @if (capabilities().canReview) {
-            <button
-              type="button"
-              class="rt-button"
-              [disabled]="busy()"
-              (click)="openChangesDialog()"
-            >
-              {{ t().angebotDetail.requestChanges }}
-            </button>
-            <button
-              type="button"
-              class="rt-button rt-button--primary"
-              [disabled]="busy()"
-              (click)="confirm('approve')"
-            >
-              {{ t().angebotDetail.approve }}
-            </button>
-          }
-          @if (capabilities().canSend) {
-            <button
-              type="button"
-              class="rt-button rt-button--primary"
-              [disabled]="busy()"
-              (click)="confirm('send')"
-            >
-              {{ t().angebotDetail.send }}
-            </button>
-          }
-          <!--
-            FR-6.1a / D99. Deliberately not a primary button: while the quote is `Sent` the expected
-            next event is the customer's decision, not another email. This is the recovery path for a
-            link that never arrived, so it is offered without being suggested.
-          -->
-          @if (capabilities().canResend) {
-            <button
-              type="button"
-              class="rt-button"
-              [disabled]="busy()"
-              (click)="confirm('resend')"
-            >
-              {{ t().angebotDetail.resend }}
-            </button>
-          }
-          @if (capabilities().canConvertToProject) {
-            <button
-              type="button"
-              class="rt-button rt-button--primary"
-              [disabled]="busy()"
-              (click)="confirm('convert')"
-            >
-              {{ t().angebotDetail.convert }}
-            </button>
-          }
-        </footer>
-      }
 
       <!-- ---- Dialogs ------------------------------------------------------------------------ -->
 

@@ -21,42 +21,46 @@
   --rt-space-12: 48px;
   --rt-space-16: 64px;
 
-  // Restrained. A quoting and invoicing tool should read as precise, not playful.
-  --rt-radius-sm: 4px;
-  --rt-radius-md: 8px;
-  --rt-radius-lg: 12px;
+  // Soft, generous corners (redesign A): cards read as objects on a page rather than as boxes in a
+  // grid. Controls stay smaller than cards so a button never looks like a panel.
+  --rt-radius-sm: 8px;
+  --rt-radius-md: 12px;
+  --rt-radius-lg: 20px;
   --rt-radius-pill: 999px;
 
-  // Three levels, tinted with the brand neutral rather than pure black — a black shadow over a warm
-  // surface reads as grey haze; a tinted one reads as depth.
-  --rt-shadow-1: 0 1px 2px rgb(24 33 38 / 6%), 0 1px 3px rgb(24 33 38 / 8%);
-  --rt-shadow-2: 0 2px 4px rgb(24 33 38 / 6%), 0 4px 12px rgb(24 33 38 / 10%);
-  --rt-shadow-3: 0 8px 16px rgb(24 33 38 / 10%), 0 16px 32px rgb(24 33 38 / 12%);
+  // Diffuse and low: depth comes from a wide, faint drop rather than a hard edge, tinted with the
+  // brand navy so it never reads as grey haze.
+  --rt-shadow-1: 0 1px 2px rgb(20 24 33 / 4%), 0 6px 20px rgb(20 24 33 / 5%);
+  --rt-shadow-2: 0 2px 6px rgb(20 24 33 / 6%), 0 12px 32px rgb(20 24 33 / 9%);
+  --rt-shadow-3: 0 12px 28px rgb(20 24 33 / 12%), 0 30px 60px rgb(20 24 33 / 16%);
 
   // `page` is deliberately not white: cards are white and need something to sit on, or the screen
   // reads as one undifferentiated sheet.
-  --rt-surface-page: #f4f6f7;
+  --rt-surface-page: #f4f6fa;
   --rt-surface-raised: #ffffff;
-  --rt-surface-sunken: #eceef0;
-  --rt-surface-inverse: #16303b;
+  --rt-surface-sunken: #eef1f6;
+  --rt-surface-inverse: #1b2f4e;
 
-  --rt-border: #e0e4e7;
-  --rt-border-strong: #c3cace;
+  --rt-border: #e8ebf1;
+  --rt-border-strong: #d3d8e2;
 
-  --rt-text: #16232a;
-  --rt-text-muted: #55636f;
-  --rt-text-inverse: #f2f6f8;
+  --rt-text: #141821;
+  --rt-text-muted: #6b7385;
+  --rt-text-inverse: #f4f6fa;
 
-  // Deep slate-teal, with terracotta as the single accent — a nod to Fliesen without being literal.
-  // Accent marks exactly one thing per screen; if it marks three, it marks nothing.
-  --rt-brand: #1f4e5f;
-  --rt-brand-strong: #143844;
-  --rt-accent: #c2703d;
+  // The company's own colours, from the website and the logo: navy for structure and orientation,
+  // orange for the one action that matters on a screen. If orange marks three things it marks none.
+  --rt-brand: #1b2f4e;
+  --rt-brand-strong: #12223a;
+  --rt-accent: #ef7d1a;
+  --rt-accent-strong: #d96a0b;
+  --rt-accent-soft: #fff1e4;
 
-  --rt-success: #2f8f6b;
-  --rt-warning: #b57611;
-  --rt-danger: #c0503c;
-  --rt-warning-bg: #fdf4e3;
+  --rt-success: #1f9d63;
+  --rt-warning: #c98a0c;
+  --rt-danger: #d13b2a;
+  --rt-warning-bg: #fdf5e2;
+  --rt-danger-bg: #ffe9e6;
 
   // ---------------------------------------------------------------------------------------------
   // Data visualisation.
@@ -65,14 +69,14 @@
   // exhausting at that duration. The money trio is semantic and fixed — paid reads settled, open
   // reads neutral-waiting, overdue reads urgent without becoming an alarm-red error state.
   // ---------------------------------------------------------------------------------------------
-  --rt-chart-1: #1f6f7f;
-  --rt-chart-1-soft: #4d9dad;
-  --rt-chart-2: #c2703d;
-  --rt-chart-grid: #e6eaec;
+  --rt-chart-1: #1b2f4e;
+  --rt-chart-1-soft: #6f86aa;
+  --rt-chart-2: #ef7d1a;
+  --rt-chart-grid: #eceff4;
 
-  --rt-money-paid: #2f8f6b;
-  --rt-money-open: #6b8494;
-  --rt-money-overdue: #c0503c;
+  --rt-money-paid: #1f9d63;
+  --rt-money-open: #8a97ad;
+  --rt-money-overdue: #d13b2a;
 
   // ---------------------------------------------------------------------------------------------
   // Status semantics — the seven LeadStatus values from StateMachine.md §1.1 and no others
@@ -83,33 +87,36 @@
   // terminal pair is green and a muted clay. Lost is deliberately NOT alarm-red — losing a quote is
   // a normal business outcome, not an error.
   // ---------------------------------------------------------------------------------------------
-  --rt-status-new-bg: #eceff1;
-  --rt-status-new-fg: #37474f;
-  --rt-status-new-border: #cfd8dc;
+  // Redesign A: New is the company orange — a new enquiry is the thing to act on first. The borders
+  // match the fill, so a chip is a soft tinted pill rather than an outlined box.
+  --rt-status-new-bg: #fff1e4;
+  --rt-status-new-fg: #b55408;
+  --rt-status-new-border: #fff1e4;
 
-  --rt-status-scheduled-bg: #e3f0fa;
-  --rt-status-scheduled-fg: #1c4f74;
-  --rt-status-scheduled-border: #c0dcf0;
+  --rt-status-scheduled-bg: #e8f0fe;
+  --rt-status-scheduled-fg: #2f6fd0;
+  --rt-status-scheduled-border: #e8f0fe;
 
-  --rt-status-done-bg: #ddf1ef;
-  --rt-status-done-fg: #14595a;
-  --rt-status-done-border: #b7e2de;
+  --rt-status-done-bg: #e0f4f2;
+  --rt-status-done-fg: #13706b;
+  --rt-status-done-border: #e0f4f2;
 
-  --rt-status-progress-bg: #fdf1dd;
-  --rt-status-progress-fg: #8a5a10;
-  --rt-status-progress-border: #f3ddb6;
+  --rt-status-progress-bg: #fdf5e2;
+  --rt-status-progress-fg: #8d5f05;
+  --rt-status-progress-border: #fdf5e2;
 
-  --rt-status-sent-bg: #ece9f7;
-  --rt-status-sent-fg: #4a3f8f;
-  --rt-status-sent-border: #d5cff0;
+  --rt-status-sent-bg: #efeafd;
+  --rt-status-sent-fg: #6b4fc8;
+  --rt-status-sent-border: #efeafd;
 
-  --rt-status-won-bg: #e2f2e7;
-  --rt-status-won-fg: #1f6b45;
-  --rt-status-won-border: #bfe3cc;
+  --rt-status-won-bg: #e4f6ec;
+  --rt-status-won-fg: #1a8656;
+  --rt-status-won-border: #e4f6ec;
 
-  --rt-status-lost-bg: #f6e7e4;
-  --rt-status-lost-fg: #8f3b2c;
-  --rt-status-lost-border: #ecccc5;
+  // Lost stays deliberately NOT alarm-red: losing a quote is a normal outcome, so it recedes to grey.
+  --rt-status-lost-bg: #eef1f6;
+  --rt-status-lost-fg: #6b7385;
+  --rt-status-lost-border: #eef1f6;
 
   // Motion — short and unfussy. Nothing on this screen should animate while it is being read.
   --rt-motion-fast: 120ms;
@@ -117,5 +124,6 @@
   --rt-ease: cubic-bezier(0.2, 0, 0.2, 1);
 
   --rt-header-height: 56px;
+  --rt-sidebar-width: 236px;
   --rt-content-max: 1440px;
 }

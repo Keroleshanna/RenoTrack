@@ -20,15 +20,17 @@ import { Notices } from './shared/ui/notifier';
   template: `
     <a class="skip-link" href="#main">{{ t().nav.skipToContent }}</a>
 
-    @if (showChrome()) {
-      <app-shell />
-    }
+    <div class="layout" [class.layout--bare]="!showChrome()">
+      @if (showChrome()) {
+        <app-shell class="layout__nav" />
+      }
 
-    <main id="main" class="main" tabindex="-1">
-      <div class="main__content" [class.main__content--bare]="!showChrome()">
-        <router-outlet />
-      </div>
-    </main>
+      <main id="main" class="main" tabindex="-1">
+        <div class="main__content" [class.main__content--bare]="!showChrome()">
+          <router-outlet />
+        </div>
+      </main>
+    </div>
 
     <!-- Hosted once, above every screen: a write action's confirmation should not depend on which
          screen performed it, and a navigation away must not swallow the acknowledgement. -->
@@ -48,18 +50,48 @@ import { Notices } from './shared/ui/notifier';
       left: var(--rt-space-4);
       top: var(--rt-space-4);
     }
+    /* From 900 px: a fixed navigation column on the left, the workspace beside it. */
+    .layout {
+      display: grid;
+      grid-template-columns: var(--rt-sidebar-width) minmax(0, 1fr);
+      min-height: 100vh;
+    }
+    .layout--bare {
+      display: block;
+    }
+    .layout__nav {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      border-right: 1px solid var(--rt-border);
+      background: var(--rt-surface-raised);
+    }
     .main {
       display: block;
+      min-width: 0;
       outline: none;
     }
     .main__content {
-      padding: var(--rt-space-8) var(--rt-space-6);
+      max-width: var(--rt-content-max);
+      margin: 0 auto;
+      padding: var(--rt-space-8) var(--rt-space-8) var(--rt-space-16);
     }
     /* The login screen owns its own full-height layout. */
     .main__content--bare {
+      max-width: none;
       padding: 0;
     }
     @media (max-width: 899px) {
+      .layout {
+        display: block;
+      }
+      .layout__nav {
+        position: static;
+        height: auto;
+        overflow: visible;
+        border-right: 0;
+      }
       .main__content {
         padding: var(--rt-space-5) var(--rt-space-4);
       }

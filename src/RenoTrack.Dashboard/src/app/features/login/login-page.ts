@@ -25,7 +25,7 @@ import { Auth } from '../../core/auth/auth';
     <div class="login">
       <form class="card" [formGroup]="form" (ngSubmit)="submit()">
         <div class="card__brand">
-          <span class="card__mark" aria-hidden="true"></span>
+          <span class="card__mark" aria-hidden="true">H</span>
           <span class="card__wordmark">{{ t().app.name }}</span>
         </div>
 
@@ -59,13 +59,17 @@ import { Auth } from '../../core/auth/auth';
     </div>
   `,
   styles: `
+    /* Navy page with a soft orange glow: the brand, before anything else on screen. */
     .login {
       display: flex;
       align-items: center;
       justify-content: center;
       min-height: 100vh;
       padding: var(--rt-space-6);
-      background: var(--rt-surface-page);
+      background:
+        radial-gradient(circle at 85% 10%, rgb(239 125 26 / 28%), transparent 40%),
+        radial-gradient(circle at 10% 90%, rgb(111 134 170 / 25%), transparent 45%),
+        var(--rt-brand);
     }
     .card {
       display: flex;
@@ -75,23 +79,29 @@ import { Auth } from '../../core/auth/auth';
       padding: var(--rt-space-8);
       background: var(--rt-surface-raised);
       border-radius: var(--rt-radius-lg);
-      box-shadow: var(--rt-shadow-3);
+      box-shadow: 0 30px 60px rgb(0 0 0 / 30%);
     }
     .card__brand {
       display: flex;
       align-items: center;
-      gap: var(--rt-space-2);
+      gap: 10px;
       margin-bottom: var(--rt-space-6);
     }
     .card__mark {
-      width: 15px;
-      height: 15px;
-      border-radius: 3px;
-      background: var(--rt-accent);
+      display: grid;
+      place-items: center;
+      width: 40px;
+      height: 40px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, var(--rt-accent), #f5a04a);
+      color: #fff;
+      font-size: 18px;
+      font-weight: 800;
+      box-shadow: 0 6px 14px rgb(239 125 26 / 30%);
     }
     .card__wordmark {
-      font-size: 16px;
-      font-weight: 700;
+      font-size: 17px;
+      font-weight: 800;
       letter-spacing: -0.01em;
     }
     .card__subtitle {
@@ -104,15 +114,15 @@ import { Auth } from '../../core/auth/auth';
       margin-bottom: var(--rt-space-4);
     }
     .field input {
-      padding: var(--rt-space-3);
+      padding: 11px var(--rt-space-3);
       border: 1px solid var(--rt-border-strong);
       border-radius: var(--rt-radius-md);
       font: inherit;
     }
     .field input:focus {
-      outline: 2px solid var(--rt-brand);
-      outline-offset: -1px;
+      outline: none;
       border-color: var(--rt-brand);
+      box-shadow: 0 0 0 4px rgb(27 47 78 / 12%);
     }
     .field__error {
       color: var(--rt-danger);
@@ -121,24 +131,24 @@ import { Auth } from '../../core/auth/auth';
     .card__error {
       margin: 0 0 var(--rt-space-4);
       padding: var(--rt-space-3);
-      background: var(--rt-status-lost-bg);
-      border: 1px solid var(--rt-status-lost-border);
+      background: var(--rt-danger-bg);
       border-radius: var(--rt-radius-md);
-      color: var(--rt-status-lost-fg);
+      color: var(--rt-danger);
       font-size: 13px;
     }
     .card__submit {
-      height: 44px;
-      background: var(--rt-brand);
+      height: 46px;
+      background: var(--rt-accent);
       border: 0;
       border-radius: var(--rt-radius-md);
+      box-shadow: 0 8px 18px rgb(239 125 26 / 32%);
       color: #fff;
       font: inherit;
-      font-weight: 650;
+      font-weight: 700;
       cursor: pointer;
     }
     .card__submit:hover:not(:disabled) {
-      background: var(--rt-brand-strong);
+      background: var(--rt-accent-strong);
     }
     .card__submit:disabled {
       opacity: 0.6;

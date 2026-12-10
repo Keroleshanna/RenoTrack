@@ -28,16 +28,26 @@ type Tone = 'new' | 'scheduled' | 'done' | 'progress' | 'sent' | 'won' | 'lost';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<span class="chip" [class]="'chip--' + tone()">{{ label() }}</span>`,
   styles: `
+    /* A tinted pill led by a dot in the status colour: the dot is what the eye scans down a column. */
     .chip {
       display: inline-flex;
       align-items: center;
-      padding: 3px var(--rt-space-3);
+      gap: 6px;
+      padding: 4px 10px;
       border: 1px solid transparent;
       border-radius: var(--rt-radius-pill);
-      font-size: 11.5px;
+      font-size: 12px;
       font-weight: 600;
-      line-height: 1.4;
+      line-height: 1.35;
       white-space: nowrap;
+    }
+    .chip::before {
+      content: '';
+      flex: none;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
     }
     .chip--new {
       background: var(--rt-status-new-bg);

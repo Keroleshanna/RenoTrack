@@ -53,19 +53,19 @@ export interface FunnelRow {
         <li class="stage">
           <div class="stage__head">
             <span class="stage__label">{{ row.label }}</span>
-            @if (row.conversion) {
-              <span class="stage__conversion">{{ row.conversion }}</span>
-            }
-          </div>
-
-          <div class="stage__bar">
-            <div class="stage__fill" [style.width.%]="row.share * 100">
-              <span class="stage__count">{{ row.count }}</span>
-            </div>
             @if (row.value) {
               <span class="stage__value">{{ row.value }}</span>
             }
+            <span class="stage__count">{{ row.count }}</span>
           </div>
+
+          <!-- A slim track, filled in proportion: an empty stage is an empty track, not a "0" block. -->
+          <div class="stage__bar" aria-hidden="true">
+            <div class="stage__fill" [style.width.%]="row.share * 100"></div>
+          </div>
+          @if (row.conversion) {
+            <span class="stage__conversion">{{ row.conversion }}</span>
+          }
         </li>
       }
     </ol>
@@ -82,39 +82,19 @@ export interface FunnelRow {
     .stage__head {
       display: flex;
       align-items: baseline;
-      justify-content: space-between;
       gap: var(--rt-space-3);
-      margin-bottom: var(--rt-space-2);
+      margin-bottom: 6px;
     }
     .stage__label {
+      margin-right: auto;
       font-size: 13px;
       font-weight: 600;
     }
-    .stage__conversion {
-      font-size: 11.5px;
-      font-weight: 650;
-      color: var(--rt-text-muted);
-      font-variant-numeric: tabular-nums;
-    }
-    .stage__bar {
-      display: flex;
-      align-items: center;
-      gap: var(--rt-space-3);
-    }
-    .stage__fill {
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      min-width: 46px;
-      height: 28px;
-      padding-right: var(--rt-space-3);
-      border-radius: var(--rt-radius-sm);
-      background: linear-gradient(90deg, var(--rt-chart-1) 0%, var(--rt-chart-1-soft) 100%);
-    }
     .stage__count {
-      font-size: 13.5px;
-      font-weight: 700;
-      color: #fff;
+      min-width: 2ch;
+      font-size: 15px;
+      font-weight: 800;
+      text-align: right;
       font-variant-numeric: tabular-nums;
     }
     .stage__value {
@@ -123,6 +103,25 @@ export interface FunnelRow {
       color: var(--rt-text-muted);
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
+    }
+    .stage__bar {
+      height: 8px;
+      overflow: hidden;
+      border-radius: var(--rt-radius-pill);
+      background: var(--rt-surface-sunken);
+    }
+    .stage__fill {
+      height: 100%;
+      border-radius: var(--rt-radius-pill);
+      background: linear-gradient(90deg, var(--rt-chart-1) 0%, var(--rt-chart-1-soft) 100%);
+    }
+    .stage__conversion {
+      display: block;
+      margin-top: 4px;
+      font-size: 11.5px;
+      font-weight: 650;
+      color: var(--rt-text-muted);
+      font-variant-numeric: tabular-nums;
     }
   `,
 })

@@ -19,7 +19,8 @@ body {
   margin: 0;
   background: var(--rt-surface-page);
   color: var(--rt-text);
-  font-family: Inter, 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+  font-family: 'Segoe UI Variable Text', 'Segoe UI Variable', Inter, 'Segoe UI', system-ui, -apple-system,
+    'Helvetica Neue', Arial, sans-serif;
   font-size: 14px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
@@ -29,16 +30,16 @@ body {
 
 .rt-display {
   margin: 0;
-  font-size: 26px;
+  font-size: 30px;
   font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: -0.02em;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
 }
 
 .rt-title {
   margin: 0;
   font-size: 19px;
-  font-weight: 650;
+  font-weight: 700;
   line-height: 1.3;
   letter-spacing: -0.01em;
 }
@@ -46,7 +47,7 @@ body {
 .rt-subtitle {
   margin: 0;
   font-size: 15.5px;
-  font-weight: 650;
+  font-weight: 700;
   line-height: 1.4;
   letter-spacing: -0.01em;
 }
@@ -132,7 +133,7 @@ body {
   padding-top: var(--rt-space-4);
   color: var(--rt-brand);
   font-size: 12.5px;
-  font-weight: 650;
+  font-weight: 700;
   text-decoration: none;
 }
 
@@ -165,22 +166,41 @@ body {
   font-size: 13.5px;
 }
 
+// Redesign A: a quiet, sentence-case header band and airy rows. Rows are separated by a hairline in
+// the page tone, so the eye follows a row rather than a grid of cells.
 .rt-table th {
-  padding: var(--rt-space-2) var(--rt-space-3);
+  padding: 10px var(--rt-space-4);
+  background: #fafbfd;
   border-bottom: 1px solid var(--rt-border);
   color: var(--rt-text-muted);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.04em;
   text-align: left;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
+.rt-table th:first-child {
+  border-top-left-radius: var(--rt-radius-sm);
+}
+
+.rt-table th:last-child {
+  border-top-right-radius: var(--rt-radius-sm);
+}
+
 .rt-table td {
-  padding: var(--rt-space-3);
-  border-bottom: 1px solid var(--rt-border);
+  padding: 14px var(--rt-space-4);
+  border-bottom: 1px solid var(--rt-surface-sunken);
   vertical-align: middle;
+}
+
+.rt-table a {
+  color: var(--rt-brand);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.rt-table a:hover {
+  text-decoration: underline;
 }
 
 .rt-table tbody tr:last-child td {
@@ -205,8 +225,12 @@ body {
 
 // A whole row that navigates. Kept as a link inside the first cell for accessibility; the row only
 // carries the hover affordance.
+.rt-table tbody tr {
+  transition: background var(--rt-motion-fast) var(--rt-ease);
+}
+
 .rt-table tbody tr:hover {
-  background: var(--rt-surface-sunken);
+  background: #f8faff;
 }
 
 // ---- Buttons ------------------------------------------------------------------------------------
@@ -220,14 +244,14 @@ body {
   justify-content: center;
   gap: var(--rt-space-2);
   padding: var(--rt-space-2) var(--rt-space-4);
-  min-height: 36px;
+  min-height: 38px;
   background: var(--rt-surface-raised);
   border: 1px solid var(--rt-border-strong);
   border-radius: var(--rt-radius-md);
   color: var(--rt-text);
   font: inherit;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 650;
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
@@ -247,15 +271,18 @@ body {
   cursor: default;
 }
 
+// The one action that moves the work forward: the company orange, lifted off the page by a soft
+// orange glow so it is found before anything else on the screen is read.
 .rt-button--primary {
-  background: var(--rt-brand);
-  border-color: var(--rt-brand);
+  background: var(--rt-accent);
+  border-color: var(--rt-accent);
   color: #fff;
+  box-shadow: 0 6px 16px rgb(239 125 26 / 28%);
 }
 
 .rt-button--primary:not(:disabled):hover {
-  background: var(--rt-brand-strong);
-  border-color: var(--rt-brand-strong);
+  background: var(--rt-accent-strong);
+  border-color: var(--rt-accent-strong);
   color: #fff;
 }
 
@@ -304,8 +331,9 @@ body {
 .rt-input:focus-visible,
 .rt-select:focus-visible,
 .rt-textarea:focus-visible {
-  outline: 2px solid var(--rt-brand);
-  outline-offset: 1px;
+  outline: none;
+  border-color: var(--rt-brand);
+  box-shadow: 0 0 0 4px rgb(27 47 78 / 12%);
 }
 
 .rt-textarea {
