@@ -232,6 +232,13 @@ export const DE = {
     noVisit: 'Nicht geplant',
     visitDone: 'erledigt',
     newLead: 'Neuer Lead',
+    view: 'Ansicht',
+    viewBoard: 'Board',
+    viewList: 'Liste',
+    boardColumnEmpty: 'Keine Anfragen',
+    waitingPrefix: 'Seit',
+    waitingSuffix: 'Tagen ohne Termin',
+    boardPageHint: 'Das Board zeigt die Anfragen dieser Seite. Weitere über „Weiter“.',
   },
 
   /** Das Formular für manuelle Anlage (FR-2.1) und für die Korrektur der Kontaktdaten. */
@@ -280,6 +287,14 @@ export const DE = {
 
   /** Das Angebotsdokument — Wireframes D1 (Erstellung) und D3 (Prüfung). */
   angebotDetail: {
+    progress: 'Fortschritt',
+    steps: {
+      draft: 'Entwurf',
+      review: 'Prüfung',
+      approved: 'Freigegeben',
+      sent: 'Beim Kunden',
+      decision: 'Entscheidung',
+    },
     backToList: 'Zurück zur Angebotsübersicht',
     documentLabel: 'Angebot',
     createdOn: 'erstellt am',

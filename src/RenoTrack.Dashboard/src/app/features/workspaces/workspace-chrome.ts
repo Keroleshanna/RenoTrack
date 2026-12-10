@@ -191,8 +191,8 @@ export class WorkspaceChrome {
 
   readonly state = input.required<'loading' | 'error' | 'empty' | 'ready'>();
   readonly errorMessage = input('');
-  readonly emptyTitle = input('');
-  readonly emptyBody = input('');
+  readonly emptyTitle = input<string>();
+  readonly emptyBody = input<string>();
 
   readonly showing = input('');
   readonly hasPrevious = input(false);

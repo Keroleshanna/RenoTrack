@@ -12,6 +12,10 @@ import { LeadsPage } from './leads-page';
  * week, so for a visit missed before that this link is the only way there.
  */
 describe('Leads list — link to the visit (D121)', () => {
+  // The link lives in the list view; the board's cards each open the Lead instead.
+  beforeEach(() => localStorage.setItem('renotrack.leads.view', 'list'));
+  afterEach(() => localStorage.removeItem('renotrack.leads.view'));
+
   it('links the appointment date to its Inspection, a missed one included', () => {
     TestBed.configureTestingModule({
       imports: [LeadsPage],

@@ -79,6 +79,8 @@ describe('i18n', () => {
       'angebotDetail.position',
       // "PDF" is a file format's name in both languages; its accessible label is translated.
       'projectDetail.downloadPdf',
+      // "Board" is the same loanword in German and English.
+      'leads.viewBoard',
     ]);
 
     const untranslated = Object.keys(german).filter(
