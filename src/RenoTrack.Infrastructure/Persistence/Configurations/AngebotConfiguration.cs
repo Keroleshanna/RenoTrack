@@ -49,6 +49,12 @@ public sealed class AngebotConfiguration : IEntityTypeConfiguration<Angebot>
         builder.Property(a => a.Status).HasConversion<string>().HasMaxLength(30);
         builder.HasIndex(a => a.Status);
 
+        // "Angebot überarbeiten": a revision points back to what it replaces, and the replaced one
+        // forward. Plain columns (no FK): both rows exist for the life of the data, and the numbers
+        // are copied because an Angebot number never changes.
+        builder.Property(a => a.RevisesAngebotNumber).HasMaxLength(30);
+        builder.Property(a => a.SupersededByAngebotNumber).HasMaxLength(30);
+
         builder.Property(a => a.CreatedByInspectorId).IsRequired();
         builder.Property(a => a.ReviewedByAdminId);
         builder.Property(a => a.SentAt);

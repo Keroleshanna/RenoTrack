@@ -17,6 +17,7 @@ using RenoTrack.Application.Angebote.Commands.ResendAngebot;
 using RenoTrack.Application.Angebote.Commands.ReturnAngebotForCorrection;
 using RenoTrack.Application.Angebote.Commands.SendAngebot;
 using RenoTrack.Application.Angebote.Commands.MarkAngebotSent;
+using RenoTrack.Application.Angebote.Commands.ReviseAngebot;
 using RenoTrack.Application.Angebote.Commands.RecordAngebotDecisionByStaff;
 using RenoTrack.Api.Public.Dtos;
 using RenoTrack.Application.Angebote.Commands.SubmitAngebotForReview;
@@ -95,6 +96,7 @@ public sealed class AngeboteController(
     ICommandHandler<ResendAngebotCommand, AngebotDto> resendHandler,
     ICommandHandler<ReturnAngebotForCorrectionCommand, AngebotDto> returnForCorrectionHandler,
     ICommandHandler<MarkAngebotSentCommand, AngebotDto> markSentHandler,
+    ICommandHandler<ReviseAngebotCommand, AngebotDto> reviseHandler,
     ICommandHandler<RecordAngebotDecisionByStaffCommand, AngebotDto> recordDecisionHandler,
     IQueryHandler<GetAngebotDocumentQuery, RenderedDocumentFile> getAngebotDocumentHandler) : ControllerBase
 {
@@ -556,6 +558,26 @@ public sealed class AngeboteController(
             cancellationToken);
 
         return Ok(angebot);
+    }
+
+    /// <summary>
+    /// "Angebot überarbeiten". Replaces a Sent or CustomerRejected Angebot with a new Draft under a
+    /// new number, with the same positions; the replaced one becomes Superseded and its customer link
+    /// stops working. Returns the revision (201). Admin only; 409 from any other status.
+    /// </summary>
+    [HttpPost("{id:int}/revise")]
+    [Authorize(Roles = Roles.Admin)]
+    [ProducesResponseType<AngebotDto>(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Revise(int id, CancellationToken cancellationToken)
+    {
+        var revision = await reviseHandler.HandleAsync(
+            new ReviseAngebotCommand(id, RevisedByAdminId: CurrentUserId()),
+            cancellationToken);
+
+        return CreatedAtAction(nameof(GetById), new { id = revision.Id }, revision);
     }
 
     /// <summary>

@@ -38,6 +38,7 @@ type Confirmable =
   | 'send'
   | 'resend'
   | 'markSent'
+  | 'revise'
   | 'customerApproved'
   | 'convert'
   | null;
@@ -133,7 +134,7 @@ export class AngebotDetailPage {
           ? 2
           : status === 'Sent'
             ? 3
-            : status === 'CustomerApproved' || status === 'CustomerRejected'
+            : status === 'CustomerApproved' || status === 'CustomerRejected' || status === 'Superseded'
               ? 5
               : 0;
 
@@ -532,6 +533,8 @@ export class AngebotDetailPage {
         return t.resendTitle;
       case 'markSent':
         return t.markSentTitle;
+      case 'revise':
+        return t.reviseTitle;
       case 'customerApproved':
         return t.customerApprovedTitle;
       case 'convert':
@@ -560,6 +563,8 @@ export class AngebotDetailPage {
         return t.resendBody;
       case 'markSent':
         return t.markSentBody;
+      case 'revise':
+        return t.reviseBody;
       case 'customerApproved':
         return t.customerApprovedBody;
       case 'convert':
@@ -614,6 +619,23 @@ export class AngebotDetailPage {
         this.perform(this.api.resendAngebot(this.id), t.resent, undefined, () =>
           this.confirming.set(null),
         );
+        return;
+      case 'revise':
+        // Like converting: the result is a different Angebot, so the screen moves to it.
+        this.busy.set(true);
+        this.api.reviseAngebot(this.id).subscribe({
+          next: (revision) => {
+            this.busy.set(false);
+            this.confirming.set(null);
+            this.notifier.success(t.revised);
+            void this.router.navigate(['/angebote', revision.id]);
+          },
+          error: (error: unknown) => {
+            this.busy.set(false);
+            this.confirming.set(null);
+            this.notifier.error(this.messageFor(error));
+          },
+        });
         return;
       case 'markSent':
         this.perform(this.api.markAngebotSent(this.id), t.markedSent, undefined, () =>

@@ -77,7 +77,7 @@ public sealed class DuplicateAngebotCommandHandler(
             angebotNumber,
             command.InspectorId);
 
-        CopyTree(source, duplicate);
+        AngebotTreeCopy.CopyTree(source, duplicate);
 
         targetLead.MarkAngebotInProgress(); // Domain self-guard (Status == InspectionDone)
 

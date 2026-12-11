@@ -62,6 +62,8 @@ export interface AngebotCapabilities {
   readonly canMarkSent: boolean;
   /** "Kunde hat zugesagt / abgelehnt" — the answer came by phone, mail or in person. */
   readonly canRecordDecision: boolean;
+  /** "Angebot überarbeiten" — the customer wants changes, or declined: a new number replaces it. */
+  readonly canRevise: boolean;
   readonly canConvertToProject: boolean;
   readonly canSaveCustomItemToCatalog: boolean;
 
@@ -109,6 +111,7 @@ export function capabilitiesFor(
     canResend: isAdmin && status === 'Sent',
     canMarkSent: isAdmin && status === 'ApprovedInternally',
     canRecordDecision: isAdmin && status === 'Sent',
+    canRevise: isAdmin && (status === 'Sent' || status === 'CustomerRejected'),
     canConvertToProject: isAdmin && status === 'CustomerApproved',
     canSaveCustomItemToCatalog: isInspector,
     canDuplicate: isInspector,

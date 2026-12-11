@@ -147,6 +147,8 @@ const ANGEBOT_TONES: Record<AngebotStatusDto, Tone> = {
   Sent: 'sent',
   CustomerApproved: 'won',
   CustomerRejected: 'lost',
+  // Grey, like a void invoice: replaced on purpose, not lost.
+  Superseded: 'new',
 };
 
 /** `Void` is grey, not red: cancelling an invoice is a deliberate act, not a failure. */

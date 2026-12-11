@@ -34,6 +34,10 @@ namespace RenoTrack.Application.Common.Documents;
 /// True while the offer has not been approved internally: the PDF is then marked <c>ENTWURF</c>
 /// across every page, so an unreviewed offer cannot pass for the one the company stands behind.
 /// </param>
+/// <param name="ReplacesAngebotNumber">
+/// Set on a revision ("Angebot überarbeiten"): the number of the Angebot it replaces, printed under
+/// the date so the customer knows which one counts.
+/// </param>
 public sealed record AngebotDocument(
     string AngebotNumber,
     DateOnly IssuedOn,
@@ -42,7 +46,8 @@ public sealed record AngebotDocument(
     IReadOnlyList<DocumentVatLine> VatBreakdown,
     string NetTotal,
     string GrossTotal,
-    bool IsDraft = false);
+    bool IsDraft = false,
+    string? ReplacesAngebotNumber = null);
 
 /// <summary>Who a document is addressed to. Absent lines are omitted rather than printed empty.</summary>
 public sealed record DocumentRecipient(string Name, string? Address);

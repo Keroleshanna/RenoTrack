@@ -667,6 +667,7 @@ public class AngebotTests
         nameof(Angebot.Send),
         nameof(Angebot.RecordCustomerApproval),
         nameof(Angebot.RecordCustomerRejection),
+        nameof(Angebot.Supersede),
     ];
 
     [Fact]
@@ -811,6 +812,11 @@ public class AngebotTests
                 var a = CreateAngebotInStatus(AngebotStatus.Sent);
                 return (a, () => a.RecordCustomerRejection("zu teuer"));
             }
+            case nameof(Angebot.Supersede):
+            {
+                var a = CreateAngebotInStatus(AngebotStatus.Sent);
+                return (a, () => a.Supersede(42, "ANG-2026-00042"));
+            }
             default:
                 throw new ArgumentOutOfRangeException(nameof(mutator), mutator, "Not in the inventory.");
         }
@@ -836,10 +842,83 @@ public class AngebotTests
             nameof(Angebot.Send) => a.Send,
             nameof(Angebot.RecordCustomerApproval) => a.RecordCustomerApproval,
             nameof(Angebot.RecordCustomerRejection) => () => a.RecordCustomerRejection(),
+            nameof(Angebot.Supersede) => () => a.Supersede(42, "ANG-2026-00042"),
             _ => throw new ArgumentOutOfRangeException(nameof(mutator), mutator, "Not in the inventory."),
         };
 
         return (a, act);
+    }
+
+    // ---- Angebot überarbeiten (revision) --------------------------------
+
+    [Fact]
+    public void Supersede_IsAllowedOnlyFromSentOrCustomerRejected() =>
+        AssertTransitionOnlyAllowedFrom(
+            [AngebotStatus.Sent, AngebotStatus.CustomerRejected],
+            angebot => angebot.Supersede(42, "ANG-2026-00042"),
+            nameof(Angebot.Supersede));
+
+    [Fact]
+    public void Supersede_KeepsTheDocumentAndPointsToTheRevision()
+    {
+        var angebot = CreateAngebotInStatus(AngebotStatus.Sent);
+        var gross = angebot.GrossTotal;
+        var version = angebot.Version;
+
+        angebot.Supersede(42, " ANG-2026-00042 ");
+
+        Assert.Equal(AngebotStatus.Superseded, angebot.Status);
+        Assert.Equal(42, angebot.SupersededByAngebotId);
+        Assert.Equal("ANG-2026-00042", angebot.SupersededByAngebotNumber);
+        Assert.Equal(gross, angebot.GrossTotal);
+        Assert.Single(angebot.Sections);
+        Assert.Equal(version + 1, angebot.Version);
+    }
+
+    [Fact]
+    public void Supersede_RefusesAnUnsavedRevision()
+    {
+        var angebot = CreateAngebotInStatus(AngebotStatus.Sent);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => angebot.Supersede(0, "ANG-2026-00042"));
+        Assert.Equal(AngebotStatus.Sent, angebot.Status);
+    }
+
+    [Fact]
+    public void ASupersededAngebotIsLockedForEditing()
+    {
+        var angebot = CreateAngebotInStatus(AngebotStatus.Superseded);
+
+        Assert.Throws<InvalidOperationException>(() => angebot.AddSection("Neu", 2));
+    }
+
+    [Theory]
+    [InlineData(AngebotStatus.Sent)]
+    [InlineData(AngebotStatus.CustomerRejected)]
+    public void CreateRevisionOf_StartsADraftForTheSameLeadThatPointsBack(AngebotStatus status)
+    {
+        var previous = CreateAngebotInStatus(status);
+
+        var revision = Angebot.CreateRevisionOf(previous, "ANG-2026-00042");
+
+        Assert.Equal(AngebotStatus.Draft, revision.Status);
+        Assert.Equal(previous.LeadId, revision.LeadId);
+        Assert.Equal(previous.InspectionId, revision.InspectionId);
+        Assert.Equal(previous.CreatedByInspectorId, revision.CreatedByInspectorId);
+        Assert.Equal(previous.AngebotNumber, revision.RevisesAngebotNumber);
+        Assert.Empty(revision.Sections);
+    }
+
+    [Theory]
+    [InlineData(AngebotStatus.Draft)]
+    [InlineData(AngebotStatus.ApprovedInternally)]
+    [InlineData(AngebotStatus.CustomerApproved)]
+    [InlineData(AngebotStatus.Superseded)]
+    public void CreateRevisionOf_RefusesAnythingButSentOrDeclined(AngebotStatus status)
+    {
+        var previous = CreateAngebotInStatus(status);
+
+        Assert.Throws<InvalidOperationException>(() => Angebot.CreateRevisionOf(previous, "ANG-2026-00042"));
     }
 
     // ---- Test helpers ------------------------------------------------
@@ -879,6 +958,9 @@ public class AngebotTests
                 return angebot;
             case AngebotStatus.CustomerRejected:
                 angebot.RecordCustomerRejection();
+                return angebot;
+            case AngebotStatus.Superseded:
+                angebot.Supersede(99, "ANG-2026-00099");
                 return angebot;
             default:
                 throw new ArgumentOutOfRangeException(nameof(status), status, "Unreachable AngebotStatus in test helper.");

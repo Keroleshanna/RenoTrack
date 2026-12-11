@@ -20,6 +20,7 @@ using RenoTrack.Application.Angebote.Commands.ResendAngebot;
 using RenoTrack.Application.Angebote.Commands.ReturnAngebotForCorrection;
 using RenoTrack.Application.Angebote.Commands.SendAngebot;
 using RenoTrack.Application.Angebote.Commands.MarkAngebotSent;
+using RenoTrack.Application.Angebote.Commands.ReviseAngebot;
 using RenoTrack.Application.Angebote.Commands.RecordAngebotDecisionByStaff;
 using RenoTrack.Application.Angebote.Commands.RemoveAngebotItem;
 using RenoTrack.Application.Angebote.Commands.UpdateAngebotItem;
@@ -198,6 +199,7 @@ public static class DependencyInjection
         services.AddScoped<IValidator<DuplicateAngebotCommand>, DuplicateAngebotCommandValidator>();
         services.AddScoped<IValidator<SendAngebotCommand>, SendAngebotCommandValidator>();
         services.AddScoped<IValidator<MarkAngebotSentCommand>, MarkAngebotSentCommandValidator>();
+        services.AddScoped<IValidator<ReviseAngebotCommand>, ReviseAngebotCommandValidator>();
         services.AddScoped<IValidator<RecordAngebotDecisionByStaffCommand>, RecordAngebotDecisionByStaffCommandValidator>();
         services.AddScoped<IValidator<ResendAngebotCommand>, ResendAngebotCommandValidator>();
         services.AddScoped<IValidator<GetPublicAngebotByTokenQuery>, GetPublicAngebotByTokenQueryValidator>();
@@ -268,6 +270,7 @@ public static class DependencyInjection
         services.AddScoped<ICommandHandler<DuplicateAngebotCommand, AngebotDto>, DuplicateAngebotCommandHandler>();
         services.AddScoped<ICommandHandler<SendAngebotCommand, AngebotDto>, SendAngebotCommandHandler>();
         services.AddScoped<ICommandHandler<MarkAngebotSentCommand, AngebotDto>, MarkAngebotSentCommandHandler>();
+        services.AddScoped<ICommandHandler<ReviseAngebotCommand, AngebotDto>, ReviseAngebotCommandHandler>();
         services.AddScoped<ICommandHandler<RecordAngebotDecisionByStaffCommand, AngebotDto>, RecordAngebotDecisionByStaffCommandHandler>();
         services.AddScoped<ICommandHandler<ResendAngebotCommand, AngebotDto>, ResendAngebotCommandHandler>();
 

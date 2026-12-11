@@ -330,6 +330,11 @@ export class RenoTrackApi {
     return this.http.post<AngebotHeaderDto>(`/api/v1/angebote/${id}/mark-sent`, {});
   }
 
+  /** "Angebot überarbeiten": returns the new Draft that replaces this Angebot. Admin only. */
+  reviseAngebot(id: number): Observable<AngebotHeaderDto> {
+    return this.http.post<AngebotHeaderDto>(`/api/v1/angebote/${id}/revise`, {});
+  }
+
   /**
    * The Admin records the customer's answer, given by phone, mail or in person. A reason only with
    * a rejection; the server refuses one with an approval.

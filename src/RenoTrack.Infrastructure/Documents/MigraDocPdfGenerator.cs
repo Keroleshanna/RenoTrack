@@ -124,6 +124,14 @@ public sealed class MigraDocPdfGenerator(CompanyLegalIdentityOptions companyIden
             $"Datum: {document.IssuedOn.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}");
         date.Format.SpaceAfter = Unit.FromCentimeter(0.6);
 
+        // A revision says which earlier Angebot it replaces, so the customer knows which one counts.
+        if (document.ReplacesAngebotNumber is { } replaced)
+        {
+            date.Format.SpaceAfter = Unit.FromCentimeter(0);
+            var replaces = section.AddParagraph($"Dieses Angebot ersetzt Angebot {replaced}.");
+            replaces.Format.SpaceAfter = Unit.FromCentimeter(0.6);
+        }
+
         foreach (var documentSection in document.Sections)
         {
             AddSection(section, documentSection);

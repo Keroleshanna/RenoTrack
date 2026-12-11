@@ -23,6 +23,19 @@
             {{ t().angebotDetail.createdOn }}
             {{ angebot.createdAt | date: t().formats.date : undefined : locale() }}
           </p>
+          <!-- "Angebot überarbeiten": the chain between a replaced quote and its revision. -->
+          @if (angebot.revisesAngebotId && angebot.revisesAngebotNumber) {
+            <p class="rt-caption head__revision">
+              {{ t().angebotDetail.replaces }}
+              <a [routerLink]="['/angebote', angebot.revisesAngebotId]">{{ angebot.revisesAngebotNumber }}</a>
+            </p>
+          }
+          @if (angebot.supersededByAngebotId && angebot.supersededByAngebotNumber) {
+            <p class="rt-caption head__revision">
+              {{ t().angebotDetail.replacedBy }}
+              <a [routerLink]="['/angebote', angebot.supersededByAngebotId]">{{ angebot.supersededByAngebotNumber }}</a>
+            </p>
+          }
         </div>
         <app-status-chip kind="angebot" [value]="angebot.status" />
       </header>
@@ -306,6 +319,7 @@
             capabilities().canResend ||
             capabilities().canMarkSent ||
             capabilities().canRecordDecision ||
+            capabilities().canRevise ||
             capabilities().canConvertToProject ||
             capabilities().canDuplicate
           ) {
@@ -393,6 +407,12 @@
               @if (capabilities().canMarkSent) {
                 <button type="button" class="rt-button" [disabled]="busy()" (click)="confirm('markSent')">
                   {{ t().angebotDetail.markSent }}
+                </button>
+              }
+              <!-- The customer wants changes, or declined: a revision with a new number replaces it. -->
+              @if (capabilities().canRevise) {
+                <button type="button" class="rt-button" [disabled]="busy()" (click)="confirm('revise')">
+                  {{ t().angebotDetail.revise }}
                 </button>
               }
               <!-- The customer's answer by phone, mail or in person; the link stays valid until then. -->

@@ -57,6 +57,7 @@ describe('Angebot capabilities', () => {
         expect(capabilities.canResend).toBeFalse();
       expect(capabilities.canMarkSent).toBeFalse();
       expect(capabilities.canRecordDecision).toBeFalse();
+        expect(capabilities.canRevise).toBeFalse();
         expect(capabilities.canConvertToProject).toBeFalse();
       }
     });
@@ -142,6 +143,12 @@ describe('Angebot capabilities', () => {
       expect(decidable).toEqual(['Sent']);
     });
 
+    it('revises only a sent or declined quote', () => {
+      const revisable = OTHER.filter((status) => capabilitiesFor('admin', status).canRevise);
+
+      expect(revisable).toEqual(['Sent', 'CustomerRejected']);
+    });
+
     it('converts only a customer-approved quote (BR-2)', () => {
       const convertible = OTHER.filter(
         (status) => capabilitiesFor('admin', status).canConvertToProject,
@@ -182,6 +189,7 @@ describe('Angebot capabilities', () => {
       expect(capabilities.canResend).toBeFalse();
       expect(capabilities.canMarkSent).toBeFalse();
       expect(capabilities.canRecordDecision).toBeFalse();
+      expect(capabilities.canRevise).toBeFalse();
       expect(capabilities.canConvertToProject).toBeFalse();
       expect(capabilities.canSaveCustomItemToCatalog).toBeFalse();
       expect(capabilities.canDuplicate).toBeFalse();

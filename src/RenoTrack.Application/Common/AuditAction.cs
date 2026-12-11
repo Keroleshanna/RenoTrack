@@ -289,4 +289,10 @@ public enum AuditAction
     /// the other visit milestones, with the old and the new time in <c>details</c>.
     /// </summary>
     InspectionRescheduled,
+
+    /// <summary>
+    /// An Admin replaced a sent or declined Angebot with a revision under a new number ("Angebot
+    /// überarbeiten"). Logged against the replaced <c>Angebot</c>, with both numbers in <c>details</c>.
+    /// </summary>
+    AngebotRevised,
 }

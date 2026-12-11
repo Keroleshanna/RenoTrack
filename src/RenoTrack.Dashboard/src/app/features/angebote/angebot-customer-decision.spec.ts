@@ -2,7 +2,7 @@ import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 
 import { AngebotDetailDto, AngebotStatusDto } from '../../core/api/contracts';
 import { Auth, Role } from '../../core/auth/auth';
@@ -206,5 +206,67 @@ describe('Angebot detail — sent outside RenoTrack and the customer decision', 
 
     expect(notifier.error).toHaveBeenCalledWith(DE.angebotDetail.convertNeedsContact);
     http.expectNone('/api/v1/angebote/1/convert-to-project');
+  });
+
+  // ---- Angebot überarbeiten -------------------------------------------------
+
+  it('revises a sent quote into a new one and opens it', () => {
+    render('admin', 'Sent');
+    const router = TestBed.inject(Router);
+    const navigate = spyOn(router, 'navigate').and.resolveTo(true);
+
+    buttonLabelled(DE.angebotDetail.revise)!.click();
+    fixture.detectChanges();
+    confirmIn(DE.angebotDetail.confirm.reviseTitle);
+
+    const request = http.expectOne('/api/v1/angebote/1/revise');
+    expect(request.request.method).toBe('POST');
+    request.flush({ id: 9, angebotNumber: 'ANG-2026-00009', status: 'Draft' });
+
+    expect(notifier.success).toHaveBeenCalledWith(DE.angebotDetail.revised);
+    expect(navigate).toHaveBeenCalledWith(['/angebote', 9]);
+  });
+
+  it('offers to revise a declined quote too, but not an approved one', () => {
+    render('admin', 'CustomerRejected');
+    expect(buttonLabelled(DE.angebotDetail.revise)).toBeDefined();
+    http.verify();
+    TestBed.resetTestingModule();
+
+    render('admin', 'ApprovedInternally');
+    expect(buttonLabelled(DE.angebotDetail.revise)).toBeUndefined();
+  });
+
+  it('links a replaced quote to its revision', () => {
+    notifier = jasmine.createSpyObj<Notifier>('Notifier', ['success', 'error']);
+    download = jasmine.createSpyObj<DocumentDownload>('DocumentDownload', ['save']);
+    TestBed.configureTestingModule({
+      imports: [AngebotDetailPage],
+      providers: [
+        provideHttpClient(withInterceptors([authInterceptor])),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '1' }) } } },
+        { provide: Auth, useValue: { role: signal<Role | null>('admin'), token: null, hasStoredRefreshToken: false } },
+        { provide: Notifier, useValue: notifier },
+        { provide: DocumentDownload, useValue: download },
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(AngebotDetailPage);
+    fixture.detectChanges();
+    http.expectOne('/api/v1/angebote/1').flush({
+      ...detail('Superseded'),
+      supersededByAngebotId: 9,
+      supersededByAngebotNumber: 'ANG-2026-00009',
+    });
+    http.expectOne('/api/v1/angebote/1/review-comments').flush([]);
+    http.expectOne('/api/v1/leads/3').flush({ id: 3, name: 'Erika Musterfrau' });
+    http.expectOne((request) => request.url === '/api/v1/users').flush([]);
+    fixture.detectChanges();
+
+    const link = (fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>('a[href="/angebote/9"]');
+    expect(link?.textContent?.trim()).toBe('ANG-2026-00009');
+    expect(buttonLabelled(DE.angebotDetail.revise)).toBeUndefined();
   });
 });
