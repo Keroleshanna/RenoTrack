@@ -107,4 +107,36 @@ public class CreateLeadCommandHandlerTests
         Assert.Empty(_auditService.Calls);
         Assert.Empty(_emailSender.NewWebsiteLeadNotifications);
     }
+
+    // ---- Optional contact details (Kleinanzeigen) ---------------------------
+
+    [Fact]
+    public async Task AManualLeadMayHaveNeitherPhoneNorEmail()
+    {
+        var result = await _handler.HandleAsync(
+            ValidCommand(LeadSource.Kleinanzeigen, createdByUserId: 2) with { Phone = null, Email = "" },
+            CancellationToken.None);
+
+        Assert.Null(result.Phone);
+        Assert.Null(result.Email);
+        Assert.Equal(LeadSource.Kleinanzeigen, result.Source);
+    }
+
+    [Theory]
+    [InlineData(null, "jane@example.com")]
+    [InlineData("0176 1234567", null)]
+    public async Task AWebsiteLeadStillNeedsBoth(string? phone, string? email)
+    {
+        await Assert.ThrowsAsync<ValidationException>(() => _handler.HandleAsync(
+            ValidCommand(LeadSource.Website) with { Phone = phone, Email = email },
+            CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task AnEmailThatIsGivenMustBeValid()
+    {
+        await Assert.ThrowsAsync<ValidationException>(() => _handler.HandleAsync(
+            ValidCommand(LeadSource.Kleinanzeigen, createdByUserId: 2) with { Email = "not-an-email" },
+            CancellationToken.None));
+    }
 }

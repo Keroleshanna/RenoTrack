@@ -33,8 +33,8 @@ namespace RenoTrack.Application.Leads.Commands.UpdateLeadContactDetails;
 public sealed record UpdateLeadContactDetailsCommand(
     int LeadId,
     string Name,
-    string Phone,
-    string Email,
+    string? Phone,
+    string? Email,
     string? Address,
     int? RequestingInspectorId,
     int PerformedByUserId);

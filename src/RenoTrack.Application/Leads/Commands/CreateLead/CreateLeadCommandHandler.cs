@@ -43,7 +43,8 @@ public sealed class CreateLeadCommandHandler(
         if (command.Source == LeadSource.Website)
         {
             await emailSender.SendNewWebsiteLeadNotificationAsync(
-                new NewWebsiteLeadNotification(lead.Id, lead.Name, lead.Phone, lead.Email),
+                // The validator requires both for a website Lead, so neither is null here.
+                new NewWebsiteLeadNotification(lead.Id, lead.Name, lead.Phone!, lead.Email!),
                 cancellationToken);
         }
 

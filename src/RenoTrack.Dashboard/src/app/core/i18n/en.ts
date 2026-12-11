@@ -225,6 +225,7 @@ export const EN: Strings = {
     unassigned: 'Unassigned',
     noVisit: 'Not scheduled',
     visitDone: 'done',
+    contactMissing: 'Contact details missing',
     newLead: 'New lead',
     view: 'View',
     viewBoard: 'Board',
@@ -239,7 +240,7 @@ export const EN: Strings = {
   leadForm: {
     createTitle: 'Add a lead',
     createHint:
-      'For enquiries that arrive by telephone or email. Enquiries from the website contact form are created automatically.',
+      'For enquiries by phone, email or Kleinanzeigen. Phone and email can be added later. Enquiries through the website contact form are created automatically.',
     editTitle: 'Correct contact details',
     editHint:
       'Only the contact details change. Status, assignment and notes are left untouched.',
@@ -250,6 +251,7 @@ export const EN: Strings = {
     notes: 'Notes',
     source: 'Source',
     optional: 'optional',
+    invalidEmail: 'Please enter a valid email address.',
     created: 'Lead created.',
     updated: 'Contact details updated.',
   },
@@ -379,6 +381,10 @@ export const EN: Strings = {
     changesRequested: 'Changes were requested.',
     converted: 'Project created.',
     markSent: 'Mark as sent',
+    sendNeedsEmail:
+      'This Lead has no email address. Add it to the Lead, or send the PDF yourself and use “Mark as sent”.',
+    convertNeedsContact:
+      "The customer's phone and email are still missing. Add them to the Lead first, then convert to a project.",
     markedSent: 'The quote is marked as sent.',
     customerApproved: 'Customer accepted',
     customerRejected: 'Customer declined',
@@ -878,6 +884,7 @@ export const EN: Strings = {
     Website: 'Website',
     Phone: 'Phone',
     Email: 'Email',
+    Kleinanzeigen: 'Kleinanzeigen',
   },
 
   filters: {

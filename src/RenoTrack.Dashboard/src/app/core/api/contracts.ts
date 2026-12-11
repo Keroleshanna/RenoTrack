@@ -113,7 +113,7 @@ export const LEAD_DISQUALIFICATION_REASONS = [
 
 export type LeadDisqualificationReasonDto = (typeof LEAD_DISQUALIFICATION_REASONS)[number];
 
-export type LeadSourceDto = 'Website' | 'Phone' | 'Email';
+export type LeadSourceDto = 'Website' | 'Phone' | 'Email' | 'Kleinanzeigen';
 
 /**
  * The sources an Admin may choose when logging a Lead by hand (FR-2.1).
@@ -122,15 +122,17 @@ export type LeadSourceDto = 'Website' | 'Phone' | 'Email';
  * `Website` is not expressible, so the manual path can never claim an enquiry arrived through a
  * form nobody filled in — which would fire FR-9.2's new-website-Lead notification (D86).
  */
-export const MANUAL_LEAD_SOURCES = ['Phone', 'Email'] as const;
+export const MANUAL_LEAD_SOURCES = ['Phone', 'Email', 'Kleinanzeigen'] as const;
 
 export type ManualLeadSourceDto = (typeof MANUAL_LEAD_SOURCES)[number];
 
 export interface LeadDto {
   readonly id: number;
   readonly name: string;
-  readonly phone: string;
-  readonly email: string;
+  /** Null for a Lead entered without it (a Kleinanzeigen enquiry often has a name only). */
+  readonly phone: string | null;
+  /** Null like {@link phone}. RenoTrack cannot email the Angebot until it is known. */
+  readonly email: string | null;
   readonly address: string | null;
   readonly notes: string | null;
   readonly source: LeadSourceDto;
@@ -587,7 +589,7 @@ export interface InspectionDetailDto {
   readonly leadId: number;
   readonly leadName: string;
   readonly leadAddress: string | null;
-  readonly leadPhone: string;
+  readonly leadPhone: string | null;
   readonly scheduledAt: string;
   readonly inspectorId: number;
   readonly notes: string | null;

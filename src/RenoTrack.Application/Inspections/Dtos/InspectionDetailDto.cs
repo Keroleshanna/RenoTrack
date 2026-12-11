@@ -37,7 +37,7 @@ public sealed record InspectionDetailDto(
     int LeadId,
     string LeadName,
     string? LeadAddress,
-    string LeadPhone,
+    string? LeadPhone,
     DateTime ScheduledAt,
     int InspectorId,
     string? Notes,

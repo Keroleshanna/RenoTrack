@@ -430,4 +430,19 @@ public class ConvertAngebotToProjectCommandHandlerTests
         angebot.RecordCustomerApproval();
         return angebot;
     }
+
+    // ---- Lead without contact details (Kleinanzeigen) ----------------------
+
+    [Fact]
+    public async Task ALeadWithoutPhoneAndEmailCannotBecomeACustomerYet()
+    {
+        var (angebot, lead) = SeedCustomerApproved();
+        lead.UpdateContactDetails(lead.Name, null, null, lead.Address);
+
+        var ex = await Assert.ThrowsAsync<ConflictException>(
+            () => _handler.HandleAsync(CommandFor(angebot), CancellationToken.None));
+
+        Assert.Contains("phone and email", ex.Message);
+        Assert.Empty(_customerRepository.AddedCustomers);
+    }
 }

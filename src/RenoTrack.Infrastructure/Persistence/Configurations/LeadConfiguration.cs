@@ -21,8 +21,8 @@ public sealed class LeadConfiguration : IEntityTypeConfiguration<Lead>
         // same values, so a request that passes validation always fits the column (Slice 7). The
         // numbers are unchanged, so this is not a schema change.
         builder.Property(l => l.Name).IsRequired().HasMaxLength(Lead.MaxNameLength);
-        builder.Property(l => l.Phone).IsRequired().HasMaxLength(Lead.MaxPhoneLength);
-        builder.Property(l => l.Email).IsRequired().HasMaxLength(Lead.MaxEmailLength);
+        builder.Property(l => l.Phone).IsRequired(false).HasMaxLength(Lead.MaxPhoneLength);
+        builder.Property(l => l.Email).IsRequired(false).HasMaxLength(Lead.MaxEmailLength);
         builder.Property(l => l.Address).HasMaxLength(Lead.MaxAddressLength);
         builder.Property(l => l.Notes).HasMaxLength(Lead.MaxNotesLength);
 

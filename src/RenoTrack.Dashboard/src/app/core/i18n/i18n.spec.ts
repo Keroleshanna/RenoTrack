@@ -47,6 +47,7 @@ describe('i18n', () => {
       'nav.leads',
       'leads.title',
       'leadSource.Website',
+      'leadSource.Kleinanzeigen',
       'leadStatus.New',
       'language.de',
       'language.en',

@@ -251,7 +251,8 @@ public sealed class NotificationRetryExecutor(
 
         // Current values, deliberately: the retry re-sends what is true now, not a snapshot of what
         // was true when the first attempt failed. The row stores no copy to disagree with (D69).
-        return new NewWebsiteLeadNotification(lead.Id, lead.Name, lead.Phone, lead.Email);
+        // A website Lead, the only kind this notification is for, always has both.
+        return new NewWebsiteLeadNotification(lead.Id, lead.Name, lead.Phone ?? string.Empty, lead.Email ?? string.Empty);
     }
 
     private async Task<AngebotSubmittedForReviewNotification> BuildSubmittedForReviewAsync(
@@ -327,7 +328,9 @@ public sealed class NotificationRetryExecutor(
         var link = await RequireUsableTokenLinkAsync(
             TokenLinkEntityType.Angebot, angebot.Id, $"Angebot {angebot.AngebotNumber}", cancellationToken);
 
-        return new AngebotReadyNotification(angebot.Id, angebot.AngebotNumber, lead.Name, lead.Email, link.Token);
+        // Only ever queued by a send that checked the address; an address removed since is a vanished recipient.
+        var email = string.IsNullOrWhiteSpace(lead.Email) ? throw Vanished($"The email address of Lead {lead.Id}") : lead.Email;
+        return new AngebotReadyNotification(angebot.Id, angebot.AngebotNumber, lead.Name, email, link.Token);
     }
 
     private async Task<InvoiceReadyNotification> BuildInvoiceReadyAsync(int invoiceId, CancellationToken cancellationToken)

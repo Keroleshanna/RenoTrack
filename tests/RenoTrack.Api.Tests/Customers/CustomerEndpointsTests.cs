@@ -274,7 +274,7 @@ public sealed class CustomerEndpointsTests(RenoTrackApiFactory factory)
         context.Leads.Add(lead);
         await context.SaveChangesAsync();
 
-        var customer = Customer.Create(lead.Id, lead.Name, lead.Email, lead.Phone, address);
+        var customer = Customer.Create(lead.Id, lead.Name, lead.Email!, lead.Phone!, address);
         context.Customers.Add(customer);
         await context.SaveChangesAsync();
 

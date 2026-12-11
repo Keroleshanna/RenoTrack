@@ -6,8 +6,8 @@ namespace RenoTrack.Application.Leads.Dtos;
 public sealed record LeadDto(
     int Id,
     string Name,
-    string Phone,
-    string Email,
+    string? Phone,
+    string? Email,
     string? Address,
     string? Notes,
     LeadSource Source,

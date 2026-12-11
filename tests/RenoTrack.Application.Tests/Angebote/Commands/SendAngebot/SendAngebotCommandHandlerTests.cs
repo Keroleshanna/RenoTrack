@@ -247,4 +247,20 @@ public class SendAngebotCommandHandlerTests
         await Assert.ThrowsAsync<ValidationException>(
             () => _handler.HandleAsync(new SendAngebotCommand(1, SentByAdminId: 0), CancellationToken.None));
     }
+
+    // ---- Lead without email (Kleinanzeigen) --------------------------------
+
+    [Fact]
+    public async Task HandleAsync_RefusesToEmailALeadWithoutAnAddress_AndChangesNothing()
+    {
+        var (angebot, lead) = SeedApprovedAngebotAndLead();
+        lead.UpdateContactDetails(lead.Name, lead.Phone, null, null);
+
+        await Assert.ThrowsAsync<ConflictException>(
+            () => _handler.HandleAsync(new SendAngebotCommand(angebot.Id, AdminId), CancellationToken.None));
+
+        Assert.Equal(AngebotStatus.ApprovedInternally, angebot.Status);
+        Assert.Empty(_tokenLinkRepository.AddedTokenLinks);
+        Assert.Empty(_emailSender.AngebotReadyNotifications);
+    }
 }

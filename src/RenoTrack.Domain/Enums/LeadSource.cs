@@ -14,5 +14,8 @@ public enum LeadSource
     Phone,
 
     /// <summary>Logged manually by Admin after an email exchange. SRS FR-2.1.</summary>
-    Email
+    Email,
+
+    /// <summary>An enquiry through Kleinanzeigen, entered by hand. Often name and appointment only.</summary>
+    Kleinanzeigen
 }

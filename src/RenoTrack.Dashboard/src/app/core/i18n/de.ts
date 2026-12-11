@@ -231,6 +231,7 @@ export const DE = {
     unassigned: 'Nicht zugewiesen',
     noVisit: 'Nicht geplant',
     visitDone: 'erledigt',
+    contactMissing: 'Kontaktdaten fehlen',
     newLead: 'Neuer Lead',
     view: 'Ansicht',
     viewBoard: 'Board',
@@ -245,7 +246,7 @@ export const DE = {
   leadForm: {
     createTitle: 'Neuen Lead anlegen',
     createHint:
-      'Für Anfragen, die telefonisch oder per E-Mail eingehen. Anfragen über das Kontaktformular der Website werden automatisch angelegt.',
+      'Für Anfragen per Telefon, E-Mail oder Kleinanzeigen. Telefon und E-Mail können später ergänzt werden. Anfragen über das Kontaktformular der Website werden automatisch angelegt.',
     editTitle: 'Kontaktdaten korrigieren',
     editHint:
       'Nur die Kontaktdaten werden geändert. Status, Zuweisung und Notizen bleiben unverändert.',
@@ -256,6 +257,7 @@ export const DE = {
     notes: 'Notizen',
     source: 'Quelle',
     optional: 'optional',
+    invalidEmail: 'Bitte eine gültige E-Mail-Adresse eingeben.',
     created: 'Lead wurde angelegt.',
     updated: 'Kontaktdaten wurden aktualisiert.',
   },
@@ -385,6 +387,10 @@ export const DE = {
     changesRequested: 'Änderungen wurden angefordert.',
     converted: 'Projekt wurde angelegt.',
     markSent: 'Als versendet markieren',
+    sendNeedsEmail:
+      'Für diesen Lead ist keine E-Mail-Adresse hinterlegt. Bitte beim Lead ergänzen oder das PDF selbst schicken und „Als versendet markieren“ nutzen.',
+    convertNeedsContact:
+      'Telefon und E-Mail des Kunden fehlen noch. Bitte zuerst beim Lead ergänzen, dann in ein Projekt umwandeln.',
     markedSent: 'Das Angebot ist als versendet markiert.',
     customerApproved: 'Kunde hat zugesagt',
     customerRejected: 'Kunde hat abgelehnt',
@@ -891,6 +897,7 @@ export const DE = {
     Website: 'Website',
     Phone: 'Telefon',
     Email: 'E-Mail',
+    Kleinanzeigen: 'Kleinanzeigen',
   },
 
   filters: {
