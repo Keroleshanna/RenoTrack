@@ -43,6 +43,9 @@ using RenoTrack.Application.Invoices.Commands.RecordPayment;
 using RenoTrack.Application.Invoices.Commands.SendInvoice;
 using RenoTrack.Application.Invoices.Commands.VoidInvoice;
 using RenoTrack.Application.Invoices.Queries.GetInvoiceDocument;
+using RenoTrack.Application.Common.Documents;
+using RenoTrack.Application.Invoices.Queries.GetInvoiceDraftDocument;
+using RenoTrack.Application.Angebote.Queries.GetAngebotDocument;
 using RenoTrack.Application.Invoices.Queries.GetInvoices;
 using RenoTrack.Application.Invoices.Queries.GetReceivables;
 using RenoTrack.Application.Invoices.Queries.GetPublicInvoiceByToken;
@@ -216,6 +219,8 @@ public static class DependencyInjection
         services.AddScoped<IValidator<VoidInvoiceCommand>, VoidInvoiceCommandValidator>();
         services.AddScoped<IValidator<GetPublicInvoiceByTokenQuery>, GetPublicInvoiceByTokenQueryValidator>();
         services.AddScoped<IValidator<GetInvoiceDocumentQuery>, GetInvoiceDocumentQueryValidator>();
+        services.AddScoped<IValidator<GetInvoiceDraftDocumentQuery>, GetInvoiceDraftDocumentQueryValidator>();
+        services.AddScoped<IValidator<GetAngebotDocumentQuery>, GetAngebotDocumentQueryValidator>();
         services.AddScoped<IValidator<GetPublicInvoiceDocumentByTokenQuery>, GetPublicInvoiceDocumentByTokenQueryValidator>();
     }
 
@@ -324,6 +329,8 @@ public static class DependencyInjection
 
         // The Admin's download of an issued invoice's archived PDF (Phase 14 Slice 3a, D113).
         services.AddScoped<IQueryHandler<GetInvoiceDocumentQuery, InvoiceDocumentFile>, GetInvoiceDocumentQueryHandler>();
+        services.AddScoped<IQueryHandler<GetInvoiceDraftDocumentQuery, RenderedDocumentFile>, GetInvoiceDraftDocumentQueryHandler>();
+        services.AddScoped<IQueryHandler<GetAngebotDocumentQuery, RenderedDocumentFile>, GetAngebotDocumentQueryHandler>();
         services.AddScoped<IQueryHandler<GetPublicInvoiceByTokenQuery, PublicInvoiceDto>, GetPublicInvoiceByTokenQueryHandler>();
 
         // The customer's download of the same archive through their token link (Phase 14 Slice 3b, D114).

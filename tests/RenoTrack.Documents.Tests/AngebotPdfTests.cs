@@ -194,4 +194,39 @@ public sealed class AngebotPdfTests
         Assert.Contains("Bodenaufbau", text, StringComparison.Ordinal);
         Assert.Single(text.Split("Feinsteinzeug", StringSplitOptions.None).Skip(1));
     }
+
+    [Fact]
+    public void A_draft_angebot_is_marked_ENTWURF()
+    {
+        var text = TextOf(new MigraDocPdfGenerator(CompleteIdentity())
+            .RenderAngebot(SampleDocument() with { IsDraft = true }));
+
+        Assert.Contains("ENTWURF", text, StringComparison.Ordinal);
+        Assert.Contains("ANG-2026-00042", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_approved_angebot_carries_no_draft_mark()
+    {
+        var text = TextOf(Render());
+
+        Assert.DoesNotContain("ENTWURF", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_draft_mark_is_on_every_page()
+    {
+        var many = Enumerable.Range(1, 80)
+            .Select(index => new DocumentLine($"1.{index}", $"Leistung {index}", null, "1 Stk", "10,00 €", "19 %", "10,00 €"))
+            .ToList();
+        var pdf = new MigraDocPdfGenerator(CompleteIdentity()).RenderAngebot(
+            SampleDocument() with { IsDraft = true, Sections = [new DocumentSection("Viele Positionen", many, "800,00 €")] });
+
+        using var stream = new MemoryStream(pdf);
+        using var document = PdfDocument.Open(stream);
+
+        Assert.True(document.NumberOfPages > 1);
+        Assert.All(document.GetPages(), page =>
+            Assert.Contains("ENTWURF", string.Join(" ", page.GetWords().Select(word => word.Text)), StringComparison.Ordinal));
+    }
 }

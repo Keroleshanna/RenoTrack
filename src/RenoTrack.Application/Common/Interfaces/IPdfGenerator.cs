@@ -37,4 +37,12 @@ public interface IPdfGenerator
     /// D113, BR-15). Nothing renders an issued invoice again.
     /// </summary>
     byte[] RenderInvoice(InvoiceDocument document);
+
+    /// <summary>
+    /// Renders a <c>Draft</c> Invoice as a preview, marked <c>ENTWURF</c> across every page and
+    /// headed as a draft. It is never stored and never sent: the issued document is still rendered
+    /// exactly once, by the send handler (BR-15). A preview is for the Admin to check, or to show the
+    /// customer what is coming — the watermark keeps it from passing as the invoice itself.
+    /// </summary>
+    byte[] RenderInvoiceDraft(InvoiceDocument document);
 }

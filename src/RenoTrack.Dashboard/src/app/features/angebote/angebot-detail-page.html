@@ -308,6 +308,19 @@
             capabilities().canDuplicate
           ) {
             <footer class="actions">
+              <!-- The offer as a PDF, to send from the company's own mailbox. Changes nothing. -->
+              @if (!isEmptyDocument()) {
+                <button
+                  type="button"
+                  class="rt-button"
+                  [disabled]="downloadingPdf()"
+                  [attr.aria-busy]="downloadingPdf()"
+                  [attr.title]="pdfIsDraft() ? t().angebotDetail.downloadPdfDraftHint : null"
+                  (click)="downloadPdf()"
+                >
+                  {{ t().angebotDetail.downloadPdf }}
+                </button>
+              }
               <!--
                 FR-4.11. Offered from every status: a decided quote is the most useful template there
                 is, and §3's own wording covers past drafts and decided quotes alike.

@@ -11,6 +11,7 @@ using RenoTrack.Application.Invoices.Commands.RecordPayment;
 using RenoTrack.Application.Invoices.Commands.SendInvoice;
 using RenoTrack.Application.Invoices.Commands.VoidInvoice;
 using RenoTrack.Application.Invoices.Dtos;
+using RenoTrack.Application.Invoices.Queries.GetInvoiceDraftDocument;
 using RenoTrack.Application.Invoices.Queries.GetInvoiceDocument;
 using RenoTrack.Application.Invoices.Queries.GetInvoices;
 using RenoTrack.Application.Invoices.Queries.GetReceivables;
@@ -63,7 +64,8 @@ public sealed class InvoicesController(
     ICommandHandler<VoidInvoiceCommand, InvoiceDto> voidInvoiceHandler,
     IQueryHandler<GetInvoicesQuery, PagedResult<InvoiceListItemDto>> getInvoicesHandler,
     IQueryHandler<GetReceivablesQuery, ReceivablesSummaryDto> getReceivablesHandler,
-    IQueryHandler<GetInvoiceDocumentQuery, InvoiceDocumentFile> getInvoiceDocumentHandler) : ControllerBase
+    IQueryHandler<GetInvoiceDocumentQuery, InvoiceDocumentFile> getInvoiceDocumentHandler,
+    IQueryHandler<GetInvoiceDraftDocumentQuery, RenderedDocumentFile> getInvoiceDraftDocumentHandler) : ControllerBase
 {
     /// <summary>
     /// The Invoice list, filterable by status, Project and due date. Admin only (§5).
@@ -248,6 +250,32 @@ public sealed class InvoicesController(
     {
         var document = await getInvoiceDocumentHandler.HandleAsync(
             new GetInvoiceDocumentQuery(id),
+            cancellationToken);
+
+        Response.Headers.CacheControl = "no-store";
+        Response.Headers.XContentTypeOptions = "nosniff";
+
+        return File(document.Content, InvoiceDocumentFileName.PdfContentType, document.FileName);
+    }
+
+    /// <summary>
+    /// A preview PDF of a <c>Draft</c> Invoice, marked ENTWURF on every page. Admin only.
+    /// </summary>
+    /// <remarks>
+    /// Rendered on request and never stored: the issued document is still rendered once, on send
+    /// (BR-15). 409 once the invoice is no longer a Draft (its archived document is the invoice), or
+    /// when the address or description the invoice needs is missing — the same refusal sending gives.
+    /// </remarks>
+    [HttpGet("{id:int}/preview")]
+    [ProducesResponseType<FileContentResult>(StatusCodes.Status200OK, InvoiceDocumentFileName.PdfContentType)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> GetPreview(int id, CancellationToken cancellationToken)
+    {
+        var document = await getInvoiceDraftDocumentHandler.HandleAsync(
+            new GetInvoiceDraftDocumentQuery(id),
             cancellationToken);
 
         Response.Headers.CacheControl = "no-store";

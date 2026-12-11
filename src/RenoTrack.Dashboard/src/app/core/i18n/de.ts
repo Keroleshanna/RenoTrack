@@ -287,6 +287,9 @@ export const DE = {
 
   /** Das Angebotsdokument — Wireframes D1 (Erstellung) und D3 (Prüfung). */
   angebotDetail: {
+    downloadPdf: 'PDF herunterladen',
+    downloadPdfDraftHint: 'Noch nicht freigegeben – das PDF trägt den Vermerk „Entwurf“.',
+    downloadPdfFailed: 'Das PDF konnte nicht erstellt werden.',
     progress: 'Fortschritt',
     steps: {
       draft: 'Entwurf',
@@ -596,6 +599,10 @@ export const DE = {
     downloadPdf: 'PDF',
     downloadPdfLabel: 'PDF herunterladen: Rechnung',
     documentDownloadFailed: 'Das Rechnungsdokument konnte nicht geladen werden.',
+    previewPdf: 'Vorschau (PDF)',
+    previewPdfLabel: 'Vorschau als PDF (Entwurf): Rechnung',
+    previewRefused:
+      'Die Vorschau konnte nicht erstellt werden. Bitte prüfen Sie, ob eine Rechnungsanschrift und eine Leistungsbeschreibung hinterlegt sind.',
     markPaid: 'Als bezahlt buchen',
     markPaidHint: 'Es wird immer der volle Rechnungsbetrag gebucht.',
     paidAt: 'Zahlungseingang am',

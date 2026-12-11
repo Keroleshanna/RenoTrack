@@ -31,6 +31,29 @@ public sealed class FakePdfGenerator : IPdfGenerator
         return System.Text.Encoding.ASCII.GetBytes($"%PDF-fake invoice {document.InvoiceNumber} #{RenderedInvoices.Count}");
     }
 
-    public byte[] RenderAngebot(AngebotDocument document) =>
-        throw new NotSupportedException("No Application handler renders an Angebot.");
+    public List<InvoiceDocument> RenderedInvoiceDrafts { get; } = [];
+
+    public List<AngebotDocument> RenderedAngebote { get; } = [];
+
+    public byte[] RenderInvoiceDraft(InvoiceDocument document)
+    {
+        if (RenderFailure is not null)
+        {
+            throw RenderFailure;
+        }
+
+        RenderedInvoiceDrafts.Add(document);
+        return System.Text.Encoding.ASCII.GetBytes($"%PDF-fake invoice draft {document.InvoiceNumber}");
+    }
+
+    public byte[] RenderAngebot(AngebotDocument document)
+    {
+        if (RenderFailure is not null)
+        {
+            throw RenderFailure;
+        }
+
+        RenderedAngebote.Add(document);
+        return System.Text.Encoding.ASCII.GetBytes($"%PDF-fake angebot {document.AngebotNumber}");
+    }
 }

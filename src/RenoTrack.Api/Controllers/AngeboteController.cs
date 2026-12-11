@@ -19,10 +19,12 @@ using RenoTrack.Application.Angebote.Commands.SendAngebot;
 using RenoTrack.Application.Angebote.Commands.SubmitAngebotForReview;
 using RenoTrack.Application.Angebote.Dtos;
 using RenoTrack.Application.Angebote.Queries.GetAngebotById;
+using RenoTrack.Application.Angebote.Queries.GetAngebotDocument;
 using RenoTrack.Application.Angebote.Queries.GetAngebote;
 using RenoTrack.Application.Angebote.Queries.GetAngebotReviewComments;
 using RenoTrack.Application.Angebote.Queries.GetLeadAngebote;
 using RenoTrack.Application.Common;
+using RenoTrack.Application.Common.Documents;
 using RenoTrack.Application.Common.Exceptions;
 using RenoTrack.Domain.Enums;
 
@@ -88,7 +90,8 @@ public sealed class AngeboteController(
     ICommandHandler<DuplicateAngebotCommand, AngebotDto> duplicateHandler,
     ICommandHandler<SendAngebotCommand, AngebotDto> sendHandler,
     ICommandHandler<ResendAngebotCommand, AngebotDto> resendHandler,
-    ICommandHandler<ReturnAngebotForCorrectionCommand, AngebotDto> returnForCorrectionHandler) : ControllerBase
+    ICommandHandler<ReturnAngebotForCorrectionCommand, AngebotDto> returnForCorrectionHandler,
+    IQueryHandler<GetAngebotDocumentQuery, RenderedDocumentFile> getAngebotDocumentHandler) : ControllerBase
 {
     /// <summary>
     /// Creates a Draft Angebot for a Lead (SRS FR-4.1). Owning Inspector only.
@@ -133,6 +136,30 @@ public sealed class AngeboteController(
             cancellationToken);
 
         return Ok(angebot);
+    }
+
+    /// <summary>
+    /// The Angebot as a PDF, rendered on request so it can be sent from the company's own mailbox.
+    /// Same readers as <see cref="GetById"/>: Admin any, Inspector their own.
+    /// </summary>
+    /// <remarks>
+    /// Until it is approved internally the PDF is marked ENTWURF. Nothing is stored and nothing
+    /// changes; delivered with <c>no-store</c> and <c>nosniff</c> like every document.
+    /// </remarks>
+    [HttpGet("{id:int}/document")]
+    [ProducesResponseType<FileContentResult>(StatusCodes.Status200OK, InvoiceDocumentFileName.PdfContentType)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetDocument(int id, CancellationToken cancellationToken)
+    {
+        var document = await getAngebotDocumentHandler.HandleAsync(
+            new GetAngebotDocumentQuery(id, RequestingInspectorId()),
+            cancellationToken);
+
+        Response.Headers.CacheControl = "no-store";
+        Response.Headers.XContentTypeOptions = "nosniff";
+
+        return File(document.Content, InvoiceDocumentFileName.PdfContentType, document.FileName);
     }
 
     /// <summary>

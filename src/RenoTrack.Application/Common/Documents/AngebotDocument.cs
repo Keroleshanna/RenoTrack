@@ -30,6 +30,10 @@ namespace RenoTrack.Application.Common.Documents;
 /// <param name="VatBreakdown">One line per VAT rate present, as the Domain computed it.</param>
 /// <param name="NetTotal">Formatted net total.</param>
 /// <param name="GrossTotal">Formatted gross total.</param>
+/// <param name="IsDraft">
+/// True while the offer has not been approved internally: the PDF is then marked <c>ENTWURF</c>
+/// across every page, so an unreviewed offer cannot pass for the one the company stands behind.
+/// </param>
 public sealed record AngebotDocument(
     string AngebotNumber,
     DateOnly IssuedOn,
@@ -37,7 +41,8 @@ public sealed record AngebotDocument(
     IReadOnlyList<DocumentSection> Sections,
     IReadOnlyList<DocumentVatLine> VatBreakdown,
     string NetTotal,
-    string GrossTotal);
+    string GrossTotal,
+    bool IsDraft = false);
 
 /// <summary>Who a document is addressed to. Absent lines are omitted rather than printed empty.</summary>
 public sealed record DocumentRecipient(string Name, string? Address);

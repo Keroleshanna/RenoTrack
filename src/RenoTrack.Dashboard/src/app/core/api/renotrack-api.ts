@@ -440,6 +440,22 @@ export class RenoTrackApi {
     return this.http.get(`/api/v1/invoices/${id}/document`, { observe: 'response', responseType: 'blob' });
   }
 
+  /**
+   * A watermarked (ENTWURF) preview of a Draft invoice, rendered on request and never stored. The
+   * issued document is still created once, on send.
+   */
+  invoicePreview(id: number): Observable<HttpResponse<Blob>> {
+    return this.http.get(`/api/v1/invoices/${id}/preview`, { observe: 'response', responseType: 'blob' });
+  }
+
+  /**
+   * An Angebot as a PDF, to send from the company's own mailbox. Marked ENTWURF until approved
+   * internally. Admin any, Inspector their own.
+   */
+  angebotDocument(id: number): Observable<HttpResponse<Blob>> {
+    return this.http.get(`/api/v1/angebote/${id}/document`, { observe: 'response', responseType: 'blob' });
+  }
+
   /** Records full payment (FR-8.4, Wireframe E3). No amount exists to send — Phase 8 is full-only. */
   markInvoicePaid(id: number, paidAt: string, method: PaymentMethodDto): Observable<InvoiceDto> {
     return this.http.post<InvoiceDto>(`/api/v1/invoices/${id}/mark-paid`, { paidAt, method });
