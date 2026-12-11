@@ -180,6 +180,8 @@ export const DE = {
       subheading: 'Nach Dringlichkeit. Jeder Eintrag führt direkt zur Arbeit.',
       nothing: 'Nichts Dringendes',
       nothingBody: 'Aktuell wartet kein Vorgang auf Ihre Entscheidung.',
+      awaitingProject: 'Angenommen – Projekt anlegen',
+      awaitingProjectHint: 'Kunde hat zugesagt, Projekt fehlt noch',
       quotesToApprove: 'Angebote zur Freigabe',
       quotesToApproveHint: 'Warten auf die Verwaltung',
       invoicesOverdue: 'Rechnungen überfällig',

@@ -175,6 +175,8 @@ export const EN: Strings = {
       subheading: 'By urgency. Every entry opens the work itself.',
       nothing: 'Nothing urgent',
       nothingBody: 'No item is waiting on your decision right now.',
+      awaitingProject: 'Accepted – create the project',
+      awaitingProjectHint: 'Customer said yes, no project yet',
       quotesToApprove: 'Quotes to approve',
       quotesToApproveHint: 'Waiting on the office',
       invoicesOverdue: 'Invoices overdue',

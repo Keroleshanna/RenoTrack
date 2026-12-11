@@ -32,7 +32,7 @@ describe('CockpitModel', () => {
   afterEach(() => http.verify());
 
   /** Answers every request the Cockpit makes, and reports which URLs were asked for. */
-  function respond(options: { leadCount?: number; overdueCount?: number } = {}): string[] {
+  function respond(options: { leadCount?: number; overdueCount?: number; awaitingProjectCount?: number } = {}): string[] {
     const urls: string[] = [];
 
     for (const request of http.match(() => true)) {
@@ -41,6 +41,13 @@ describe('CockpitModel', () => {
 
       if (url === '/api/v1/leads') {
         request.flush({ items: [], page: 1, pageSize: 1, totalCount: options.leadCount ?? 3 });
+      } else if (url === '/api/v1/angebote' && request.request.params.get('awaitingProject') === 'true') {
+        request.flush({
+          items: [{ grossTotal: 1_000 }, { grossTotal: 500 }],
+          page: 1,
+          pageSize: 25,
+          totalCount: options.awaitingProjectCount ?? 2,
+        });
       } else if (url === '/api/v1/angebote') {
         request.flush({ items: [], page: 1, pageSize: 25, totalCount: 2 });
       } else if (url === '/api/v1/projects') {
@@ -132,6 +139,35 @@ describe('CockpitModel', () => {
     );
 
     expect(countRequests.length).toBe(LEAD_STATUSES.length);
+  });
+
+  // -----------------------------------------------------------------------------------------------
+  // Angenommen – Projekt anlegen
+  // -----------------------------------------------------------------------------------------------
+
+  it('puts accepted quotes without a project first, in red, linked to exactly those quotes', () => {
+    const { cockpit } = load('admin');
+
+    const first = cockpit!.decisions[0];
+    expect(first.id).toBe('awaiting-project');
+    expect(first.severity).toBe('high');
+    expect(first.count).toBe(2);
+    expect(first.route).toEqual(['/angebote']);
+    expect(first.queryParams).toEqual({ status: 'CustomerApproved', awaitingProject: 'true' });
+    expect(first.value).toContain('1.500');
+  });
+
+  it('counts them in the decisions tile', () => {
+    const { cockpit } = load('admin');
+
+    // 2 in review + 2 awaiting a project + 2 overdue invoices.
+    expect(cockpit!.kpis.find((kpi) => kpi.id === 'decisions')?.value).toBe('6');
+  });
+
+  it('does not ask on behalf of site management, who cannot convert', () => {
+    const { urls } = load('inspector');
+
+    expect(urls.some((url) => url.includes('awaitingProject'))).toBeFalse();
   });
 
   /** An empty queue is the absence of work, not a zero to render. */

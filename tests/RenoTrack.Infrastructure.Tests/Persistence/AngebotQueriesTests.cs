@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using RenoTrack.Domain.Entities;
 using RenoTrack.Domain.Enums;
 using RenoTrack.Domain.ValueObjects;
@@ -170,5 +171,48 @@ public sealed class AngebotQueriesTests(RenoTrackDbContextFixture fixture)
         var queries = new AngebotQueries(context);
 
         Assert.Empty(await queries.GetForLeadAsync(lead.Id, null, CancellationToken.None));
+    }
+
+    // ---- awaitingProject: the Cockpit's "Angenommen – Projekt anlegen" ------------------------
+
+    [Fact]
+    public async Task GetPagedAsync_AwaitingProject_ListsOnlyAcceptedAngeboteWithoutAProject()
+    {
+        // One Inspector of its own, so the shared database's other rows cannot reach the result.
+        var inspectorId = await SeedApplicationUserAsync("Awaiting project inspector");
+
+        var (_, waiting) = await SeedAngebotAsync(NextNumber(), inspectorId);
+        var (convertedLeadId, converted) = await SeedAngebotAsync(NextNumber(), inspectorId);
+        var (_, stillSent) = await SeedAngebotAsync(NextNumber(), inspectorId);
+
+        await using (var context = fixture.CreateContext())
+        {
+            foreach (var id in new[] { waiting.Id, converted.Id, stillSent.Id })
+            {
+                var angebot = await context.Angebote.Include(a => a.Sections).ThenInclude(s => s.Items).SingleAsync(a => a.Id == id);
+                angebot.SubmitForReview();
+                angebot.Approve(inspectorId);
+                angebot.Send();
+                if (id != stillSent.Id)
+                {
+                    angebot.RecordCustomerApproval();
+                }
+            }
+            await context.SaveChangesAsync();
+
+            var customer = Customer.Create(convertedLeadId, "Schon Projekt", "projekt@example.com", "0176 0000002");
+            context.Customers.Add(customer);
+            await context.SaveChangesAsync();
+            context.Projects.Add(Project.Create(customer.Id, converted.Id, Money.FromExact(119.00m)));
+            await context.SaveChangesAsync();
+        }
+
+        await using var readContext = fixture.CreateContext();
+        var result = await new AngebotQueries(readContext)
+            .GetPagedAsync(null, inspectorId, 1, 25, awaitingProject: true, default);
+
+        var only = Assert.Single(result.Items);
+        Assert.Equal(waiting.Id, only.Id);
+        Assert.Equal(1, result.TotalCount);
     }
 }

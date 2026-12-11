@@ -119,6 +119,14 @@ export class CockpitModel {
       quotesSent: this.api.angebote({ status: 'Sent', page: 1, pageSize: PAGE_SIZE_MAX }),
       quotesDraft: this.api.angebote({ status: 'Draft', page: 1, pageSize: 1 }),
 
+      // Accepted, but nobody has pressed "In Projekt umwandeln" yet. The conversion stays a
+      // deliberate step, so the Cockpit is what keeps it from being forgotten. Admin only: only an
+      // Admin may convert.
+      awaitingProject:
+        role === 'admin'
+          ? this.api.angebote({ awaitingProject: true, page: 1, pageSize: PAGE_SIZE_MAX })
+          : of(null),
+
       // A returned quote is outstanding work for its author, exactly like an unfinished draft, and
       // it is the one state with an explicit instruction attached to it.
       quotesChangesRequested: this.api.angebote({
@@ -148,6 +156,8 @@ export class CockpitModel {
           quotesSent: data.quotesSent.items,
           quotesSentCount: data.quotesSent.totalCount,
           draftCount: data.quotesDraft.totalCount,
+          awaitingProject: data.awaitingProject?.items ?? [],
+          awaitingProjectCount: data.awaitingProject?.totalCount ?? 0,
           changesRequested: data.quotesChangesRequested.items,
           changesRequestedCount: data.quotesChangesRequested.totalCount,
           today: data.today,
@@ -175,6 +185,8 @@ export class CockpitModel {
       quotesSent: readonly AngebotListItemDto[];
       quotesSentCount: number;
       draftCount: number;
+      awaitingProject: readonly AngebotListItemDto[];
+      awaitingProjectCount: number;
       changesRequested: readonly AngebotListItemDto[];
       changesRequestedCount: number;
       today: readonly InspectionDetailDto[];
@@ -211,7 +223,13 @@ export class CockpitModel {
   }
 
   private adminKpis(
-    d: { receivables: ReceivablesSummaryDto | null; projectCount: number; quotesInReviewCount: number; overdue: readonly InvoiceListItemDto[] },
+    d: {
+      receivables: ReceivablesSummaryDto | null;
+      projectCount: number;
+      quotesInReviewCount: number;
+      awaitingProjectCount: number;
+      overdue: readonly InvoiceListItemDto[];
+    },
     sentValue: number,
   ): readonly Kpi[] {
     const t = this.i18n.t().cockpit.kpi;
@@ -264,9 +282,9 @@ export class CockpitModel {
       {
         id: 'decisions',
         label: t.decisions,
-        value: this.count(d.quotesInReviewCount + (r?.overdueCount ?? 0)),
+        value: this.count(d.quotesInReviewCount + d.awaitingProjectCount + (r?.overdueCount ?? 0)),
         hint: t.decisionsHint,
-        tone: d.quotesInReviewCount + (r?.overdueCount ?? 0) > 0 ? 'warn' : 'good',
+        tone: d.quotesInReviewCount + d.awaitingProjectCount + (r?.overdueCount ?? 0) > 0 ? 'warn' : 'good',
       },
     ];
   }
@@ -349,6 +367,8 @@ export class CockpitModel {
       quotesInReviewCount: number;
       quotesSentCount: number;
       draftCount: number;
+      awaitingProject: readonly AngebotListItemDto[];
+      awaitingProjectCount: number;
       changesRequestedCount: number;
       today: readonly InspectionDetailDto[];
       receivables: ReceivablesSummaryDto | null;
@@ -362,6 +382,16 @@ export class CockpitModel {
     const all: Decision[] =
       role === 'admin'
         ? [
+            {
+              id: 'awaiting-project',
+              severity: 'high',
+              count: d.awaitingProjectCount,
+              title: t.awaitingProject,
+              hint: t.awaitingProjectHint,
+              value: this.money(d.awaitingProject.reduce((sum, q) => sum + q.grossTotal, 0)),
+              route: ['/angebote'],
+              queryParams: { status: 'CustomerApproved', awaitingProject: 'true' },
+            },
             {
               id: 'quotes-to-approve',
               severity: 'high',

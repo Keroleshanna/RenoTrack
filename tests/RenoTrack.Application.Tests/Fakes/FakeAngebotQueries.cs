@@ -37,6 +37,8 @@ public sealed class FakeAngebotQueries : IAngebotQueries
     /// </summary>
     public List<(AngebotStatus? Status, int? RequestingInspectorId, int Page, int PageSize)> PagedCalls { get; } = [];
 
+    public List<bool> AwaitingProjectCalls { get; } = [];
+
     public PagedResult<AngebotListItemDto> PagedResult { get; set; } = new([], 1, 25, 0);
 
     public Task<PagedResult<AngebotListItemDto>> GetPagedAsync(
@@ -44,9 +46,11 @@ public sealed class FakeAngebotQueries : IAngebotQueries
         int? requestingInspectorId,
         int page,
         int pageSize,
+        bool awaitingProject,
         CancellationToken cancellationToken)
     {
         PagedCalls.Add((status, requestingInspectorId, page, pageSize));
+        AwaitingProjectCalls.Add(awaitingProject);
         return Task.FromResult(PagedResult);
     }
 }

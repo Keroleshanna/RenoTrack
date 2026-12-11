@@ -208,10 +208,12 @@ public sealed class AngeboteController(
         [FromQuery] AngebotStatus? status,
         [FromQuery] int page = Pagination.FirstPage,
         [FromQuery] int pageSize = Pagination.DefaultPageSize,
+        [FromQuery] bool awaitingProject = false,
         CancellationToken cancellationToken = default)
     {
+        // awaitingProject=true: accepted Angebote not yet turned into a Project (the Cockpit's red item).
         var result = await getAngeboteHandler.HandleAsync(
-            new GetAngeboteQuery(status, RequestingInspectorId(), page, pageSize),
+            new GetAngeboteQuery(status, RequestingInspectorId(), page, pageSize, awaitingProject),
             cancellationToken);
 
         return Ok(result);

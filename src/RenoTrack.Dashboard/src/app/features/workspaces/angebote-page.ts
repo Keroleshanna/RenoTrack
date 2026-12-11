@@ -144,8 +144,13 @@ export class AngebotePage extends WorkspacePage<AngebotListItemDto> {
   }
 
   protected fetch(status: string | null, page: number): Observable<PagedResult<AngebotListItemDto>> {
+    // The Cockpit links here with ?awaitingProject=true: accepted, but not yet a Project. Choosing
+    // another status filter drops it, like the invoice list's ?overdue=true.
+    const awaitingProject = this.route.snapshot.queryParamMap.get('awaitingProject') === 'true';
+
     return this.api.angebote({
       status: (status as AngebotStatusDto | null) ?? undefined,
+      awaitingProject: awaitingProject || undefined,
       page,
       pageSize: this.pageSize,
     });
