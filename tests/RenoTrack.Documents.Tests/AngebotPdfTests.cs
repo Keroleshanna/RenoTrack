@@ -206,6 +206,21 @@ public sealed class AngebotPdfTests
     }
 
     [Fact]
+    public void A_revision_names_the_angebot_it_replaces()
+    {
+        var text = TextOf(new MigraDocPdfGenerator(CompleteIdentity())
+            .RenderAngebot(SampleDocument() with { ReplacesAngebotNumber = "ANG-2026-00001" }));
+
+        Assert.Contains("Dieses Angebot ersetzt Angebot ANG-2026-00001.", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_ordinary_angebot_replaces_nothing()
+    {
+        Assert.DoesNotContain("ersetzt", TextOf(Render()), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void An_approved_angebot_carries_no_draft_mark()
     {
         var text = TextOf(Render());

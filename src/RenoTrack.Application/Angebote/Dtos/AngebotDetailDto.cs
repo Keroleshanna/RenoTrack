@@ -53,7 +53,13 @@ public sealed record AngebotDetailDto(
     IReadOnlyList<SectionDetailDto> Sections,
 
     // D115: what the builder and review screens send back as `expectedVersion`. Opaque.
-    int Version);
+    int Version,
+
+    // "Angebot überarbeiten": the Angebot this one replaces, and the one that replaced it.
+    int? RevisesAngebotId = null,
+    string? RevisesAngebotNumber = null,
+    int? SupersededByAngebotId = null,
+    string? SupersededByAngebotNumber = null);
 
 public static class AngebotDetailMappingExtensions
 {
@@ -94,7 +100,11 @@ public static class AngebotDetailMappingExtensions
             .OrderBy(section => section.SortOrder)
             .ThenBy(section => section.Id)
             .Select(section => section.ToDetailDto(itemIdsSavedToCatalog))],
-        angebot.Version);
+        angebot.Version,
+        angebot.RevisesAngebotId,
+        angebot.RevisesAngebotNumber,
+        angebot.SupersededByAngebotId,
+        angebot.SupersededByAngebotNumber);
 
     public static SectionDetailDto ToDetailDto(
         this AngebotSection section,

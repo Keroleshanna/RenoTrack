@@ -259,7 +259,8 @@ public sealed class StaffAccountService(
         var activeAngebote = await dbContext.Angebote.CountAsync(
             angebot => angebot.CreatedByInspectorId == inspectorId
                 && angebot.Status != AngebotStatus.CustomerApproved
-                && angebot.Status != AngebotStatus.CustomerRejected,
+                && angebot.Status != AngebotStatus.CustomerRejected
+                && angebot.Status != AngebotStatus.Superseded,
             cancellationToken);
 
         return new InspectorOpenWorkDto(openLeads, openInspections, activeAngebote);

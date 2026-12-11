@@ -71,7 +71,8 @@ public static class AngebotDocumentFactory
                 .ToList(),
             DocumentFormatting.Money(angebot.NetTotal.Amount),
             DocumentFormatting.Money(angebot.GrossTotal.Amount),
-            IsDraft: DraftStatuses.Contains(angebot.Status));
+            IsDraft: DraftStatuses.Contains(angebot.Status),
+            ReplacesAngebotNumber: angebot.RevisesAngebotNumber);
     }
 
     /// <summary>The stored unit code as a reader expects it on paper: <c>m2</c> prints as <c>m²</c>.</summary>

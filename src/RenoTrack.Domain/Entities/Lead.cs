@@ -215,6 +215,23 @@ public sealed class Lead
     }
 
     /// <summary>
+    /// <c>AngebotSent</c> or <c>Lost</c> → <c>AngebotInProgress</c>: the Angebot is being revised
+    /// ("Angebot überarbeiten"), so the Lead is back to having a quote in work. A Lost Lead is reopened
+    /// only this way: the customer turned the quote down, and a better one is on its way.
+    /// </summary>
+    public void ReopenForRevisedAngebot()
+    {
+        if (Status is not (LeadStatus.AngebotSent or LeadStatus.Lost))
+        {
+            throw new InvalidOperationException(
+                $"Cannot perform '{nameof(ReopenForRevisedAngebot)}': Lead {Id} is in status '{Status}', " +
+                $"expected '{LeadStatus.AngebotSent}' or '{LeadStatus.Lost}'.");
+        }
+
+        Status = LeadStatus.AngebotInProgress;
+    }
+
+    /// <summary>
     /// BR-16, D120: <c>New</c>, <c>InspectionScheduled</c> or <c>InspectionDone</c> →
     /// <c>Disqualified</c> (terminal). Refused once an Angebot exists, because that Angebot, and
     /// later the customer's working link, would have to be withdrawn first.

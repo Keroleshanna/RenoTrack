@@ -278,6 +278,7 @@ export const EN: Strings = {
       Sent: 'Sent',
       CustomerApproved: 'Accepted',
       CustomerRejected: 'Declined',
+      Superseded: 'Replaced',
     },
   },
 
@@ -386,6 +387,10 @@ export const EN: Strings = {
     convertNeedsContact:
       "The customer's phone and email are still missing. Add them to the Lead first, then convert to a project.",
     markedSent: 'The quote is marked as sent.',
+    revise: 'Revise quote',
+    revised: 'The revision is ready. Change the positions and submit it for review.',
+    replaces: 'Replaces',
+    replacedBy: 'Replaced by',
     customerApproved: 'Customer accepted',
     customerRejected: 'Customer declined',
     decisionRecorded: "The customer's decision was saved.",
@@ -430,6 +435,9 @@ export const EN: Strings = {
       convertTitle: 'Create the project?',
       convertBody:
         'The accepted quote becomes a project with the agreed order value.',
+      reviseTitle: 'Revise this quote?',
+      reviseBody:
+        "A new quote with a new number and the same positions is created for you to change. This quote stays saved as it is and is marked “Replaced”; the customer's link stops working.",
       markSentTitle: 'Mark as sent?',
       markSentBody:
         'For quotes you sent yourself as a PDF, e.g. from the company mailbox. RenoTrack sends no email. You record the customer\'s answer yourself afterwards.',

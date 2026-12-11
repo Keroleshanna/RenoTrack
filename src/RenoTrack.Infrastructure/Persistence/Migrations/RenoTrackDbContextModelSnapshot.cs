@@ -196,11 +196,25 @@ namespace RenoTrack.Infrastructure.Persistence.Migrations
                     b.Property<int?>("ReviewedByAdminId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("RevisesAngebotId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("RevisesAngebotNumber")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
                     b.Property<DateTime?>("SentAt")
                         .HasColumnType("datetime2");
 
                     b.Property<string>("Status")
                         .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<int?>("SupersededByAngebotId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SupersededByAngebotNumber")
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
 

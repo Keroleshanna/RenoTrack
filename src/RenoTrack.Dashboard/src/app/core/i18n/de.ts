@@ -284,6 +284,7 @@ export const DE = {
       Sent: 'Versendet',
       CustomerApproved: 'Angenommen',
       CustomerRejected: 'Abgelehnt',
+      Superseded: 'Ersetzt',
     },
   },
 
@@ -392,6 +393,10 @@ export const DE = {
     convertNeedsContact:
       'Telefon und E-Mail des Kunden fehlen noch. Bitte zuerst beim Lead ergänzen, dann in ein Projekt umwandeln.',
     markedSent: 'Das Angebot ist als versendet markiert.',
+    revise: 'Angebot überarbeiten',
+    revised: 'Die Überarbeitung ist angelegt. Ändern Sie die Positionen und reichen Sie sie zur Prüfung ein.',
+    replaces: 'Ersetzt',
+    replacedBy: 'Ersetzt durch',
     customerApproved: 'Kunde hat zugesagt',
     customerRejected: 'Kunde hat abgelehnt',
     decisionRecorded: 'Die Entscheidung des Kunden wurde gespeichert.',
@@ -437,6 +442,9 @@ export const DE = {
       convertTitle: 'Projekt anlegen?',
       convertBody:
         'Aus dem angenommenen Angebot wird ein Projekt mit dem vereinbarten Auftragswert erstellt.',
+      reviseTitle: 'Angebot überarbeiten?',
+      reviseBody:
+        'Es entsteht ein neues Angebot mit neuer Nummer und denselben Positionen, das Sie ändern können. Dieses Angebot bleibt unverändert gespeichert und wird als „Ersetzt“ markiert; der Link des Kunden funktioniert nicht mehr.',
       markSentTitle: 'Als versendet markieren?',
       markSentBody:
         'Für Angebote, die Sie selbst als PDF verschickt haben, z. B. aus dem Firmenpostfach. RenoTrack sendet keine E-Mail. Die Zusage oder Absage des Kunden tragen Sie danach selbst ein.',

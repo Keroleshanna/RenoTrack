@@ -32,6 +32,7 @@ public sealed class AngebotRepository(RenoTrackDbContext dbContext) : IAngebotRe
         await dbContext.Angebote.AnyAsync(
             a => a.LeadId == leadId
                 && a.Status != AngebotStatus.CustomerApproved
-                && a.Status != AngebotStatus.CustomerRejected,
+                && a.Status != AngebotStatus.CustomerRejected
+                && a.Status != AngebotStatus.Superseded,
             cancellationToken);
 }

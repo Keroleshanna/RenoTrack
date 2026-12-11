@@ -155,6 +155,7 @@ export const ANGEBOT_STATUSES = [
   'Sent',
   'CustomerApproved',
   'CustomerRejected',
+  'Superseded',
 ] as const;
 
 export type AngebotStatusDto = (typeof ANGEBOT_STATUSES)[number];
@@ -299,6 +300,12 @@ export interface AngebotDetailDto {
    * overwrite it. Always taken from this read, never from a command response (D81).
    */
   readonly version: number;
+  /** "Angebot überarbeiten": the Angebot this one replaces, if it is a revision. */
+  readonly revisesAngebotId?: number | null;
+  readonly revisesAngebotNumber?: string | null;
+  /** The revision that replaced this Angebot, once it is `Superseded`. */
+  readonly supersededByAngebotId?: number | null;
+  readonly supersededByAngebotNumber?: string | null;
 }
 
 /** What a section/item removal returns — the refreshed header totals, not the tree. */

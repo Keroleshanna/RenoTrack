@@ -53,6 +53,18 @@ public sealed class Angebot
     /// </remarks>
     public string? DecisionReason { get; private set; }
 
+    /// <summary>Set on a revision: the Angebot it replaces. Numbers never change, so the copy is safe.</summary>
+    public int? RevisesAngebotId { get; private set; }
+
+    /// <summary>The number of <see cref="RevisesAngebotId"/>, printed as "ersetzt …" on the document.</summary>
+    public string? RevisesAngebotNumber { get; private set; }
+
+    /// <summary>Set by <see cref="Supersede"/>: the revision that replaced this Angebot.</summary>
+    public int? SupersededByAngebotId { get; private set; }
+
+    /// <summary>The number of <see cref="SupersededByAngebotId"/>.</summary>
+    public string? SupersededByAngebotNumber { get; private set; }
+
     /// <summary>
     /// The stored maximum for <see cref="DecisionReason"/>, matching `Angebote.DecisionReason`'s
     /// <c>nvarchar(1000)</c> (migration #12). Public so the Application layer's shape validator
@@ -143,6 +155,29 @@ public sealed class Angebot
     /// </summary>
     public static Angebot Create(int leadId, int? inspectionId, string angebotNumber, int createdByInspectorId) =>
         new(leadId, inspectionId, angebotNumber, createdByInspectorId);
+
+    /// <summary>
+    /// A new Draft that replaces <paramref name="previous"/>, for the same Lead, Inspection and
+    /// author, under a new number. The tree is copied by the caller through the ordinary mutators,
+    /// as for a duplicate; <see cref="Supersede"/> closes the previous one.
+    /// </summary>
+    public static Angebot CreateRevisionOf(Angebot previous, string angebotNumber)
+    {
+        ArgumentNullException.ThrowIfNull(previous);
+        if (previous.Status is not (AngebotStatus.Sent or AngebotStatus.CustomerRejected))
+        {
+            throw new InvalidOperationException(
+                $"Cannot revise Angebot {previous.Id}: it is in status '{previous.Status}', " +
+                $"expected '{AngebotStatus.Sent}' or '{AngebotStatus.CustomerRejected}'.");
+        }
+
+        var revision = new Angebot(previous.LeadId, previous.InspectionId, angebotNumber, previous.CreatedByInspectorId)
+        {
+            RevisesAngebotId = previous.Id,
+            RevisesAngebotNumber = previous.AngebotNumber,
+        };
+        return revision;
+    }
 
     /// <summary>Sequence Diagram §4 "Add a Section". See <see cref="EnsureEditable"/> for the edit-lock/ChangesRequested-reopening rule.</summary>
     public AngebotSection AddSection(string title, int sortOrder)
@@ -441,6 +476,30 @@ public sealed class Angebot
         Status = AngebotStatus.CustomerRejected;
         DecisionAt = DateTime.UtcNow;
         DecisionReason = trimmed;
+        IncrementVersion();
+    }
+
+    /// <summary>
+    /// <c>Sent</c> or <c>CustomerRejected</c> → <c>Superseded</c> (terminal), when a revision with a
+    /// new number replaces this Angebot. Nothing on the document changes; only its status and the
+    /// pointer to the revision. The caller expires the customer's link.
+    /// </summary>
+    public void Supersede(int revisionId, string revisionNumber)
+    {
+        if (Status is not (AngebotStatus.Sent or AngebotStatus.CustomerRejected))
+        {
+            throw new InvalidOperationException(
+                $"Cannot perform '{nameof(Supersede)}': Angebot {Id} is in status '{Status}', " +
+                $"expected '{AngebotStatus.Sent}' or '{AngebotStatus.CustomerRejected}'.");
+        }
+        if (revisionId <= 0)
+            throw new ArgumentOutOfRangeException(nameof(revisionId), "The revision must be saved first.");
+        if (string.IsNullOrWhiteSpace(revisionNumber))
+            throw new ArgumentException("The revision number is required.", nameof(revisionNumber));
+
+        Status = AngebotStatus.Superseded;
+        SupersededByAngebotId = revisionId;
+        SupersededByAngebotNumber = revisionNumber.Trim();
         IncrementVersion();
     }
 

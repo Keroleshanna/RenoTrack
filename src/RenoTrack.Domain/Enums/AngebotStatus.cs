@@ -27,5 +27,12 @@ public enum AngebotStatus
     CustomerApproved,
 
     /// <summary>Terminal — Lead rejected via token link. StateMachine.md §2.1, FR-6.3.</summary>
-    CustomerRejected
+    CustomerRejected,
+
+    /// <summary>
+    /// Terminal — replaced by a revised Angebot with a new number ("Angebot überarbeiten"). Reached
+    /// from <see cref="Sent"/> or <see cref="CustomerRejected"/>. The document the customer received
+    /// stays exactly as it was (GoBD); the revision is a new Angebot that points back to it.
+    /// </summary>
+    Superseded
 }

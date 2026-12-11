@@ -5,12 +5,13 @@ import {
   provideBrowserGlobalErrorListeners,
   provideZoneChangeDetection,
 } from '@angular/core';
-import { provideRouter, withInMemoryScrolling } from '@angular/router';
+import { provideRouter, RouteReuseStrategy, withInMemoryScrolling } from '@angular/router';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 
 import { routes } from './app.routes';
 import { authInterceptor } from './core/auth/auth-interceptor';
+import { ParamRouteReuseStrategy } from './core/routing/param-route-reuse-strategy';
 
 // Locale data for both languages is registered by `core/i18n/i18n.ts`, not here: the module that
 // hands out `locale()` is what must guarantee that locale is usable, and registering it there means
@@ -20,6 +21,7 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideZoneChangeDetection({ eventCoalescing: true }),
     provideRouter(routes, withInMemoryScrolling({ scrollPositionRestoration: 'enabled' })),
+    { provide: RouteReuseStrategy, useClass: ParamRouteReuseStrategy },
 
     // Every call goes to a relative `/api/v1/...` path (D74), so the same code works unchanged under
     // Architecture.md §13's same-origin hosting option; `proxy.conf.json` bridges the two ports in

@@ -179,6 +179,31 @@ public class LeadTests
     public void MarkLost_OnlyAllowedFromAngebotSent() =>
         AssertTransitionOnlyAllowedFrom(LeadStatus.AngebotSent, l => l.MarkLost(), nameof(Lead.MarkLost));
 
+    [Theory]
+    [InlineData(LeadStatus.AngebotSent)]
+    [InlineData(LeadStatus.Lost)]
+    public void ReopenForRevisedAngebot_PutsTheLeadBackInProgress(LeadStatus status)
+    {
+        var lead = CreateLeadInStatus(status);
+
+        lead.ReopenForRevisedAngebot();
+
+        Assert.Equal(LeadStatus.AngebotInProgress, lead.Status);
+    }
+
+    [Theory]
+    [InlineData(LeadStatus.New)]
+    [InlineData(LeadStatus.AngebotInProgress)]
+    [InlineData(LeadStatus.Won)]
+    [InlineData(LeadStatus.Disqualified)]
+    public void ReopenForRevisedAngebot_RefusesEveryOtherStatus(LeadStatus status)
+    {
+        var lead = CreateLeadInStatus(status);
+
+        Assert.Throws<InvalidOperationException>(() => lead.ReopenForRevisedAngebot());
+        Assert.Equal(status, lead.Status);
+    }
+
     // ---- AssignInspector -------------------------------------------------
     // Administrative action, deliberately independent of LeadStatus (Architecture.md §6.2).
 

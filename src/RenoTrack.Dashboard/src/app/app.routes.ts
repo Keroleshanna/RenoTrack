@@ -62,6 +62,8 @@ export const routes: Routes = [
     // and what differs is capability, not layout. See `angebot-capabilities.ts`.
     path: 'angebote/:id',
     canActivate: [authGuard],
+    // A duplicate or a revision opens from this same page: a new id must be a new page.
+    data: { newPagePerParam: true },
     loadComponent: () =>
       import('./features/angebote/angebot-detail-page').then((m) => m.AngebotDetailPage),
   },
