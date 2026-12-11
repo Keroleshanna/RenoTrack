@@ -37,6 +37,8 @@ type Confirmable =
   | 'returnForCorrection'
   | 'send'
   | 'resend'
+  | 'markSent'
+  | 'customerApproved'
   | 'convert'
   | null;
 
@@ -230,6 +232,11 @@ export class AngebotDetailPage {
       validators: [Validators.required, Validators.min(0)],
     }),
     vatRate: new FormControl<VatRateDto>('Standard', { nonNullable: true }),
+  });
+
+  protected readonly rejectDialogOpen = signal(false);
+  protected readonly rejectForm = new FormGroup({
+    reason: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(1000)] }),
   });
 
   protected readonly changesForm = new FormGroup({
@@ -516,6 +523,10 @@ export class AngebotDetailPage {
         return t.sendTitle;
       case 'resend':
         return t.resendTitle;
+      case 'markSent':
+        return t.markSentTitle;
+      case 'customerApproved':
+        return t.customerApprovedTitle;
       case 'convert':
         return t.convertTitle;
       default:
@@ -540,6 +551,10 @@ export class AngebotDetailPage {
         return t.sendBody;
       case 'resend':
         return t.resendBody;
+      case 'markSent':
+        return t.markSentBody;
+      case 'customerApproved':
+        return t.customerApprovedBody;
       case 'convert':
         return t.convertBody;
       default:
@@ -588,6 +603,19 @@ export class AngebotDetailPage {
           this.confirming.set(null),
         );
         return;
+      case 'markSent':
+        this.perform(this.api.markAngebotSent(this.id), t.markedSent, undefined, () =>
+          this.confirming.set(null),
+        );
+        return;
+      case 'customerApproved':
+        this.perform(
+          this.api.recordAngebotDecision(this.id, 'Approve'),
+          t.decisionRecorded,
+          undefined,
+          () => this.confirming.set(null),
+        );
+        return;
       case 'convert':
         // The one action whose result is a *different* aggregate, so it navigates rather than
         // reloading: staying on the quote would leave the user on the document they just finished
@@ -610,6 +638,25 @@ export class AngebotDetailPage {
       default:
         return;
     }
+  }
+
+  protected openRejectDialog(): void {
+    this.rejectForm.reset({ reason: '' });
+    this.rejectDialogOpen.set(true);
+  }
+
+  /** Saves the customer's rejection, with the reason they gave if any. */
+  protected recordRejection(): void {
+    if (this.rejectForm.invalid) {
+      this.rejectForm.markAllAsTouched();
+      return;
+    }
+
+    this.perform(
+      this.api.recordAngebotDecision(this.id, 'Reject', this.rejectForm.getRawValue().reason.trim()),
+      this.t().angebotDetail.decisionRecorded,
+      () => this.rejectDialogOpen.set(false),
+    );
   }
 
   protected openChangesDialog(): void {

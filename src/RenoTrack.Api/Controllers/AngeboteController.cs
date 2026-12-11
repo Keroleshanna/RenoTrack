@@ -16,6 +16,9 @@ using RenoTrack.Application.Angebote.Commands.RequestAngebotChanges;
 using RenoTrack.Application.Angebote.Commands.ResendAngebot;
 using RenoTrack.Application.Angebote.Commands.ReturnAngebotForCorrection;
 using RenoTrack.Application.Angebote.Commands.SendAngebot;
+using RenoTrack.Application.Angebote.Commands.MarkAngebotSent;
+using RenoTrack.Application.Angebote.Commands.RecordAngebotDecisionByStaff;
+using RenoTrack.Api.Public.Dtos;
 using RenoTrack.Application.Angebote.Commands.SubmitAngebotForReview;
 using RenoTrack.Application.Angebote.Dtos;
 using RenoTrack.Application.Angebote.Queries.GetAngebotById;
@@ -91,6 +94,8 @@ public sealed class AngeboteController(
     ICommandHandler<SendAngebotCommand, AngebotDto> sendHandler,
     ICommandHandler<ResendAngebotCommand, AngebotDto> resendHandler,
     ICommandHandler<ReturnAngebotForCorrectionCommand, AngebotDto> returnForCorrectionHandler,
+    ICommandHandler<MarkAngebotSentCommand, AngebotDto> markSentHandler,
+    ICommandHandler<RecordAngebotDecisionByStaffCommand, AngebotDto> recordDecisionHandler,
     IQueryHandler<GetAngebotDocumentQuery, RenderedDocumentFile> getAngebotDocumentHandler) : ControllerBase
 {
     /// <summary>
@@ -528,6 +533,50 @@ public sealed class AngeboteController(
     {
         var angebot = await approveHandler.HandleAsync(
             new ApproveAngebotCommand(id, request.ExpectedVersion, ReviewedByAdminId: CurrentUserId()),
+            cancellationToken);
+
+        return Ok(angebot);
+    }
+
+    /// <summary>
+    /// Marks an approved Angebot as sent outside RenoTrack ("Als versendet markieren"). Admin only.
+    /// </summary>
+    [HttpPost("{id:int}/mark-sent")]
+    [Authorize(Roles = Roles.Admin)]
+    [ProducesResponseType<AngebotDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> MarkSent(int id, CancellationToken cancellationToken)
+    {
+        // The Admin sent the PDF from the company mailbox: same transition as Send, but no email
+        // and no token link. 409 unless ApprovedInternally.
+        var angebot = await markSentHandler.HandleAsync(
+            new MarkAngebotSentCommand(id, MarkedByAdminId: CurrentUserId()),
+            cancellationToken);
+
+        return Ok(angebot);
+    }
+
+    /// <summary>
+    /// The Admin records the customer's decision, given by phone, mail or in person. Body is the
+    /// same shape the customer's own link uses: <c>{ decision, reason? }</c>; a reason only with a
+    /// rejection (400 otherwise). 409 unless the Angebot is Sent.
+    /// </summary>
+    [HttpPost("{id:int}/decision")]
+    [Authorize(Roles = Roles.Admin)]
+    [ProducesResponseType<AngebotDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> RecordDecision(
+        int id,
+        [FromBody] RecordDecisionRequest request,
+        CancellationToken cancellationToken)
+    {
+        var angebot = await recordDecisionHandler.HandleAsync(
+            new RecordAngebotDecisionByStaffCommand(id, request.Decision, request.Reason, CurrentUserId()),
             cancellationToken);
 
         return Ok(angebot);

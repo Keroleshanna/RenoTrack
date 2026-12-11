@@ -384,6 +384,15 @@ export const DE = {
     resent: 'Ein neuer Link wurde an den Kunden gesendet. Der bisherige Link ist jetzt ungültig.',
     changesRequested: 'Änderungen wurden angefordert.',
     converted: 'Projekt wurde angelegt.',
+    markSent: 'Als versendet markieren',
+    markedSent: 'Das Angebot ist als versendet markiert.',
+    customerApproved: 'Kunde hat zugesagt',
+    customerRejected: 'Kunde hat abgelehnt',
+    decisionRecorded: 'Die Entscheidung des Kunden wurde gespeichert.',
+    rejectTitle: 'Absage des Kunden speichern?',
+    rejectHint:
+      'Das Angebot wird als abgelehnt gespeichert. Das kann nicht rückgängig gemacht werden.',
+    rejectReason: 'Begründung des Kunden (optional)',
 
     returnForCorrection: 'Zur Korrektur zurückholen',
     returnedForCorrection:
@@ -422,6 +431,12 @@ export const DE = {
       convertTitle: 'Projekt anlegen?',
       convertBody:
         'Aus dem angenommenen Angebot wird ein Projekt mit dem vereinbarten Auftragswert erstellt.',
+      markSentTitle: 'Als versendet markieren?',
+      markSentBody:
+        'Für Angebote, die Sie selbst als PDF verschickt haben, z. B. aus dem Firmenpostfach. RenoTrack sendet keine E-Mail. Die Zusage oder Absage des Kunden tragen Sie danach selbst ein.',
+      customerApprovedTitle: 'Zusage des Kunden speichern?',
+      customerApprovedBody:
+        'Das Angebot wird als angenommen gespeichert. Danach können Sie daraus ein Projekt anlegen. Das kann nicht rückgängig gemacht werden.',
     },
   },
 
