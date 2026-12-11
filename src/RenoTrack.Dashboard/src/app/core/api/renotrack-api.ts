@@ -143,6 +143,8 @@ export class RenoTrackApi {
 
   angebote(query: {
     status?: AngebotStatusDto;
+    /** Accepted Angebote not yet turned into a Project ("Angenommen – Projekt anlegen"). */
+    awaitingProject?: boolean;
     page?: number;
     pageSize?: number;
   } = {}): Observable<PagedResult<AngebotListItemDto>> {

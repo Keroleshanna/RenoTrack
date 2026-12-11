@@ -24,7 +24,8 @@ public sealed record GetAngeboteQuery(
     AngebotStatus? Status,
     int? RequestingInspectorId,
     int Page = Pagination.FirstPage,
-    int PageSize = Pagination.DefaultPageSize);
+    int PageSize = Pagination.DefaultPageSize,
+    bool AwaitingProject = false);
 
 /// <summary>Shape only (CLAUDE.md §5): paging bounds and a real enum value.</summary>
 public sealed class GetAngeboteQueryValidator : AbstractValidator<GetAngeboteQuery>
@@ -63,6 +64,7 @@ public sealed class GetAngeboteQueryHandler(
             query.RequestingInspectorId,
             query.Page,
             query.PageSize,
+            query.AwaitingProject,
             cancellationToken);
     }
 }

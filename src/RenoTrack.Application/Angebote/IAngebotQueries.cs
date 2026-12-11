@@ -50,10 +50,15 @@ public interface IAngebotQueries
     /// <see cref="GetForLeadAsync"/>: scoping a collection is a <c>WHERE</c> clause, and the value
     /// comes from the token rather than the caller (D61).
     /// </param>
+    /// <param name="awaitingProject">
+    /// Only accepted Angebote that have not been turned into a Project yet — the Cockpit's
+    /// "Angenommen – Projekt anlegen". Combined with <paramref name="status"/> like any filter.
+    /// </param>
     Task<Common.PagedResult<AngebotListItemDto>> GetPagedAsync(
         Domain.Enums.AngebotStatus? status,
         int? requestingInspectorId,
         int page,
         int pageSize,
+        bool awaitingProject,
         CancellationToken cancellationToken);
 }

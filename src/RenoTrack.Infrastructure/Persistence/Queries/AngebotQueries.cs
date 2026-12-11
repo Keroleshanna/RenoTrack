@@ -93,6 +93,7 @@ public sealed class AngebotQueries(RenoTrackDbContext dbContext) : IAngebotQueri
         int? requestingInspectorId,
         int page,
         int pageSize,
+        bool awaitingProject,
         CancellationToken cancellationToken)
     {
         var query = dbContext.Angebote.AsNoTracking();
@@ -100,6 +101,14 @@ public sealed class AngebotQueries(RenoTrackDbContext dbContext) : IAngebotQueri
         if (status.HasValue)
         {
             query = query.Where(a => a.Status == status.Value);
+        }
+
+        // Accepted, and no Project points to it yet: the conversion is still to be done by hand.
+        if (awaitingProject)
+        {
+            query = query.Where(a =>
+                a.Status == AngebotStatus.CustomerApproved
+                && !dbContext.Projects.Any(project => project.AngebotId == a.Id));
         }
 
         // Null means Admin — "F" in PermissionMatrix.md §3–4, so no restriction at all.
