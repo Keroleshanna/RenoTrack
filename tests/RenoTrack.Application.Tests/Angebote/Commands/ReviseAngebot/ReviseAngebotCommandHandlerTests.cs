@@ -147,6 +147,20 @@ public class ReviseAngebotCommandHandlerTests
     }
 
     [Fact]
+    public async Task AQuoteDeclinedThroughTheCustomersLinkCanBeRevised()
+    {
+        // The customer used the link to decline, so the link is spent (BR-4): nothing to expire.
+        var (previous, lead, link) = SeedSent(rejected: true);
+        link.MarkUsed();
+
+        await _handler.HandleAsync(CommandFor(previous), CancellationToken.None);
+
+        Assert.Equal(AngebotStatus.Superseded, previous.Status);
+        Assert.Equal(LeadStatus.AngebotInProgress, lead.Status);
+        Assert.NotNull(link.UsedAt);
+    }
+
+    [Fact]
     public async Task TheAuditNamesTheAdminAndBothNumbers()
     {
         var (previous, _, _) = SeedSent();
