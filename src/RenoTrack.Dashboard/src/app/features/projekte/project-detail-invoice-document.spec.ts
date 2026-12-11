@@ -192,4 +192,47 @@ describe('Project detail — invoice document', () => {
     expect(notifier.error).toHaveBeenCalledOnceWith(DE.projectDetail.sendRefused);
     expect(notifier.success).not.toHaveBeenCalled();
   });
+
+  function previewButtons(): HTMLButtonElement[] {
+    return Array.from(element().querySelectorAll<HTMLButtonElement>('button')).filter(
+      (button) => button.textContent?.trim() === DE.projectDetail.previewPdf,
+    );
+  }
+
+  it('offers an ENTWURF preview only for the Draft, and saves it under the server name', () => {
+    render('admin');
+
+    const buttons = previewButtons();
+    expect(buttons.length).toBe(1);
+    expect(buttons[0].getAttribute('aria-label')).toBe(`${DE.projectDetail.previewPdfLabel} RE-2026-00012`);
+    buttons[0].click();
+
+    const pdf = new Blob(['%PDF-'], { type: 'application/pdf' });
+    http.expectOne('/api/v1/invoices/12/preview').flush(pdf, {
+      headers: new HttpHeaders({ 'Content-Disposition': 'attachment; filename=Rechnung-RE-2026-00012-Entwurf.pdf' }),
+    });
+    fixture.detectChanges();
+
+    expect(download.save).toHaveBeenCalledOnceWith(pdf, 'Rechnung-RE-2026-00012-Entwurf.pdf');
+    expect(notifier.error).not.toHaveBeenCalled();
+  });
+
+  it('says what to check when the preview is refused', () => {
+    render('admin');
+
+    previewButtons()[0].click();
+    http
+      .expectOne('/api/v1/invoices/12/preview')
+      .flush(new Blob(), { status: 409, statusText: 'Conflict' });
+    fixture.detectChanges();
+
+    expect(download.save).not.toHaveBeenCalled();
+    expect(notifier.error).toHaveBeenCalledOnceWith(DE.projectDetail.previewRefused);
+  });
+
+  it('never offers an Inspector the preview', () => {
+    render('inspector');
+
+    expect(previewButtons().length).toBe(0);
+  });
 });

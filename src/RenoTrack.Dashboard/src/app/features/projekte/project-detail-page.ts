@@ -405,6 +405,41 @@ export class ProjectDetailPage {
     });
   }
 
+  /** Downloads an ENTWURF preview of a Draft invoice. Nothing is issued or stored. */
+  protected downloadPreview(invoice: ProjectInvoiceDto): void {
+    this.downloadingInvoiceId.set(invoice.id);
+
+    this.api.invoicePreview(invoice.id).subscribe({
+      next: (response) => {
+        this.downloadingInvoiceId.set(null);
+
+        if (!response.body) {
+          this.notifier.error(this.t().projectDetail.documentDownloadFailed);
+          return;
+        }
+
+        this.documentDownload.save(
+          response.body,
+          fileNameFromContentDisposition(
+            response.headers.get('Content-Disposition'),
+            `Rechnung-${invoice.invoiceNumber}-Entwurf.pdf`,
+          ),
+        );
+      },
+      error: (error: unknown) => {
+        this.downloadingInvoiceId.set(null);
+        const kind = error instanceof ApiError ? error.kind : 'server';
+        this.notifier.error(
+          kind === 'conflict'
+            ? this.t().projectDetail.previewRefused
+            : kind === 'server' || kind === 'notFound'
+              ? this.t().projectDetail.documentDownloadFailed
+              : this.messageFor(error),
+        );
+      },
+    });
+  }
+
   protected openPayment(invoice: ProjectInvoiceDto): void {
     this.paymentForm.reset({ paidAt: today(), method: 'BankTransfer' });
     this.payingInvoice.set(invoice);

@@ -281,6 +281,9 @@ export const EN: Strings = {
 
   /** The quote document — Wireframes D1 (builder) and D3 (review). */
   angebotDetail: {
+    downloadPdf: 'Download PDF',
+    downloadPdfDraftHint: 'Not approved yet – the PDF is marked as a draft.',
+    downloadPdfFailed: 'The PDF could not be created.',
     progress: 'Progress',
     steps: {
       draft: 'Draft',
@@ -586,6 +589,10 @@ export const EN: Strings = {
     downloadPdf: 'PDF',
     downloadPdfLabel: 'Download PDF: invoice',
     documentDownloadFailed: 'The invoice document could not be loaded.',
+    previewPdf: 'Preview (PDF)',
+    previewPdfLabel: 'Preview as PDF (draft): invoice',
+    previewRefused:
+      'The preview could not be created. Please check that a billing address and a description are set.',
     markPaid: 'Mark as paid',
     markPaidHint: 'The full invoice amount is always recorded.',
     paidAt: 'Paid on',

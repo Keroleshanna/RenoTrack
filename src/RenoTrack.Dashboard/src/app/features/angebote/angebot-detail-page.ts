@@ -23,6 +23,7 @@ import { RenoTrackApi } from '../../core/api/renotrack-api';
 import { Auth } from '../../core/auth/auth';
 import { I18n } from '../../core/i18n/i18n';
 import { Dialog } from '../../shared/ui/dialog';
+import { DocumentDownload, fileNameFromContentDisposition } from '../../shared/ui/document-download';
 import { Notifier } from '../../shared/ui/notifier';
 import { EmptyState, ErrorState, Skeleton } from '../../shared/ui/state-panels';
 import { StatusChip } from '../../shared/ui/status-chip';
@@ -98,6 +99,7 @@ export class AngebotDetailPage {
   private readonly notifier = inject(Notifier);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly documentDownload = inject(DocumentDownload);
 
   protected readonly t = this.i18n.t;
   protected readonly locale = this.i18n.locale;
@@ -146,6 +148,13 @@ export class AngebotDetailPage {
 
   /** One action at a time. A double-submitted Angebot is a second email to a real customer. */
   protected readonly busy = signal(false);
+  protected readonly downloadingPdf = signal(false);
+
+  /** True until the offer is approved internally: the PDF then carries the ENTWURF mark. */
+  protected readonly pdfIsDraft = computed(() => {
+    const status = this.detail()?.status;
+    return status === 'Draft' || status === 'InReview' || status === 'ChangesRequested';
+  });
 
   protected readonly capabilities = computed<AngebotCapabilities>(() => {
     const angebot = this.detail();
@@ -751,6 +760,44 @@ export class AngebotDetailPage {
   }
 
   /** The server's own `detail` is never shown — it is English and written for an API caller. */
+  /** Downloads the offer as a PDF, to send from the company's own mailbox. Nothing changes. */
+  protected downloadPdf(): void {
+    const angebot = this.detail();
+    if (!angebot) {
+      return;
+    }
+
+    this.downloadingPdf.set(true);
+
+    this.api.angebotDocument(angebot.id).subscribe({
+      next: (response) => {
+        this.downloadingPdf.set(false);
+
+        if (!response.body) {
+          this.notifier.error(this.t().angebotDetail.downloadPdfFailed);
+          return;
+        }
+
+        this.documentDownload.save(
+          response.body,
+          fileNameFromContentDisposition(
+            response.headers.get('Content-Disposition'),
+            `Angebot-${angebot.angebotNumber}.pdf`,
+          ),
+        );
+      },
+      error: (error: unknown) => {
+        this.downloadingPdf.set(false);
+        const kind = error instanceof ApiError ? error.kind : 'server';
+        this.notifier.error(
+          kind === 'server' || kind === 'notFound'
+            ? this.t().angebotDetail.downloadPdfFailed
+            : this.messageFor(error),
+        );
+      },
+    });
+  }
+
   private messageFor(error: unknown): string {
     const kind = error instanceof ApiError ? error.kind : 'server';
     return this.t().errors[kind];

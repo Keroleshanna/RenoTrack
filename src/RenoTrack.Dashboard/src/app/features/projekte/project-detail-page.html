@@ -160,6 +160,19 @@
                           </button>
                         }
                         @if (canSend(invoice)) {
+                          <!-- A watermarked preview of the Draft, to check or show before it is issued. -->
+                          <button
+                            type="button"
+                            class="rt-button rt-button--small"
+                            [disabled]="downloadingInvoiceId() === invoice.id"
+                            [attr.aria-busy]="downloadingInvoiceId() === invoice.id"
+                            [attr.aria-label]="t().projectDetail.previewPdfLabel + ' ' + invoice.invoiceNumber"
+                            (click)="downloadPreview(invoice)"
+                          >
+                            {{ t().projectDetail.previewPdf }}
+                          </button>
+                        }
+                        @if (canSend(invoice)) {
                           <button
                             type="button"
                             class="rt-button rt-button--small"

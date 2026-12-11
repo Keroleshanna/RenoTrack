@@ -298,4 +298,21 @@ public sealed class InvoicePdfTests
         Assert.Contains("7.020,00", text, StringComparison.Ordinal);
         Assert.Contains("30.09.2026", text, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void A_draft_preview_is_marked_ENTWURF_and_says_it_is_not_an_invoice()
+    {
+        var text = TextOf(new MigraDocPdfGenerator(CompleteIdentity()).RenderInvoiceDraft(SampleDocument()));
+
+        Assert.Contains("ENTWURF", text, StringComparison.Ordinal);
+        Assert.Contains("keine gültige Rechnung", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_issued_invoice_carries_no_draft_mark()
+    {
+        var text = Render();
+
+        Assert.DoesNotContain("ENTWURF", text, StringComparison.Ordinal);
+    }
 }

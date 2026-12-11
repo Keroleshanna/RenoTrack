@@ -54,7 +54,15 @@ public sealed class MigraDocPdfGenerator(CompanyLegalIdentityOptions companyIden
         ArgumentNullException.ThrowIfNull(document);
 
         EnsureCompanyIdentityIsComplete();
-        return RenderWrapped(() => BuildInvoice(document));
+        return RenderWrapped(() => BuildInvoice(document, isDraft: false));
+    }
+
+    public byte[] RenderInvoiceDraft(InvoiceDocument document)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+
+        EnsureCompanyIdentityIsComplete();
+        return RenderWrapped(() => BuildInvoice(document, isDraft: true));
     }
 
     /// <summary>
@@ -98,10 +106,16 @@ public sealed class MigraDocPdfGenerator(CompanyLegalIdentityOptions companyIden
         var pdf = NewDocument($"Angebot {document.AngebotNumber}");
         var section = pdf.LastSection;
 
+        if (document.IsDraft)
+        {
+            AddDraftWatermark(section);
+        }
+
         AddCompanyHeader(section);
         AddRecipient(section, document.Customer);
 
-        var title = section.AddParagraph($"Angebot {document.AngebotNumber}");
+        var title = section.AddParagraph(
+            document.IsDraft ? $"Angebot {document.AngebotNumber} – ENTWURF" : $"Angebot {document.AngebotNumber}");
         title.Format.Font.Bold = true;
         title.Format.Font.Size = Unit.FromPoint(TitleFontSize);
         title.Format.SpaceBefore = Unit.FromCentimeter(1);
@@ -127,15 +141,23 @@ public sealed class MigraDocPdfGenerator(CompanyLegalIdentityOptions companyIden
     /// description, SRS Q20), no bank details (D110) and no payment terms beyond the due date the
     /// Admin entered — nothing the company did not supply.
     /// </summary>
-    private Document BuildInvoice(InvoiceDocument document)
+    private Document BuildInvoice(InvoiceDocument document, bool isDraft)
     {
-        var pdf = NewDocument($"Rechnung {document.InvoiceNumber}");
+        var pdf = NewDocument(isDraft ? $"Rechnung {document.InvoiceNumber} (Entwurf)" : $"Rechnung {document.InvoiceNumber}");
         var section = pdf.LastSection;
+
+        if (isDraft)
+        {
+            AddDraftWatermark(section);
+        }
 
         AddCompanyHeader(section);
         AddRecipient(section, document.Customer);
 
-        var title = section.AddParagraph($"Rechnung {document.InvoiceNumber}");
+        // A draft says so in its title as well as in the watermark: a printout in black and white,
+        // or a reader that drops the background, still cannot pass it off as the issued invoice.
+        var title = section.AddParagraph(
+            isDraft ? $"Rechnung {document.InvoiceNumber} – ENTWURF, keine gültige Rechnung" : $"Rechnung {document.InvoiceNumber}");
         title.Format.Font.Bold = true;
         title.Format.Font.Size = Unit.FromPoint(TitleFontSize);
         title.Format.SpaceBefore = Unit.FromCentimeter(1);
@@ -182,6 +204,30 @@ public sealed class MigraDocPdfGenerator(CompanyLegalIdentityOptions companyIden
         due.Format.SpaceBefore = Unit.FromCentimeter(0.6);
 
         return pdf;
+    }
+
+    /// <summary>
+    /// A large, light "ENTWURF" across the middle of every page. Placed in the primary header, which
+    /// MigraDoc repeats on each page, as a frame positioned against the page rather than the text,
+    /// so it sits behind the content wherever the content flows.
+    /// </summary>
+    private static void AddDraftWatermark(Section section)
+    {
+        var frame = section.Headers.Primary.AddTextFrame();
+        frame.RelativeHorizontal = MigraDoc.DocumentObjectModel.Shapes.RelativeHorizontal.Page;
+        frame.RelativeVertical = MigraDoc.DocumentObjectModel.Shapes.RelativeVertical.Page;
+        frame.Left = MigraDoc.DocumentObjectModel.Shapes.ShapePosition.Center;
+        frame.Top = Unit.FromCentimeter(12);
+        frame.Width = Unit.FromCentimeter(18);
+        frame.Height = Unit.FromCentimeter(4);
+        frame.WrapFormat.Style = MigraDoc.DocumentObjectModel.Shapes.WrapStyle.Through;
+
+        var mark = frame.AddParagraph("ENTWURF");
+        mark.Format.Alignment = ParagraphAlignment.Center;
+        mark.Format.Font.Size = Unit.FromPoint(96);
+        mark.Format.Font.Bold = true;
+        // Light grey, solid: headers are drawn before the body, so the text prints over it and stays legible.
+        mark.Format.Font.Color = new Color(228, 228, 228);
     }
 
     private static string FormatDate(DateOnly date) => date.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture);
