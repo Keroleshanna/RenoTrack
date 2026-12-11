@@ -129,9 +129,18 @@ public sealed class ConvertAngebotToProjectCommandHandler(
     /// </summary>
     private async Task<Project> CreateCustomerAndProjectAsync(Lead lead, Angebot angebot, CancellationToken cancellationToken)
     {
+        // The Customer is the billing record and needs phone and email (an invoice goes to that
+        // address). A Lead entered without them — a Kleinanzeigen enquiry, typically — must have them
+        // added first; refused before anything is written, as a 409 the Admin can act on.
+        if (!lead.HasContactDetails)
+        {
+            throw new ConflictException(
+                $"Angebot {angebot.AngebotNumber} cannot become a Project yet: the Lead's phone and email are missing. Add them to the Lead first.");
+        }
+
         await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
 
-        var customer = Customer.Create(lead.Id, lead.Name, lead.Email, lead.Phone, lead.Address);
+        var customer = Customer.Create(lead.Id, lead.Name, lead.Email!, lead.Phone!, lead.Address);
         await customerRepository.AddAsync(customer, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 

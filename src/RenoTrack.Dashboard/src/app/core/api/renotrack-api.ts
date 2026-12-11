@@ -91,8 +91,8 @@ export class RenoTrackApi {
    */
   createLeadManually(lead: {
     name: string;
-    phone: string;
-    email: string;
+    phone: string | null;
+    email: string | null;
     source: ManualLeadSourceDto;
     address: string | null;
     notes: string | null;
@@ -108,7 +108,7 @@ export class RenoTrackApi {
    */
   updateLeadContactDetails(
     id: number,
-    contact: { name: string; phone: string; email: string; address: string | null },
+    contact: { name: string; phone: string | null; email: string | null; address: string | null },
   ): Observable<LeadDto> {
     return this.http.put<LeadDto>(`/api/v1/leads/${id}`, contact);
   }

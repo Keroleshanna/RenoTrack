@@ -42,11 +42,23 @@
         <dl class="facts">
           <div class="facts__row">
             <dt>{{ t().leadDetail.phone }}</dt>
-            <dd><a [href]="'tel:' + lead.phone">{{ lead.phone }}</a></dd>
+            <dd>
+              @if (lead.phone) {
+                <a [href]="'tel:' + lead.phone">{{ lead.phone }}</a>
+              } @else {
+                <span class="missing">{{ t().leads.contactMissing }}</span>
+              }
+            </dd>
           </div>
           <div class="facts__row">
             <dt>{{ t().leadDetail.email }}</dt>
-            <dd><a [href]="'mailto:' + lead.email">{{ lead.email }}</a></dd>
+            <dd>
+              @if (lead.email) {
+                <a [href]="'mailto:' + lead.email">{{ lead.email }}</a>
+              } @else {
+                <span class="missing">{{ t().leads.contactMissing }}</span>
+              }
+            </dd>
           </div>
           <div class="facts__row">
             <dt>{{ t().leadDetail.address }}</dt>
@@ -253,7 +265,7 @@
           </div>
 
           <div class="rt-field">
-            <label class="rt-field__label" for="contact-phone">{{ t().leadForm.phone }}</label>
+            <label class="rt-field__label" for="contact-phone">{{ t().leadForm.phone }} ({{ t().leadForm.optional }})</label>
             <input id="contact-phone" type="tel" class="rt-input" formControlName="phone" />
             @if (contactForm.controls.phone.touched && contactForm.controls.phone.invalid) {
               <span class="rt-field__error">{{ t().angebotDetail.required }}</span>
@@ -261,10 +273,10 @@
           </div>
 
           <div class="rt-field">
-            <label class="rt-field__label" for="contact-email">{{ t().leadForm.email }}</label>
+            <label class="rt-field__label" for="contact-email">{{ t().leadForm.email }} ({{ t().leadForm.optional }})</label>
             <input id="contact-email" type="email" class="rt-input" formControlName="email" />
             @if (contactForm.controls.email.touched && contactForm.controls.email.invalid) {
-              <span class="rt-field__error">{{ t().angebotDetail.required }}</span>
+              <span class="rt-field__error">{{ t().leadForm.invalidEmail }}</span>
             }
           </div>
 

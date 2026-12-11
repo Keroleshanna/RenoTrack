@@ -22,8 +22,9 @@ public sealed class UpdateLeadContactDetailsCommandValidator
         RuleFor(c => c.LeadId).GreaterThan(0);
         RuleFor(c => c.PerformedByUserId).GreaterThan(0);
         RuleFor(c => c.Name).NotEmpty().MaximumLength(Lead.MaxNameLength);
-        RuleFor(c => c.Phone).NotEmpty().MaximumLength(Lead.MaxPhoneLength);
-        RuleFor(c => c.Email).NotEmpty().EmailAddress().MaximumLength(Lead.MaxEmailLength);
+        RuleFor(c => c.Phone).MaximumLength(Lead.MaxPhoneLength);
+        RuleFor(c => c.Email).EmailAddress().MaximumLength(Lead.MaxEmailLength)
+            .When(c => !string.IsNullOrWhiteSpace(c.Email));
         RuleFor(c => c.Address).MaximumLength(Lead.MaxAddressLength);
     }
 }

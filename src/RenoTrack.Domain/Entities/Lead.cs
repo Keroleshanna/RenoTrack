@@ -54,8 +54,16 @@ public sealed class Lead
 
     public int Id { get; private set; }
     public string Name { get; private set; }
-    public string Phone { get; private set; }
-    public string Email { get; private set; }
+    /// <summary>Optional: a Kleinanzeigen enquiry often arrives with a name and an appointment only.</summary>
+    public string? Phone { get; private set; }
+    /// <summary>Optional, like <see cref="Phone"/>. Required before RenoTrack emails the customer.</summary>
+    public string? Email { get; private set; }
+
+    /// <summary>
+    /// True once both phone and email are known. Sending the Angebot by RenoTrack's own email and
+    /// converting it to a Project (which creates the Customer) both need them.
+    /// </summary>
+    public bool HasContactDetails => !string.IsNullOrWhiteSpace(Phone) && !string.IsNullOrWhiteSpace(Email);
     public string? Address { get; private set; }
     public string? Notes { get; private set; }
     public LeadSource Source { get; private set; }
@@ -69,7 +77,7 @@ public sealed class Lead
     /// <summary>UTC. Set only by <see cref="Disqualify"/>; null in every other status (BR-16).</summary>
     public DateTime? DisqualifiedAt { get; private set; }
 
-    private Lead(string name, string phone, string email, string? address, string? notes, LeadSource source)
+    private Lead(string name, string? phone, string? email, string? address, string? notes, LeadSource source)
     {
         Name = name;
         Phone = phone;
@@ -81,6 +89,9 @@ public sealed class Lead
         AssignedInspectorId = null;
         CreatedAt = DateTime.UtcNow;
     }
+
+    /// <summary>Trimmed, with blank normalised to null.</summary>
+    private static string? Optional(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     private static void EnsureFits(string? value, int maximumLength, string parameterName)
     {
@@ -100,19 +111,17 @@ public sealed class Lead
     /// requirements (e.g. "Address is required for manual entry") belong in the Application
     /// layer's validators (Architecture.md §5.1), not here.
     /// </summary>
-    public static Lead Create(string name, string phone, string email, LeadSource source, string? address = null, string? notes = null)
+    public static Lead Create(string name, string? phone, string? email, LeadSource source, string? address = null, string? notes = null)
     {
         if (string.IsNullOrWhiteSpace(name))
             throw new ArgumentException("Lead name is required.", nameof(name));
-        if (string.IsNullOrWhiteSpace(phone))
-            throw new ArgumentException("Lead phone is required.", nameof(phone));
-        if (string.IsNullOrWhiteSpace(email))
-            throw new ArgumentException("Lead email is required.", nameof(email));
 
-        // Measured after trimming, because trimming is what the stored value will be.
+        // Measured after trimming, because trimming is what the stored value will be. Phone and
+        // email are optional (a blank one is stored as null); which channel requires them is the
+        // Application layer's rule — the website form does, a manual entry does not.
         var trimmedName = name.Trim();
-        var trimmedPhone = phone.Trim();
-        var trimmedEmail = email.Trim();
+        var trimmedPhone = Optional(phone);
+        var trimmedEmail = Optional(email);
         var trimmedAddress = address?.Trim();
         var trimmedNotes = notes?.Trim();
 
@@ -263,23 +272,18 @@ public sealed class Lead
     /// unaffected either way, which is exactly the point of BR-8-style copy-at-commit.
     /// </para>
     ///
-    /// The guards mirror <see cref="Create"/>'s, because the same three fields are required for
-    /// the whole of the Lead's lifetime — an invariant, not a creation-time condition, so it is
-    /// legitimate for both to enforce it. The maximum lengths are the same kind of invariant, measured
+    /// The guards mirror <see cref="Create"/>'s: the name is required for the whole of the Lead's
+    /// lifetime; phone and email are optional and may be added later, once the customer gives them. The maximum lengths are the same kind of invariant, measured
     /// after trimming as in <see cref="Create"/>, and every guard runs before the first assignment.
     /// </summary>
-    public void UpdateContactDetails(string name, string phone, string email, string? address)
+    public void UpdateContactDetails(string name, string? phone, string? email, string? address)
     {
         if (string.IsNullOrWhiteSpace(name))
             throw new ArgumentException("Lead name is required.", nameof(name));
-        if (string.IsNullOrWhiteSpace(phone))
-            throw new ArgumentException("Lead phone is required.", nameof(phone));
-        if (string.IsNullOrWhiteSpace(email))
-            throw new ArgumentException("Lead email is required.", nameof(email));
 
         var trimmedName = name.Trim();
-        var trimmedPhone = phone.Trim();
-        var trimmedEmail = email.Trim();
+        var trimmedPhone = Optional(phone);
+        var trimmedEmail = Optional(email);
         var trimmedAddress = address?.Trim();
 
         EnsureFits(trimmedName, MaxNameLength, nameof(name));

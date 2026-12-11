@@ -152,6 +152,7 @@ public sealed class LeadsController(
             Source: request.Source switch
             {
                 ManualLeadSource.Phone => LeadSource.Phone,
+                ManualLeadSource.Kleinanzeigen => LeadSource.Kleinanzeigen,
                 _ => LeadSource.Email
             },
             request.Address,

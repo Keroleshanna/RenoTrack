@@ -113,6 +113,12 @@ export class AngebotDetailPage {
   protected readonly leadName = signal<string | null>(null);
 
   /**
+   * Which contact details the Lead has, for a clear refusal before "Senden" (needs the email) and
+   * "In Projekt umwandeln" (needs both). Unknown (null) leaves the decision to the server.
+   */
+  private readonly leadContact = signal<{ hasEmail: boolean; hasPhone: boolean } | null>(null);
+
+  /**
    * The quote's progress through its workflow, for the side panel: five steps, each done, current
    * or still to come. `ChangesRequested` is back at the draft; a decided quote has every step done,
    * the decision itself being told by the status chip (accepted or rejected).
@@ -286,11 +292,12 @@ export class AngebotDetailPage {
   private loadLeadName(leadId: number): void {
     this.api
       .lead(leadId)
-      .pipe(
-        map((lead) => lead.name),
-        catchError(() => of(null)),
-      )
-      .subscribe((name) => this.leadName.set(name));
+      .pipe(catchError(() => of(null)))
+      .subscribe((lead) => {
+        this.leadName.set(lead?.name ?? null);
+        // Only an explicit null is a missing value; a field the response left out is unknown.
+        this.leadContact.set(lead ? { hasEmail: lead.email !== null, hasPhone: lead.phone !== null } : null);
+      });
   }
 
   /** Admin only — an Inspector neither needs the staff list nor may request it. */
@@ -591,6 +598,11 @@ export class AngebotDetailPage {
         );
         return;
       case 'send':
+        if (this.leadContact()?.hasEmail === false) {
+          this.confirming.set(null);
+          this.notifier.error(t.sendNeedsEmail);
+          return;
+        }
         this.perform(this.api.sendAngebot(this.id), t.sent, undefined, () =>
           this.confirming.set(null),
         );
@@ -620,6 +632,11 @@ export class AngebotDetailPage {
         // The one action whose result is a *different* aggregate, so it navigates rather than
         // reloading: staying on the quote would leave the user on the document they just finished
         // with, one click from the Project that now matters.
+        if (this.leadContact() && !(this.leadContact()!.hasEmail && this.leadContact()!.hasPhone)) {
+          this.confirming.set(null);
+          this.notifier.error(t.convertNeedsContact);
+          return;
+        }
         this.busy.set(true);
         this.api.convertAngebotToProject(this.id).subscribe({
           next: (project) => {

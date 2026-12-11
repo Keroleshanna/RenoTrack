@@ -25,8 +25,8 @@ namespace RenoTrack.Api.Leads.Dtos;
 /// </remarks>
 public sealed record UpdateLeadContactDetailsRequest(
     string Name,
-    string Phone,
-    string Email,
+    string? Phone,
+    string? Email,
     string? Address);
 
 /// <summary>

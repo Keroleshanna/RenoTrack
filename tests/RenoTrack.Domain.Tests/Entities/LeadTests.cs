@@ -56,15 +56,38 @@ public class LeadTests
     }
 
     [Theory]
-    [InlineData("", ValidPhone, ValidEmail)]
-    [InlineData("   ", ValidPhone, ValidEmail)]
-    [InlineData(ValidName, "", ValidEmail)]
-    [InlineData(ValidName, "   ", ValidEmail)]
-    [InlineData(ValidName, ValidPhone, "")]
-    [InlineData(ValidName, ValidPhone, "   ")]
-    public void Create_RejectsMissingRequiredFields(string name, string phone, string email)
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Create_RejectsAMissingName(string name)
     {
-        Assert.Throws<ArgumentException>(() => Lead.Create(name, phone, email, LeadSource.Website));
+        Assert.Throws<ArgumentException>(() => Lead.Create(name, ValidPhone, ValidEmail, LeadSource.Website));
+    }
+
+    /// <summary>
+    /// A Kleinanzeigen enquiry often comes with a name and an appointment only, so phone and email
+    /// are optional on the aggregate; a blank one is stored as null. Which channel requires them is
+    /// the Application layer's rule (the website form does).
+    /// </summary>
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData("", "")]
+    [InlineData("   ", "   ")]
+    public void Create_AcceptsALeadWithoutContactDetails(string? phone, string? email)
+    {
+        var lead = Lead.Create(ValidName, phone, email, LeadSource.Kleinanzeigen);
+
+        Assert.Null(lead.Phone);
+        Assert.Null(lead.Email);
+        Assert.False(lead.HasContactDetails);
+        Assert.Equal(LeadSource.Kleinanzeigen, lead.Source);
+    }
+
+    [Fact]
+    public void HasContactDetails_NeedsBothPhoneAndEmail()
+    {
+        Assert.True(Lead.Create(ValidName, ValidPhone, ValidEmail, LeadSource.Phone).HasContactDetails);
+        Assert.False(Lead.Create(ValidName, ValidPhone, null, LeadSource.Phone).HasContactDetails);
+        Assert.False(Lead.Create(ValidName, null, ValidEmail, LeadSource.Phone).HasContactDetails);
     }
 
     // ---- Field lengths (Phase 13 Slice 7) ------------------------------
@@ -84,8 +107,8 @@ public class LeadTests
             new string('x', Lead.MaxNotesLength));
 
         Assert.Equal(Lead.MaxNameLength, lead.Name.Length);
-        Assert.Equal(Lead.MaxPhoneLength, lead.Phone.Length);
-        Assert.Equal(Lead.MaxEmailLength, lead.Email.Length);
+        Assert.Equal(Lead.MaxPhoneLength, lead.Phone!.Length);
+        Assert.Equal(Lead.MaxEmailLength, lead.Email!.Length);
         Assert.Equal(Lead.MaxAddressLength, lead.Address!.Length);
         Assert.Equal(Lead.MaxNotesLength, lead.Notes!.Length);
     }
@@ -215,19 +238,25 @@ public class LeadTests
     }
 
     [Theory]
-    [InlineData("", "+49 151 1", "a@example.de")]
-    [InlineData("   ", "+49 151 1", "a@example.de")]
-    [InlineData("Anna", "", "a@example.de")]
-    [InlineData("Anna", "   ", "a@example.de")]
-    [InlineData("Anna", "+49 151 1", "")]
-    [InlineData("Anna", "+49 151 1", "   ")]
-    public void UpdateContactDetails_RejectsBlankRequiredFields(string name, string phone, string email)
+    [InlineData("")]
+    [InlineData("   ")]
+    public void UpdateContactDetails_RejectsABlankName(string name)
     {
         var lead = Lead.Create(ValidName, ValidPhone, ValidEmail, LeadSource.Website);
 
-        // The same three fields Create requires, because they are lifetime invariants rather than
-        // creation-time conditions — so both entry points must enforce them.
-        Assert.Throws<ArgumentException>(() => lead.UpdateContactDetails(name, phone, email, null));
+        Assert.Throws<ArgumentException>(() => lead.UpdateContactDetails(name, "+49 151 1", "a@example.de", null));
+    }
+
+    [Fact]
+    public void UpdateContactDetails_AddsContactDetailsGivenLater()
+    {
+        var lead = Lead.Create(ValidName, null, null, LeadSource.Kleinanzeigen);
+
+        lead.UpdateContactDetails(ValidName, " +49 151 1 ", " a@example.de ", null);
+
+        Assert.Equal("+49 151 1", lead.Phone);
+        Assert.Equal("a@example.de", lead.Email);
+        Assert.True(lead.HasContactDetails);
     }
 
     [Fact]
@@ -235,7 +264,7 @@ public class LeadTests
     {
         var lead = Lead.Create(ValidName, ValidPhone, ValidEmail, LeadSource.Website, "Alte Straße 9");
 
-        Assert.Throws<ArgumentException>(() => lead.UpdateContactDetails("Anna", "+49 151 1", "", null));
+        Assert.Throws<ArgumentException>(() => lead.UpdateContactDetails("", "+49 151 1", "", null));
 
         // Guards run before any assignment, so a refused correction cannot half-apply.
         Assert.Equal(ValidName, lead.Name);
@@ -276,8 +305,8 @@ public class LeadTests
             $"  {new string('a', Lead.MaxAddressLength)}  ");
 
         Assert.Equal(Lead.MaxNameLength, lead.Name.Length);
-        Assert.Equal(Lead.MaxPhoneLength, lead.Phone.Length);
-        Assert.Equal(Lead.MaxEmailLength, lead.Email.Length);
+        Assert.Equal(Lead.MaxPhoneLength, lead.Phone!.Length);
+        Assert.Equal(Lead.MaxEmailLength, lead.Email!.Length);
         Assert.Equal(Lead.MaxAddressLength, lead.Address!.Length);
     }
 

@@ -32,7 +32,10 @@ public enum ManualLeadSource
     Phone,
 
     /// <summary>Logged after an email exchange. Maps to <c>LeadSource.Email</c>.</summary>
-    Email
+    Email,
+
+    /// <summary>Entered from a Kleinanzeigen chat. Maps to <c>LeadSource.Kleinanzeigen</c>.</summary>
+    Kleinanzeigen
 }
 
 /// <summary>
@@ -61,8 +64,8 @@ public enum ManualLeadSource
 /// </remarks>
 public sealed record CreateLeadManuallyRequest(
     string Name,
-    string Phone,
-    string Email,
+    string? Phone,
+    string? Email,
     ManualLeadSource Source,
     string? Address,
     string? Notes);

@@ -59,6 +59,14 @@ public sealed class SendAngebotCommandHandler(
         // Angebot.Send() self-guards Status == ApprovedInternally, Lead.MarkAngebotSent() guards
         // Status == AngebotInProgress. Nothing here is irreversible (the token is in-memory until
         // SaveChangesAsync), but the §12 ordering principle applies anyway — guards first.
+        // RenoTrack can only email a customer whose address it has. Without one, the Admin sends the
+        // PDF themselves and uses "Als versendet markieren" instead.
+        if (string.IsNullOrWhiteSpace(lead.Email))
+        {
+            throw new ConflictException(
+                $"Angebot {angebot.AngebotNumber} cannot be emailed: the Lead has no email address. Add it, or mark the Angebot as sent.");
+        }
+
         angebot.Send();
         lead.MarkAngebotSent();
 
@@ -83,7 +91,7 @@ public sealed class SendAngebotCommandHandler(
         // After the commit, never before (CLAUDE.md §11) — this email hands the customer a working
         // credential, so it must never describe a state that failed to persist.
         await emailSender.SendAngebotReadyNotificationAsync(
-            new AngebotReadyNotification(angebot.Id, angebot.AngebotNumber, lead.Name, lead.Email, generated.Token),
+            new AngebotReadyNotification(angebot.Id, angebot.AngebotNumber, lead.Name, lead.Email!, generated.Token),
             cancellationToken);
 
         return angebot.ToDto();

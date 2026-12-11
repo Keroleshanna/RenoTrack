@@ -133,7 +133,12 @@ function readStoredView(): 'board' | 'list' | null {
                   @if (lead.address) {
                     <span class="card__meta">{{ lead.address }}</span>
                   }
-                  <span class="card__meta">{{ lead.phone }}</span>
+                  @if (lead.phone) {
+                    <span class="card__meta">{{ lead.phone }}</span>
+                  }
+                  @if (!lead.phone || !lead.email) {
+                    <span class="card__missing">{{ t().leads.contactMissing }}</span>
+                  }
 
                   @if (visitFor(lead.id); as visit) {
                     <span class="card__visit" [class.card__visit--done]="visit.completedAt">
@@ -184,8 +189,12 @@ function readStoredView(): 'board' | 'list' | null {
                   }
                 </td>
                 <td>
-                  <span class="rt-table__primary">{{ lead.phone }}</span>
-                  <span class="rt-table__secondary">{{ lead.email }}</span>
+                  @if (lead.phone || lead.email) {
+                    <span class="rt-table__primary">{{ lead.phone ?? '—' }}</span>
+                    <span class="rt-table__secondary">{{ lead.email ?? '—' }}</span>
+                  } @else {
+                    <span class="card__missing">{{ t().leads.contactMissing }}</span>
+                  }
                   <app-contact-actions
                     [phone]="lead.phone"
                     [email]="lead.email"
@@ -229,7 +238,7 @@ function readStoredView(): 'board' | 'list' | null {
     </app-workspace-chrome>
 
     <!--
-      FR-2.1. The source is offered as Phone/Email only — the contract has no Website member, so
+      FR-2.1. The source is offered as Phone/Email/Kleinanzeigen only — the contract has no Website member, so
       a manually-entered Lead structurally cannot claim to have arrived through the contact form.
     -->
     <app-dialog
@@ -249,18 +258,15 @@ function readStoredView(): 'board' | 'list' | null {
 
         <div class="fields">
           <div class="rt-field">
-            <label class="rt-field__label" for="lead-phone">{{ t().leadForm.phone }}</label>
+            <label class="rt-field__label" for="lead-phone">{{ t().leadForm.phone }} ({{ t().leadForm.optional }})</label>
             <input id="lead-phone" type="tel" class="rt-input" formControlName="phone" />
-            @if (form.controls.phone.touched && form.controls.phone.invalid) {
-              <span class="rt-field__error">{{ t().angebotDetail.required }}</span>
-            }
           </div>
 
           <div class="rt-field">
-            <label class="rt-field__label" for="lead-email">{{ t().leadForm.email }}</label>
+            <label class="rt-field__label" for="lead-email">{{ t().leadForm.email }} ({{ t().leadForm.optional }})</label>
             <input id="lead-email" type="email" class="rt-input" formControlName="email" />
             @if (form.controls.email.touched && form.controls.email.invalid) {
-              <span class="rt-field__error">{{ t().angebotDetail.required }}</span>
+              <span class="rt-field__error">{{ t().leadForm.invalidEmail }}</span>
             }
           </div>
         </div>
@@ -420,6 +426,16 @@ function readStoredView(): 'board' | 'list' | null {
       font-size: 11px;
       font-weight: 700;
     }
+    .card__missing {
+      align-self: flex-start;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #fff4e5;
+      color: #9a4b00;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
     .card__source {
       padding: 2px 8px;
       background: var(--rt-surface-sunken);
@@ -505,10 +521,11 @@ export class LeadsPage extends WorkspacePage<LeadDto> {
 
   protected readonly form = new FormGroup({
     name: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
-    phone: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    // Optional: a Kleinanzeigen enquiry often comes with a name and an appointment only.
+    phone: new FormControl('', { nonNullable: true }),
     email: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required, Validators.email],
+      validators: [Validators.email],
     }),
     source: new FormControl<ManualLeadSourceDto>('Phone', { nonNullable: true }),
     address: new FormControl('', { nonNullable: true }),
@@ -665,8 +682,8 @@ export class LeadsPage extends WorkspacePage<LeadDto> {
     this.api
       .createLeadManually({
         name: value.name,
-        phone: value.phone,
-        email: value.email,
+        phone: value.phone.trim() || null,
+        email: value.email.trim() || null,
         source: value.source,
         // Empty boxes are absent values, not empty strings — both columns are nullable.
         address: value.address.trim() || null,

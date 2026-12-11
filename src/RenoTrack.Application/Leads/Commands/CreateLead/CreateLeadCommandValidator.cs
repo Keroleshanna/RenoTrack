@@ -1,5 +1,6 @@
 using FluentValidation;
 using RenoTrack.Domain.Entities;
+using RenoTrack.Domain.Enums;
 
 namespace RenoTrack.Application.Leads.Commands.CreateLead;
 
@@ -21,8 +22,15 @@ public sealed class CreateLeadCommandValidator : AbstractValidator<CreateLeadCom
     public CreateLeadCommandValidator()
     {
         RuleFor(c => c.Name).NotEmpty().MaximumLength(Lead.MaxNameLength);
-        RuleFor(c => c.Phone).NotEmpty().MaximumLength(Lead.MaxPhoneLength);
-        RuleFor(c => c.Email).NotEmpty().EmailAddress().MaximumLength(Lead.MaxEmailLength);
+        RuleFor(c => c.Phone).MaximumLength(Lead.MaxPhoneLength);
+        RuleFor(c => c.Email).EmailAddress().MaximumLength(Lead.MaxEmailLength)
+            .When(c => !string.IsNullOrWhiteSpace(c.Email));
+
+        // The public website form always asks for both, so a website Lead without them is a broken
+        // request. A Lead entered by hand may have neither yet (a Kleinanzeigen enquiry often comes
+        // with a name and an appointment only); they are added once the customer gives them.
+        RuleFor(c => c.Phone).NotEmpty().When(c => c.Source == LeadSource.Website);
+        RuleFor(c => c.Email).NotEmpty().When(c => c.Source == LeadSource.Website);
         RuleFor(c => c.Address).MaximumLength(Lead.MaxAddressLength);
         RuleFor(c => c.Notes).MaximumLength(Lead.MaxNotesLength);
         RuleFor(c => c.Source).IsInEnum();

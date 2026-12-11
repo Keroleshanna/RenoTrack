@@ -68,7 +68,7 @@ describe('Angebot detail — sent outside RenoTrack and the customer decision', 
     http.expectOne('/api/v1/angebote/1/review-comments').flush([]);
   }
 
-  function render(role: Role, status: AngebotStatusDto): void {
+  function render(role: Role, status: AngebotStatusDto, lead: object = { id: 3, name: 'Erika Musterfrau' }): void {
     notifier = jasmine.createSpyObj<Notifier>('Notifier', ['success', 'error']);
     download = jasmine.createSpyObj<DocumentDownload>('DocumentDownload', ['save']);
 
@@ -95,7 +95,7 @@ describe('Angebot detail — sent outside RenoTrack and the customer decision', 
     fixture.detectChanges();
 
     flushDocument(status);
-    http.expectOne('/api/v1/leads/3').flush({ id: 3, name: 'Erika Musterfrau' });
+    http.expectOne('/api/v1/leads/3').flush(lead);
     if (role === 'admin') {
       http
         .expectOne((request) => request.url === '/api/v1/users')
@@ -182,5 +182,29 @@ describe('Angebot detail — sent outside RenoTrack and the customer decision', 
     expect(buttonLabelled(DE.angebotDetail.customerApproved)).toBeUndefined();
     expect(buttonLabelled(DE.angebotDetail.customerRejected)).toBeUndefined();
     expect(buttonLabelled(DE.angebotDetail.markSent)).toBeUndefined();
+  });
+
+  // ---- A Lead without contact details (Kleinanzeigen) ----------------------
+
+  it('explains why it cannot email a quote whose Lead has no email address', () => {
+    render('admin', 'ApprovedInternally', { id: 3, name: 'Nur Name', phone: null, email: null });
+
+    buttonLabelled(DE.angebotDetail.send)!.click();
+    fixture.detectChanges();
+    confirmIn(DE.angebotDetail.confirm.sendTitle);
+
+    expect(notifier.error).toHaveBeenCalledWith(DE.angebotDetail.sendNeedsEmail);
+    http.expectNone('/api/v1/angebote/1/send');
+  });
+
+  it('explains why it cannot convert to a project while phone and email are missing', () => {
+    render('admin', 'CustomerApproved', { id: 3, name: 'Nur Name', phone: '+49 000 1', email: null });
+
+    buttonLabelled(DE.angebotDetail.convert)!.click();
+    fixture.detectChanges();
+    confirmIn(DE.angebotDetail.confirm.convertTitle);
+
+    expect(notifier.error).toHaveBeenCalledWith(DE.angebotDetail.convertNeedsContact);
+    http.expectNone('/api/v1/angebote/1/convert-to-project');
   });
 });

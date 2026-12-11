@@ -10,8 +10,8 @@ namespace RenoTrack.Application.Leads.Commands.CreateLead;
 /// </summary>
 public sealed record CreateLeadCommand(
     string Name,
-    string Phone,
-    string Email,
+    string? Phone,
+    string? Email,
     LeadSource Source,
     string? Address,
     string? Notes,

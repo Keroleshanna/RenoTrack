@@ -64,6 +64,13 @@ public sealed class ResendAngebotCommandHandler(
         var lead = await leadRepository.GetByIdAsync(angebot.LeadId, cancellationToken)
             ?? throw new NotFoundException(nameof(Lead), angebot.LeadId);
 
+        // As with the first send: no address, no email (the Admin can add one to the Lead first).
+        if (string.IsNullOrWhiteSpace(lead.Email))
+        {
+            throw new ConflictException(
+                $"The link for Angebot {angebot.AngebotNumber} cannot be emailed: the Lead has no email address.");
+        }
+
         var current = await tokenLinkRepository.FindCurrentForAngebotAsync(angebot.Id, cancellationToken)
             ?? throw new ConflictException(
                 $"Angebot {angebot.AngebotNumber} has no token link to re-issue.");
@@ -101,7 +108,7 @@ public sealed class ResendAngebotCommandHandler(
         // The same notification the original send used — Q3 required no second email mechanism, and
         // there is none. It carries only the new token; the superseded one is never re-sent.
         await emailSender.SendAngebotReadyNotificationAsync(
-            new AngebotReadyNotification(angebot.Id, angebot.AngebotNumber, lead.Name, lead.Email, generated.Token),
+            new AngebotReadyNotification(angebot.Id, angebot.AngebotNumber, lead.Name, lead.Email!, generated.Token),
             cancellationToken);
 
         return angebot.ToDto();

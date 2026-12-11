@@ -132,10 +132,10 @@ export class LeadDetailPage {
 
   protected readonly contactForm = new FormGroup({
     name: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
-    phone: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    phone: new FormControl('', { nonNullable: true }),
     email: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required, Validators.email],
+      validators: [Validators.email],
     }),
     address: new FormControl('', { nonNullable: true }),
   });
@@ -246,8 +246,8 @@ export class LeadDetailPage {
 
     this.contactForm.reset({
       name: lead.name,
-      phone: lead.phone,
-      email: lead.email,
+      phone: lead.phone ?? '',
+      email: lead.email ?? '',
       address: lead.address ?? '',
     });
     this.editContactOpen.set(true);
@@ -271,8 +271,8 @@ export class LeadDetailPage {
     this.api
       .updateLeadContactDetails(this.id, {
         name: value.name,
-        phone: value.phone,
-        email: value.email,
+        phone: value.phone.trim() || null,
+        email: value.email.trim() || null,
         address: value.address.trim() || null,
       })
       .subscribe({

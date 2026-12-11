@@ -550,7 +550,7 @@ export class CockpitModel {
       id: i.id,
       time: `${`${at.getHours()}`.padStart(2, '0')}:${`${at.getMinutes()}`.padStart(2, '0')}`,
       customer: i.leadName,
-      address: i.leadAddress ?? i.leadPhone,
+      address: i.leadAddress ?? i.leadPhone ?? '—',
       done: i.completedAt !== null,
     };
   }
