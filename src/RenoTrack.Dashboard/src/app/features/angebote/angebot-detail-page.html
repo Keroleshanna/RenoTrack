@@ -304,6 +304,8 @@
             capabilities().canReturnForCorrection ||
             capabilities().canSend ||
             capabilities().canResend ||
+            capabilities().canMarkSent ||
+            capabilities().canRecordDecision ||
             capabilities().canConvertToProject ||
             capabilities().canDuplicate
           ) {
@@ -387,6 +389,26 @@
                 next event is the customer's decision, not another email. This is the recovery path for a
                 link that never arrived, so it is offered without being suggested.
               -->
+              <!-- Sent outside RenoTrack: the Admin emailed the PDF from the company mailbox. -->
+              @if (capabilities().canMarkSent) {
+                <button type="button" class="rt-button" [disabled]="busy()" (click)="confirm('markSent')">
+                  {{ t().angebotDetail.markSent }}
+                </button>
+              }
+              <!-- The customer's answer by phone, mail or in person; the link stays valid until then. -->
+              @if (capabilities().canRecordDecision) {
+                <button type="button" class="rt-button rt-button--danger" [disabled]="busy()" (click)="openRejectDialog()">
+                  {{ t().angebotDetail.customerRejected }}
+                </button>
+                <button
+                  type="button"
+                  class="rt-button rt-button--primary"
+                  [disabled]="busy()"
+                  (click)="confirm('customerApproved')"
+                >
+                  {{ t().angebotDetail.customerApproved }}
+                </button>
+              }
               @if (capabilities().canResend) {
                 <button
                   type="button"
@@ -643,6 +665,28 @@
             (click)="requestChanges()"
           >
             {{ t().angebotDetail.requestChanges }}
+          </button>
+        </ng-container>
+      </app-dialog>
+
+      <app-dialog
+        [open]="rejectDialogOpen()"
+        [heading]="t().angebotDetail.rejectTitle"
+        [description]="t().angebotDetail.rejectHint"
+        (closed)="rejectDialogOpen.set(false)"
+      >
+        <form [formGroup]="rejectForm">
+          <div class="rt-field">
+            <label class="rt-field__label" for="reject-reason">{{ t().angebotDetail.rejectReason }}</label>
+            <textarea id="reject-reason" class="rt-textarea" maxlength="1000" formControlName="reason"></textarea>
+          </div>
+        </form>
+        <ng-container dialogActions>
+          <button type="button" class="rt-button" (click)="rejectDialogOpen.set(false)">
+            {{ t().actions.cancel }}
+          </button>
+          <button type="button" class="rt-button rt-button--danger" [disabled]="busy()" (click)="recordRejection()">
+            {{ t().angebotDetail.customerRejected }}
           </button>
         </ng-container>
       </app-dialog>

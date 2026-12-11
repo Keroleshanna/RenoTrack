@@ -378,6 +378,14 @@ export const EN: Strings = {
     resent: 'A new link has been sent to the customer. The previous link is now invalid.',
     changesRequested: 'Changes were requested.',
     converted: 'Project created.',
+    markSent: 'Mark as sent',
+    markedSent: 'The quote is marked as sent.',
+    customerApproved: 'Customer accepted',
+    customerRejected: 'Customer declined',
+    decisionRecorded: "The customer's decision was saved.",
+    rejectTitle: "Save the customer's rejection?",
+    rejectHint: 'The quote will be saved as declined. This cannot be undone.',
+    rejectReason: "Customer's reason (optional)",
 
     returnForCorrection: 'Take back for correction',
     returnedForCorrection:
@@ -416,6 +424,12 @@ export const EN: Strings = {
       convertTitle: 'Create the project?',
       convertBody:
         'The accepted quote becomes a project with the agreed order value.',
+      markSentTitle: 'Mark as sent?',
+      markSentBody:
+        'For quotes you sent yourself as a PDF, e.g. from the company mailbox. RenoTrack sends no email. You record the customer\'s answer yourself afterwards.',
+      customerApprovedTitle: "Save the customer's acceptance?",
+      customerApprovedBody:
+        'The quote will be saved as accepted. You can then create a project from it. This cannot be undone.',
     },
   },
 

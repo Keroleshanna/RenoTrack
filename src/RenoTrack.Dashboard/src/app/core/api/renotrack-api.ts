@@ -322,6 +322,29 @@ export class RenoTrackApi {
    * only by email, so there is nothing here for a screen to display and nothing to keep out of the
    * browser's memory.
    */
+  /**
+   * "Als versendet markieren": the Admin sent the PDF from the company mailbox. The same move to
+   * Sent as sendAngebot, but RenoTrack sends no email and issues no link.
+   */
+  markAngebotSent(id: number): Observable<AngebotHeaderDto> {
+    return this.http.post<AngebotHeaderDto>(`/api/v1/angebote/${id}/mark-sent`, {});
+  }
+
+  /**
+   * The Admin records the customer's answer, given by phone, mail or in person. A reason only with
+   * a rejection; the server refuses one with an approval.
+   */
+  recordAngebotDecision(
+    id: number,
+    decision: 'Approve' | 'Reject',
+    reason?: string,
+  ): Observable<AngebotHeaderDto> {
+    return this.http.post<AngebotHeaderDto>(`/api/v1/angebote/${id}/decision`, {
+      decision,
+      reason: decision === 'Reject' && reason ? reason : null,
+    });
+  }
+
   resendAngebot(id: number): Observable<AngebotHeaderDto> {
     return this.http.post<AngebotHeaderDto>(`/api/v1/angebote/${id}/resend`, {});
   }

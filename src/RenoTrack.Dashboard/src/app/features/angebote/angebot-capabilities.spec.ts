@@ -55,6 +55,8 @@ describe('Angebot capabilities', () => {
         expect(capabilities.canReturnForCorrection).toBeFalse();
         expect(capabilities.canSend).toBeFalse();
         expect(capabilities.canResend).toBeFalse();
+      expect(capabilities.canMarkSent).toBeFalse();
+      expect(capabilities.canRecordDecision).toBeFalse();
         expect(capabilities.canConvertToProject).toBeFalse();
       }
     });
@@ -128,6 +130,18 @@ describe('Angebot capabilities', () => {
       expect(resendable).toEqual(['Sent']);
     });
 
+    it('marks as sent only what may be sent — the same gate as Send', () => {
+      const markable = OTHER.filter((status) => capabilitiesFor('admin', status).canMarkSent);
+
+      expect(markable).toEqual(['ApprovedInternally']);
+    });
+
+    it('records the customer decision only while Sent', () => {
+      const decidable = OTHER.filter((status) => capabilitiesFor('admin', status).canRecordDecision);
+
+      expect(decidable).toEqual(['Sent']);
+    });
+
     it('converts only a customer-approved quote (BR-2)', () => {
       const convertible = OTHER.filter(
         (status) => capabilitiesFor('admin', status).canConvertToProject,
@@ -166,6 +180,8 @@ describe('Angebot capabilities', () => {
       expect(capabilities.canReturnForCorrection).toBeFalse();
       expect(capabilities.canSend).toBeFalse();
       expect(capabilities.canResend).toBeFalse();
+      expect(capabilities.canMarkSent).toBeFalse();
+      expect(capabilities.canRecordDecision).toBeFalse();
       expect(capabilities.canConvertToProject).toBeFalse();
       expect(capabilities.canSaveCustomItemToCatalog).toBeFalse();
       expect(capabilities.canDuplicate).toBeFalse();
