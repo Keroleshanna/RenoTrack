@@ -104,10 +104,6 @@ describe('Angebot detail — PDF download', () => {
     fixture.detectChanges();
   }
 
-  function element(): HTMLElement {
-    return fixture.nativeElement as HTMLElement;
-  }
-
   function pdfButton(): HTMLButtonElement | undefined {
     return Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button')).find(
       (candidate) => candidate.textContent?.trim() === DE.angebotDetail.downloadPdf,
