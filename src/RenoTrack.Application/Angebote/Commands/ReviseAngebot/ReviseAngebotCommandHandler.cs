@@ -49,9 +49,13 @@ public sealed class ReviseAngebotCommandHandler(
         lead.ReopenForRevisedAngebot();
 
         // The customer's link to the replaced document must stop working: a decision on it would
-        // be a decision on a quote that no longer stands.
+        // be a decision on a quote that no longer stands. A link the customer already used (they
+        // declined through it) is closed for good by BR-4, so there is nothing left to expire.
         var link = await tokenLinkRepository.FindCurrentForAngebotAsync(previous.Id, cancellationToken);
-        link?.Expire();
+        if (link is { UsedAt: null })
+        {
+            link.Expire();
+        }
 
         // Two saves, one transaction: the revision needs its id before the previous one can point
         // to it. Disposing an uncommitted transaction rolls both back.
