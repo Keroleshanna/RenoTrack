@@ -90,7 +90,7 @@ public sealed class InvoicePdfTests
 
         Assert.Contains("Rechnung", text, StringComparison.Ordinal);
         Assert.Contains("RE-2026-00017", text, StringComparison.Ordinal);
-        Assert.Contains("Rechnungsdatum:", text, StringComparison.Ordinal);
+        Assert.Contains("Rechnungsdatum", text, StringComparison.Ordinal);
         Assert.Contains("01.10.2026", text, StringComparison.Ordinal);
         Assert.Contains("Testkundin", text, StringComparison.Ordinal);
         Assert.Contains("Musterweg", text, StringComparison.Ordinal);
@@ -126,7 +126,7 @@ public sealed class InvoicePdfTests
         Assert.Contains("6.000,00", text, StringComparison.Ordinal);
         Assert.Contains("1.020,00", text, StringComparison.Ordinal);
         Assert.Contains("7.020,00", text, StringComparison.Ordinal);
-        Assert.Contains("Rechnungsbetrag:", text, StringComparison.Ordinal);
+        Assert.Contains("Gesamtbetrag brutto", text, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -134,7 +134,7 @@ public sealed class InvoicePdfTests
     {
         var text = Render();
 
-        Assert.Contains("Zahlbar", text, StringComparison.Ordinal);
+        Assert.Contains("fällig", text, StringComparison.Ordinal);
         Assert.Contains("15.10.2026", text, StringComparison.Ordinal);
     }
 
@@ -144,7 +144,7 @@ public sealed class InvoicePdfTests
     {
         var text = Render(SampleDocument(new DateOnly(2026, 9, 1), new DateOnly(2026, 9, 30)));
 
-        Assert.Contains("Leistungszeitraum:", text, StringComparison.Ordinal);
+        Assert.Contains("Leistungszeitraum", text, StringComparison.Ordinal);
         Assert.Contains("01.09.2026", text, StringComparison.Ordinal);
         Assert.Contains("30.09.2026", text, StringComparison.Ordinal);
     }
@@ -159,7 +159,7 @@ public sealed class InvoicePdfTests
 
         var text = Render(SampleDocument(day, endEqualsStart ? day : null));
 
-        Assert.Contains("Leistungsdatum:", text, StringComparison.Ordinal);
+        Assert.Contains("Leistungsdatum", text, StringComparison.Ordinal);
         Assert.Contains("15.09.2026", text, StringComparison.Ordinal);
         Assert.DoesNotContain("Leistungszeitraum", text, StringComparison.Ordinal);
     }
@@ -179,13 +179,61 @@ public sealed class InvoicePdfTests
     /// document prints nothing the company did not supply.
     /// </summary>
     [Fact]
-    public void No_quantity_column_and_no_bank_details_are_printed()
+    public void Bank_contact_and_phone_are_left_out_when_not_configured()
     {
         var text = Render();
 
-        Assert.DoesNotContain("Menge", text, StringComparison.Ordinal);
         Assert.DoesNotContain("IBAN", text, StringComparison.Ordinal);
         Assert.DoesNotContain("BIC", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("Tel.", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("Ansprechpartner", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("unten angegebene Konto", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Configured_contact_and_bank_details_are_printed_in_the_letter_and_footer()
+    {
+        var identity = new CompanyLegalIdentityOptions
+        {
+            LegalName = "Musterbetrieb Beispiel GmbH (Testdaten)",
+            StreetAddress = "Teststraße 1",
+            PostalCode = "00000",
+            Locality = "Testort",
+            TaxNumber = "00/000/00000",
+            Phone = "0000 1111111",
+            Email = "info@example.test",
+            Website = "www.example.test",
+            ContactPerson = "Max Beispiel",
+            BankName = "Testbank",
+            Iban = "DE00 1234 5678 9000 0000 00",
+            Bic = "TESTDEXX",
+            LogoPath = Path.Combine(Path.GetTempPath(), "does-not-exist-" + Guid.NewGuid() + ".png"),
+        };
+
+        var text = Render(SampleDocument() with { CustomerNumber = "42" }, identity);
+
+        Assert.Contains("0000 1111111", text, StringComparison.Ordinal);
+        Assert.Contains("info@example.test", text, StringComparison.Ordinal);
+        Assert.Contains("www.example.test", text, StringComparison.Ordinal);
+        Assert.Contains("Ansprechpartner", text, StringComparison.Ordinal);
+        Assert.Contains("Beispiel", text, StringComparison.Ordinal);
+        Assert.Contains("Testbank", text, StringComparison.Ordinal);
+        Assert.Contains("IBAN", text, StringComparison.Ordinal);
+        Assert.Contains("TESTDEXX", text, StringComparison.Ordinal);
+        Assert.Contains("unten angegebene Konto", text, StringComparison.Ordinal);
+        Assert.Contains("Kundennummer", text, StringComparison.Ordinal);
+        Assert.Contains("42", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_billed_position_is_a_table_row_with_its_net_amount()
+    {
+        var text = Render();
+
+        Assert.Contains("Pos.", text, StringComparison.Ordinal);
+        Assert.Contains("Beschreibung", text, StringComparison.Ordinal);
+        Assert.Contains("Gesamtbetrag netto", text, StringComparison.Ordinal);
+        Assert.Contains("Umsatzsteuer", text, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -290,7 +338,7 @@ public sealed class InvoicePdfTests
 
         Assert.Contains("RE-2026-00018", text, StringComparison.Ordinal);
         // Issued 23:30 UTC on New Year's Eve: 1 January in Berlin, where the invoice is dated (D111).
-        Assert.Contains("Rechnungsdatum: 01.01.2027", text, StringComparison.Ordinal);
+        Assert.Contains("01.01.2027", text, StringComparison.Ordinal);
         Assert.Contains("Badsanierung", text, StringComparison.Ordinal);
         Assert.Contains("1.000,00", text, StringComparison.Ordinal);
         Assert.Contains("950,00", text, StringComparison.Ordinal);

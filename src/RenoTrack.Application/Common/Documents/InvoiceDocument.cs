@@ -45,4 +45,5 @@ public sealed record InvoiceDocument(
     IReadOnlyList<DocumentVatLine> VatBreakdown,
     string NetTotal,
     string VatTotal,
-    string GrossTotal);
+    string GrossTotal,
+    string? CustomerNumber = null);

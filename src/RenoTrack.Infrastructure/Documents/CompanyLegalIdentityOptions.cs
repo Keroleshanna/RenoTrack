@@ -52,6 +52,37 @@ public sealed class CompanyLegalIdentityOptions
     /// <summary>The VAT identification number (<i>USt-IdNr.</i>), if the company holds one.</summary>
     public string? VatId { get; init; }
 
+    // ---- Optional: printed on the invoice when configured, left out when not ----------------
+    // None of these is required by §14 UStG, so a missing one is never a refusal; the invoice
+    // simply prints what the company supplied and nothing it did not (D110).
+
+    /// <summary>Phone number for the footer.</summary>
+    public string? Phone { get; init; }
+
+    /// <summary>Email address for the footer.</summary>
+    public string? Email { get; init; }
+
+    /// <summary>Website for the footer.</summary>
+    public string? Website { get; init; }
+
+    /// <summary>The person named as "Ihr Ansprechpartner" and under "Mit freundlichen Grüßen".</summary>
+    public string? ContactPerson { get; init; }
+
+    /// <summary>The bank's name for the footer's payment column.</summary>
+    public string? BankName { get; init; }
+
+    /// <summary>The account the customer pays into. Only with this does the invoice ask for a transfer "to the account below".</summary>
+    public string? Iban { get; init; }
+
+    /// <summary>The bank's BIC.</summary>
+    public string? Bic { get; init; }
+
+    /// <summary>
+    /// A logo file (PNG or JPEG) printed top right. A path that does not exist is skipped rather than
+    /// refused: a missing picture must never stop an invoice from being issued.
+    /// </summary>
+    public string? LogoPath { get; init; }
+
     /// <summary>Whether enough is configured to issue a legally complete invoice.</summary>
     public bool IsComplete => MissingKeys().Count == 0;
 
@@ -90,6 +121,14 @@ public sealed class CompanyLegalIdentityOptions
         EnsureWellFormed(Locality, nameof(Locality));
         EnsureWellFormed(TaxNumber, nameof(TaxNumber));
         EnsureWellFormed(VatId, nameof(VatId));
+        EnsureWellFormed(Phone, nameof(Phone));
+        EnsureWellFormed(Email, nameof(Email));
+        EnsureWellFormed(Website, nameof(Website));
+        EnsureWellFormed(ContactPerson, nameof(ContactPerson));
+        EnsureWellFormed(BankName, nameof(BankName));
+        EnsureWellFormed(Iban, nameof(Iban));
+        EnsureWellFormed(Bic, nameof(Bic));
+        EnsureWellFormed(LogoPath, nameof(LogoPath));
     }
 
     private static void EnsureWellFormed(string? value, string key)

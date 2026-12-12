@@ -143,75 +143,300 @@ public sealed class MigraDocPdfGenerator(CompanyLegalIdentityOptions companyIden
     }
 
     /// <summary>
-    /// The Invoice layout (Phase 14 Slice 2, D111): BR-5's fields in reading order — issuer,
-    /// recipient, number and date, service date or period when one was given, what is billed, the
-    /// per-rate VAT summary, the totals and the due date. No quantity column (an Invoice has one
-    /// description, SRS Q20), no bank details (D110) and no payment terms beyond the due date the
-    /// Admin entered — nothing the company did not supply.
+    /// The Invoice layout: a classic German business letter (DIN 5008 proportions). The logo top
+    /// right; the sender line and the recipient in the address window; the number, dates, customer
+    /// number and contact person in a block beside it; a short letter; one table row for what is
+    /// billed; the totals with each VAT rate; the payment request with the due date; and a footer on
+    /// every page with the company's address, contact, tax and bank details. It prints only what the
+    /// company configured and computes nothing (BR-5, D110, D111).
     /// </summary>
     private Document BuildInvoice(InvoiceDocument document, bool isDraft)
     {
         var pdf = NewDocument(isDraft ? $"Rechnung {document.InvoiceNumber} (Entwurf)" : $"Rechnung {document.InvoiceNumber}");
         var section = pdf.LastSection;
+        section.PageSetup.TopMargin = Unit.FromCentimeter(1.5);
+        section.PageSetup.BottomMargin = Unit.FromCentimeter(3.6);
+        section.PageSetup.FooterDistance = Unit.FromCentimeter(1);
 
         if (isDraft)
         {
             AddDraftWatermark(section);
         }
 
-        AddCompanyHeader(section);
-        AddRecipient(section, document.Customer);
+        AddInvoiceFooter(section);
+        AddLogo(section);
 
-        // A draft says so in its title as well as in the watermark: a printout in black and white,
-        // or a reader that drops the background, still cannot pass it off as the issued invoice.
-        var title = section.AddParagraph(
-            isDraft ? $"Rechnung {document.InvoiceNumber} – ENTWURF, keine gültige Rechnung" : $"Rechnung {document.InvoiceNumber}");
-        title.Format.Font.Bold = true;
-        title.Format.Font.Size = Unit.FromPoint(TitleFontSize);
-        title.Format.SpaceBefore = Unit.FromCentimeter(1);
+        // ---- Address window and the facts block beside it --------------------------------------
+        var head = section.AddTable();
+        head.AddColumn(Unit.FromCentimeter(8.8));
+        head.AddColumn(Unit.FromCentimeter(7.7));
+        var row = head.AddRow();
 
-        section.AddParagraph($"Rechnungsdatum: {FormatDate(document.IssuedOn)}");
+        var left = row.Cells[0];
+        var sender = left.AddParagraph(
+            $"{companyIdentity.LegalName} · {companyIdentity.StreetAddress} · {companyIdentity.PostalCode} {companyIdentity.Locality}");
+        sender.Format.Font.Size = Unit.FromPoint(7);
+        sender.Format.SpaceAfter = Unit.FromCentimeter(0.5);
+
+        var recipientLines = new List<string> { document.Customer.Name };
+        if (!string.IsNullOrWhiteSpace(document.Customer.Address))
+        {
+            // The address is one stored field; its own line breaks are the company's.
+            recipientLines.AddRange(document.Customer.Address
+                .Split('\n', StringSplitOptions.RemoveEmptyEntries)
+                .Select(line => line.Trim()));
+        }
+
+        foreach (var line in recipientLines)
+        {
+            left.AddParagraph(line).Format.Font.Size = Unit.FromPoint(11);
+        }
+
+        var facts = new Table();
+        // Each value starts right after its label, so a short value never sits far from it.
+        facts.AddColumn(Unit.FromCentimeter(3.4));
+        facts.AddColumn(Unit.FromCentimeter(4.3));
+
+        var number = facts.AddRow();
+        number.Format.Font.Size = Unit.FromPoint(12);
+        number.Cells[0].AddParagraph("Rechnungs-Nr.");
+        number.Cells[1].AddParagraph(document.InvoiceNumber).Format.Font.Bold = true;
+        number.BottomPadding = Unit.FromCentimeter(0.1);
+
+        AddFact(facts, "Rechnungsdatum", FormatDate(document.IssuedOn));
 
         // Printed only when the Admin gave one, and never assumed: a single date (or a period that
         // starts and ends on one day) is a service date; two different days are a period.
         if (document.ServicePeriodStart is { } start)
         {
-            section.AddParagraph(
-                document.ServicePeriodEnd is { } end && end != start
-                    ? $"Leistungszeitraum: {FormatDate(start)} – {FormatDate(end)}"
-                    : $"Leistungsdatum: {FormatDate(start)}");
+            if (document.ServicePeriodEnd is { } end && end != start)
+            {
+                AddFact(facts, "Leistungszeitraum", $"{FormatDate(start)} – {FormatDate(end)}");
+            }
+            else
+            {
+                AddFact(facts, "Leistungsdatum", FormatDate(start));
+            }
         }
 
-        var heading = section.AddParagraph("Leistung");
-        heading.Format.Font.Bold = true;
-        heading.Format.SpaceBefore = Unit.FromCentimeter(0.8);
-        heading.Format.SpaceAfter = Unit.FromCentimeter(0.2);
+        var gap = facts.AddRow();
+        gap.Height = Unit.FromCentimeter(0.4);
 
-        // The Admin's words, verbatim; their own line breaks are kept, as the address's are.
-        foreach (var line in document.Description.Split('\n'))
+        if (!string.IsNullOrWhiteSpace(document.CustomerNumber))
         {
-            section.AddParagraph(line.TrimEnd('\r'));
+            AddFact(facts, "Ihre Kundennummer", document.CustomerNumber);
         }
 
-        var net = section.AddParagraph($"Nettobetrag: {document.NetTotal}");
-        net.Format.SpaceBefore = Unit.FromCentimeter(0.6);
+        if (!string.IsNullOrWhiteSpace(companyIdentity.ContactPerson))
+        {
+            AddFact(facts, "Ihr Ansprechpartner", companyIdentity.ContactPerson);
+        }
+
+        row.Cells[1].Elements.Add(facts);
+
+        // ---- The letter ----------------------------------------------------------------------
+        // A draft says so in its title as well as in the watermark: a printout in black and white,
+        // or a reader that drops the background, still cannot pass it off as the issued invoice.
+        var title = section.AddParagraph(
+            isDraft
+                ? $"Rechnung Nr. {document.InvoiceNumber} – ENTWURF, keine gültige Rechnung"
+                : $"Rechnung Nr. {document.InvoiceNumber}");
+        title.Format.Font.Bold = true;
+        title.Format.Font.Size = Unit.FromPoint(TitleFontSize - 2);
+        title.Format.SpaceBefore = Unit.FromCentimeter(1.6);
+        title.Format.SpaceAfter = Unit.FromCentimeter(0.6);
+
+        section.AddParagraph("Sehr geehrte Damen und Herren,").Format.SpaceAfter = Unit.FromCentimeter(0.4);
+        section.AddParagraph("vielen Dank für Ihren Auftrag und das damit verbundene Vertrauen!");
+        section.AddParagraph("Hiermit stelle ich Ihnen die folgenden Leistungen in Rechnung:")
+            .Format.SpaceAfter = Unit.FromCentimeter(0.6);
+
+        // ---- What is billed ------------------------------------------------------------------
+        var items = section.AddTable();
+        items.AddColumn(Unit.FromCentimeter(1.2));  // Pos.
+        items.AddColumn(Unit.FromCentimeter(8.1));  // Beschreibung
+        items.AddColumn(Unit.FromCentimeter(2.2));  // Menge
+        items.AddColumn(Unit.FromCentimeter(2.5));  // Einzelpreis
+        items.AddColumn(Unit.FromCentimeter(2.5));  // Gesamtpreis
+
+        var header = items.AddRow();
+        header.Format.Font.Bold = true;
+        header.Shading.Color = LightGrey;
+        header.TopPadding = Unit.FromCentimeter(0.12);
+        header.BottomPadding = Unit.FromCentimeter(0.12);
+        header.Cells[0].AddParagraph("Pos.");
+        header.Cells[1].AddParagraph("Beschreibung");
+        AddRight(header.Cells[2], "Menge");
+        AddRight(header.Cells[3], "Einzelpreis");
+        AddRight(header.Cells[4], "Gesamtpreis");
+
+        // One position: an invoice bills one described amount (SRS Q20), net of VAT.
+        var position = items.AddRow();
+        position.TopPadding = Unit.FromCentimeter(0.15);
+        position.BottomPadding = Unit.FromCentimeter(0.15);
+        position.Cells[0].AddParagraph("1.");
+
+        // The Admin's words, verbatim, with their own line breaks; the first line is the heading.
+        var descriptionLines = document.Description.Split('\n').Select(line => line.TrimEnd('\r')).ToList();
+        for (var index = 0; index < descriptionLines.Count; index++)
+        {
+            var paragraph = position.Cells[1].AddParagraph(descriptionLines[index]);
+            paragraph.Format.Font.Bold = index == 0;
+        }
+
+        AddRight(position.Cells[2], "1,00 psch.");
+        AddRight(position.Cells[3], document.NetTotal);
+        AddRight(position.Cells[4], document.NetTotal);
+
+        // ---- Totals --------------------------------------------------------------------------
+        var totals = section.AddTable();
+        totals.AddColumn(Unit.FromCentimeter(1.2));
+        totals.AddColumn(Unit.FromCentimeter(12.8));
+        totals.AddColumn(Unit.FromCentimeter(2.5));
+        totals.Format.SpaceBefore = Unit.FromCentimeter(0.2);
+
+        AddTotal(totals, "Gesamtbetrag netto", document.NetTotal, bold: false);
 
         // One line per rate billed — BR-6 allows several in one invoice, and BR-5 requires each rate
         // with its own amount. The figures are the Invoice aggregate's stored lines.
+        var severalRates = document.VatBreakdown.Count > 1;
         foreach (var vatLine in document.VatBreakdown)
         {
-            section.AddParagraph($"MwSt. {vatLine.VatRate} auf {vatLine.NetAmount}: {vatLine.VatAmount}");
+            AddTotal(
+                totals,
+                severalRates ? $"Umsatzsteuer {vatLine.VatRate} auf {vatLine.NetAmount}" : $"Umsatzsteuer {vatLine.VatRate}",
+                vatLine.VatAmount,
+                bold: false);
         }
 
-        section.AddParagraph($"MwSt. gesamt: {document.VatTotal}");
+        // With several rates the reader also sees the VAT total, as the stored figure, not a sum.
+        if (severalRates)
+        {
+            AddTotal(totals, "Umsatzsteuer gesamt", document.VatTotal, bold: false);
+        }
 
-        var gross = section.AddParagraph($"Rechnungsbetrag: {document.GrossTotal}");
-        gross.Format.Font.Bold = true;
+        AddTotal(totals, "Gesamtbetrag brutto", document.GrossTotal, bold: true);
 
-        var due = section.AddParagraph($"Zahlbar bis: {FormatDate(document.DueOn)}");
-        due.Format.SpaceBefore = Unit.FromCentimeter(0.6);
+        // ---- Payment and closing -------------------------------------------------------------
+        var payment = section.AddParagraph(
+            string.IsNullOrWhiteSpace(companyIdentity.Iban)
+                ? "Bitte überweisen Sie den Rechnungsbetrag unter Angabe der Rechnungsnummer."
+                : "Bitte überweisen Sie den Rechnungsbetrag unter Angabe der Rechnungsnummer auf das unten angegebene Konto.");
+        payment.Format.SpaceBefore = Unit.FromCentimeter(1);
+        section.AddParagraph($"Der Rechnungsbetrag ist bis zum {FormatDate(document.DueOn)} fällig.");
+
+        var regards = section.AddParagraph("Mit freundlichen Grüßen");
+        regards.Format.SpaceBefore = Unit.FromCentimeter(0.8);
+
+        if (!string.IsNullOrWhiteSpace(companyIdentity.ContactPerson))
+        {
+            section.AddParagraph(companyIdentity.ContactPerson);
+        }
 
         return pdf;
+    }
+
+    private static readonly Color LightGrey = new(240, 240, 240);
+
+    private static void AddRight(Cell cell, string text) =>
+        cell.AddParagraph(text).Format.Alignment = ParagraphAlignment.Right;
+
+    private static void AddFact(Table facts, string label, string value)
+    {
+        var row = facts.AddRow();
+        row.Format.Font.Size = Unit.FromPoint(9);
+        row.Cells[0].AddParagraph(label);
+        row.Cells[1].AddParagraph(value);
+    }
+
+    private static void AddTotal(Table totals, string label, string amount, bool bold)
+    {
+        var row = totals.AddRow();
+        row.Format.Font.Bold = bold;
+        row.TopPadding = Unit.FromCentimeter(0.08);
+        row.BottomPadding = Unit.FromCentimeter(0.08);
+        row.Cells[1].AddParagraph(label);
+        AddRight(row.Cells[2], amount);
+
+        if (bold)
+        {
+            row.Cells[1].Shading.Color = LightGrey;
+            row.Cells[2].Shading.Color = LightGrey;
+        }
+    }
+
+    /// <summary>The configured logo, top right. Skipped, never refused, when no file is there.</summary>
+    private void AddLogo(Section section)
+    {
+        var path = companyIdentity.LogoPath;
+        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
+        {
+            return;
+        }
+
+        var holder = section.AddParagraph();
+        holder.Format.Alignment = ParagraphAlignment.Right;
+        holder.Format.SpaceAfter = Unit.FromCentimeter(0.6);
+        var logo = holder.AddImage(path);
+        logo.Width = Unit.FromCentimeter(6);
+        logo.LockAspectRatio = true;
+    }
+
+    /// <summary>
+    /// The footer on every page: page number, then four columns — address, contact, tax, bank.
+    /// A column whose details are not configured simply has fewer lines.
+    /// </summary>
+    private void AddInvoiceFooter(Section section)
+    {
+        var footer = section.Footers.Primary;
+
+        var page = footer.AddParagraph();
+        page.Format.Alignment = ParagraphAlignment.Right;
+        page.Format.Font.Size = Unit.FromPoint(7);
+        page.Format.SpaceAfter = Unit.FromCentimeter(0.2);
+        page.AddPageField();
+        page.AddText("/");
+        page.AddNumPagesField();
+
+        var table = footer.AddTable();
+        table.Format.Font.Size = Unit.FromPoint(6.5);
+        table.Format.Font.Color = new Color(90, 90, 90);
+        table.Borders.Top.Width = 0.5;
+        table.Borders.Top.Color = new Color(200, 200, 200);
+        table.TopPadding = Unit.FromCentimeter(0.15);
+        foreach (var width in new[] { 3.9, 4.7, 3.2, 4.7 })
+        {
+            table.AddColumn(Unit.FromCentimeter(width));
+        }
+
+        var row = table.AddRow();
+        row.Borders.Top.Width = 0.5;
+        row.Borders.Top.Color = new Color(200, 200, 200);
+
+        AddLines(row.Cells[0], companyIdentity.LegalName, companyIdentity.StreetAddress,
+            $"{companyIdentity.PostalCode} {companyIdentity.Locality}", "Deutschland");
+        AddLines(row.Cells[1],
+            Labelled("Tel.", companyIdentity.Phone),
+            Labelled("E-Mail", companyIdentity.Email),
+            companyIdentity.Website);
+        AddLines(row.Cells[2],
+            Labelled("Steuer-Nr.", companyIdentity.TaxNumber),
+            Labelled("USt-IdNr.", companyIdentity.VatId));
+        AddLines(row.Cells[3],
+            Labelled("Bank", companyIdentity.BankName),
+            Labelled("IBAN", companyIdentity.Iban),
+            Labelled("BIC", companyIdentity.Bic));
+    }
+
+    private static string? Labelled(string label, string? value) =>
+        string.IsNullOrWhiteSpace(value) ? null : $"{label} {value}";
+
+    private static void AddLines(Cell cell, params string?[] lines)
+    {
+        foreach (var line in lines.Where(line => !string.IsNullOrWhiteSpace(line)))
+        {
+            cell.AddParagraph(line!);
+        }
     }
 
     /// <summary>
