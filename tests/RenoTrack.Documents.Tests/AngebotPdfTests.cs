@@ -244,4 +244,67 @@ public sealed class AngebotPdfTests
         Assert.All(document.GetPages(), page =>
             Assert.Contains("ENTWURF", string.Join(" ", page.GetWords().Select(word => word.Text)), StringComparison.Ordinal));
     }
+
+    // ---- Trade-quote layout: letter, section bands, summary ---------------------------------------
+
+    [Fact]
+    public void The_angebot_is_a_letter_with_section_bands_and_a_summary()
+    {
+        var text = TextOf(Render());
+
+        Assert.Contains("Angebots-Nr.", text, StringComparison.Ordinal);
+        Assert.Contains("Sehr geehrte Damen und Herren,", text, StringComparison.Ordinal);
+        Assert.Contains("Pos. 1 Badezimmer", text, StringComparison.Ordinal);
+        Assert.Contains("Bezeichnung", text, StringComparison.Ordinal);
+        Assert.Contains("Einheitspreis", text, StringComparison.Ordinal);
+        Assert.Contains("Zusammenfassung", text, StringComparison.Ordinal);
+        Assert.Contains("Nettobetrag", text, StringComparison.Ordinal);
+        Assert.Contains("zzgl. 19 % MwSt.", text, StringComparison.Ordinal);
+        Assert.Contains("Mit freundlichen Grüßen", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_vat_column_appears_only_when_the_lines_carry_different_rates()
+    {
+        Assert.DoesNotContain("MwSt. Gesamt", TextOf(Render()), StringComparison.Ordinal);
+
+        var mixed = SampleDocument() with
+        {
+            Sections =
+            [
+                new DocumentSection(
+                    "Badezimmer",
+                    [
+                        new DocumentLine("1.1", "Fliesenarbeiten Wände", null, "10,5 m²", "45,00 €", "19 %", "472,50 €"),
+                        new DocumentLine("1.2", "Fliesenlieferung", null, "10,5 m²", "20,00 €", "7 %", "210,00 €"),
+                    ],
+                    "682,50 €"),
+            ],
+            VatBreakdown = [new DocumentVatLine("7 %", "210,00 €", "14,70 €"), new DocumentVatLine("19 %", "472,50 €", "89,78 €")],
+        };
+
+        var text = TextOf(new MigraDocPdfGenerator(CompleteIdentity()).RenderAngebot(mixed));
+
+        Assert.Contains("MwSt. Gesamt", text, StringComparison.Ordinal);
+        Assert.Contains("zzgl. 7 % MwSt. auf 210,00 €", text, StringComparison.Ordinal);
+        Assert.Contains("zzgl. 19 % MwSt. auf 472,50 €", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_configured_contact_person_signs_the_angebot()
+    {
+        var identity = CompleteIdentity();
+        var text = TextOf(new MigraDocPdfGenerator(new CompanyLegalIdentityOptions
+        {
+            LegalName = identity.LegalName,
+            StreetAddress = identity.StreetAddress,
+            PostalCode = identity.PostalCode,
+            Locality = identity.Locality,
+            TaxNumber = identity.TaxNumber,
+            ContactPerson = "Max Beispiel",
+        }).RenderAngebot(SampleDocument()));
+
+        Assert.Contains("Ihr Ansprechpartner", text, StringComparison.Ordinal);
+        Assert.Contains("Max Beispiel", text, StringComparison.Ordinal);
+    }
 }
