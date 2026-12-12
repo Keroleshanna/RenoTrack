@@ -13,6 +13,7 @@ using RenoTrack.Application.Inspections.Commands.ScheduleInspection;
 using RenoTrack.Application.Inspections.Commands.UpdateInspectionNotes;
 using RenoTrack.Application.Inspections.Commands.UploadInspectionPhoto;
 using RenoTrack.Application.Inspections.Dtos;
+using RenoTrack.Application.Inspections.Queries.GetInspectionPhotos;
 using RenoTrack.Application.Inspections.Queries.GetInspections;
 
 namespace RenoTrack.Api.Controllers;
@@ -40,7 +41,9 @@ public sealed class InspectionsController(
     ICommandHandler<RescheduleInspectionCommand, InspectionDto> rescheduleInspectionHandler,
     ICommandHandler<ReopenInspectionCommand, InspectionDto> reopenInspectionHandler,
     IQueryHandler<GetInspectionByIdQuery, InspectionDetailDto> getByIdHandler,
-    IQueryHandler<GetInspectionScheduleQuery, IReadOnlyList<InspectionDetailDto>> getScheduleHandler)
+    IQueryHandler<GetInspectionScheduleQuery, IReadOnlyList<InspectionDetailDto>> getScheduleHandler,
+    IQueryHandler<GetInspectionPhotosQuery, IReadOnlyList<InspectionPhotoDto>> getPhotosHandler,
+    IQueryHandler<GetInspectionPhotoFileQuery, InspectionPhotoFile> getPhotoFileHandler)
     : ControllerBase
 {
     /// <summary>
@@ -65,6 +68,36 @@ public sealed class InspectionsController(
             cancellationToken);
 
         return Ok(inspection);
+    }
+
+    /// <summary>
+    /// The photos of one Inspection, oldest first — the gallery on its page. Admin sees every
+    /// Inspection's photos, an Inspector only their own visits' (404 otherwise, like the Inspection).
+    /// </summary>
+    [HttpGet("{id:int}/photos")]
+    [ProducesResponseType<IReadOnlyList<InspectionPhotoDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetPhotos(int id, CancellationToken cancellationToken) =>
+        Ok(await getPhotosHandler.HandleAsync(new GetInspectionPhotosQuery(id, RequestingInspectorId()), cancellationToken));
+
+    /// <summary>
+    /// One photo's picture. Behind the same sign-in as everything else, so the dashboard fetches it
+    /// with its token rather than linking to it — a stored photo is never publicly reachable.
+    /// </summary>
+    [HttpGet("{id:int}/photos/{photoId:int}/file")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetPhotoFile(int id, int photoId, CancellationToken cancellationToken)
+    {
+        var photo = await getPhotoFileHandler.HandleAsync(
+            new GetInspectionPhotoFileQuery(id, photoId, RequestingInspectorId()),
+            cancellationToken);
+
+        // A photo never changes once uploaded, so the browser may keep it for this signed-in user.
+        Response.Headers.CacheControl = "private, max-age=86400";
+        return File(photo.Content, photo.ContentType);
     }
 
     /// <summary>

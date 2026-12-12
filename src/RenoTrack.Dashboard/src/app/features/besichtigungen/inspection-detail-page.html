@@ -54,10 +54,6 @@
         </a>
       </section>
 
-      <!--
-        Photos are counted, not shown: no endpoint serves a stored file back (CLAUDE.md §13 records
-        the gap), and a broken image per photo would present that gap as a fault.
-      -->
       <section class="rt-panel block">
         <header class="rt-panel__head">
           <div>
@@ -69,6 +65,9 @@
             <span class="rt-panel__aside-value">{{ inspection.photoCount }}</span>
           </div>
         </header>
+
+        <!-- Admin and the assigned Inspector both page through the visit's photos here. -->
+        <app-photo-gallery [inspectionId]="inspection.id" [photoCount]="inspection.photoCount" />
 
         @if (capabilities().canUploadPhoto) {
           <div class="upload">

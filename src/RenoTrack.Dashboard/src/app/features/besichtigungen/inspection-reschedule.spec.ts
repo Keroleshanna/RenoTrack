@@ -85,7 +85,11 @@ describe('Inspection detail — move the appointment (D121)', () => {
     fixture.detectChanges();
   }
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    // The photo gallery on the page reads its list on its own; it is not what these tests are about.
+    http.match((r) => r.url.endsWith('/photos')).forEach((r) => r.flush([]));
+    http.verify();
+  });
 
   it('is not offered to Bauleitung, nor on a reopened visit', () => {
     render('inspector');
