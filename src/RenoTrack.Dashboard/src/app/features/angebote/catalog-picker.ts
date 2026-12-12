@@ -7,6 +7,7 @@ import { CatalogItemDto } from '../../core/api/contracts';
 import { RenoTrackApi } from '../../core/api/renotrack-api';
 import { I18n } from '../../core/i18n/i18n';
 import { Dialog } from '../../shared/ui/dialog';
+import { UnitLabelPipe } from '../../shared/ui/unit-label';
 
 /**
  * Wireframe D2 — the Catalog picker.
@@ -24,7 +25,7 @@ import { Dialog } from '../../shared/ui/dialog';
 @Component({
   selector: 'app-catalog-picker',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CurrencyPipe, Dialog],
+  imports: [CurrencyPipe, Dialog, UnitLabelPipe],
   template: `
     <app-dialog
       [open]="open()"
@@ -59,7 +60,7 @@ import { Dialog } from '../../shared/ui/dialog';
                 }
                 <span class="result__price">
                   {{ item.suggestedUnitPrice | currency: 'EUR' : 'symbol' : '1.2-2' : locale() }}
-                  / {{ item.defaultUnit }}
+                  / {{ item.defaultUnit | unitLabel: t() }}
                 </span>
               </button>
             </li>

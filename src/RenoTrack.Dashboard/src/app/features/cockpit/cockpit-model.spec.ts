@@ -1,9 +1,11 @@
+import { I18n, LANG_STORAGE_KEY } from '../../core/i18n/i18n';
+import { EN } from '../../core/i18n/en';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 
 import { Auth, Role } from '../../core/auth/auth';
-import { Cockpit, CockpitModel } from './cockpit-model';
+import { Cockpit, CockpitModel, CockpitData } from './cockpit-model';
 import { LEAD_STATUSES } from '../../core/api/contracts';
 
 /**
@@ -168,6 +170,23 @@ describe('CockpitModel', () => {
     const { urls } = load('inspector');
 
     expect(urls.some((url) => url.includes('awaitingProject'))).toBeFalse();
+  });
+
+  it('rewrites its labels in the new language without loading again', () => {
+    spyOn(auth, 'role').and.returnValue('admin');
+    let data: CockpitData | undefined;
+    model.fetch(new Date('2026-08-15T09:00:00')).subscribe((result) => (data = result));
+    respond();
+
+    const i18n = TestBed.inject(I18n);
+    i18n.use('de');
+    const german = model.compose(data!).kpis.map((kpi) => kpi.label);
+    i18n.use('en');
+    const english = model.compose(data!).kpis.map((kpi) => kpi.label);
+    localStorage.removeItem(LANG_STORAGE_KEY);
+
+    expect(english).not.toEqual(german);
+    expect(english).toContain(EN.cockpit.kpi.decisions);
   });
 
   /** An empty queue is the absence of work, not a zero to render. */

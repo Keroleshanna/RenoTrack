@@ -479,12 +479,12 @@ export const EN: Strings = {
     retire: 'Retire',
     retireTitle: 'Retire this Catalog entry?',
     retireBody:
-      'The entry disappears from search and from this list. It is not deleted: existing quotes keep their link to it, and it stays valid as a direct reference (BR-12, BR-14).',
+      'The entry disappears from search and from this list. It is not deleted: existing quotes keep their link to it, and it stays valid as a direct reference.',
     itemCreated: 'Catalog entry created.',
     itemUpdated: 'Catalog entry updated.',
     itemRetired: 'Catalog entry retired.',
     editHint:
-      'Changes apply to new quotes only. Lines already written into a quote are unaffected (BR-8).',
+      'Changes apply to new quotes only. Lines already written into a quote are unaffected.',
     readOnlyHint: 'The Catalog is curated by the office.',
     contributeHint: 'You add your own lines to the Catalog from within a quote.',
     useCustomUnit: 'Enter a custom unit',
@@ -502,7 +502,7 @@ export const EN: Strings = {
     inspector: 'Site management',
     notes: 'Notes',
     scheduleInspection: 'Schedule site visit',
-    scheduleHint: 'The chosen site manager is assigned to this enquiry at the same time (BR-13).',
+    scheduleHint: 'The chosen site manager is assigned to this enquiry at the same time.',
     dateTime: 'Date and time',
     chooseInspector: 'Please choose',
     createAngebot: 'Create quote',
@@ -544,7 +544,7 @@ export const EN: Strings = {
     markComplete: 'Complete site visit',
     confirmTitle: 'Complete this site visit?',
     confirmBody:
-      'No further photos or notes can be added afterwards (BR-10). The enquiry is then ready for a quote.',
+      'No further photos or notes can be added afterwards. The enquiry is then ready for a quote.',
     completedHint: 'This site visit is complete and can no longer be changed.',
     notesSaved: 'Notes saved.',
     photoUploaded: 'Photo uploaded.',
@@ -566,7 +566,7 @@ export const EN: Strings = {
     reassign: 'Change site management',
     reassignTitle: 'Hand this visit to a colleague',
     reassignHint:
-      'The enquiry is assigned to the same colleague (BR-13). Once the visit is completed it can no longer be handed over.',
+      'The enquiry is assigned to the same colleague. Once the visit is completed it can no longer be handed over.',
     reassigned: 'Site visit handed over.',
 
     reschedule: 'Move appointment',
@@ -591,7 +591,7 @@ export const EN: Strings = {
     invoiced: 'Invoiced',
     remaining: 'Left to invoice',
     overInvoiced:
-      'More has been invoiced than agreed. That is allowed, but worth checking (BR-3).',
+      'More has been invoiced than agreed. That is allowed, but worth checking.',
 
     invoices: 'Invoices',
     invoicesHint: 'Every invoice on this project, voided ones included.',
@@ -630,7 +630,7 @@ export const EN: Strings = {
     method: 'Payment method',
     void: 'Void',
     voidTitle: 'Void this invoice?',
-    voidHint: 'The invoice keeps its number and is marked as voided (BR-9).',
+    voidHint: 'The invoice keeps its number and is marked as voided.',
     voidReason: 'Reason',
 
     completeProject: 'Complete project',
@@ -929,6 +929,14 @@ export const EN: Strings = {
     previous: 'Previous',
     next: 'Next',
     showing: '{0}–{1} of {2}',
+  },
+
+  units: {
+    m2: 'm²',
+    Stk: 'pcs',
+    lfm: 'lin. m',
+    pauschal: 'lump sum',
+    m: 'm',
   },
 
   formats: {
