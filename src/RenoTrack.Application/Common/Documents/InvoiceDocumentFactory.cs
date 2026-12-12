@@ -89,6 +89,8 @@ public static class InvoiceDocumentFactory
                 .ToList(),
             DocumentFormatting.Money(invoice.NetAmount.Amount),
             DocumentFormatting.Money(invoice.VatAmount.Amount),
-            DocumentFormatting.Money(invoice.GrossAmount.Amount));
+            DocumentFormatting.Money(invoice.GrossAmount.Amount),
+            // "Ihre Kundennummer": the customer record's own id, so a payment can be matched to it.
+            customer.Id > 0 ? customer.Id.ToString(System.Globalization.CultureInfo.InvariantCulture) : null);
     }
 }
