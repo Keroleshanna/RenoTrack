@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import {
+  InspectionPhotoDto,
   BackupStatusDto,
   AddAngebotItemResult,
   AngebotDetailDto,
@@ -589,6 +590,19 @@ export class RenoTrackApi {
 
   inspection(id: number): Observable<InspectionDetailDto> {
     return this.http.get<InspectionDetailDto>(`/api/v1/inspections/${id}`);
+  }
+
+  /** The photos of one visit, oldest first. */
+  inspectionPhotos(id: number): Observable<InspectionPhotoDto[]> {
+    return this.http.get<InspectionPhotoDto[]>(`/api/v1/inspections/${id}/photos`);
+  }
+
+  /**
+   * One photo's picture. Fetched with the session token as a blob rather than linked from an
+   * `<img src>`, which could not carry the token — a stored photo is never publicly reachable.
+   */
+  inspectionPhotoFile(id: number, photoId: number): Observable<Blob> {
+    return this.http.get(`/api/v1/inspections/${id}/photos/${photoId}/file`, { responseType: 'blob' });
   }
 
   /**

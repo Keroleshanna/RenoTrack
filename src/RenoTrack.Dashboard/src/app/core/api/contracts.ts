@@ -685,3 +685,10 @@ export interface BackupStatusDto {
   readonly configured: boolean;
   readonly recent: readonly BackupEntryDto[];
 }
+
+/** One photo in an Inspection's gallery (`GET /api/v1/inspections/{id}/photos`). */
+export interface InspectionPhotoDto {
+  readonly id: number;
+  readonly caption: string | null;
+  readonly uploadedAt: string;
+}

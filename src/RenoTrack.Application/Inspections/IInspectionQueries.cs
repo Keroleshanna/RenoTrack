@@ -47,4 +47,23 @@ public interface IInspectionQueries
         int? requestingInspectorId,
         bool includeCompleted,
         CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The photos of one Inspection, oldest first, or <c>null</c> when the Inspection does not exist
+    /// or is not the requesting Inspector's — the same scope as <see cref="GetByIdAsync"/>.
+    /// </summary>
+    Task<IReadOnlyList<InspectionPhotoDto>?> GetPhotosAsync(
+        int inspectionId,
+        int? requestingInspectorId,
+        CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Where one photo's file is stored, or <c>null</c> when the photo does not belong to that
+    /// Inspection or the Inspection is out of scope. Never sent to a client.
+    /// </summary>
+    Task<string?> GetPhotoFileUrlAsync(
+        int inspectionId,
+        int photoId,
+        int? requestingInspectorId,
+        CancellationToken cancellationToken);
 }

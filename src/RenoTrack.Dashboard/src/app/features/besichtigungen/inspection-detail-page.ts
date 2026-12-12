@@ -15,6 +15,7 @@ import { Dialog } from '../../shared/ui/dialog';
 import { Notifier } from '../../shared/ui/notifier';
 import { ErrorState, Skeleton } from '../../shared/ui/state-panels';
 import { InspectionCapabilities, inspectionCapabilitiesFor } from './inspection-capabilities';
+import { PhotoGallery } from './photo-gallery';
 
 /**
  * Wireframe **C3** — the on-site screen, and the one screen in this application that is genuinely
@@ -32,17 +33,16 @@ import { InspectionCapabilities, inspectionCapabilitiesFor } from './inspection-
  * confirmed before it runs, and once it has run every control disappears rather than being offered
  * and refused.
  *
- * ## Photos are uploaded, never displayed
+ * ## Photos are uploaded here and shown in the gallery below the count
  *
- * `IFileStorage` has `SaveAsync` and `DeleteAsync` and **no `GetAsync`**, and no authenticated
- * endpoint serves a stored photo (CLAUDE.md §13 records this as a known gap). The screen therefore
- * reports the count the API returns and does not render thumbnails — a broken `<img>` for every
- * photo would misrepresent a documented gap as a bug.
+ * The pictures come from `GET /api/v1/inspections/{id}/photos` and are fetched one by one with
+ * the session token (`PhotoGallery`), so the office can page through what was photographed on
+ * site. The gallery reloads whenever the count changes, so a fresh upload appears at once.
  */
 @Component({
   selector: 'app-inspection-detail-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, ReactiveFormsModule, RouterLink, ContactActions, Dialog, ErrorState, Skeleton],
+  imports: [DatePipe, ReactiveFormsModule, RouterLink, ContactActions, Dialog, ErrorState, PhotoGallery, Skeleton],
   templateUrl: './inspection-detail-page.html',
   styleUrl: './inspection-detail-page.scss',
 })

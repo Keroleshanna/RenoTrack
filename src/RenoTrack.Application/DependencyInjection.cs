@@ -77,6 +77,7 @@ using RenoTrack.Application.Leads.Commands.CreateLead;
 using RenoTrack.Application.Leads.Commands.DisqualifyLead;
 using RenoTrack.Application.Leads.Commands.UpdateLeadContactDetails;
 using RenoTrack.Application.Leads.Dtos;
+using RenoTrack.Application.Inspections.Queries.GetInspectionPhotos;
 using RenoTrack.Application.Inspections.Queries.GetInspections;
 using RenoTrack.Application.Leads.Queries.GetLeadById;
 using RenoTrack.Application.Leads.Queries.GetLeads;
@@ -178,6 +179,8 @@ public static class DependencyInjection
         services.AddScoped<IValidator<GetInvoicesQuery>, GetInvoicesQueryValidator>();
         services.AddScoped<IValidator<GetProjectsQuery>, GetProjectsQueryValidator>();
         services.AddScoped<IValidator<GetInspectionByIdQuery>, GetInspectionByIdQueryValidator>();
+        services.AddScoped<IValidator<GetInspectionPhotosQuery>, GetInspectionPhotosQueryValidator>();
+        services.AddScoped<IValidator<GetInspectionPhotoFileQuery>, GetInspectionPhotoFileQueryValidator>();
         services.AddScoped<IValidator<GetInspectionScheduleQuery>, GetInspectionScheduleQueryValidator>();
         services.AddScoped<IValidator<GetReceivablesQuery>, GetReceivablesQueryValidator>();
 
@@ -333,6 +336,8 @@ public static class DependencyInjection
         // final step, after the document has been created and sent.
         services.AddScoped<IQueryHandler<GetInvoicesQuery, PagedResult<InvoiceListItemDto>>, GetInvoicesQueryHandler>();
         services.AddScoped<IQueryHandler<GetInspectionByIdQuery, InspectionDetailDto>, GetInspectionByIdQueryHandler>();
+        services.AddScoped<IQueryHandler<GetInspectionPhotosQuery, IReadOnlyList<InspectionPhotoDto>>, GetInspectionPhotosQueryHandler>();
+        services.AddScoped<IQueryHandler<GetInspectionPhotoFileQuery, InspectionPhotoFile>, GetInspectionPhotoFileQueryHandler>();
         services.AddScoped<IQueryHandler<GetInspectionScheduleQuery, IReadOnlyList<InspectionDetailDto>>, GetInspectionScheduleQueryHandler>();
         services.AddScoped<IQueryHandler<GetReceivablesQuery, ReceivablesSummaryDto>, GetReceivablesQueryHandler>();
 

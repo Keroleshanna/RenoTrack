@@ -55,6 +55,46 @@ public sealed class InspectionQueries(RenoTrackDbContext dbContext) : IInspectio
     /// The shared projection, so the single read and the schedule can never disagree about what an
     /// Inspection looks like.
     /// </summary>
+    public async Task<IReadOnlyList<InspectionPhotoDto>?> GetPhotosAsync(
+        int inspectionId,
+        int? requestingInspectorId,
+        CancellationToken cancellationToken)
+    {
+        var inspection = Scoped(inspectionId, requestingInspectorId);
+
+        if (!await inspection.AnyAsync(cancellationToken))
+        {
+            return null;
+        }
+
+        return await inspection
+            .SelectMany(i => i.Photos)
+            .OrderBy(p => p.UploadedAt)
+            .ThenBy(p => p.Id)
+            .Select(p => new InspectionPhotoDto(p.Id, p.Caption, p.UploadedAt))
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<string?> GetPhotoFileUrlAsync(
+        int inspectionId,
+        int photoId,
+        int? requestingInspectorId,
+        CancellationToken cancellationToken) =>
+        await Scoped(inspectionId, requestingInspectorId)
+            .SelectMany(i => i.Photos)
+            .Where(p => p.Id == photoId)
+            .Select(p => p.FileUrl)
+            .SingleOrDefaultAsync(cancellationToken);
+
+    // Same rule as Project below: Admin (null) sees every Inspection, an Inspector only their own.
+    private IQueryable<Domain.Entities.Inspection> Scoped(int inspectionId, int? requestingInspectorId)
+    {
+        var source = dbContext.Inspections.AsNoTracking().Where(i => i.Id == inspectionId);
+        return requestingInspectorId.HasValue
+            ? source.Where(i => i.InspectorId == requestingInspectorId.Value)
+            : source;
+    }
+
     private IQueryable<InspectionDetailDto> Project(
         IQueryable<Domain.Entities.Inspection> source,
         int? requestingInspectorId)
