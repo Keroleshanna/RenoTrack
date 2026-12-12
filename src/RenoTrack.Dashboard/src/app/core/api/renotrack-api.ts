@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import {
+  BackupStatusDto,
   AddAngebotItemResult,
   AngebotDetailDto,
   AngebotHeaderDto,
@@ -151,6 +152,16 @@ export class RenoTrackApi {
     return this.http.get<PagedResult<AngebotListItemDto>>('/api/v1/angebote', {
       params: params(query),
     });
+  }
+
+  /** Whether backups are set up, and the newest backups (Admin only). */
+  backupStatus(): Observable<BackupStatusDto> {
+    return this.http.get<BackupStatusDto>('/api/v1/backup');
+  }
+
+  /** Backs up the database and the uploaded files now; answers with the refreshed list. */
+  backUpNow(): Observable<BackupStatusDto> {
+    return this.http.post<BackupStatusDto>('/api/v1/backup', null);
   }
 
   /** The full document — header, sections, items, VAT breakdown (Wireframes D1/D3). */

@@ -26,6 +26,7 @@ describe('AppShell — main navigation', () => {
     '/katalog',
     '/benachrichtigungen',
     '/benutzer',
+    '/sicherung',
   ];
   const INSPECTOR_ROUTES = ['/cockpit', '/leads', '/besichtigungen', '/angebote', '/projekte', '/katalog'];
 

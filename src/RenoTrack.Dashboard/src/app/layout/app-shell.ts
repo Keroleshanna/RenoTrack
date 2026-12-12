@@ -16,10 +16,13 @@ type Icon =
   | 'projects'
   | 'catalog'
   | 'notifications'
-  | 'users';
+  | 'users'
+  | 'backup';
 
 /** The paths of each icon. Kept here, not in an icon font: nine glyphs do not justify a dependency. */
 const ICON_PATHS: Record<Icon, string[]> = {
+  // A cylinder: the database being saved.
+  backup: ['M4 6c0-1.66 3.58-3 8-3s8 1.34 8 3-3.58 3-8 3-8-1.34-8-3z', 'M4 6v6c0 1.66 3.58 3 8 3s8-1.34 8-3V6', 'M4 12v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6'],
   cockpit: ['M3 5a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', 'M14 5a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v1a2 2 0 0 1-2 2h-3a2 2 0 0 1-2-2z', 'M14 14a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-3a2 2 0 0 1-2-2z', 'M3 18a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'],
   leads: ['M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2', 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', 'M22 21v-2a4 4 0 0 0-3-3.87', 'M16 3.13a4 4 0 0 1 0 7.75'],
   inspections: ['M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z', 'M16 3v4M8 3v4M3 11h18', 'M9 16l2 2 4-4'],
@@ -421,6 +424,10 @@ export class AppShell {
     // Account administration last of all: Admin only (§8), and used far less than the workspaces.
     if (canManageStaffAccounts(this.auth.role())) {
       items.push({ label: t.nav.users, route: '/benutzer', icon: 'users' });
+    }
+
+    if (this.auth.role() === 'admin') {
+      items.push({ label: t.nav.backup, route: '/sicherung', icon: 'backup' });
     }
 
     return items;

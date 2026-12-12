@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.IdentityModel.Tokens;
 using RenoTrack.Application.Angebote;
 using RenoTrack.Application.CatalogItems;
@@ -12,6 +13,7 @@ using RenoTrack.Application.Inspections;
 using RenoTrack.Application.Invoices;
 using RenoTrack.Application.Leads;
 using RenoTrack.Application.Projects;
+using RenoTrack.Infrastructure.Backup;
 using RenoTrack.Infrastructure.Documents;
 using RenoTrack.Infrastructure.Email;
 using RenoTrack.Infrastructure.FileStorage;
@@ -128,6 +130,17 @@ public static class DependencyInjection
         fileStorageOptions.Validate();
         services.AddSingleton(fileStorageOptions);
         services.AddScoped<IFileStorage, LocalDiskFileStorage>();
+
+        // Optional (unlike file storage): without a backup folder the Admin page shows the feature as
+        // off rather than failing startup, so CI and any other host start normally.
+        var backupOptions = configuration.GetSection(BackupOptions.SectionName).Get<BackupOptions>()
+            ?? new BackupOptions();
+        services.AddSingleton(backupOptions);
+        services.AddScoped<IDatabaseBackupService>(provider => new DatabaseBackupService(
+            backupOptions,
+            fileStorageOptions,
+            connectionString,
+            provider.GetRequiredService<ILogger<DatabaseBackupService>>()));
 
         // Same eager-validation shape as file storage above (SRS FR-6.4's configurable lifetime):
         // a missing or zero lifetime must fail startup naming the key, not silently produce links
