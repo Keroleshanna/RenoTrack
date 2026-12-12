@@ -35,6 +35,7 @@ export const EN: Strings = {
     skipToContent: 'Skip to content',
     openMenu: 'Open menu',
     users: 'Users',
+    backup: 'Backup',
     changePassword: 'Change password',
   },
 
@@ -789,6 +790,20 @@ export const EN: Strings = {
     sendingHint:
       'A record can be left in “Sending” if an attempt was interrupted. Sending again is then the only way to finish it.',
     failureDetails: 'Error message',
+  },
+
+  backup: {
+    title: 'Backup',
+    subtitle: 'Backs up the database and every uploaded photo to the backup folder.',
+    last: 'Last backup',
+    never: 'None yet',
+    backUpNow: 'Back up now',
+    running: 'Backing up …',
+    done: 'Backup created.',
+    failed: 'The backup failed. Please try again.',
+    notConfigured: 'No backup folder is set up on this computer.',
+    hint: 'The last 8 backups are kept. A backup changes no data.',
+    columns: { file: 'File', created: 'Created', size: 'Size' },
   },
 
   users: {

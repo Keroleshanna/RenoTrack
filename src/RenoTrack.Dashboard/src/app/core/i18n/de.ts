@@ -33,6 +33,7 @@ export const DE = {
     skipToContent: 'Zum Inhalt springen',
     openMenu: 'Menü öffnen',
     users: 'Benutzer',
+    backup: 'Datensicherung',
     changePassword: 'Passwort ändern',
   },
 
@@ -802,6 +803,20 @@ export const DE = {
   },
 
   /** Benutzerverwaltung (PermissionMatrix.md §8, D117) — nur Verwaltung. */
+  backup: {
+    title: 'Datensicherung',
+    subtitle: 'Sichert die Datenbank und alle hochgeladenen Fotos in den Sicherungsordner.',
+    last: 'Letzte Sicherung',
+    never: 'Noch keine',
+    backUpNow: 'Jetzt sichern',
+    running: 'Sicherung läuft …',
+    done: 'Sicherung erstellt.',
+    failed: 'Die Sicherung ist fehlgeschlagen. Bitte erneut versuchen.',
+    notConfigured: 'Auf diesem Rechner ist kein Sicherungsordner eingerichtet.',
+    hint: 'Es werden die letzten 8 Sicherungen aufbewahrt. Eine Sicherung ändert keine Daten.',
+    columns: { file: 'Datei', created: 'Erstellt', size: 'Größe' },
+  },
+
   users: {
     title: 'Benutzer',
     subtitle:

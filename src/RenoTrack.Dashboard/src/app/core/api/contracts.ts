@@ -672,3 +672,16 @@ export interface NotificationDeliveryDto {
  * looked like it was working. Found by inspecting network traffic in browser QA, not by any test.
  */
 export const MAX_SCHEDULE_WINDOW_DAYS = 366;
+
+/** One database backup in the backup folder (`GET /api/v1/backup`). */
+export interface BackupEntryDto {
+  readonly fileName: string;
+  readonly createdAt: string;
+  readonly sizeBytes: number;
+}
+
+/** The Admin's backup page: whether backups are set up here, and the newest ones first. */
+export interface BackupStatusDto {
+  readonly configured: boolean;
+  readonly recent: readonly BackupEntryDto[];
+}

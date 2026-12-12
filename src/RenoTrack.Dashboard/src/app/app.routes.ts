@@ -107,6 +107,12 @@ export const routes: Routes = [
     loadComponent: () => import('./features/benutzer/users-page').then((m) => m.UsersPage),
   },
   {
+    // Admin only: backing up is an office task, and the API refuses everyone else anyway.
+    path: 'sicherung',
+    canActivate: [roleGuard('admin')],
+    loadComponent: () => import('./features/backup/backup-page').then((m) => m.BackupPage),
+  },
+  {
     // The own password, for both roles. The one route a forced account may reach — so its guard
     // checks the session only, and every other guard redirects here while the flag is set.
     path: 'konto/passwort',
