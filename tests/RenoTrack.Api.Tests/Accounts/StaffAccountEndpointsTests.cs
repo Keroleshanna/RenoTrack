@@ -10,6 +10,8 @@ using RenoTrack.Api.Auth;
 using RenoTrack.Application.Accounts;
 using RenoTrack.Application.Common;
 using RenoTrack.Infrastructure.Identity;
+using RenoTrack.Domain.Entities;
+using RenoTrack.Domain.Enums;
 using RenoTrack.Infrastructure.Persistence;
 
 namespace RenoTrack.Api.Tests.Accounts;
@@ -35,6 +37,7 @@ public sealed class StaffAccountEndpointsTests(RenoTrackApiFactory factory)
         { "POST", "/api/v1/users/{target}/deactivate" },
         { "POST", "/api/v1/users/{target}/reactivate" },
         { "POST", "/api/v1/users/{target}/password-reset" },
+        { "DELETE", "/api/v1/users/{target}" },
     };
 
     /// <summary>
@@ -497,6 +500,105 @@ public sealed class StaffAccountEndpointsTests(RenoTrackApiFactory factory)
         Assert.Equal(0, body.GetProperty("activeAngebote").GetInt32());
     }
 
+    // ---- Remove an Inspector who left ------------------------------------------------------------
+
+    [Fact]
+    public async Task An_inspector_without_history_is_deleted_outright_and_the_email_is_free_again()
+    {
+        var (email, id) = await CreateInspectorAsync();
+        await ChangeOwnAsync(email, TemporaryPassword, ChosenPassword);
+        using var admin = await AdminClientAsync();
+
+        var response = await admin.DeleteAsync($"/api/v1/users/{id}");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.True((await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("deleted").GetBoolean());
+        using (var scope = factory.Services.CreateScope())
+        {
+            var context = scope.ServiceProvider.GetRequiredService<RenoTrackDbContext>();
+            Assert.False(await context.Users.AnyAsync(user => user.Id == id));
+        }
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await LoginResponseAsync(email, ChosenPassword)).StatusCode);
+        var again = await admin.PostAsJsonAsync("/api/v1/users/inspectors",
+            new { name = "Test Staff", email, temporaryPassword = TemporaryPassword });
+        Assert.Equal(HttpStatusCode.Created, again.StatusCode);
+    }
+
+    [Fact]
+    public async Task An_inspector_with_history_is_kept_hidden_blocked_and_their_email_released()
+    {
+        var (email, id) = await CreateInspectorAsync();
+        await ChangeOwnAsync(email, TemporaryPassword, ChosenPassword);
+        using (var scope = factory.Services.CreateScope())
+        {
+            var context = scope.ServiceProvider.GetRequiredService<RenoTrackDbContext>();
+            var lead = Lead.Create("Removed inspector history", "0176 5550777", null, LeadSource.Phone);
+            context.Leads.Add(lead);
+            await context.SaveChangesAsync();
+            lead.AssignInspector(id);
+            lead.MarkInspectionScheduled();
+            lead.MarkInspectionDone();
+            lead.MarkAngebotInProgress();
+            lead.MarkAngebotSent();
+            lead.MarkLost();
+            await context.SaveChangesAsync();
+        }
+
+        using var admin = await AdminClientAsync();
+        var response = await admin.DeleteAsync($"/api/v1/users/{id}");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.False((await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("deleted").GetBoolean());
+        using (var scope = factory.Services.CreateScope())
+        {
+            var context = scope.ServiceProvider.GetRequiredService<RenoTrackDbContext>();
+            var kept = await context.Users.AsNoTracking().SingleAsync(user => user.Id == id);
+            Assert.NotNull(kept.RemovedAt);
+            Assert.False(kept.IsActive);
+            Assert.NotEqual(email, kept.Email);
+            Assert.Equal("Test Staff", kept.Name);
+        }
+
+        var list = await (await admin.GetAsync("/api/v1/users/accounts")).Content.ReadAsStringAsync();
+        Assert.DoesNotContain($"\"id\":{id},", list, StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await LoginResponseAsync(email, ChosenPassword)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.DeleteAsync($"/api/v1/users/{id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await admin.PostAsJsonAsync("/api/v1/users/inspectors",
+            new { name = "Test Staff", email, temporaryPassword = TemporaryPassword })).StatusCode);
+    }
+
+    [Fact]
+    public async Task An_inspector_with_an_open_lead_is_refused_until_it_is_handed_over()
+    {
+        var (_, id) = await CreateInspectorAsync();
+        using (var scope = factory.Services.CreateScope())
+        {
+            var context = scope.ServiceProvider.GetRequiredService<RenoTrackDbContext>();
+            var lead = Lead.Create("Open lead of a leaving inspector", "0176 5550778", null, LeadSource.Phone);
+            context.Leads.Add(lead);
+            await context.SaveChangesAsync();
+            lead.AssignInspector(id);
+            await context.SaveChangesAsync();
+        }
+
+        using var admin = await AdminClientAsync();
+        var response = await admin.DeleteAsync($"/api/v1/users/{id}");
+
+        Assert.Contains("Assign them to someone else", await ConflictDetailAsync(response), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task An_admin_account_including_oneself_cannot_be_removed()
+    {
+        var self = await factory.GetUserIdAsync(RenoTrackApiFactory.AdminEmail);
+        using var admin = await AdminClientAsync();
+
+        var response = await admin.DeleteAsync($"/api/v1/users/{self}");
+
+        Assert.Equal(StaffAccountRules.OnlyInspectorsMessage, await ConflictDetailAsync(response));
+    }
+
     // ---- Helpers --------------------------------------------------------------------------------
 
     private static string UniqueEmail() => $"staff-{Guid.NewGuid():N}@renotrack.test";
@@ -561,6 +663,7 @@ public sealed class StaffAccountEndpointsTests(RenoTrackApiFactory factory)
         method switch
         {
             "GET" => client.GetAsync(path),
+            "DELETE" => client.DeleteAsync(path),
             _ when path.EndsWith("/inspectors", StringComparison.Ordinal) =>
                 client.PostAsJsonAsync(path, new { name = "X", email = UniqueEmail(), temporaryPassword = TemporaryPassword }),
             _ when path.EndsWith("/password-reset", StringComparison.Ordinal) =>

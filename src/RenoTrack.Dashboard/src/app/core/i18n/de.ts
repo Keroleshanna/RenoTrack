@@ -875,6 +875,14 @@ export const DE = {
     openWorkLoading: 'Offene Arbeit wird geladen …',
     openWorkUnavailable: 'Die offene Arbeit konnte nicht geladen werden.',
     deactivated: 'Das Konto wurde gesperrt.',
+    remove: 'Löschen',
+    removeTitle: 'Inspektor löschen?',
+    removeBody:
+      'Für Mitarbeiter, die das Unternehmen verlassen haben. Die Person kann sich nicht mehr anmelden und verschwindet aus dieser Liste. Ihre bisherigen Besichtigungen und Angebote bleiben mit ihrem Namen erhalten. Ihre E-Mail-Adresse wird wieder frei. Das kann nicht rückgängig gemacht werden.',
+    removeBlocked:
+      'Noch nicht möglich: Weisen Sie die offenen Leads und Besichtigungen zuerst einem anderen Inspektor zu.',
+    removedDeleted: 'Der Inspektor wurde gelöscht.',
+    removedHidden: 'Der Inspektor wurde entfernt. Seine bisherigen Besichtigungen und Angebote bleiben erhalten.',
     reactivateTitle: 'Konto entsperren?',
     reactivateBody: 'Die Person kann sich danach wieder mit ihrem bisherigen Passwort anmelden.',
     reactivated: 'Das Konto wurde entsperrt.',

@@ -21,6 +21,11 @@ public sealed class FakeStaffAccountService : IStaffAccountService
 
     public StaffAccountWriteResult? NextWriteResult { get; set; }
 
+    public InspectorOpenWorkDto OpenWork { get; set; } = new(2, 1, 3);
+
+    /// <summary>What <see cref="RemoveInspectorAsync"/> reports: deleted outright (true) or kept hidden (false).</summary>
+    public bool RemoveDeletesOutright { get; set; } = true;
+
     public StaffAccountDto Seed(StaffRole role, bool isActive = true, bool mustChangePassword = false, string? email = null)
     {
         var id = _nextId++;
@@ -72,6 +77,14 @@ public sealed class FakeStaffAccountService : IStaffAccountService
         return Task.CompletedTask;
     }
 
+    public Task<bool> RemoveInspectorAsync(int userId, CancellationToken cancellationToken)
+    {
+        Calls.Add(nameof(RemoveInspectorAsync));
+        _accounts.Remove(userId);
+        RevokedSessionsFor.Add(userId);
+        return Task.FromResult(RemoveDeletesOutright);
+    }
+
     public Task ReactivateAsync(int userId, CancellationToken cancellationToken)
     {
         Calls.Add(nameof(ReactivateAsync));
@@ -117,7 +130,7 @@ public sealed class FakeStaffAccountService : IStaffAccountService
     public Task<InspectorOpenWorkDto> GetOpenWorkAsync(int inspectorId, CancellationToken cancellationToken)
     {
         Calls.Add(nameof(GetOpenWorkAsync));
-        return Task.FromResult(new InspectorOpenWorkDto(2, 1, 3));
+        return Task.FromResult(OpenWork);
     }
 
     private StaffAccountWriteResult? TakeNextResult()

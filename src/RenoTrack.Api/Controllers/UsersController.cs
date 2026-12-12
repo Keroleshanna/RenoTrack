@@ -5,6 +5,7 @@ using RenoTrack.Api.Accounts.Dtos;
 using RenoTrack.Api.ErrorHandling;
 using RenoTrack.Application.Accounts.Commands.CreateInspectorAccount;
 using RenoTrack.Application.Accounts.Commands.DeactivateStaffAccount;
+using RenoTrack.Application.Accounts.Commands.RemoveStaffAccount;
 using RenoTrack.Application.Accounts.Commands.ReactivateStaffAccount;
 using RenoTrack.Application.Accounts.Commands.ResetStaffPassword;
 using RenoTrack.Application.Accounts.Dtos;
@@ -48,6 +49,7 @@ public sealed class UsersController(
     IQueryHandler<GetInspectorOpenWorkQuery, InspectorOpenWorkDto> getOpenWorkHandler,
     ICommandHandler<CreateInspectorAccountCommand, StaffAccountDto> createInspectorHandler,
     ICommandHandler<DeactivateStaffAccountCommand, StaffAccountDto> deactivateHandler,
+    ICommandHandler<RemoveStaffAccountCommand, RemoveStaffAccountResult> removeHandler,
     ICommandHandler<ReactivateStaffAccountCommand, StaffAccountDto> reactivateHandler,
     ICommandHandler<ResetStaffPasswordCommand, StaffAccountDto> resetPasswordHandler) : ControllerBase
 {
@@ -129,6 +131,21 @@ public sealed class UsersController(
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Deactivate(int id, CancellationToken cancellationToken) =>
         Ok(await deactivateHandler.HandleAsync(new DeactivateStaffAccountCommand(id, CurrentUserId()), cancellationToken));
+
+    /// <summary>
+    /// Removes an Inspector who left the company: deleted outright when they have no work on record,
+    /// otherwise kept hidden for their history (blocked, email released). 404 unknown or already
+    /// removed; 409 for an Admin target or an Inspector who still has open Leads or site visits.
+    /// </summary>
+    [HttpDelete("{id:int}")]
+    [Authorize(Roles = Roles.Admin)]
+    [IdFreeNotFoundResponse]
+    [ProducesResponseType<RemoveStaffAccountResult>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Remove(int id, CancellationToken cancellationToken) =>
+        Ok(await removeHandler.HandleAsync(new RemoveStaffAccountCommand(id, CurrentUserId()), cancellationToken));
 
     /// <summary>Reactivates an Inspector. 404 unknown, 409 for an Admin target or an already-active account.</summary>
     [HttpPost("{id:int}/reactivate")]

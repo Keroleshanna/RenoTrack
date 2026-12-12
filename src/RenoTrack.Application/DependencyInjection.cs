@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using RenoTrack.Application.Accounts.Commands.ChangeOwnPassword;
 using RenoTrack.Application.Accounts.Commands.CreateInspectorAccount;
 using RenoTrack.Application.Accounts.Commands.DeactivateStaffAccount;
+using RenoTrack.Application.Accounts.Commands.RemoveStaffAccount;
 using RenoTrack.Application.Accounts.Commands.ReactivateStaffAccount;
 using RenoTrack.Application.Accounts.Commands.ResetStaffPassword;
 using RenoTrack.Application.Accounts.Dtos;
@@ -159,6 +160,7 @@ public static class DependencyInjection
     {
         services.AddScoped<IValidator<CreateInspectorAccountCommand>, CreateInspectorAccountCommandValidator>();
         services.AddScoped<IValidator<DeactivateStaffAccountCommand>, DeactivateStaffAccountCommandValidator>();
+        services.AddScoped<IValidator<RemoveStaffAccountCommand>, RemoveStaffAccountCommandValidator>();
         services.AddScoped<IValidator<ReactivateStaffAccountCommand>, ReactivateStaffAccountCommandValidator>();
         services.AddScoped<IValidator<ResetStaffPasswordCommand>, ResetStaffPasswordCommandValidator>();
         services.AddScoped<IValidator<ChangeOwnPasswordCommand>, ChangeOwnPasswordCommandValidator>();
@@ -243,6 +245,7 @@ public static class DependencyInjection
         // D117 — staff accounts come first in the workflow: nobody works on a Lead without one.
         services.AddScoped<ICommandHandler<CreateInspectorAccountCommand, StaffAccountDto>, CreateInspectorAccountCommandHandler>();
         services.AddScoped<ICommandHandler<DeactivateStaffAccountCommand, StaffAccountDto>, DeactivateStaffAccountCommandHandler>();
+        services.AddScoped<ICommandHandler<RemoveStaffAccountCommand, RemoveStaffAccountResult>, RemoveStaffAccountCommandHandler>();
         services.AddScoped<ICommandHandler<ReactivateStaffAccountCommand, StaffAccountDto>, ReactivateStaffAccountCommandHandler>();
         services.AddScoped<ICommandHandler<ResetStaffPasswordCommand, StaffAccountDto>, ResetStaffPasswordCommandHandler>();
         services.AddScoped<ICommandHandler<ChangeOwnPasswordCommand, StaffAccountDto>, ChangeOwnPasswordCommandHandler>();

@@ -25,6 +25,7 @@ describe('Staff account capabilities', () => {
           canDeactivate: manageable && isActive,
           canReactivate: manageable && !isActive,
           canResetPassword: manageable && isActive,
+          canRemove: manageable,
         };
 
         it(`${caller ?? 'signed out'} on an ${isActive ? 'active' : 'inactive'} ${accountRole} account → ${JSON.stringify(expected)}`, () => {
@@ -42,6 +43,7 @@ describe('Staff account capabilities', () => {
         canDeactivate: false,
         canReactivate: false,
         canResetPassword: false,
+        canRemove: false,
       });
     }
   });

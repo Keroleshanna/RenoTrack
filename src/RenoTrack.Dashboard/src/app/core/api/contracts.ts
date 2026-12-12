@@ -66,6 +66,11 @@ export interface InspectorOpenWorkDto {
   readonly activeAngebote: number;
 }
 
+/** `DELETE /api/v1/users/{id}`: whether the Inspector was deleted outright or kept hidden for their history. */
+export interface RemoveStaffAccountResultDto {
+  readonly deleted: boolean;
+}
+
 /** `POST /api/v1/users/inspectors`. The role is fixed by the endpoint, never sent. */
 export interface CreateInspectorAccountRequestDto {
   readonly name: string;

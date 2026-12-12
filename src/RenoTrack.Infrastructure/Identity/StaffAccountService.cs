@@ -52,6 +52,7 @@ public sealed class StaffAccountService(
     public async Task<IReadOnlyList<StaffAccountDto>> GetAllAsync(CancellationToken cancellationToken)
     {
         var users = await dbContext.Users.AsNoTracking()
+            .Where(user => user.RemovedAt == null)
             // By name, as every staff list in this system is; id breaks ties so the order is stable.
             .OrderBy(user => user.Name)
             .ThenBy(user => user.Id)
@@ -65,7 +66,9 @@ public sealed class StaffAccountService(
 
     public async Task<StaffAccountDto?> FindAsync(int userId, CancellationToken cancellationToken)
     {
-        var user = await dbContext.Users.AsNoTracking().SingleOrDefaultAsync(u => u.Id == userId, cancellationToken);
+        // A removed account is gone as far as account management is concerned: every action on it is a 404.
+        var user = await dbContext.Users.AsNoTracking()
+            .SingleOrDefaultAsync(u => u.Id == userId && u.RemovedAt == null, cancellationToken);
 
         if (user is null)
         {
@@ -128,6 +131,53 @@ public sealed class StaffAccountService(
             await RefreshTokenRevocation.RevokeAllForUserAsync(dbContext, userId, DateTime.UtcNow, cancellationToken);
 
             await transaction.CommitAsync(cancellationToken);
+        }
+        catch
+        {
+            await RollbackAsync(transaction);
+            throw;
+        }
+    }
+
+    public async Task<bool> RemoveInspectorAsync(int userId, CancellationToken cancellationToken)
+    {
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        try
+        {
+            var user = await RequireUserAsync(userId);
+
+            var hasHistory =
+                await dbContext.Inspections.AnyAsync(inspection => inspection.InspectorId == userId, cancellationToken)
+                || await dbContext.Angebote.AnyAsync(
+                    angebot => angebot.CreatedByInspectorId == userId || angebot.ReviewedByAdminId == userId,
+                    cancellationToken)
+                || await dbContext.Leads.AnyAsync(lead => lead.AssignedInspectorId == userId, cancellationToken);
+
+            // Its sessions go either way, and first: the refresh tokens reference the account.
+            await dbContext.RefreshTokens.Where(token => token.UserId == userId).ExecuteDeleteAsync(cancellationToken);
+
+            if (!hasHistory)
+            {
+                ThrowIfIdentityFailed(await userManager.DeleteAsync(user), "Deleting the account");
+                await transaction.CommitAsync(cancellationToken);
+                return true;
+            }
+
+            // Kept for its history: blocked, its email freed for a new account, and out of the list.
+            var released = $"removed-{userId}@removed.invalid";
+            user.IsActive = false;
+            user.RemovedAt = DateTime.UtcNow;
+            user.Email = released;
+            user.NormalizedEmail = released.ToUpperInvariant();
+            user.UserName = released;
+            user.NormalizedUserName = released.ToUpperInvariant();
+            user.PhoneNumber = null;
+            ThrowIfIdentityFailed(await userManager.UpdateAsync(user), "Removing the account");
+            ThrowIfIdentityFailed(await userManager.RemovePasswordAsync(user), "Removing the password");
+            ThrowIfIdentityFailed(await userManager.UpdateSecurityStampAsync(user), "Signing the account out");
+
+            await transaction.CommitAsync(cancellationToken);
+            return false;
         }
         catch
         {

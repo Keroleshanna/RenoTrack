@@ -44,6 +44,14 @@ public interface IStaffAccountService
     Task ReactivateAsync(int userId, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Removes an Inspector from the team. An account with no work on record (no site visit, Angebot
+    /// or Lead ever pointed at it) is deleted outright and <c>true</c> is returned; otherwise it is
+    /// kept for that history but signed out, blocked, its email released and hidden from the staff
+    /// list, and <c>false</c> is returned.
+    /// </summary>
+    Task<bool> RemoveInspectorAsync(int userId, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Replaces the password with a temporary one that must be changed at next login, clears any
     /// lockout, and revokes every refresh token the account holds — in one transaction.
     /// </summary>

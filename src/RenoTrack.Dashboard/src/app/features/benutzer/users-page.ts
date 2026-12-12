@@ -116,6 +116,11 @@ type LoadState = 'loading' | 'error' | 'ready';
                         {{ t().users.reactivate }}
                       </button>
                     }
+                    @if (row.caps.canRemove) {
+                      <button type="button" class="rt-button rt-button--small rt-button--danger" (click)="openRemove(row.account)">
+                        {{ t().users.remove }}
+                      </button>
+                    }
                     @if (row.account.role === 'Admin') {
                       <span class="rt-caption">{{ t().users.toolManaged }}</span>
                     }
@@ -218,6 +223,52 @@ type LoadState = 'loading' | 'error' | 'ready';
         <button type="button" class="rt-button" (click)="deactivateOpen.set(false)">{{ t().actions.cancel }}</button>
         <button type="button" class="rt-button rt-button--danger" [disabled]="busy()" (click)="deactivate()">
           {{ t().users.deactivate }}
+        </button>
+      </ng-container>
+    </app-dialog>
+
+    <!-- Remove: refused while open Leads or site visits would be left with an owner nobody sees. -->
+    <app-dialog
+      [open]="removeOpen()"
+      [heading]="t().users.removeTitle"
+      [description]="t().users.removeBody"
+      (closed)="removeOpen.set(false)"
+    >
+      <p class="rt-body">{{ target()?.name }} · {{ target()?.email }}</p>
+      <div class="open-work" aria-live="polite">
+        <p class="rt-label">{{ t().users.openWorkTitle }}</p>
+        @switch (openWorkState()) {
+          @case ('loading') {
+            <p class="rt-caption">{{ t().users.openWorkLoading }}</p>
+          }
+          @case ('error') {
+            <p class="rt-caption">{{ t().users.openWorkUnavailable }}</p>
+          }
+          @case ('ready') {
+            @if (openWork(); as work) {
+              <dl class="open-work__list">
+                <dt>{{ t().users.openLeads }}</dt>
+                <dd>{{ work.openLeads }}</dd>
+                <dt>{{ t().users.openInspections }}</dt>
+                <dd>{{ work.openInspections }}</dd>
+              </dl>
+            }
+          }
+        }
+      </div>
+      @if (removeBlocked()) {
+        <p class="dialog-error" role="alert">{{ t().users.removeBlocked }}</p>
+      }
+
+      <ng-container dialogActions>
+        <button type="button" class="rt-button" (click)="removeOpen.set(false)">{{ t().actions.cancel }}</button>
+        <button
+          type="button"
+          class="rt-button rt-button--danger"
+          [disabled]="busy() || removeBlocked()"
+          (click)="remove()"
+        >
+          {{ t().users.remove }}
         </button>
       </ng-container>
     </app-dialog>
@@ -339,10 +390,17 @@ export class UsersPage {
   protected readonly deactivateOpen = signal(false);
   protected readonly reactivateOpen = signal(false);
   protected readonly resetOpen = signal(false);
+  protected readonly removeOpen = signal(false);
 
   protected readonly target = signal<StaffAccountDto | null>(null);
   protected readonly openWork = signal<InspectorOpenWorkDto | null>(null);
   protected readonly openWorkState = signal<LoadState>('loading');
+
+  /** Open Leads or site visits must be handed over first; the server refuses the same (409). */
+  protected readonly removeBlocked = computed(() => {
+    const work = this.openWork();
+    return this.openWorkState() === 'ready' && !!work && (work.openLeads > 0 || work.openInspections > 0);
+  });
 
   protected readonly canManage = computed(() => canManageStaffAccounts(this.auth.role()));
 
@@ -476,6 +534,38 @@ export class UsersPage {
     this.api.deactivateStaffAccount(account.id).subscribe({
       next: () => this.finish(this.deactivateOpen, this.t().users.deactivated),
       error: (error: unknown) => this.refuse(this.deactivateOpen, error),
+    });
+  }
+
+  protected openRemove(account: StaffAccountDto): void {
+    this.target.set(account);
+    this.openWork.set(null);
+    this.openWorkState.set('loading');
+    this.removeOpen.set(true);
+
+    this.api.inspectorOpenWork(account.id).subscribe({
+      next: (work) => {
+        this.openWork.set(work);
+        this.openWorkState.set('ready');
+      },
+      // The server checks again anyway; unknown counts do not block the attempt.
+      error: () => this.openWorkState.set('error'),
+    });
+  }
+
+  protected remove(): void {
+    const account = this.target();
+    if (!account || this.busy() || this.removeBlocked()) {
+      return;
+    }
+    this.busy.set(true);
+    this.api.removeStaffAccount(account.id).subscribe({
+      next: (result) =>
+        this.finish(
+          this.removeOpen,
+          result.deleted ? this.t().users.removedDeleted : this.t().users.removedHidden,
+        ),
+      error: (error: unknown) => this.refuse(this.removeOpen, error),
     });
   }
 

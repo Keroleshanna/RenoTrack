@@ -863,6 +863,14 @@ export const EN: Strings = {
     openWorkLoading: 'Loading open work …',
     openWorkUnavailable: 'The open work could not be loaded.',
     deactivated: 'The account was deactivated.',
+    remove: 'Delete',
+    removeTitle: 'Delete inspector?',
+    removeBody:
+      'For staff who have left the company. The person can no longer sign in and disappears from this list. Their past site visits and quotes keep their name. Their email address becomes free again. This cannot be undone.',
+    removeBlocked:
+      'Not possible yet: assign the open leads and site visits to another inspector first.',
+    removedDeleted: 'The inspector was deleted.',
+    removedHidden: 'The inspector was removed. Their past site visits and quotes are kept.',
     reactivateTitle: 'Reactivate account?',
     reactivateBody: 'The person can sign in again with their existing password.',
     reactivated: 'The account was reactivated.',
