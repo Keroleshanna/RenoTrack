@@ -108,8 +108,8 @@ describe('UsersPage', () => {
   });
 
   it('offers reset and deactivate on an active Inspector, reactivate on an inactive one', () => {
-    expect(buttons(row('B. Aktiv'))).toEqual(['Passwort zurücksetzen', 'Sperren']);
-    expect(buttons(row('C. Gesperrt'))).toEqual(['Entsperren']);
+    expect(buttons(row('B. Aktiv'))).toEqual(['Passwort zurücksetzen', 'Sperren', 'Löschen']);
+    expect(buttons(row('C. Gesperrt'))).toEqual(['Entsperren', 'Löschen']);
   });
 
   it('creates an Inspector without ever sending a role, then re-reads', () => {
@@ -206,5 +206,34 @@ describe('UsersPage', () => {
     expect(request.request.body).toEqual({ temporaryPassword: value });
     request.flush(account(2, 'B. Aktiv', 'Inspector', true));
     http.expectOne('/api/v1/users/accounts').flush(accounts);
+  });
+
+  it('deletes an Inspector without open work after confirmation, then re-reads', () => {
+    click(row('C. Gesperrt'), 'Löschen');
+    http.expectOne('/api/v1/users/3/open-work').flush({ openLeads: 0, openInspections: 0, activeAngebote: 1 });
+    fixture.detectChanges();
+
+    const confirm = dialog('Inspektor löschen?');
+    expect(confirm.textContent).not.toContain('Noch nicht möglich');
+    click(confirm, 'Löschen');
+    const request = http.expectOne('/api/v1/users/3');
+    expect(request.request.method).toBe('DELETE');
+    request.flush({ deleted: false });
+    http.expectOne('/api/v1/users/accounts').flush(accounts);
+    fixture.detectChanges();
+    expect(dialog('Inspektor löschen?').hasAttribute('open')).toBeFalse();
+  });
+
+  it('blocks deleting while open leads or site visits would be left behind', () => {
+    click(row('B. Aktiv'), 'Löschen');
+    http.expectOne('/api/v1/users/2/open-work').flush({ openLeads: 2, openInspections: 0, activeAngebote: 0 });
+    fixture.detectChanges();
+
+    const confirm = dialog('Inspektor löschen?');
+    expect(confirm.textContent).toContain('Noch nicht möglich');
+    const button = Array.from(confirm.querySelectorAll<HTMLButtonElement>('button')).find(
+      (b) => b.textContent!.trim() === 'Löschen',
+    )!;
+    expect(button.disabled).toBeTrue();
   });
 });

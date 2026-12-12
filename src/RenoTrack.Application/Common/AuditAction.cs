@@ -295,4 +295,10 @@ public enum AuditAction
     /// überarbeiten"). Logged against the replaced <c>Angebot</c>, with both numbers in <c>details</c>.
     /// </summary>
     AngebotRevised,
+
+    /// <summary>
+    /// An Admin removed an Inspector from the team. Against the <c>User</c>; <c>details</c> says only
+    /// whether the account was deleted outright or kept, hidden, for its history.
+    /// </summary>
+    UserAccountRemoved,
 }

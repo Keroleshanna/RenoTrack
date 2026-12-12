@@ -19,12 +19,15 @@ export interface StaffAccountCapabilities {
   readonly canDeactivate: boolean;
   readonly canReactivate: boolean;
   readonly canResetPassword: boolean;
+  /** Remove an Inspector who left (deleted outright, or hidden when they have history). */
+  readonly canRemove: boolean;
 }
 
 const NONE: StaffAccountCapabilities = {
   canDeactivate: false,
   canReactivate: false,
   canResetPassword: false,
+  canRemove: false,
 };
 
 /** Whether the user may open user management and create Inspector accounts at all. */
@@ -45,5 +48,6 @@ export function staffAccountCapabilitiesFor(
     canReactivate: !account.isActive,
     // An inactive account is reactivated first: resetting it would set a password nobody can use.
     canResetPassword: account.isActive,
+    canRemove: true,
   };
 }

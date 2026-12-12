@@ -17,6 +17,7 @@ import {
   CorrectCustomerAddressRequestDto,
   CreateInspectorAccountRequestDto,
   InspectorOpenWorkDto,
+  RemoveStaffAccountResultDto,
   ResetStaffPasswordRequestDto,
   StaffAccountDto,
   CustomerDto,
@@ -721,6 +722,11 @@ export class RenoTrackApi {
 
   deactivateStaffAccount(id: number): Observable<StaffAccountDto> {
     return this.http.post<StaffAccountDto>(`/api/v1/users/${id}/deactivate`, {});
+  }
+
+  /** Removes an Inspector who left: deleted outright, or kept hidden when they have history. */
+  removeStaffAccount(id: number): Observable<RemoveStaffAccountResultDto> {
+    return this.http.delete<RemoveStaffAccountResultDto>(`/api/v1/users/${id}`);
   }
 
   reactivateStaffAccount(id: number): Observable<StaffAccountDto> {

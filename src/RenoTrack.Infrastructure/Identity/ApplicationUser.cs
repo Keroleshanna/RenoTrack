@@ -26,4 +26,11 @@ public sealed class ApplicationUser : IdentityUser<int>
     /// password change.
     /// </summary>
     public bool MustChangePassword { get; set; }
+
+    /// <summary>
+    /// When an Admin removed this Inspector, who had work on record, from the team. The row stays so
+    /// their site visits and Angebote keep their author; the account can no longer sign in, its
+    /// email is released, and it no longer appears in the staff list. Null for every current account.
+    /// </summary>
+    public DateTime? RemovedAt { get; set; }
 }
