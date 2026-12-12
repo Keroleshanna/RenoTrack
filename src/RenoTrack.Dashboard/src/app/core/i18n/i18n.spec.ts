@@ -1,6 +1,6 @@
 import { DE } from './de';
 import { EN } from './en';
-import { I18n } from './i18n';
+import { I18n, LANG_STORAGE_KEY } from './i18n';
 
 /**
  * The DE/EN contract.
@@ -10,6 +10,9 @@ import { I18n } from './i18n';
  * in the English dictionary. That is what the second test below is for.
  */
 describe('i18n', () => {
+  beforeEach(() => localStorage.removeItem(LANG_STORAGE_KEY));
+  afterEach(() => localStorage.removeItem(LANG_STORAGE_KEY));
+
   /** Every leaf, as `a.b.c` → value. */
   function flatten(value: unknown, prefix = ''): Record<string, string> {
     if (typeof value === 'string') {
@@ -58,6 +61,9 @@ describe('i18n', () => {
       'invoices.status.Sent',
       'projects.status.Active',
       'formats.time',
+      // Metric symbols are the same in both languages.
+      'units.m2',
+      'units.m',
       // 'Status' is the same word in both languages, and 'LLL' is a pattern, not prose.
       'formats.month',
       'leads.columns.status',
@@ -102,6 +108,24 @@ describe('i18n', () => {
 
     expect(i18n.locale()).toBe('en-GB');
     expect(i18n.t().nav.invoices).toBe(EN.nav.invoices);
+  });
+
+  it('remembers the chosen language across a reload', () => {
+    new I18n().use('en');
+
+    // A reload is a fresh service reading what the last one stored.
+    const afterReload = new I18n();
+    expect(afterReload.lang()).toBe('en');
+    expect(afterReload.locale()).toBe('en-GB');
+
+    afterReload.use('de');
+    expect(new I18n().lang()).toBe('de');
+  });
+
+  it('falls back to German for anything it does not recognise', () => {
+    localStorage.setItem(LANG_STORAGE_KEY, 'fr');
+
+    expect(new I18n().lang()).toBe('de');
   });
 
   it('fills positional placeholders', () => {

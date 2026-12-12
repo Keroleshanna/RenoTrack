@@ -29,6 +29,7 @@ import { EmptyState, ErrorState, Skeleton } from '../../shared/ui/state-panels';
 import { StatusChip } from '../../shared/ui/status-chip';
 import { AngebotCapabilities, capabilitiesFor } from './angebot-capabilities';
 import { CatalogPicker } from './catalog-picker';
+import { UnitLabelPipe } from '../../shared/ui/unit-label';
 
 /** The confirmations that guard an action with a consequence outside this screen. */
 type Confirmable =
@@ -91,6 +92,7 @@ type Confirmable =
     ErrorState,
     Skeleton,
     StatusChip,
+    UnitLabelPipe,
   ],
   templateUrl: './angebot-detail-page.html',
   styleUrl: './angebot-detail-page.scss',

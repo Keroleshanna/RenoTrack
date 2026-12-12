@@ -486,12 +486,12 @@ export const DE = {
     retire: 'Ausmustern',
     retireTitle: 'Katalogeintrag ausmustern?',
     retireBody:
-      'Der Eintrag verschwindet aus der Suche und aus dieser Liste. Er wird nicht gelöscht: bestehende Angebote behalten ihre Verknüpfung, und der Eintrag bleibt als direkte Referenz gültig (BR-12, BR-14).',
+      'Der Eintrag verschwindet aus der Suche und aus dieser Liste. Er wird nicht gelöscht: bestehende Angebote behalten ihre Verknüpfung, und der Eintrag bleibt als direkte Referenz gültig.',
     itemCreated: 'Katalogeintrag wurde angelegt.',
     itemUpdated: 'Katalogeintrag wurde aktualisiert.',
     itemRetired: 'Katalogeintrag wurde ausgemustert.',
     editHint:
-      'Änderungen gelten nur für neue Angebote. Bereits erstellte Angebotspositionen bleiben unverändert (BR-8).',
+      'Änderungen gelten nur für neue Angebote. Bereits erstellte Angebotspositionen bleiben unverändert.',
     readOnlyHint: 'Der Katalog wird von der Verwaltung gepflegt.',
     contributeHint:
       'Eigene Positionen übernehmen Sie direkt aus einem Angebot in den Katalog.',
@@ -511,7 +511,7 @@ export const DE = {
     notes: 'Notizen',
     scheduleInspection: 'Besichtigung planen',
     scheduleHint:
-      'Der gewählten Bauleitung wird die Anfrage gleichzeitig zugewiesen (BR-13).',
+      'Der gewählten Bauleitung wird die Anfrage gleichzeitig zugewiesen.',
     dateTime: 'Termin',
     chooseInspector: 'Bitte auswählen',
     createAngebot: 'Angebot erstellen',
@@ -553,7 +553,7 @@ export const DE = {
     markComplete: 'Besichtigung abschließen',
     confirmTitle: 'Besichtigung abschließen?',
     confirmBody:
-      'Danach können weder Fotos noch Notizen ergänzt werden (BR-10). Die Anfrage ist anschließend bereit für ein Angebot.',
+      'Danach können weder Fotos noch Notizen ergänzt werden. Die Anfrage ist anschließend bereit für ein Angebot.',
     completedHint:
       'Diese Besichtigung ist abgeschlossen und kann nicht mehr verändert werden.',
     notesSaved: 'Notizen wurden gespeichert.',
@@ -576,7 +576,7 @@ export const DE = {
     reassign: 'Bauleitung ändern',
     reassignTitle: 'Besichtigung übertragen',
     reassignHint:
-      'Die Anfrage wird derselben Bauleitung zugewiesen (BR-13). Nach dem Abschluss ist eine Übertragung nicht mehr möglich.',
+      'Die Anfrage wird derselben Bauleitung zugewiesen. Nach dem Abschluss ist eine Übertragung nicht mehr möglich.',
     reassigned: 'Besichtigung wurde übertragen.',
 
     reschedule: 'Termin verschieben',
@@ -601,7 +601,7 @@ export const DE = {
     invoiced: 'Bereits berechnet',
     remaining: 'Offen zu berechnen',
     overInvoiced:
-      'Es wurde mehr berechnet als vereinbart. Das ist zulässig, sollte aber geprüft werden (BR-3).',
+      'Es wurde mehr berechnet als vereinbart. Das ist zulässig, sollte aber geprüft werden.',
 
     invoices: 'Rechnungen',
     invoicesHint: 'Alle Rechnungen dieses Projekts, einschließlich stornierter.',
@@ -642,7 +642,7 @@ export const DE = {
     void: 'Stornieren',
     voidTitle: 'Rechnung stornieren?',
     voidHint:
-      'Die Rechnung bleibt mit ihrer Nummer erhalten und wird als storniert gekennzeichnet (BR-9).',
+      'Die Rechnung bleibt mit ihrer Nummer erhalten und wird als storniert gekennzeichnet.',
     voidReason: 'Grund',
 
     completeProject: 'Projekt abschließen',
@@ -954,6 +954,15 @@ export const DE = {
    * **Geld fehlt hier bewusst.** Die Währung ist immer EUR und wird von `CurrencyPipe` aus der
    * aktiven Locale formatiert — der Wert ändert sich nie mit der Sprache, nur seine Darstellung.
    */
+  // How a unit code is shown on screen. The stored code and the customer's PDF are unchanged.
+  units: {
+    m2: 'm²',
+    Stk: 'Stk',
+    lfm: 'lfm',
+    pauschal: 'pauschal',
+    m: 'm',
+  },
+
   formats: {
     date: 'dd.MM.yyyy',
     dateShort: 'dd.MM.',

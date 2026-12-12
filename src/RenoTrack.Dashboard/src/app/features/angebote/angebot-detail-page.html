@@ -186,7 +186,7 @@
                               }
                             </td>
                             <td class="rt-numeric">{{ item.quantity }}</td>
-                            <td>{{ item.unit }}</td>
+                            <td>{{ item.unit | unitLabel: t() }}</td>
                             <td class="rt-numeric">
                               {{ item.unitPrice | currency: 'EUR' : 'symbol' : '1.2-2' : locale() }}
                             </td>
@@ -595,7 +595,7 @@
               } @else {
                 <select id="item-unit" class="rt-select" formControlName="unitCode">
                   @for (unit of units; track unit) {
-                    <option [value]="unit">{{ unit }}</option>
+                    <option [value]="unit">{{ unit | unitLabel: t() }}</option>
                   }
                 </select>
               }

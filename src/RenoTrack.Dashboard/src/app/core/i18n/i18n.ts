@@ -24,9 +24,27 @@ registerLocaleData(localeEnGb);
  * translation library would be a second dependency, which D75 forbids without an explicit decision.
  * A typed dictionary gives runtime switching, no new package, **and** compile-time completeness.
  */
+/**
+ * Where the chosen language is remembered, so a reload or a new tab keeps it.
+ *
+ * `localStorage`, not `sessionStorage`: unlike the session token (D73) a language is no secret,
+ * and it should survive closing the browser too.
+ */
+export const LANG_STORAGE_KEY = 'renotrack.lang';
+
+function readStoredLang(): Lang {
+  try {
+    const stored = globalThis.localStorage?.getItem(LANG_STORAGE_KEY);
+    return stored === 'en' || stored === 'de' ? stored : 'de';
+  } catch {
+    // Storage can be blocked (privacy settings); German is the default, as before.
+    return 'de';
+  }
+}
+
 @Injectable({ providedIn: 'root' })
 export class I18n {
-  private readonly current = signal<Lang>('de');
+  private readonly current = signal<Lang>(readStoredLang());
 
   readonly lang = this.current.asReadonly();
 
@@ -49,6 +67,11 @@ export class I18n {
 
   use(lang: Lang): void {
     this.current.set(lang);
+    try {
+      globalThis.localStorage?.setItem(LANG_STORAGE_KEY, lang);
+    } catch {
+      // Not remembered, but the switch itself still applies to this page.
+    }
   }
 
   /** Fills `{0}`, `{1}`, … in a dictionary string. */

@@ -5,14 +5,14 @@ import { RouterLink } from '@angular/router';
 import { I18n } from '../../core/i18n/i18n';
 import { Auth } from '../../core/auth/auth';
 import { ApiError } from '../../core/api/api-error';
-import { Cockpit, CockpitModel } from './cockpit-model';
+import { CockpitData, CockpitModel } from './cockpit-model';
 import { FunnelChart, SegmentedBar } from '../../shared/charts/charts';
 import { EmptyState, ErrorState, Skeleton } from '../../shared/ui/state-panels';
 import { StatusChip } from '../../shared/ui/status-chip';
 
 type State =
   | { readonly kind: 'loading' }
-  | { readonly kind: 'ready'; readonly cockpit: Cockpit }
+  | { readonly kind: 'ready'; readonly data: CockpitData }
   | { readonly kind: 'error'; readonly message: string };
 
 /**
@@ -62,7 +62,9 @@ export class CockpitPage {
 
   protected readonly cockpit = computed(() => {
     const state = this.state();
-    return state.kind === 'ready' ? state.cockpit : null;
+    // Composed here, not when the data arrives: compose() reads the current language, so a switch
+    // between DE and EN redraws every label without loading the data again.
+    return state.kind === 'ready' ? this.model.compose(state.data) : null;
   });
 
   protected readonly errorMessage = computed(() => {
@@ -88,9 +90,9 @@ export class CockpitPage {
   protected load(): void {
     this.state.set({ kind: 'loading' });
 
-    this.model.load().subscribe({
-      next: (cockpit) => {
-        this.state.set({ kind: 'ready', cockpit });
+    this.model.fetch().subscribe({
+      next: (data) => {
+        this.state.set({ kind: 'ready', data });
         this.loadedAt.set(new Date());
       },
       // The server's own message is never shown — it is English and phrased for an API caller.

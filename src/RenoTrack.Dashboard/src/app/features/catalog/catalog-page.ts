@@ -11,6 +11,7 @@ import { Dialog } from '../../shared/ui/dialog';
 import { Notifier } from '../../shared/ui/notifier';
 import { WorkspaceChrome } from '../workspaces/workspace-chrome';
 import { WorkspacePage } from '../workspaces/workspace-page';
+import { UnitLabelPipe } from '../../shared/ui/unit-label';
 
 /**
  * Wireframe **F1** — the shared service library behind every quote.
@@ -32,7 +33,7 @@ import { WorkspacePage } from '../workspaces/workspace-page';
 @Component({
   selector: 'app-catalog-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CurrencyPipe, DatePipe, ReactiveFormsModule, Dialog, WorkspaceChrome],
+  imports: [CurrencyPipe, DatePipe, ReactiveFormsModule, Dialog, UnitLabelPipe, WorkspaceChrome],
   template: `
     <app-workspace-chrome
       [title]="t().catalog.title"
@@ -77,7 +78,7 @@ import { WorkspacePage } from '../workspaces/workspace-page';
                     <span class="rt-table__secondary">{{ item.defaultSpecification }}</span>
                   }
                 </td>
-                <td>{{ item.defaultUnit }}</td>
+                <td>{{ item.defaultUnit | unitLabel: t() }}</td>
                 <td class="rt-numeric">
                   {{ item.suggestedUnitPrice | currency: 'EUR' : 'symbol' : '1.2-2' : locale() }}
                 </td>
@@ -162,7 +163,7 @@ import { WorkspacePage } from '../workspaces/workspace-page';
             } @else {
               <select id="catalog-unit" class="rt-select" formControlName="defaultUnitCode">
                 @for (unit of units; track unit) {
-                  <option [value]="unit">{{ unit }}</option>
+                  <option [value]="unit">{{ unit | unitLabel: t() }}</option>
                 }
               </select>
             }

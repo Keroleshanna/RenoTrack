@@ -3,7 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
 import { Auth, Role } from '../core/auth/auth';
-import { I18n } from '../core/i18n/i18n';
+import { I18n, LANG_STORAGE_KEY } from '../core/i18n/i18n';
 import { Lang } from '../core/i18n/strings';
 import { AppShell } from './app-shell';
 
@@ -16,6 +16,9 @@ import { AppShell } from './app-shell';
  * layouts renders depends on the window, so these tests size the host and assert what holds in both.
  */
 describe('AppShell — main navigation', () => {
+  // A language switch is remembered in localStorage; it must not leak into the next test.
+  afterEach(() => localStorage.removeItem(LANG_STORAGE_KEY));
+
   const ADMIN_ROUTES = [
     '/cockpit',
     '/leads',

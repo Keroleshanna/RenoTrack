@@ -91,6 +91,30 @@ export interface Cockpit {
  * Each per-status figure is a `pageSize=1` request whose `totalCount` is exact regardless of table
  * size. Paging the whole table to bucket it client-side would silently under-count past page one.
  */
+/** Everything the Cockpit loads from the API, before any label is written. */
+export interface CockpitData {
+  readonly role: Role;
+  readonly leadCounts: Record<LeadStatusDto, number>;
+  readonly recentLeads: readonly LeadDto[];
+  readonly quotesInReview: readonly AngebotListItemDto[];
+  readonly quotesInReviewCount: number;
+  readonly quotesSent: readonly AngebotListItemDto[];
+  readonly quotesSentCount: number;
+  readonly draftCount: number;
+  readonly awaitingProject: readonly AngebotListItemDto[];
+  readonly awaitingProjectCount: number;
+  readonly changesRequested: readonly AngebotListItemDto[];
+  readonly changesRequestedCount: number;
+  readonly today: readonly InspectionDetailDto[];
+  readonly tomorrow: readonly InspectionDetailDto[];
+  readonly weekCount: number;
+  readonly receivables: ReceivablesSummaryDto | null;
+  readonly overdue: readonly InvoiceListItemDto[];
+  readonly projects: readonly ProjectListItemDto[];
+  readonly projectCount: number;
+  readonly now: Date;
+}
+
 @Injectable({ providedIn: 'root' })
 export class CockpitModel {
   private readonly api = inject(RenoTrackApi);
@@ -98,6 +122,11 @@ export class CockpitModel {
   private readonly i18n = inject(I18n);
 
   load(now = new Date()): Observable<Cockpit> {
+    return this.fetch(now).pipe(map((data) => this.compose(data)));
+  }
+
+  /** Loads the data only; labels are written by {@link compose}. */
+  fetch(now = new Date()): Observable<CockpitData> {
     const role = this.auth.role() ?? 'admin';
     const tomorrow = addDays(now, 1);
     const dayAfter = addDays(now, 2);
@@ -147,8 +176,9 @@ export class CockpitModel {
           : of(null),
       projects: this.api.projects({ status: 'Active', page: 1, pageSize: PAGE_SIZE_MAX }),
     }).pipe(
-      map((data) =>
-        this.compose(role, {
+      map(
+        (data): CockpitData => ({
+          role,
           leadCounts: data.leadCounts,
           recentLeads: data.recentLeads,
           quotesInReview: data.quotesInReview.items,
@@ -175,30 +205,13 @@ export class CockpitModel {
 
   // -----------------------------------------------------------------------------------------------
 
-  private compose(
-    role: Role,
-    d: {
-      leadCounts: Record<LeadStatusDto, number>;
-      recentLeads: readonly LeadDto[];
-      quotesInReview: readonly AngebotListItemDto[];
-      quotesInReviewCount: number;
-      quotesSent: readonly AngebotListItemDto[];
-      quotesSentCount: number;
-      draftCount: number;
-      awaitingProject: readonly AngebotListItemDto[];
-      awaitingProjectCount: number;
-      changesRequested: readonly AngebotListItemDto[];
-      changesRequestedCount: number;
-      today: readonly InspectionDetailDto[];
-      tomorrow: readonly InspectionDetailDto[];
-      weekCount: number;
-      receivables: ReceivablesSummaryDto | null;
-      overdue: readonly InvoiceListItemDto[];
-      projects: readonly ProjectListItemDto[];
-      projectCount: number;
-      now: Date;
-    },
-  ): Cockpit {
+  /**
+   * Turns the loaded data into the Cockpit's labels and figures. Public and side-effect free so the
+   * page can call it inside a `computed`: it reads the current language, so switching language
+   * redraws the Cockpit without loading anything again.
+   */
+  compose(d: CockpitData): Cockpit {
+    const role = d.role;
 
     const reviewValue = d.quotesInReview.reduce((sum, q) => sum + q.grossTotal, 0);
     const sentValue = d.quotesSent.reduce((sum, q) => sum + q.grossTotal, 0);
