@@ -167,6 +167,7 @@ public sealed class MigraDocPdfGenerator(CompanyLegalIdentityOptions companyIden
         header.HeadingFormat = true;   // repeated at the top of every page the table runs onto
         header.Format.Font.Bold = true;
         header.Shading.Color = MidGrey;
+        RuleRow(header, above: true, below: true);
         PadRow(header, 0.12);
         header.Cells[0].AddParagraph("Pos.");
         header.Cells[1].AddParagraph("Menge");
@@ -280,6 +281,7 @@ public sealed class MigraDocPdfGenerator(CompanyLegalIdentityOptions companyIden
 
         var net = summary.AddRow();
         net.Shading.Color = MidGrey;
+        RuleRow(net, above: true, below: false);
         net.Format.Font.Bold = true;
         PadRow(net, 0.12);
         net.Cells[0].MergeRight = 1;
@@ -300,6 +302,7 @@ public sealed class MigraDocPdfGenerator(CompanyLegalIdentityOptions companyIden
 
         var gross = summary.AddRow();
         gross.Shading.Color = MidGrey;
+        RuleRow(gross, above: true, below: true);
         gross.Format.Font.Bold = true;
         gross.Format.Font.Size = Unit.FromPoint(11);
         PadRow(gross, 0.15);
@@ -308,7 +311,7 @@ public sealed class MigraDocPdfGenerator(CompanyLegalIdentityOptions companyIden
         AddRight(gross.Cells[2], document.GrossTotal);
     }
 
-    private static readonly Color MidGrey = new(222, 222, 222);
+    private static readonly Color MidGrey = new(204, 204, 204);
 
     private static void PadRow(Row row, double centimeters)
     {
@@ -320,8 +323,10 @@ public sealed class MigraDocPdfGenerator(CompanyLegalIdentityOptions companyIden
     private static void PrepareLetterPage(Section section)
     {
         section.PageSetup.TopMargin = Unit.FromCentimeter(1.5);
-        section.PageSetup.BottomMargin = Unit.FromCentimeter(3.6);
-        section.PageSetup.FooterDistance = Unit.FromCentimeter(1);
+        // The footer sits 2.4 cm above the A4 edge: US Letter is 1.76 cm shorter, so printing an A4
+        // PDF on Letter paper still keeps the whole footer on the sheet, inside the printer's margin.
+        section.PageSetup.BottomMargin = Unit.FromCentimeter(5);
+        section.PageSetup.FooterDistance = Unit.FromCentimeter(2.4);
     }
 
     /// <summary>
@@ -343,23 +348,22 @@ public sealed class MigraDocPdfGenerator(CompanyLegalIdentityOptions companyIden
         var row = head.AddRow();
 
         var left = row.Cells[0];
-        var sender = left.AddParagraph(
-            $"{companyIdentity.LegalName} · {companyIdentity.StreetAddress} · {companyIdentity.PostalCode} {companyIdentity.Locality}");
+        // The sender: the company's name, its address on the line beneath.
+        left.AddParagraph(companyIdentity.LegalName!).Format.Font.Size = Unit.FromPoint(7);
+        var sender = left.AddParagraph($"{companyIdentity.StreetAddress} · {companyIdentity.PostalCode} {companyIdentity.Locality}");
         sender.Format.Font.Size = Unit.FromPoint(7);
         sender.Format.SpaceAfter = Unit.FromCentimeter(0.5);
 
-        var recipientLines = new List<string> { recipient.Name };
+        // The name, then the whole address on one line beneath it, two sizes smaller.
+        left.AddParagraph(recipient.Name).Format.Font.Size = Unit.FromPoint(11);
         if (!string.IsNullOrWhiteSpace(recipient.Address))
         {
-            // The address is one stored field; its own line breaks are the company's.
-            recipientLines.AddRange(recipient.Address
+            // The address is one stored field; its own line breaks become commas.
+            var address = string.Join(", ", recipient.Address
                 .Split('\n', StringSplitOptions.RemoveEmptyEntries)
-                .Select(line => line.Trim()));
-        }
-
-        foreach (var line in recipientLines)
-        {
-            left.AddParagraph(line).Format.Font.Size = Unit.FromPoint(11);
+                .Select(line => line.Trim())
+                .Where(line => line.Length > 0));
+            left.AddParagraph(address).Format.Font.Size = Unit.FromPoint(9);
         }
 
         var facts = new Table();
@@ -456,7 +460,8 @@ public sealed class MigraDocPdfGenerator(CompanyLegalIdentityOptions companyIden
 
         var header = items.AddRow();
         header.Format.Font.Bold = true;
-        header.Shading.Color = LightGrey;
+        header.Shading.Color = MidGrey;
+        RuleRow(header, above: true, below: true);
         header.TopPadding = Unit.FromCentimeter(0.12);
         header.BottomPadding = Unit.FromCentimeter(0.12);
         header.Cells[0].AddParagraph("Pos.");
@@ -531,7 +536,25 @@ public sealed class MigraDocPdfGenerator(CompanyLegalIdentityOptions companyIden
         return pdf;
     }
 
-    private static readonly Color LightGrey = new(240, 240, 240);
+    // Light greys vanish on many office printers; these stay visible on paper.
+    private static readonly Color LightGrey = new(226, 226, 226);
+    private static readonly Color RuleColor = new(110, 110, 110);
+
+    /// <summary>A printed line above and/or below a row, for when a printer drops the grey.</summary>
+    private static void RuleRow(Row row, bool above, bool below)
+    {
+        if (above)
+        {
+            row.Borders.Top.Width = 0.75;
+            row.Borders.Top.Color = RuleColor;
+        }
+
+        if (below)
+        {
+            row.Borders.Bottom.Width = 0.75;
+            row.Borders.Bottom.Color = RuleColor;
+        }
+    }
 
     private static void AddRight(Cell cell, string text) =>
         cell.AddParagraph(text).Format.Alignment = ParagraphAlignment.Right;
@@ -555,8 +578,15 @@ public sealed class MigraDocPdfGenerator(CompanyLegalIdentityOptions companyIden
 
         if (bold)
         {
-            row.Cells[1].Shading.Color = LightGrey;
-            row.Cells[2].Shading.Color = LightGrey;
+            row.Cells[1].Shading.Color = MidGrey;
+            row.Cells[2].Shading.Color = MidGrey;
+            foreach (var cell in new[] { row.Cells[1], row.Cells[2] })
+            {
+                cell.Borders.Top.Width = 0.75;
+                cell.Borders.Top.Color = RuleColor;
+                cell.Borders.Bottom.Width = 0.75;
+                cell.Borders.Bottom.Color = RuleColor;
+            }
         }
     }
 
@@ -572,6 +602,10 @@ public sealed class MigraDocPdfGenerator(CompanyLegalIdentityOptions companyIden
         var holder = section.AddParagraph();
         holder.Format.Alignment = ParagraphAlignment.Right;
         holder.Format.SpaceAfter = Unit.FromCentimeter(0.6);
+        // A full-width rule under the logo separates the letterhead from the letter.
+        holder.Format.Borders.Bottom.Width = 0.75;
+        holder.Format.Borders.Bottom.Color = RuleColor;
+        holder.Format.Borders.DistanceFromBottom = Unit.FromCentimeter(0.25);
         var logo = holder.AddImage(path);
         logo.Width = Unit.FromCentimeter(6);
         logo.LockAspectRatio = true;
