@@ -350,11 +350,17 @@ public sealed partial class InvoiceEndpointsTests
     /// <summary>
     /// The id must not appear as a JSON number or as a token of text. A plain substring check would
     /// also match inside the invoice number or a trace id, so the body is split on non-digits.
+    /// Timestamps are removed first: split on non-digits, "2026-12-15T11:50:42" yields "42" whenever
+    /// the clock's minute or second equals the id, which made this test fail at random.
     /// </summary>
     private static void AssertNoInternalId(string raw, int invoiceId)
     {
         var withoutTrace = System.Text.RegularExpressions.Regex.Replace(raw, "\"traceId\":\"[^\"]*\"", string.Empty);
-        var numbers = System.Text.RegularExpressions.Regex.Split(withoutTrace, "[^0-9]+");
+        var withoutTimes = System.Text.RegularExpressions.Regex.Replace(
+            withoutTrace,
+            @"\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})?)?",
+            string.Empty);
+        var numbers = System.Text.RegularExpressions.Regex.Split(withoutTimes, "[^0-9]+");
         Assert.DoesNotContain(invoiceId.ToString(), numbers);
     }
 
