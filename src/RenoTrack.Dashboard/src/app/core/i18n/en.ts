@@ -645,9 +645,9 @@ export const EN: Strings = {
 
     completeProject: 'Complete project',
     completed: 'Project completed.',
-    overrideTitle: 'Complete the project despite open invoices?',
+    overrideTitle: 'Complete the project despite open amounts?',
     overrideBody:
-      'There are still open invoices, or none at all. Completion is possible with a reason, which is recorded.',
+      'There are still open invoices or none at all, or part of the agreed total is still left to invoice. Completion is possible with a reason, which is recorded.',
     overrideReason: 'Reason',
     completeAnyway: 'Complete anyway',
 

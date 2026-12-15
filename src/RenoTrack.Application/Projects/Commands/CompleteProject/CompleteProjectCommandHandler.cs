@@ -98,8 +98,8 @@ public sealed class CompleteProjectCommandHandler(
         if (blocked && !command.ForceOverride)
         {
             throw new ConflictException(
-                $"Project {project.Id} cannot be completed: it has no Invoices, or one or more " +
-                "Invoices are still Draft, Sent or Overdue. Completing anyway requires an " +
+                $"Project {project.Id} cannot be completed: it has no Invoices, one or more " +
+                "Invoices are still Draft, Sent or Overdue, or part of the agreed total is still left to invoice. Completing anyway requires an " +
                 "explicit override with a reason (FR-8.6).");
         }
 

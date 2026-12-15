@@ -657,9 +657,9 @@ export const DE = {
 
     completeProject: 'Projekt abschließen',
     completed: 'Projekt wurde abgeschlossen.',
-    overrideTitle: 'Projekt trotz offener Rechnungen abschließen?',
+    overrideTitle: 'Projekt trotz offener Beträge abschließen?',
     overrideBody:
-      'Es gibt noch offene oder gar keine Rechnungen. Der Abschluss ist mit Begründung dennoch möglich; die Begründung wird protokolliert.',
+      'Es gibt noch offene oder gar keine Rechnungen, oder ein Teil der Auftragssumme ist noch nicht berechnet. Der Abschluss ist mit Begründung dennoch möglich; die Begründung wird protokolliert.',
     overrideReason: 'Begründung',
     completeAnyway: 'Trotzdem abschließen',
 
