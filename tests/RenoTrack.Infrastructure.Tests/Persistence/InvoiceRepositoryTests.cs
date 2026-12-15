@@ -32,18 +32,21 @@ public sealed class InvoiceRepositoryTests(RenoTrackDbContextFixture fixture)
         context.Angebote.Add(angebot);
         await context.SaveChangesAsync();
 
-        var project = Project.Create(customer.Id, angebot.Id, Money.FromExact(25_673.36m));
+        var project = Project.Create(customer.Id, angebot.Id, Money.FromExact(AgreedTotal));
         context.Projects.Add(project);
         await context.SaveChangesAsync();
 
         return (project.Id, user.Id);
     }
 
-    private static Invoice NewInvoice(int projectId) => TestInvoices.AtStandardRate(
+    private static Invoice NewInvoice(int projectId, decimal gross = 8_000.00m) => TestInvoices.AtStandardRate(
         projectId,
         $"RE-{Guid.NewGuid():N}"[..17],
         DateTime.UtcNow.AddDays(14),
-        8_000.00m);
+        gross);
+
+    /// <summary>The agreed total <see cref="SeedProjectAsync"/> gives every Project.</summary>
+    private const decimal AgreedTotal = 25_673.36m;
 
     [Fact]
     public async Task GetByIdAsync_ReturnsThePersistedInvoice()
@@ -148,9 +151,9 @@ public sealed class InvoiceRepositoryTests(RenoTrackDbContextFixture fixture)
 
     // ---- The completion blocking predicate (Phase 8 Slice 6) ----------------
 
-    private async Task AddInvoiceAsync(int projectId, InvoiceStatus status, int adminId)
+    private async Task AddInvoiceAsync(int projectId, InvoiceStatus status, int adminId, decimal gross = 8_000.00m)
     {
-        var invoice = NewInvoice(projectId);
+        var invoice = NewInvoice(projectId, gross);
 
         switch (status)
         {
@@ -210,13 +213,46 @@ public sealed class InvoiceRepositoryTests(RenoTrackDbContextFixture fixture)
         Assert.True(await IsBlockedAsync(projectId));
     }
 
-    [Theory]
-    [InlineData(InvoiceStatus.Paid)]
-    [InlineData(InvoiceStatus.Void)]
-    public async Task ASettledInvoiceDoesNotBlock(InvoiceStatus status)
+    [Fact]
+    public async Task APaidInvoiceForTheWholeTotalDoesNotBlock()
     {
         var (projectId, adminId) = await SeedProjectAsync();
-        await AddInvoiceAsync(projectId, status, adminId);
+        await AddInvoiceAsync(projectId, InvoiceStatus.Paid, adminId, AgreedTotal);
+
+        Assert.False(await IsBlockedAsync(projectId));
+    }
+
+    /// <summary>A Void beside the full paid total changes nothing: voided invoices leave the math.</summary>
+    [Fact]
+    public async Task AVoidInvoiceBesideAFullyPaidTotalDoesNotBlock()
+    {
+        var (projectId, adminId) = await SeedProjectAsync();
+        await AddInvoiceAsync(projectId, InvoiceStatus.Paid, adminId, AgreedTotal);
+        await AddInvoiceAsync(projectId, InvoiceStatus.Void, adminId);
+
+        Assert.False(await IsBlockedAsync(projectId));
+    }
+
+    /// <summary>
+    /// Every invoice settled, but part of the agreed total never invoiced: still blocked, so a stray
+    /// click cannot close a Project with money left unbilled.
+    /// </summary>
+    [Fact]
+    public async Task MoneyLeftToInvoiceBlocksEvenWhenEveryInvoiceIsSettled()
+    {
+        var (projectId, adminId) = await SeedProjectAsync();
+        await AddInvoiceAsync(projectId, InvoiceStatus.Paid, adminId);
+        await AddInvoiceAsync(projectId, InvoiceStatus.Void, adminId, AgreedTotal - 8_000.00m);
+
+        Assert.True(await IsBlockedAsync(projectId));
+    }
+
+    /// <summary>Over-invoicing (a negative remaining) is BR-3's warning, never a block.</summary>
+    [Fact]
+    public async Task InvoicingMoreThanTheAgreedTotalDoesNotBlock()
+    {
+        var (projectId, adminId) = await SeedProjectAsync();
+        await AddInvoiceAsync(projectId, InvoiceStatus.Paid, adminId, AgreedTotal + 100.00m);
 
         Assert.False(await IsBlockedAsync(projectId));
     }
@@ -243,7 +279,7 @@ public sealed class InvoiceRepositoryTests(RenoTrackDbContextFixture fixture)
     {
         var (mine, adminId) = await SeedProjectAsync();
         var (theirs, _) = await SeedProjectAsync();
-        await AddInvoiceAsync(mine, InvoiceStatus.Paid, adminId);
+        await AddInvoiceAsync(mine, InvoiceStatus.Paid, adminId, AgreedTotal);
         await AddInvoiceAsync(theirs, InvoiceStatus.Draft, adminId);
 
         Assert.False(await IsBlockedAsync(mine));

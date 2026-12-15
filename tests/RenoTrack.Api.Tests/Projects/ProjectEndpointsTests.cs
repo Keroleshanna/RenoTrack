@@ -360,7 +360,7 @@ public sealed class ProjectEndpointsTests(RenoTrackApiFactory factory)
     public async Task Admin_can_complete_a_project_whose_invoices_are_all_paid()
     {
         var projectId = await ConvertedProjectAsync();
-        var invoiceId = await CreateInvoiceAsync(projectId, gross: 100.00m);
+        var invoiceId = await CreateInvoiceAsync(projectId, gross: await AgreedTotalAsync(projectId));
         using var admin = await AdminClientAsync();
 
         await admin.PostAsync($"/api/v1/invoices/{invoiceId}/send", content: null);
@@ -382,6 +382,33 @@ public sealed class ProjectEndpointsTests(RenoTrackApiFactory factory)
     }
 
     /// <summary>
+    /// Every invoice settled is not enough while part of the agreed total was never invoiced: a
+    /// stray click on "complete" would leave that money unbilled. The ordinary completion is a 409,
+    /// so the dashboard asks for a reason before anything is closed.
+    /// </summary>
+    [Fact]
+    public async Task Completing_a_project_with_money_left_to_invoice_is_a_conflict()
+    {
+        var projectId = await ConvertedProjectAsync();
+        var invoiceId = await CreateInvoiceAsync(projectId, gross: await AgreedTotalAsync(projectId) - 1.00m);
+        using var admin = await AdminClientAsync();
+
+        await admin.PostAsync($"/api/v1/invoices/{invoiceId}/send", content: null);
+        await admin.PostAsJsonAsync(
+            $"/api/v1/invoices/{invoiceId}/mark-paid",
+            new { paidAt = DateTime.UtcNow, method = "BankTransfer" });
+
+        var response = await admin.PostAsync($"/api/v1/projects/{projectId}/complete", content: null);
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Contains("left to invoice", await response.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+
+        var overridden = await admin.PostAsJsonAsync(
+            $"/api/v1/projects/{projectId}/complete", new { forceOverride = true, reason = "Rest erlassen." });
+        Assert.Equal(HttpStatusCode.OK, overridden.StatusCode);
+    }
+
+    /// <summary>
     /// The body is optional, which is what makes the ordinary case a single click with nothing to
     /// say. The test above already omits it entirely; this one proves an explicit
     /// <c>forceOverride: false</c> is equivalent rather than a second, differently-behaving shape.
@@ -390,7 +417,7 @@ public sealed class ProjectEndpointsTests(RenoTrackApiFactory factory)
     public async Task An_explicit_non_override_body_behaves_like_an_absent_one()
     {
         var projectId = await ConvertedProjectAsync();
-        var invoiceId = await CreateInvoiceAsync(projectId, gross: 100.00m);
+        var invoiceId = await CreateInvoiceAsync(projectId, gross: await AgreedTotalAsync(projectId));
         using var admin = await AdminClientAsync();
 
         await admin.PostAsync($"/api/v1/invoices/{invoiceId}/send", content: null);
@@ -482,7 +509,7 @@ public sealed class ProjectEndpointsTests(RenoTrackApiFactory factory)
     public async Task An_override_with_nothing_to_override_is_a_bad_request()
     {
         var projectId = await ConvertedProjectAsync();
-        var invoiceId = await CreateInvoiceAsync(projectId, gross: 100.00m);
+        var invoiceId = await CreateInvoiceAsync(projectId, gross: await AgreedTotalAsync(projectId));
         using var admin = await AdminClientAsync();
 
         await admin.PostAsync($"/api/v1/invoices/{invoiceId}/send", content: null);
@@ -568,7 +595,7 @@ public sealed class ProjectEndpointsTests(RenoTrackApiFactory factory)
     public async Task An_override_on_a_completed_project_with_settled_invoices_reports_the_invoice_rule_first()
     {
         var projectId = await ConvertedProjectAsync();
-        var invoiceId = await CreateInvoiceAsync(projectId, gross: 100.00m);
+        var invoiceId = await CreateInvoiceAsync(projectId, gross: await AgreedTotalAsync(projectId));
         using var admin = await AdminClientAsync();
 
         await admin.PostAsync($"/api/v1/invoices/{invoiceId}/send", content: null);
@@ -756,6 +783,14 @@ public sealed class ProjectEndpointsTests(RenoTrackApiFactory factory)
     }
 
     // ---- Helpers -----------------------------------------------------------
+
+    /// <summary>The Project's agreed total, as the balance endpoint reports it.</summary>
+    private async Task<decimal> AgreedTotalAsync(int projectId)
+    {
+        using var admin = await AdminClientAsync();
+        var balance = await admin.GetFromJsonAsync<JsonElement>($"/api/v1/projects/{projectId}/invoice-balance");
+        return balance.GetProperty("agreedTotal").GetDecimal();
+    }
 
     private async Task<int> CreateInvoiceAsync(int projectId, decimal gross)
     {

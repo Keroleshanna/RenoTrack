@@ -58,10 +58,29 @@ public sealed class InvoiceRepository(RenoTrackDbContext dbContext) : IInvoiceRe
             return true;
 
         // Clause 2 — anything still owed or unsent blocks; Paid and Void never do (decision K-1).
-        return await invoices.AnyAsync(
-            invoice => invoice.Status == InvoiceStatus.Draft
-                       || invoice.Status == InvoiceStatus.Sent
-                       || invoice.Status == InvoiceStatus.Overdue,
-            cancellationToken);
+        if (await invoices.AnyAsync(
+                invoice => invoice.Status == InvoiceStatus.Draft
+                           || invoice.Status == InvoiceStatus.Sent
+                           || invoice.Status == InvoiceStatus.Overdue,
+                cancellationToken))
+        {
+            return true;
+        }
+
+        // Clause 3 — money still left to invoice blocks: the agreed total minus every non-void
+        // invoice (BR-3's "remaining", the same figure the project page shows) is above zero. A
+        // Project billed in part and then completed by a stray click would leave that money unbilled.
+        // Over-invoicing (a negative remaining) does not block.
+        var agreedTotal = await dbContext.Projects.AsNoTracking()
+            .Where(project => project.Id == projectId)
+            .Select(project => project.AgreedTotal.Amount)
+            .SingleAsync(cancellationToken);
+
+        var alreadyInvoiced = await invoices
+            .Where(invoice => invoice.Status != InvoiceStatus.Void)
+            .SumAsync(invoice => (decimal?)EF.Property<decimal>(invoice, nameof(Invoice.GrossAmount)), cancellationToken)
+            ?? 0m;
+
+        return agreedTotal - alreadyInvoiced > 0m;
     }
 }
