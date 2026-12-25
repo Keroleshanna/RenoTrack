@@ -43,6 +43,15 @@ public sealed class EmailMessageFactoryTests
     private static string Normalize(string value) => value.Replace("\r\n", "\n");
 
     [Fact]
+    public void NewWebsiteLead_says_when_no_email_address_was_given()
+    {
+        var message = CreateFactory().CreateNewWebsiteLead(
+            new NewWebsiteLeadNotification(7, "Familie Klein", "0176 1234567", null));
+
+        Assert.Contains("E-Mail:   nicht angegeben", Body(message));
+    }
+
+    [Fact]
     public void NewWebsiteLead_matches_the_frozen_copy()
     {
         var message = CreateFactory().CreateNewWebsiteLead(

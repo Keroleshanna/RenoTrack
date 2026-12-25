@@ -37,7 +37,7 @@ public sealed class EmailMessageFactory(EmailOptions options, TokenLinkOptions t
 
                 Name:     {notification.LeadName}
                 Telefon:  {notification.LeadPhone}
-                E-Mail:   {notification.LeadEmail}
+                E-Mail:   {notification.LeadEmail ?? "nicht angegeben"}
 
                 Die Anfrage wurde als neuer Lead im Dashboard angelegt.
 

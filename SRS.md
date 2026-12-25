@@ -113,7 +113,7 @@ Each feature below is written as: **Description**, **Actors**, **Requirements** 
 **Actors:** Public Visitor, (indirectly) Admin (manages content).
 
 - FR-1.1: The website shall present the company's services, an "about us" section, and a portfolio/gallery of past work.
-- FR-1.2: The website shall provide a contact form (name, phone, email, message, and optionally a "what do you need done" free-text field).
+- FR-1.2: The website shall provide a contact form (name, phone, email, message, and optionally a "what do you need done" free-text field). A phone number is required; the email address may be left out (D153).
 - FR-1.3: Submitting the contact form shall create a new **Lead** in the dashboard with source = "Website" and notify the Admin.
 - FR-1.4: The website shall include legally required German pages: Impressum and Datenschutzerklärung (privacy policy).
 - FR-1.5: The website shall be mobile-responsive and reasonably optimized for search engines (basic on-page SEO: titles, meta descriptions, semantic headings).

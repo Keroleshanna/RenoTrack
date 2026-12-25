@@ -125,6 +125,9 @@ SQL
   fill "$draft" TargetPath "\"$data/backups\""
   fill "$draft" StagingPath "\"$data/staging\""
   fill "$draft" KnownProxies '["127.0.0.1"]'
+  # Without a key, anyone on the internet could enter enquiries (D118). The company's website needs the same one.
+  sed -i -E "s|^  // (\"LeadIntake\": \{ \"WebsiteKey\": )\"\"|  , \1\"$(openssl rand -hex 32)\"|" "$draft"
+  grep -q '^  , "LeadIntake": { "WebsiteKey": "[0-9a-f]' "$draft" || fail 'the template has no place for the website key.'
   chown root:renotrack-api "$draft"; chmod 640 "$draft"
   mv "$draft" "$api"
 fi
@@ -244,7 +247,11 @@ ln -sfn ../sites-available/renotrack /etc/nginx/sites-enabled/renotrack
 rm -f /etc/nginx/sites-enabled/default
 nginx -t
 systemctl enable nginx
-systemctl restart nginx
+if ! systemctl restart nginx; then
+  journalctl -u nginx -n 20 --no-pager >&2 || true
+  ss -ltnp '( sport = :80 or sport = :443 or sport = :8443 )' >&2 || true
+  fail 'nginx does not start. The lines above say why; afterwards run this script again.'
+fi
 
 if [ -n "$certificate_email" ]; then
   step 'Certificate'

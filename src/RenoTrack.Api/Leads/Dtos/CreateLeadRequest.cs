@@ -29,6 +29,6 @@ namespace RenoTrack.Api.Leads.Dtos;
 public sealed record CreateLeadRequest(
     string Name,
     string Phone,
-    string Email,
+    string? Email,
     string? Address,
     string? Notes);

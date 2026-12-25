@@ -7,4 +7,4 @@ namespace RenoTrack.Application.Common.Notifications;
 /// projection than the full Lead: a notification email has no use for Address/Notes/Status/
 /// AssignedInspectorId/CreatedAt, so this type doesn't carry them.
 /// </summary>
-public sealed record NewWebsiteLeadNotification(int LeadId, string LeadName, string LeadPhone, string LeadEmail);
+public sealed record NewWebsiteLeadNotification(int LeadId, string LeadName, string LeadPhone, string? LeadEmail);

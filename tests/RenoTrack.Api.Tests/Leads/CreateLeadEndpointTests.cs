@@ -129,6 +129,21 @@ public sealed class CreateLeadEndpointTests(RenoTrackApiFactory factory)
         Assert.Equal(LeadSource.Website, lead.Source);
     }
 
+    /// <summary>The company's form asks for the phone number only (D153).</summary>
+    [Fact]
+    public async Task Accepts_an_enquiry_without_an_email_address()
+    {
+        using var client = factory.CreateClient();
+        const string phone = "+49 151 33333333";
+
+        var response = await client.PostAsJsonAsync("/api/v1/leads", new { name = "Phone Only", phone });
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        using var scope = factory.Services.CreateScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<RenoTrackDbContext>();
+        Assert.Null((await dbContext.Leads.AsNoTracking().SingleAsync(l => l.Phone == phone)).Email);
+    }
+
     /// <summary>
     /// <b>The defect Slice 7 closes.</b> A value longer than its column used to pass every guard and
     /// fail at the database: an ordinary bad request answered as a 500 with a stack trace. Each

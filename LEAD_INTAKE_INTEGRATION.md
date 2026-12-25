@@ -51,7 +51,7 @@ X-RenoTrack-Visitor-IP: <the visitor's IP address>
 |---|---|---|
 | `name` | yes | 200 characters |
 | `phone` | yes | 50 |
-| `email` | yes, a valid address | 320 |
+| `email` | no, but a valid address if given | 320 |
 | `address` | no | 500 |
 | `notes` | no | 2000 |
 

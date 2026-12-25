@@ -26,11 +26,10 @@ public sealed class CreateLeadCommandValidator : AbstractValidator<CreateLeadCom
         RuleFor(c => c.Email).EmailAddress().MaximumLength(Lead.MaxEmailLength)
             .When(c => !string.IsNullOrWhiteSpace(c.Email));
 
-        // The public website form always asks for both, so a website Lead without them is a broken
-        // request. A Lead entered by hand may have neither yet (a Kleinanzeigen enquiry often comes
-        // with a name and an appointment only); they are added once the customer gives them.
+        // A website enquiry must leave one way to answer it, and the company's form asks for the
+        // phone number; its email field is optional (D153). A Lead entered by hand may have neither
+        // yet (a Kleinanzeigen enquiry often comes with a name and an appointment only).
         RuleFor(c => c.Phone).NotEmpty().When(c => c.Source == LeadSource.Website);
-        RuleFor(c => c.Email).NotEmpty().When(c => c.Source == LeadSource.Website);
         RuleFor(c => c.Address).MaximumLength(Lead.MaxAddressLength);
         RuleFor(c => c.Notes).MaximumLength(Lead.MaxNotesLength);
         RuleFor(c => c.Source).IsInEnum();

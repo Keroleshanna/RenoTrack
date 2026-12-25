@@ -252,7 +252,7 @@ public sealed class NotificationRetryExecutor(
         // Current values, deliberately: the retry re-sends what is true now, not a snapshot of what
         // was true when the first attempt failed. The row stores no copy to disagree with (D69).
         // A website Lead, the only kind this notification is for, always has both.
-        return new NewWebsiteLeadNotification(lead.Id, lead.Name, lead.Phone ?? string.Empty, lead.Email ?? string.Empty);
+        return new NewWebsiteLeadNotification(lead.Id, lead.Name, lead.Phone ?? string.Empty, lead.Email);
     }
 
     private async Task<AngebotSubmittedForReviewNotification> BuildSubmittedForReviewAsync(
