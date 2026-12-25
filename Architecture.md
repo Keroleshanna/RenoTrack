@@ -388,7 +388,7 @@ CI builds one artifact per commit, `renotrack-<commit>`, from a clean checkout: 
 - **The API serves the Dashboard from its own origin**, which is what the Dashboard's relative API paths assume (D74). The built files are added at publish time (`-p:DashboardDist=...`); without them the API is exactly the API.
 - **Deep links:** a GET or HEAD request that routing matched to nothing, is not under `/api` and names no file answers with `index.html`. Unknown API addresses stay 404 and wrong methods stay 405.
 - **Headers:** a packaged Dashboard adds `X-Frame-Options: DENY` and `X-Content-Type-Options: nosniff`. Outside Development the API sends HSTS (30 days, no subdomains, no preload), after the trusted forwarded headers are applied.
-- **CI installs the package and starts it in Production** against a real SQL Server (job `production-rehearsal`), without the source tree.
+- **CI installs the package and starts it in Production** against a real SQL Server (jobs `production-rehearsal` on Windows and `linux-rehearsal` on Ubuntu, **D152**), without the source tree.
 - **Schema rollback is restoring the backup and starting the previous package.** Down-migrations are not a rollback mechanism.
 
 Installation, update, backup and rollback steps: `RUNBOOK.md`.

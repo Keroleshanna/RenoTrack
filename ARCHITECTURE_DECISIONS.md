@@ -4080,3 +4080,19 @@ Rejected: showing every Project but hiding the amounts. It is a second rule besi
 - **Removed:** the work logs named at the top of this file, a package reference no build step used (`Microsoft.EntityFrameworkCore.Design` in the API; migrations use Infrastructure's), `coverlet.collector` in nine test projects that never collected coverage, and unused styles in the Dashboard. No production code was found that nothing calls.
 
 **Rejected:** a Windows service of our own, a container image, a health endpoint and an installer. None is needed to run one copy on one server.
+
+---
+
+## D152 — Ubuntu Is a Documented Way to Run It, With Scripts
+
+**Date:** 2026-12-25. **Status:** Accepted. The Product Owner chose a rented Linux server for the first installation, because it costs a fraction of a Windows one. **Revises D151's rejection of an installer**: that was right for a Windows operator with IIS. Here one person without server experience installs and updates, and an update by hand has seven steps in a fixed order.
+
+- **`operations/linux/`** holds four Bash scripts: `setup-server.sh`, `deploy-release.sh`, `backup.sh`, `test-restore.sh`. They install SQL Server Express, nginx, certbot and systemd services, and add nothing to the applications. Windows and IIS stay supported and unchanged.
+- **An update restores the previous version by itself only while the database is unchanged.** After a migration it stops: whether to give up what was entered since the backup is a person's decision (`RUNBOOK.md` §5).
+- **The migration and backup login never reaches the applications.** They get a login that reads, writes and backs up (D63).
+- **The Website reaches the API through a second nginx address on the loopback interface.** It passes on the visitor's address the Website sends; the public address replaces it. With one address for both, either every customer would share one rate limit, or anyone could choose their own.
+- **nginx logs no requests and no errors that quote one**, for the reason IIS's log is off.
+- **The copy outside the server is optional in code and loud when missing.** It uses `rclone copy`, never `sync`, so an emptied folder cannot empty the other side.
+- **CI's `linux-rehearsal` job runs all of it from the package on a clean Ubuntu**: installation, sign-in, both kinds of backup, the restore test, an update, a failed update and starting empty again. It cannot prove the order of a Let's Encrypt certificate, which needs a real domain.
+
+**Rejected:** a container image (a second way to run and update everything, for one server), and a second server for the database.

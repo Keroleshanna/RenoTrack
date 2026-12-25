@@ -173,7 +173,7 @@ jobs:
           cp DEPLOYMENT_CONFIGURATION.md CONTENT_PACK.md "package/$RUNTIME_PACKAGE/configuration/"
           node tools/runtime-package/verify-package.mjs "package/$RUNTIME_PACKAGE"
           mkdir rehearsal
-          cp tools/runtime-package/rehearsal.mjs rehearsal/
+          cp tools/runtime-package/rehearsal.mjs tools/runtime-package/rehearsal-linux.sh rehearsal/
           ls src/RenoTrack.Infrastructure/Persistence/Migrations | grep -E '^[0-9]{14}_[^.]+[.]cs$' | sed 's/[.]cs$//' > rehearsal/migrations.txt
 
       - uses: actions/upload-artifact@v4
@@ -219,6 +219,26 @@ jobs:
 
       - name: Rehearse the Production installation
         run: node rehearsal/rehearsal.mjs "package/renotrack-${{ github.sha }}" rehearsal/migrations.txt
+
+  # The same on a clean Ubuntu, with the scripts the runbook gives a Linux operator (D152): SQL Server Express,
+  # nginx and systemd are really installed, and a backup is really restored. No checkout here either.
+  linux-rehearsal:
+    needs: runtime-package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: renotrack-${{ github.sha }}
+          path: package
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: production-rehearsal
+          path: rehearsal
+
+      - name: Rehearse the Linux installation
+        run: sudo bash rehearsal/rehearsal-linux.sh "package/renotrack-${{ github.sha }}"
 
   # The Dashboard in a real browser against the packaged API and a real SQL Server (D142). Linux, because
   # SQL Server runs there as a service container. The database is created by the run and dies with it.

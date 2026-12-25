@@ -31,6 +31,10 @@ for (const required of [
   'operations/Backup-RenoTrack.ps1',
   'operations/Register-RenoTrackBackup.ps1',
   'operations/Test-RenoTrackRestore.ps1',
+  'operations/linux/backup.sh',
+  'operations/linux/deploy-release.sh',
+  'operations/linux/setup-server.sh',
+  'operations/linux/test-restore.sh',
   'migrations/efbundle-linux-x64',
   'migrations/efbundle-win-x64.exe',
 ]) {
