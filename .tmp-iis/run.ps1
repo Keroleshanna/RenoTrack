@@ -15,7 +15,7 @@ $env:ConnectionStrings__RenoTrackDb="Server=$sql;Database=RenoTrack;Trusted_Conn
 Set-Location "$root\releases\r1"
 .\migrations\efbundle-win-x64.exe; if($LASTEXITCODE){throw 'bundle'}
 dotnet provisioning/RenoTrack.AccountProvisioning.dll initialize-roles; if($LASTEXITCODE){throw 'roles'}
-"Admin-Stage-2026!x" | dotnet provisioning/RenoTrack.AccountProvisioning.dll provision-admin --email admin@example.test --name 'Test Admin'; "provision exit $LASTEXITCODE"
+[IO.File]::WriteAllText('C:\RenoTrack\pw.txt',"Admin-Stage-2026!x`r`n"); cmd /c 'dotnet provisioning/RenoTrack.AccountProvisioning.dll provision-admin --email admin@example.test --name "Test Admin" < C:\RenoTrack\pw.txt'; if($LASTEXITCODE){throw 'admin'}; "provision exit $LASTEXITCODE"
 Remove-Item Env:ConnectionStrings__RenoTrackDb
 Write-Host '== 2.6 settings'
 Invoke-Expression (Fill (Block '**2.6 Fill in' 'powershell'))
