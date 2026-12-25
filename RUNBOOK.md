@@ -353,5 +353,5 @@ Everything here happens on the company's server or belongs to the company. In th
 - [ ] One complete trial run with a made-up customer and **your own email address**: enquiry, visit with a photo, Angebot, accept it through the emailed link, project, invoice, payment. Compare the name, tax number and IBAN on the invoice PDF with the company's papers.
 - [ ] The tax adviser has seen that PDF (`INVOICING_OPEN_QUESTIONS.md` in the repository, above all the retention notice for private customers).
 - [ ] Impressum and Datenschutz open on the customer host.
-- [ ] **Start with an empty database.** The trial's Angebot and invoice took numbers, and an invoice is never deleted. Do the trial in a database of its own, then repeat 2.1 to 2.5 for the real one and change the connection string.
+- [ ] **Start with an empty database.** The trial's Angebot and invoice took numbers, and an invoice is never deleted. Do the trial with a database and a file folder of its own. Then repeat 2.1 to 2.5 and the SQL commands of 2.7 for the real database, and change the connection string and `FileStorage:RootPath`.
 - [ ] The Inspectors' accounts are created under "Benutzer", and each of them has signed in once.
