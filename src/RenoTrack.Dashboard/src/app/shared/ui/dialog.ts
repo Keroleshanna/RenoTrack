@@ -48,7 +48,7 @@ import { I18n } from '../../core/i18n/i18n';
   selector: 'app-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [A11yModule],
-  host: { '(keydown.enter)': 'onEnter($event)' },
+  host: { '(click)': 'onClick($event)', '(keydown.enter)': 'onEnter($event)' },
   template: `
     <dialog
       #panel
@@ -71,7 +71,7 @@ import { I18n } from '../../core/i18n/i18n';
         </div>
 
         <!-- Hidden rather than removed: projected content is only ever rendered in one place. -->
-        <footer #foot class="dialog__foot" [hidden]="askingToDiscard()" (click)="focusRefusedField()">
+        <footer #foot class="dialog__foot" [hidden]="askingToDiscard()">
           <ng-content select="[dialogActions]" />
         </footer>
 
@@ -226,7 +226,10 @@ export class Dialog {
     this.closed.emit();
   }
 
-  protected focusRefusedField(): void {
+  protected onClick(event: Event): void {
+    if (!this.foot()?.nativeElement.contains(event.target as Node)) {
+      return;
+    }
     // After the owner's own click handler and the rendering it causes.
     setTimeout(() =>
       this.panel()
