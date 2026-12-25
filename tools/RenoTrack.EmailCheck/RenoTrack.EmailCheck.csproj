@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Sends one test message with the deployment's own mail settings (D148). Run by an operator before launch. It opens
+    no database and knows no customer, so it cannot write to one.
+  -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\RenoTrack.Infrastructure\RenoTrack.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

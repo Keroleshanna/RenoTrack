@@ -7,7 +7,7 @@
 // Usage: node rehearsal.mjs <package directory> <file listing the expected migration ids, one per line>
 import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { request } from 'node:https';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -359,6 +359,36 @@ try {
 
   await stop(api);
   check((await http(WEBSITE_PORT, 'GET', tokenPath)).status === 503, 'without the API the same customer link is 503');
+
+  // 10. The scheduled backup and the restore test, as the runbook runs them (D147).
+  const folder = (name) => {
+    const path = join(work, name);
+    mkdirSync(path, { recursive: true });
+    return path;
+  };
+  const [files, staging, backups] = [folder('storage'), folder('staging'), folder('backups')];
+  writeFileSync(join(files, 'rehearsal.txt'), 'a file');
+  const operate = (name, args) =>
+    run('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', join(root, 'operations', name), ...args], {
+      env: { RENOTRACK_BACKUP_CONNECTION: connectionString('master') },
+    });
+  const backup = operate('Backup-RenoTrack.ps1', ['-Database', main, '-FilesPath', files, '-StagingPath', staging, '-TargetPath', backups]);
+  check(backup.code === 0 && readdirSync(backups).length === 2, 'the backup script saves the database and the files', backup.output);
+  const restore = operate('Test-RenoTrackRestore.ps1', ['-Database', main, '-BackupPath', backups, '-StagingPath', staging, '-RehearsalDatabase', `${main}Restored`]);
+  check(restore.code === 0 && restore.output.includes('The backup can be restored'), 'the restore test restores that backup under another name', restore.output);
+  check(sql('master', `SELECT COUNT(*) FROM sys.databases WHERE name = '${main}Restored'`)[0] === '0' && count(main, 'AspNetUsers') === 1, 'the copy is removed and the original is untouched');
+
+  const registered = operate('Register-RenoTrackBackup.ps1', ['-Account', 'SYSTEM', '-TaskName', main, '-FilesPath', files, '-StagingPath', staging, '-TargetPath', `${backups}\\`]);
+  const task = powershell(`$t = Get-ScheduledTask -TaskName '${main}'; $t.Actions[0].Execute; $t.Actions[0].Arguments; $t.Triggers.Count; Unregister-ScheduledTask -TaskName '${main}' -Confirm:$false`);
+  check(registered.code === 0 && task[0] === 'powershell.exe' && task[1].includes(`-TargetPath "${backups}\\\\" -Keep 14`) && task[2] === '1', 'the daily task is registered', `${registered.output}\n${task.join('\n')}`);
+
+  // 11. The email check: what is configured is shown, and nobody outside the company can be written to.
+  const emailCheck = (...args) =>
+    run('dotnet', [join(root, 'email-check', 'RenoTrack.EmailCheck.dll'), ...args], { cwd: work, env: apiEnvironment(main) });
+  const settings = emailCheck();
+  check(settings.code === 0 && settings.output.includes('Nothing was sent'), 'the email check shows the settings and sends nothing', settings.output);
+  const customer = emailCheck('--to', 'kunde@example.com');
+  check(customer.code === 1 && customer.output.includes('never to a customer'), 'the email check refuses an address that is not the company\'s', customer.output);
 
   check(!Object.values(secrets).some((secret) => transcript.includes(secret)), 'no secret appears in any process output');
   console.log('\nProduction rehearsal passed.');

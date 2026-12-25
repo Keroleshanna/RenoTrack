@@ -11,6 +11,7 @@
     <Project Path="tests/RenoTrack.AccountProvisioning.Tests/RenoTrack.AccountProvisioning.Tests.csproj" />
     <Project Path="tests/RenoTrack.Application.Tests/RenoTrack.Application.Tests.csproj" />
     <Project Path="tests/RenoTrack.Domain.Tests/RenoTrack.Domain.Tests.csproj" />
+    <Project Path="tests/RenoTrack.EmailCheck.Tests/RenoTrack.EmailCheck.Tests.csproj" />
     <Project Path="tests/RenoTrack.Infrastructure.Tests/RenoTrack.Infrastructure.Tests.csproj" />
     <Project Path="tests/RenoTrack.MediaPrep.Tests/RenoTrack.MediaPrep.Tests.csproj" />
     <Project Path="tests/RenoTrack.Documents.Tests/RenoTrack.Documents.Tests.csproj" />
@@ -18,6 +19,7 @@
   </Folder>
   <Folder Name="/tools/">
     <Project Path="tools/RenoTrack.AccountProvisioning/RenoTrack.AccountProvisioning.csproj" />
+    <Project Path="tools/RenoTrack.EmailCheck/RenoTrack.EmailCheck.csproj" />
     <Project Path="tools/RenoTrack.MediaPrep/RenoTrack.MediaPrep.csproj" />
   </Folder>
 </Solution>

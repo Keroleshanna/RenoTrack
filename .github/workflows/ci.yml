@@ -35,13 +35,14 @@ jobs:
       # reason beyond convenience: PDFsharp resolves no font on its own, so the generator carries an
       # embedded font and its own resolver. That risk is cross-platform, and this is the job that
       # runs on Linux.
-      - name: Test (Domain, Application, Website, MediaPrep, Documents)
+      - name: Test (Domain, Application, Website, MediaPrep, Documents, EmailCheck)
         run: |
           dotnet test tests/RenoTrack.Domain.Tests/RenoTrack.Domain.Tests.csproj --no-build --configuration Release
           dotnet test tests/RenoTrack.Application.Tests/RenoTrack.Application.Tests.csproj --no-build --configuration Release
           dotnet test tests/RenoTrack.Website.Tests/RenoTrack.Website.Tests.csproj --no-build --configuration Release
           dotnet test tests/RenoTrack.MediaPrep.Tests/RenoTrack.MediaPrep.Tests.csproj --no-build --configuration Release
           dotnet test tests/RenoTrack.Documents.Tests/RenoTrack.Documents.Tests.csproj --no-build --configuration Release
+          dotnet test tests/RenoTrack.EmailCheck.Tests/RenoTrack.EmailCheck.Tests.csproj --no-build --configuration Release
 
   # The Angular Dashboard (D117). It references no backend project, so it needs neither .NET nor a
   # database and runs beside build-and-test rather than after it. The lint script allows no warnings,
@@ -116,7 +117,7 @@ jobs:
         run: dotnet test tests/RenoTrack.AccountProvisioning.Tests/RenoTrack.AccountProvisioning.Tests.csproj --no-build --configuration Release
 
   # The Production runtime package (D119): the published API with the Dashboard inside it, the Website,
-  # the provisioning tool, one migration bundle per operating system and the runbook. Built from a clean
+  # the provisioning and email-check tools, the backup scripts, one migration bundle per operating system and the runbook. Built from a clean
   # checkout, so no developer file can reach it. It holds no secret and no company value, and needs no
   # database to build. The apps are portable (`dotnet X.dll`); UseAppHost=false leaves out the launcher
   # that would only run on this job's operating system.
@@ -144,12 +145,13 @@ jobs:
           npm ci --no-audit --no-fund
           npm run build
 
-      - name: Publish the API with the Dashboard, the Website and the provisioning tool
+      - name: Publish the API with the Dashboard, the Website and the tools
         run: |
           dotnet publish src/RenoTrack.Api --configuration Release -p:UseAppHost=false --output "package/$RUNTIME_PACKAGE/api" \
             -p:DashboardDist="$PWD/src/RenoTrack.Dashboard/dist/RenoTrack.Dashboard/browser"
           dotnet publish src/RenoTrack.Website --configuration Release -p:UseAppHost=false --output "package/$RUNTIME_PACKAGE/website"
           dotnet publish tools/RenoTrack.AccountProvisioning --configuration Release -p:UseAppHost=false --output "package/$RUNTIME_PACKAGE/provisioning"
+          dotnet publish tools/RenoTrack.EmailCheck --configuration Release -p:UseAppHost=false --output "package/$RUNTIME_PACKAGE/email-check"
 
       # Self-contained, so a bundle needs no .NET installation, and one per operating system.
       - name: Build the migration bundles
@@ -166,6 +168,7 @@ jobs:
       - name: Assemble and verify the package
         run: |
           cp RUNBOOK.md "package/$RUNTIME_PACKAGE/"
+          cp -r tools/operations "package/$RUNTIME_PACKAGE/operations"
           node tools/runtime-package/verify-package.mjs "package/$RUNTIME_PACKAGE"
           mkdir rehearsal
           cp tools/runtime-package/rehearsal.mjs rehearsal/
