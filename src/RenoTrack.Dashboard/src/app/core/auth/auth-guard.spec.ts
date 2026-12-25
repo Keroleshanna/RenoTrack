@@ -4,6 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import {
   ActivatedRouteSnapshot,
   CanActivateFn,
+  RedirectCommand,
   Router,
   RouterStateSnapshot,
   UrlTree,
@@ -13,6 +14,8 @@ import { Observable, firstValueFrom, isObservable, of } from 'rxjs';
 
 import { AuthResponseDto } from '../api/contracts';
 import { Auth } from './auth';
+import { SessionPeers } from './session-peers';
+import { fakePeers } from './session-peers.testing';
 import { PASSWORD_CHANGE_ROUTE, authGuard, passwordChangeGuard, roleGuard } from './auth-guard';
 
 /**
@@ -42,7 +45,12 @@ describe('Auth guards', () => {
   beforeEach(() => {
     sessionStorage.clear();
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: SessionPeers, useValue: fakePeers() },
+      ],
     });
     auth = TestBed.inject(Auth);
     router = TestBed.inject(Router);
@@ -145,5 +153,23 @@ describe('Auth guards', () => {
     http.expectOne('/api/v1/account/password').flush({ ...response, mustChangePassword: false });
 
     expect(await run(authGuard, '/leads')).toBeTrue();
+  });
+
+  /** Review finding H2: losing the signal used to send people to the sign-in screen. */
+  it('shows the no-connection screen, on the same address, when the server cannot be asked', async () => {
+    sessionStorage.setItem('renotrack.refresh', 'refresh-1');
+
+    const pending = TestBed.runInInjectionContext(() =>
+      authGuard({} as ActivatedRouteSnapshot, { url: '/leads/4' } as RouterStateSnapshot),
+    ) as Observable<unknown>;
+    const result = firstValueFrom(pending);
+    http.expectOne('/api/v1/auth/refresh').error(new ProgressEvent('error'));
+
+    const redirect = await result;
+    expect(redirect).toBeInstanceOf(RedirectCommand);
+    const command = redirect as RedirectCommand;
+    expect(router.serializeUrl(command.redirectTo)).toBe('/keine-verbindung?weiter=%2Fleads%2F4');
+    expect(command.navigationBehaviorOptions?.skipLocationChange).toBeTrue();
+    expect(sessionStorage.getItem('renotrack.refresh')).toBe('refresh-1');
   });
 });

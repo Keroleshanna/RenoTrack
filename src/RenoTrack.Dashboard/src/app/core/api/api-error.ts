@@ -32,6 +32,8 @@ export type ApiErrorKind =
   | 'notFound'
   | 'conflict'
   | 'gone'
+  | 'tooLarge'
+  | 'rateLimited'
   | 'offline'
   | 'server';
 
@@ -80,6 +82,15 @@ function kindFor(status: number): ApiErrorKind {
       return 'conflict';
     case 410:
       return 'gone';
+    case 413:
+      return 'tooLarge';
+    case 429:
+      return 'rateLimited';
+    // The dev proxy, a reverse proxy or a restarting host answers for an API that is not there.
+    case 502:
+    case 503:
+    case 504:
+      return 'offline';
     default:
       return 'server';
   }

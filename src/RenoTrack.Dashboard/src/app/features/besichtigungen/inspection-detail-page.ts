@@ -1,21 +1,39 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { DatePipe } from '@angular/common';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Observable, firstValueFrom, of } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { Observable, catchError, firstValueFrom, of, switchMap } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { ApiError } from '../../core/api/api-error';
+import { ErrorMessages } from '../../core/api/error-messages';
 import { InspectionDetailDto, UserSummaryDto } from '../../core/api/contracts';
 import { RenoTrackApi } from '../../core/api/renotrack-api';
 import { Auth } from '../../core/auth/auth';
+import { DraftStore } from '../../core/forms/draft-store';
+import { guardUnsavedChanges } from '../../core/forms/unsaved-changes';
 import { I18n } from '../../core/i18n/i18n';
+import { UnreadablePhotoError, preparePhoto } from '../../core/media/prepare-photo';
 import { ContactActions } from '../../shared/ui/contact-actions';
 import { Dialog } from '../../shared/ui/dialog';
 import { Notifier } from '../../shared/ui/notifier';
 import { ErrorState, Skeleton } from '../../shared/ui/state-panels';
 import { InspectionCapabilities, inspectionCapabilitiesFor } from './inspection-capabilities';
 import { PhotoGallery } from './photo-gallery';
+
+interface PendingPhoto {
+  readonly file: File;
+  /** An object URL of the original, so the user sees what is about to be sent. */
+  readonly preview: string;
+  caption: string;
+}
 
 /**
  * Wireframe **C3** — the on-site screen, and the one screen in this application that is genuinely
@@ -38,6 +56,12 @@ import { PhotoGallery } from './photo-gallery';
  * The pictures come from `GET /api/v1/inspections/{id}/photos` and are fetched one by one with
  * the session token (`PhotoGallery`), so the office can page through what was photographed on
  * site. The gallery reloads whenever the count changes, so a fresh upload appears at once.
+ *
+ * ## Notes typed here are never overwritten by a re-read
+ *
+ * Every write on this page re-reads the visit (D81), and an upload in the middle of writing notes used
+ * to put the server's old text back into the field (review finding C2). A re-read now leaves a field
+ * alone that the user has changed, and what they typed is also kept as a draft until it is saved.
  */
 @Component({
   selector: 'app-inspection-detail-page',
@@ -49,8 +73,10 @@ import { PhotoGallery } from './photo-gallery';
 export class InspectionDetailPage {
   private readonly api = inject(RenoTrackApi);
   private readonly auth = inject(Auth);
-  private readonly i18n = inject(I18n);
+  protected readonly i18n = inject(I18n);
   private readonly notifier = inject(Notifier);
+  private readonly errorMessages = inject(ErrorMessages);
+  private readonly drafts = inject(DraftStore);
   private readonly route = inject(ActivatedRoute);
 
   protected readonly t = this.i18n.t;
@@ -82,14 +108,14 @@ export class InspectionDetailPage {
     scheduledAt: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
   });
 
-  /** Files chosen for upload, held until the user confirms — never uploaded on selection. */
-  protected readonly pendingFiles = signal<readonly File[]>([]);
+  /** Photos chosen for upload, held until the user confirms — never uploaded on selection. */
+  protected readonly pendingPhotos = signal<readonly PendingPhoto[]>([]);
 
   /** Progress while a batch is in flight, e.g. "3 of 5". Null when nothing is uploading. */
   protected readonly uploadProgress = signal<string | null>(null);
 
   protected readonly pendingLabel = computed(() =>
-    this.i18n.format(this.t().inspectionDetail.photosSelected, this.pendingFiles().length),
+    this.i18n.format(this.t().inspectionDetail.photosSelected, this.pendingPhotos().length),
   );
 
   protected readonly notesForm = new FormGroup({
@@ -105,8 +131,58 @@ export class InspectionDetailPage {
       : inspectionCapabilitiesFor(null, null, 'New');
   });
 
+  /** Set when unsaved text from an earlier visit to this page was put back into the field. */
+  protected readonly draftRestored = signal(false);
+
   constructor() {
+    guardUnsavedChanges(() => this.notesForm.dirty || this.pendingPhotos().length > 0);
+
+    this.notesForm.controls.notes.valueChanges.pipe(takeUntilDestroyed()).subscribe((text) => {
+      if (this.notesForm.dirty) {
+        this.drafts.write(this.draftName, text);
+      }
+    });
+    inject(DestroyRef).onDestroy(() => this.forgetPhotos(this.pendingPhotos()));
+
     this.load();
+  }
+
+  private get draftName(): string {
+    return `inspection-notes.${this.id}`;
+  }
+
+  /** Takes over what the server holds, except where the user has typed something else. */
+  private show(inspection: InspectionDetailDto): void {
+    this.inspection.set(inspection);
+
+    if (!this.notesForm.dirty) {
+      this.notesForm.reset({ notes: inspection.notes ?? '' }, { emitEvent: false });
+    }
+  }
+
+  private restoreDraft(): void {
+    const draft = this.drafts.read(this.draftName);
+    const stored = this.notesForm.getRawValue().notes;
+
+    if (draft === null || draft === stored || !this.capabilities().canEditNotes) {
+      this.drafts.clear(this.draftName);
+      return;
+    }
+    this.notesForm.setValue({ notes: draft }, { emitEvent: false });
+    this.notesForm.markAsDirty();
+    this.draftRestored.set(true);
+  }
+
+  protected discardDraft(): void {
+    this.notesSettled();
+    this.show(this.inspection()!);
+  }
+
+  /** The text in the field is no longer unsaved: it was saved, or given up. */
+  private notesSettled(): void {
+    this.drafts.clear(this.draftName);
+    this.draftRestored.set(false);
+    this.notesForm.markAsPristine();
   }
 
   protected load(): void {
@@ -114,8 +190,8 @@ export class InspectionDetailPage {
 
     this.api.inspection(this.id).subscribe({
       next: (inspection) => {
-        this.inspection.set(inspection);
-        this.notesForm.setValue({ notes: inspection.notes ?? '' });
+        this.show(inspection);
+        this.restoreDraft();
         this.loadState.set('ready');
       },
       error: (error: unknown) => {
@@ -127,34 +203,53 @@ export class InspectionDetailPage {
 
   private reload(): void {
     this.api.inspection(this.id).subscribe({
-      next: (inspection) => {
-        this.inspection.set(inspection);
-        this.notesForm.setValue({ notes: inspection.notes ?? '' });
-      },
+      next: (inspection) => this.show(inspection),
       error: (error: unknown) => this.notifier.error(this.messageFor(error)),
     });
   }
 
   protected saveNotes(): void {
-    const notes = this.notesForm.getRawValue().notes.trim();
-
-    this.perform(
-      this.api.updateInspectionNotes(this.id, notes.length ? notes : null),
-      this.t().inspectionDetail.notesSaved,
+    this.perform(this.storeNotes(), this.t().inspectionDetail.notesSaved, () =>
+      this.notesSettled(),
     );
+  }
+
+  private storeNotes(): Observable<unknown> {
+    const notes = this.notesForm.getRawValue().notes.trim();
+    return this.api.updateInspectionNotes(this.id, notes.length ? notes : null);
   }
 
   protected chooseFiles(event: Event): void {
     const input = event.target as HTMLInputElement;
-    this.pendingFiles.set([...(input.files ?? [])]);
+    const chosen = [...(input.files ?? [])].map((file) => ({
+      file,
+      preview: URL.createObjectURL(file),
+      caption: '',
+    }));
+    // Added to what is already waiting: taking three pictures one after the other is the normal case
+    // on site, and each used to replace the one before.
+    this.pendingPhotos.update((waiting) => [...waiting, ...chosen]);
 
     // Cleared so choosing the same file twice in a row still fires `change` — a camera capture
     // often produces the identical name each time.
     input.value = '';
   }
 
+  protected setCaption(photo: PendingPhoto, event: Event): void {
+    photo.caption = (event.target as HTMLInputElement).value;
+  }
+
+  protected dropPhoto(photo: PendingPhoto): void {
+    this.forgetPhotos([photo]);
+    this.pendingPhotos.update((waiting) => waiting.filter((other) => other !== photo));
+  }
+
+  private forgetPhotos(photos: readonly PendingPhoto[]): void {
+    photos.forEach((photo) => URL.revokeObjectURL(photo.preview));
+  }
+
   /**
-   * Uploads every selected photo.
+   * Uploads every selected photo, scaled down first (`preparePhoto`).
    *
    * **Sequential, not parallel.** The endpoint writes a file and commits a row per call; firing ten
    * at once from a phone on site invites timeouts and interleaves failures unhelpfully. One at a
@@ -162,51 +257,58 @@ export class InspectionDetailPage {
    *
    * **Partial failure is reported as partial**, not as total success or total failure: whatever
    * uploaded stays uploaded — each call is its own transaction — so the user is told how many
-   * arrived and the rest are kept in the pending list to retry. Silently discarding them, or
-   * claiming success for a batch that half-failed, are both worse than an accurate count.
+   * arrived, why the others did not, and the rest stay in the list to retry.
    */
   protected async uploadPhotos(): Promise<void> {
-    const files = this.pendingFiles();
-    if (files.length === 0) {
+    const photos = this.pendingPhotos();
+    if (photos.length === 0 || this.busy()) {
       return;
     }
 
     this.busy.set(true);
 
-    const failed: File[] = [];
     let uploaded = 0;
+    let reason = '';
 
-    for (const [index, file] of files.entries()) {
+    for (const [index, photo] of photos.entries()) {
       this.uploadProgress.set(
-        this.i18n.format(this.t().inspectionDetail.uploading, index + 1, files.length),
+        this.i18n.format(this.t().inspectionDetail.uploading, index + 1, photos.length),
       );
 
       try {
-        await firstValueFrom(this.api.uploadInspectionPhoto(this.id, file, null));
+        const file = await preparePhoto(photo.file);
+        await firstValueFrom(
+          this.api.uploadInspectionPhoto(this.id, file, photo.caption.trim() || null),
+        );
         uploaded++;
-      } catch {
-        failed.push(file);
+        this.dropPhoto(photo);
+      } catch (error) {
+        reason = this.uploadFailure(error);
       }
     }
 
     this.busy.set(false);
     this.uploadProgress.set(null);
-    this.pendingFiles.set(failed);
 
     if (uploaded > 0) {
-      this.notifier.success(
-        this.i18n.format(this.t().inspectionDetail.photosUploaded, uploaded),
-      );
+      this.notifier.success(this.i18n.format(this.t().inspectionDetail.photosUploaded, uploaded));
     }
-
-    if (failed.length > 0) {
+    if (uploaded < photos.length) {
+      const failed = photos.length - uploaded;
       this.notifier.error(
-        this.i18n.format(this.t().inspectionDetail.photosFailed, failed.length),
+        `${this.i18n.format(this.t().inspectionDetail.photosFailed, failed)} ${reason}`,
       );
     }
 
     // Always, even when everything failed: the count on screen must match the server's.
     this.reload();
+  }
+
+  private uploadFailure(error: unknown): string {
+    const unreadable =
+      error instanceof UnreadablePhotoError ||
+      (error instanceof ApiError && error.kind === 'validation');
+    return unreadable ? this.t().inspectionDetail.photoFormat : this.messageFor(error);
   }
 
   protected reopen(): void {
@@ -215,10 +317,19 @@ export class InspectionDetailPage {
     );
   }
 
+  /**
+   * Completes the visit, saving notes still in the field first: once it is complete they could no
+   * longer be saved at all (BR-10).
+   */
   protected complete(): void {
-    this.perform(this.api.completeInspection(this.id), this.t().inspectionDetail.completed, () =>
-      this.confirmingComplete.set(false),
-    );
+    const request = this.notesForm.dirty
+      ? this.storeNotes().pipe(switchMap(() => this.api.completeInspection(this.id)))
+      : this.api.completeInspection(this.id);
+
+    this.perform(request, this.t().inspectionDetail.completed, () => {
+      this.notesSettled();
+      this.confirmingComplete.set(false);
+    });
   }
 
   protected openReassign(): void {
@@ -314,8 +425,7 @@ export class InspectionDetailPage {
   }
 
   private messageFor(error: unknown): string {
-    const kind = error instanceof ApiError ? error.kind : 'server';
-    return this.t().errors[kind];
+    return this.errorMessages.for(error);
   }
 }
 

@@ -18,6 +18,31 @@ describe('PhotoGallery', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
+  /** Which tiles the fake viewport shows. All of them, unless a test scrolls. */
+  let inView: (photoId: number) => boolean;
+  const realObserver = window.IntersectionObserver;
+
+  beforeEach(() => {
+    inView = () => true;
+    window.IntersectionObserver = class {
+      constructor(private readonly callback: IntersectionObserverCallback) {}
+      observe(target: Element): void {
+        if (inView(Number((target as HTMLElement).dataset['photo']))) {
+          this.callback(
+            [{ target, isIntersecting: true } as unknown as IntersectionObserverEntry],
+            this as unknown as IntersectionObserver,
+          );
+        }
+      }
+      unobserve(): void {
+        // Nothing to forget: the fake reports each tile once, when it is observed.
+      }
+      disconnect(): void {
+        // As above.
+      }
+    } as unknown as typeof IntersectionObserver;
+  });
+
   function render(count = 3): void {
     TestBed.configureTestingModule({
       imports: [PhotoGallery],
@@ -32,6 +57,11 @@ describe('PhotoGallery', () => {
 
   function answer(list = photos, failing: number[] = []): void {
     http.expectOne('/api/v1/inspections/5/photos').flush(list);
+    fixture.detectChanges();
+    answerFiles(list, failing);
+  }
+
+  function answerFiles(list: typeof photos, failing: number[] = []): void {
     for (const photo of list) {
       const request = http.expectOne(`/api/v1/inspections/5/photos/${photo.id}/file`);
       if (failing.includes(photo.id)) {
@@ -43,7 +73,10 @@ describe('PhotoGallery', () => {
     fixture.detectChanges();
   }
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    http.verify();
+    window.IntersectionObserver = realObserver;
+  });
 
   it('shows one thumbnail per photo, fetched with the session rather than linked', () => {
     render();
@@ -85,15 +118,30 @@ describe('PhotoGallery', () => {
     expect(host().querySelectorAll('.thumb__missing').length).toBe(1);
   });
 
-  it('reloads when a photo is added on the page', () => {
+  it('fetches only the new picture when a photo is added on the page', () => {
     render(1);
     answer([photos[0]]);
 
     fixture.componentRef.setInput('photoCount', 2);
     fixture.detectChanges();
-    answer(photos.slice(0, 2));
+    http.expectOne('/api/v1/inspections/5/photos').flush(photos.slice(0, 2));
+    fixture.detectChanges();
+    // `verify()` afterwards proves the first picture was not asked for a second time.
+    answerFiles([photos[1]]);
 
     expect(host().querySelectorAll('.grid img').length).toBe(2);
+  });
+
+  it('does not fetch a picture that is not in view (review finding H11)', () => {
+    inView = (id) => id === 11;
+    render();
+    http.expectOne('/api/v1/inspections/5/photos').flush(photos);
+    fixture.detectChanges();
+
+    answerFiles([photos[0]]);
+
+    expect(host().querySelectorAll('.thumb').length).toBe(3);
+    expect(host().querySelectorAll('.grid img').length).toBe(1);
   });
 
   it('says so when there are no photos', () => {

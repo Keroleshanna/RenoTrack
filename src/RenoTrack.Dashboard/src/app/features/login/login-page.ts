@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 
+import { ApiError } from '../../core/api/api-error';
 import { I18n } from '../../core/i18n/i18n';
 import { Auth } from '../../core/auth/auth';
 
@@ -48,8 +49,8 @@ import { Auth } from '../../core/auth/auth';
           }
         </label>
 
-        @if (failed()) {
-          <p class="card__error" role="alert">{{ t().login.failed }}</p>
+        @if (failure(); as message) {
+          <p class="card__error" role="alert">{{ message }}</p>
         }
 
         <button type="submit" class="card__submit" [disabled]="pending()">
@@ -164,7 +165,7 @@ export class LoginPage {
   protected readonly t = inject(I18n).t;
 
   protected readonly pending = signal(false);
-  protected readonly failed = signal(false);
+  protected readonly failure = signal<string | null>(null);
 
   protected readonly form = new FormGroup({
     email: new FormControl('', {
@@ -181,7 +182,7 @@ export class LoginPage {
     }
 
     this.pending.set(true);
-    this.failed.set(false);
+    this.failure.set(null);
 
     const { email, password } = this.form.getRawValue();
 
@@ -193,10 +194,23 @@ export class LoginPage {
         const target = this.route.snapshot.queryParamMap.get('weiter') ?? '/cockpit';
         void this.router.navigateByUrl(target);
       },
-      error: () => {
+      error: (error: unknown) => {
         this.pending.set(false);
-        this.failed.set(true);
+        this.failure.set(this.messageFor(error));
       },
     });
+  }
+
+  /**
+   * Every 401 reads the same, on purpose (see above). A server that cannot be reached and a limit on
+   * attempts say nothing about the account, so naming them gives nothing away, and calling either a
+   * wrong password sends people off to reset one that was right.
+   */
+  private messageFor(error: unknown): string {
+    const kind = error instanceof ApiError ? error.kind : 'server';
+    if (kind === 'offline' || kind === 'server') {
+      return this.t().login.unavailable;
+    }
+    return kind === 'rateLimited' ? this.t().errors.rateLimited : this.t().login.failed;
   }
 }

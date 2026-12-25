@@ -94,6 +94,10 @@ export const DE = {
     gone: 'Dieser Link ist abgelaufen.',
     offline: 'Keine Verbindung zum Server. Bitte die Netzwerkverbindung prüfen.',
     server: 'Auf dem Server ist ein Fehler aufgetreten.',
+    tooLarge: 'Die Datei ist zu groß.',
+    rateLimited:
+      'Zu viele Versuche in kurzer Zeit. Bitte einen Moment warten und erneut versuchen.',
+    reference: 'Referenz für die Administration: {0}',
   },
 
   login: {
@@ -107,6 +111,9 @@ export const DE = {
       'Anmeldung fehlgeschlagen. Bitte E-Mail-Adresse und Passwort prüfen. Nach mehreren Fehlversuchen wird das Konto vorübergehend gesperrt.',
     emailRequired: 'Bitte eine gültige E-Mail-Adresse eingeben',
     passwordRequired: 'Bitte das Passwort eingeben',
+    unavailable:
+      'Der Server ist nicht erreichbar. Bitte die Verbindung prüfen und erneut versuchen.',
+    signedOutElsewhere: 'Sie wurden in einem anderen Tab abgemeldet.',
   },
 
   /** Das Cockpit — die Führungsansicht nach der Anmeldung. */
@@ -572,11 +579,10 @@ export const DE = {
 
     choosePhotos: 'Fotos auswählen',
     takePhoto: 'Foto aufnehmen',
-    photosSelected: '{0} Foto(s) ausgewählt',
+    photosSelected: 'Ausgewählte Fotos: {0}',
     uploading: 'Wird hochgeladen … {0} von {1}',
-    photosUploaded: '{0} Foto(s) hochgeladen.',
-    photosFailed: '{0} Foto(s) konnten nicht hochgeladen werden. Bitte erneut versuchen.',
-
+    photosUploaded: 'Hochgeladene Fotos: {0}.',
+    photosFailed: 'Nicht hochgeladen: {0}.',
     reopen: 'Besichtigung wieder öffnen',
     reopenTitle: 'Besichtigung wieder öffnen?',
     reopenBody:
@@ -599,6 +605,11 @@ export const DE = {
 
     leadDisqualifiedHint:
       'Die zugehörige Anfrage wird nicht weiterverfolgt. Diese Besichtigung kann nicht mehr bearbeitet werden.',
+    draftRestored: 'Ihre nicht gespeicherten Notizen wurden wiederhergestellt.',
+    notesUnsaved: 'Noch nicht gespeichert.',
+    photoFormat: 'Erlaubt sind Bilder im Format JPEG, PNG oder WebP bis 15 MB.',
+    caption: 'Bildunterschrift (optional)',
+    captionFor: 'Bildunterschrift für Foto {0}',
   },
 
   /** Die Projekt-Detailseite mit dem Rechnungsablauf (Wireframes E1–E3). */
@@ -999,5 +1010,36 @@ export const DE = {
   a11y: {
     statusLabel: 'Status',
     loading: 'Inhalt wird geladen',
+  },
+
+  connection: {
+    title: 'Keine Verbindung',
+    body:
+      'Der Server ist gerade nicht erreichbar. Sie sind weiterhin angemeldet. Sobald die Verbindung steht, geht es hier weiter.',
+  },
+
+  unsaved: {
+    title: 'Ungespeicherte Eingaben',
+    body:
+      'Ihre Eingaben auf dieser Seite sind noch nicht gespeichert. Wenn Sie fortfahren, gehen sie verloren.',
+    inDialog: 'Eingaben verwerfen?',
+    keep: 'Weiter bearbeiten',
+    discard: 'Verwerfen',
+  },
+
+  titles: {
+    login: 'Anmelden',
+    cockpit: 'Cockpit',
+    leads: 'Leads',
+    inspections: 'Besichtigungen',
+    angebote: 'Angebote',
+    invoices: 'Rechnungen',
+    projects: 'Projekte',
+    catalog: 'Katalog',
+    notifications: 'Benachrichtigungen',
+    users: 'Benutzer',
+    backup: 'Datensicherung',
+    changePassword: 'Passwort ändern',
+    connection: 'Keine Verbindung',
   },
 } as const;

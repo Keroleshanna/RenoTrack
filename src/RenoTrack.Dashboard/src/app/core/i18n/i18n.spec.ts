@@ -88,6 +88,9 @@ describe('i18n', () => {
       'projectDetail.downloadPdf',
       // "Board" is the same loanword in German and English.
       'leads.viewBoard',
+      // Browser-tab titles that repeat two navigation entries spelled the same in both languages.
+      'titles.cockpit',
+      'titles.leads',
     ]);
 
     const untranslated = Object.keys(german).filter(

@@ -5,12 +5,19 @@ import {
   provideBrowserGlobalErrorListeners,
   provideZoneChangeDetection,
 } from '@angular/core';
-import { provideRouter, RouteReuseStrategy, withInMemoryScrolling } from '@angular/router';
+import {
+  provideRouter,
+  RouteReuseStrategy,
+  TitleStrategy,
+  withInMemoryScrolling,
+  withRouterConfig,
+} from '@angular/router';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 
 import { routes } from './app.routes';
 import { authInterceptor } from './core/auth/auth-interceptor';
+import { LocalizedTitle } from './core/routing/localized-title';
 import { ParamRouteReuseStrategy } from './core/routing/param-route-reuse-strategy';
 
 // Locale data for both languages is registered by `core/i18n/i18n.ts`, not here: the module that
@@ -20,7 +27,14 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideZoneChangeDetection({ eventCoalescing: true }),
-    provideRouter(routes, withInMemoryScrolling({ scrollPositionRestoration: 'enabled' })),
+    provideRouter(
+      routes,
+      withInMemoryScrolling({ scrollPositionRestoration: 'enabled' }),
+      // `computed` puts the browser history back where it was when the unsaved-input question is
+      // answered with "keep editing"; the default would silently drop a history entry instead.
+      withRouterConfig({ canceledNavigationResolution: 'computed' }),
+    ),
+    { provide: TitleStrategy, useClass: LocalizedTitle },
     { provide: RouteReuseStrategy, useClass: ParamRouteReuseStrategy },
 
     // Every call goes to a relative `/api/v1/...` path (D74), so the same code works unchanged under

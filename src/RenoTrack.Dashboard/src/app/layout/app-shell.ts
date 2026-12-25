@@ -4,6 +4,7 @@ import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { I18n } from '../core/i18n/i18n';
 import { LANGUAGES } from '../core/i18n/strings';
 import { Auth } from '../core/auth/auth';
+import { UnsavedChanges } from '../core/forms/unsaved-changes';
 import { canManageStaffAccounts } from '../features/benutzer/user-capabilities';
 
 /** A navigation icon, drawn as stroked SVG paths on a 24 px grid. */
@@ -367,6 +368,7 @@ export class AppShell {
   protected readonly i18n = inject(I18n);
   private readonly auth = inject(Auth);
   private readonly router = inject(Router);
+  private readonly unsaved = inject(UnsavedChanges);
 
   protected readonly t = this.i18n.t;
   protected readonly lang = this.i18n.lang;
@@ -433,11 +435,11 @@ export class AppShell {
     return items;
   });
 
-  /**
-   * Ends the session client-side. There is deliberately no logout endpoint (D60) — clearing the
-   * refresh token is what makes this meaningful, which is why D73 refused `localStorage`.
-   */
-  protected logout(): void {
+  /** Ends the session in every tab and on the server (D122, D123), once nothing unsaved is lost. */
+  protected async logout(): Promise<void> {
+    if (!(await this.unsaved.confirmLeave())) {
+      return;
+    }
     this.auth.logout();
     void this.router.navigateByUrl('/anmelden');
   }

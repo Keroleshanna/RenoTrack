@@ -10,19 +10,18 @@ import {
   signal,
   untracked,
   viewChild,
+  viewChildren,
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { Subscription, catchError, forkJoin, map, of, switchMap } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subscription } from 'rxjs';
 
 import { InspectionPhotoDto } from '../../core/api/contracts';
 import { RenoTrackApi } from '../../core/api/renotrack-api';
 import { I18n } from '../../core/i18n/i18n';
 
-interface LoadedPhoto {
-  readonly photo: InspectionPhotoDto;
-  /** An object URL for the fetched picture; null if that one picture could not be loaded. */
-  readonly url: string | null;
-}
+/** An object URL once fetched; `failed` if this one picture could not be loaded. */
+type Picture = string | 'loading' | 'failed';
 
 /**
  * The photos of one site visit: a grid of thumbnails, and a full-screen viewer to page through
@@ -32,7 +31,10 @@ interface LoadedPhoto {
  * so each picture is loaded through the API as a blob and shown from an object URL. The URLs are
  * revoked when the list is replaced and when the page is left, so nothing stays in memory.
  *
- * Reloads whenever `photoCount` changes, so a photo uploaded on this page appears straight away.
+ * **Each picture is fetched once, when it is about to be seen.** A visit easily has forty photos, and
+ * fetching all of them at full size on opening the page, then all again after every upload, is what
+ * made this screen unusable on a phone (review finding H11). The list is re-read whenever `photoCount`
+ * changes; pictures already here stay.
  */
 @Component({
   selector: 'app-photo-gallery',
@@ -55,17 +57,17 @@ interface LoadedPhoto {
       @default {
         @if (photos().length) {
           <ul class="grid" role="list">
-            @for (item of photos(); track item.photo.id; let i = $index) {
-              <li>
+            @for (photo of photos(); track photo.id; let i = $index) {
+              <li [attr.data-photo]="photo.id" #tile>
                 <button
                   type="button"
                   class="thumb"
                   [attr.aria-label]="i18n.format(t().inspectionDetail.gallery.open, i + 1)"
                   (click)="open(i)"
                 >
-                  @if (item.url) {
-                    <img [src]="item.url" alt="" loading="lazy" />
-                  } @else {
+                  @if (urlOf(photo.id); as url) {
+                    <img [src]="url" alt="" (error)="onBroken(photo.id)" />
+                  } @else if (pictures()[photo.id] === 'failed') {
                     <span class="thumb__missing" aria-hidden="true">?</span>
                   }
                 </button>
@@ -78,7 +80,7 @@ interface LoadedPhoto {
       }
     }
 
-    @if (current(); as item) {
+    @if (current(); as photo) {
       <div
         #viewer
         class="viewer"
@@ -96,9 +98,9 @@ interface LoadedPhoto {
             {{ i18n.format(t().inspectionDetail.gallery.position, (index() ?? 0) + 1, photos().length) }}
           </span>
           <span class="viewer__meta">
-            {{ item.photo.uploadedAt | date: t().formats.dateTime : undefined : locale() }}
-            @if (item.photo.caption) {
-              · {{ item.photo.caption }}
+            {{ photo.uploadedAt | date: t().formats.dateTime : undefined : locale() }}
+            @if (photo.caption) {
+              · {{ photo.caption }}
             }
           </span>
           <button
@@ -123,8 +125,15 @@ interface LoadedPhoto {
             </button>
           }
 
-          @if (item.url) {
-            <img class="viewer__image" [src]="item.url" [alt]="item.photo.caption ?? ''" />
+          @if (urlOf(photo.id); as url) {
+            <img
+              class="viewer__image"
+              [src]="url"
+              [alt]="photo.caption ?? ''"
+              (error)="onBroken(photo.id)"
+            />
+          } @else if (pictures()[photo.id] !== 'failed') {
+            <p class="viewer__missing" role="status">{{ t().states.loading }}</p>
           } @else {
             <p class="viewer__missing">{{ t().inspectionDetail.gallery.loadFailed }}</p>
           }
@@ -273,7 +282,8 @@ export class PhotoGallery {
   protected readonly locale = this.i18n.locale;
 
   protected readonly state = signal<'loading' | 'ready' | 'error'>('loading');
-  protected readonly photos = signal<readonly LoadedPhoto[]>([]);
+  protected readonly photos = signal<readonly InspectionPhotoDto[]>([]);
+  protected readonly pictures = signal<Readonly<Record<number, Picture>>>({});
   protected readonly index = signal<number | null>(null);
 
   protected readonly current = computed(() => {
@@ -286,7 +296,9 @@ export class PhotoGallery {
   );
 
   private readonly viewer = viewChild<ElementRef<HTMLElement>>('viewer');
-  private subscription: Subscription | null = null;
+  private readonly tiles = viewChildren<ElementRef<HTMLElement>>('tile');
+  private readonly destroyRef = inject(DestroyRef);
+  private listing: Subscription | null = null;
   private touchX: number | null = null;
   private returnFocus: HTMLElement | null = null;
 
@@ -302,10 +314,45 @@ export class PhotoGallery {
       this.viewer()?.nativeElement.focus();
     });
 
-    inject(DestroyRef).onDestroy(() => {
-      this.subscription?.unsubscribe();
-      this.revoke(this.photos());
+    // A tile asks for its picture shortly before it scrolls into view.
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            observer.unobserve(entry.target);
+            this.fetch(Number((entry.target as HTMLElement).dataset['photo']));
+          }
+        }
+      },
+      { rootMargin: '300px' },
+    );
+    effect(() => this.tiles().forEach((tile) => observer.observe(tile.nativeElement)));
+
+    // The one in the viewer and its neighbours, so paging does not wait at every step.
+    effect(() => {
+      const index = this.index();
+      const photos = this.photos();
+      if (index !== null && photos.length) {
+        const near = [0, 1, -1].map((step) => photos[(index + step + photos.length) % photos.length]);
+        untracked(() => near.forEach((photo) => this.fetch(photo.id)));
+      }
     });
+
+    this.destroyRef.onDestroy(() => {
+      observer.disconnect();
+      Object.keys(this.pictures()).forEach((id) => this.release(Number(id)));
+    });
+  }
+
+  protected urlOf(id: number): string | null {
+    const picture = this.pictures()[id];
+    return picture && picture !== 'loading' && picture !== 'failed' ? picture : null;
+  }
+
+  /** The bytes arrived but are no picture this browser can draw. */
+  protected onBroken(id: number): void {
+    this.release(id);
+    this.settle(id, 'failed');
   }
 
   protected open(i: number): void {
@@ -365,41 +412,44 @@ export class PhotoGallery {
   }
 
   private load(id: number): void {
-    this.subscription?.unsubscribe();
-    this.state.set('loading');
+    this.listing?.unsubscribe();
 
-    this.subscription = this.api
+    this.listing = this.api
       .inspectionPhotos(id)
-      .pipe(
-        switchMap((list) =>
-          list.length
-            ? forkJoin(
-                list.map((photo) =>
-                  this.api.inspectionPhotoFile(id, photo.id).pipe(
-                    map((blob): LoadedPhoto => ({ photo, url: URL.createObjectURL(blob) })),
-                    // One missing picture shows as a placeholder; the rest of the gallery still loads.
-                    catchError(() => of<LoadedPhoto>({ photo, url: null })),
-                  ),
-                ),
-              )
-            : of([] as LoadedPhoto[]),
-        ),
-      )
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (loaded) => {
-          this.revoke(this.photos());
-          this.photos.set(loaded);
+        next: (photos) => {
+          this.photos.set(photos);
           this.state.set('ready');
         },
         error: () => this.state.set('error'),
       });
   }
 
-  private revoke(items: readonly LoadedPhoto[]): void {
-    for (const item of items) {
-      if (item.url) {
-        URL.revokeObjectURL(item.url);
-      }
+  private fetch(id: number): void {
+    if (this.pictures()[id]) {
+      return;
+    }
+    this.settle(id, 'loading');
+
+    this.api
+      .inspectionPhotoFile(this.inspectionId(), id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (blob) => this.settle(id, URL.createObjectURL(blob)),
+        // One missing picture shows as a placeholder; the rest of the gallery still loads.
+        error: () => this.settle(id, 'failed'),
+      });
+  }
+
+  private settle(id: number, picture: Picture): void {
+    this.pictures.update((current) => ({ ...current, [id]: picture }));
+  }
+
+  private release(id: number): void {
+    const url = this.urlOf(id);
+    if (url) {
+      URL.revokeObjectURL(url);
     }
   }
 }

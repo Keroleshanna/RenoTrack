@@ -100,10 +100,34 @@
               />
             </label>
 
-            @if (pendingFiles().length) {
+            @if (pendingPhotos().length) {
               <p class="rt-caption upload__pending">
                 {{ pendingLabel() }}
               </p>
+
+              <ul class="pending" role="list">
+                @for (photo of pendingPhotos(); track photo.preview; let n = $index) {
+                  <li class="pending__item">
+                    <img class="pending__preview" [src]="photo.preview" alt="" />
+                    <input
+                      class="rt-input"
+                      maxlength="500"
+                      [value]="photo.caption"
+                      [attr.aria-label]="i18n.format(t().inspectionDetail.captionFor, n + 1)"
+                      [placeholder]="t().inspectionDetail.caption"
+                      (input)="setCaption(photo, $event)"
+                    />
+                    <button
+                      type="button"
+                      class="rt-button rt-button--small"
+                      [disabled]="busy()"
+                      (click)="dropPhoto(photo)"
+                    >
+                      {{ t().actions.remove }}
+                    </button>
+                  </li>
+                }
+              </ul>
 
               <button
                 type="button"
@@ -127,7 +151,21 @@
 
         @if (capabilities().canEditNotes) {
           <form [formGroup]="notesForm" class="notes-form">
-            <textarea class="rt-textarea" formControlName="notes"></textarea>
+            <textarea
+              class="rt-textarea"
+              formControlName="notes"
+              [attr.aria-label]="t().leadDetail.notes"
+            ></textarea>
+            @if (draftRestored()) {
+              <p class="rt-caption notes-form__draft" role="status">
+                {{ t().inspectionDetail.draftRestored }}
+                <button type="button" class="rt-button rt-button--small" (click)="discardDraft()">
+                  {{ t().unsaved.discard }}
+                </button>
+              </p>
+            } @else if (notesForm.dirty) {
+              <p class="rt-caption">{{ t().inspectionDetail.notesUnsaved }}</p>
+            }
             <button
               type="button"
               class="rt-button"

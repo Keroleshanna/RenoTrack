@@ -128,3 +128,35 @@
     min-height: 44px;
   }
 }
+
+.pending {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rt-space-2);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pending__item {
+  display: flex;
+  align-items: center;
+  gap: var(--rt-space-3);
+}
+
+.pending__preview {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  object-fit: cover;
+  border-radius: var(--rt-radius-sm);
+  background: var(--rt-surface-sunken);
+}
+
+.notes-form__draft {
+  display: flex;
+  align-items: center;
+  gap: var(--rt-space-3);
+  flex-wrap: wrap;
+}

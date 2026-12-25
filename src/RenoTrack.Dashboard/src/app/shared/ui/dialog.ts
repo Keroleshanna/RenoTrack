@@ -6,10 +6,13 @@ import {
   inject,
   input,
   output,
+  signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { A11yModule } from '@angular/cdk/a11y';
 
+import { guardUnsavedChanges } from '../../core/forms/unsaved-changes';
 import { I18n } from '../../core/i18n/i18n';
 
 /**
@@ -24,13 +27,32 @@ import { I18n } from '../../core/i18n/i18n';
  * The dialog is **presentation only**: it renders projected content and reports `close`. Whether an
  * action is allowed, what it does, and what happens when the server refuses all stay with the screen
  * that owns the workflow.
+ *
+ * ## `Escape` never throws typed input away
+ *
+ * Anything the user changed since the dialog opened makes `Escape` ask first. An explicit "cancel"
+ * button does not: that is a decision, `Escape` is often a reflex. Dirtiness comes from the input
+ * events of whatever is projected, so no screen has to wire it up, and a value the screen filled in
+ * itself does not count.
+ *
+ * ## `Enter` confirms
+ *
+ * In a single-line field, `Enter` presses the dialog's primary button, as it would in any native form.
  */
 @Component({
   selector: 'app-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [A11yModule],
+  host: { '(keydown.enter)': 'onEnter($event)' },
   template: `
-    <dialog #panel class="dialog" (close)="closed.emit()" (cancel)="closed.emit()">
+    <dialog
+      #panel
+      class="dialog"
+      (close)="onNativeClose()"
+      (cancel)="onCancel($event)"
+      (input)="touched.set(true)"
+      (change)="touched.set(true)"
+    >
       <div class="dialog__inner" cdkTrapFocus [cdkTrapFocusAutoCapture]="true">
         <header class="dialog__head">
           <h2 class="rt-title">{{ heading() }}</h2>
@@ -43,9 +65,24 @@ import { I18n } from '../../core/i18n/i18n';
           <ng-content />
         </div>
 
-        <footer class="dialog__foot">
+        <!-- Hidden rather than removed: projected content is only ever rendered in one place. -->
+        <footer #foot class="dialog__foot" [hidden]="askingToDiscard()">
           <ng-content select="[dialogActions]" />
         </footer>
+
+        @if (askingToDiscard()) {
+          <div class="dialog__discard" role="alert">
+            <span>{{ t().unsaved.inDialog }}</span>
+            <span class="dialog__foot">
+              <button type="button" class="rt-button" (click)="askingToDiscard.set(false)">
+                {{ t().unsaved.keep }}
+              </button>
+              <button type="button" class="rt-button rt-button--danger" (click)="closed.emit()">
+                {{ t().unsaved.discard }}
+              </button>
+            </span>
+          </div>
+        }
       </div>
     </dialog>
   `,
@@ -83,6 +120,20 @@ import { I18n } from '../../core/i18n/i18n';
       gap: var(--rt-space-2);
       flex-wrap: wrap;
     }
+    .dialog__foot[hidden] {
+      display: none;
+    }
+    .dialog__discard {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--rt-space-3);
+      flex-wrap: wrap;
+      padding: var(--rt-space-3) var(--rt-space-4);
+      background: var(--rt-warning-bg);
+      border-radius: var(--rt-radius-md);
+      font-weight: 600;
+    }
     @media (max-width: 599px) {
       .dialog__foot {
         flex-direction: column-reverse;
@@ -109,7 +160,23 @@ export class Dialog {
    */
   private readonly panel = viewChild<ElementRef<HTMLDialogElement>>('panel');
 
+  private readonly foot = viewChild<ElementRef<HTMLElement>>('foot');
+
+  protected readonly touched = signal(false);
+  protected readonly askingToDiscard = signal(false);
+
   constructor() {
+    guardUnsavedChanges(() => this.open() && this.touched());
+
+    // Each opening starts clean; the same instance is reused for every record.
+    effect(() => {
+      this.open();
+      untracked(() => {
+        this.touched.set(false);
+        this.askingToDiscard.set(false);
+      });
+    });
+
     // `showModal()`/`close()` rather than an `[open]` attribute: the attribute renders the element
     // but skips the top layer, the backdrop and the page-inerting entirely, which is the whole
     // reason for using a native dialog.
@@ -124,5 +191,46 @@ export class Dialog {
         element.close();
       }
     });
+  }
+
+  protected onCancel(event: Event): void {
+    // Always prevented: the owner's signal closes the dialog, never the browser on its own, so the
+    // two cannot disagree about whether it is open.
+    event.preventDefault();
+
+    if (this.touched() && !this.askingToDiscard()) {
+      this.askingToDiscard.set(true);
+      return;
+    }
+    this.closed.emit();
+  }
+
+  /**
+   * Chrome closes on a second `Escape` even when `cancel` was prevented. With input at stake the
+   * dialog is opened again and asks; otherwise the owner is told.
+   */
+  protected onNativeClose(): void {
+    if (this.open() && this.touched()) {
+      this.panel()?.nativeElement.showModal();
+      this.askingToDiscard.set(true);
+      return;
+    }
+    this.closed.emit();
+  }
+
+  protected onEnter(event: Event): void {
+    const field = event.target;
+    // A native form with its own submit handler already does this.
+    if (!(field instanceof HTMLInputElement) || field.form?.querySelector('[type=submit]')) {
+      return;
+    }
+    if (field.type === 'checkbox' || field.type === 'radio' || field.type === 'file') {
+      return;
+    }
+
+    event.preventDefault();
+    this.foot()
+      ?.nativeElement.querySelector<HTMLButtonElement>('.rt-button--primary:not(:disabled)')
+      ?.click();
   }
 }

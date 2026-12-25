@@ -90,6 +90,9 @@ export const EN: Strings = {
     gone: 'This link has expired.',
     offline: 'No connection to the server. Please check your network.',
     server: 'The server ran into an error.',
+    tooLarge: 'The file is too large.',
+    rateLimited: 'Too many attempts in a short time. Please wait a moment and try again.',
+    reference: 'Reference for your administrator: {0}',
   },
 
   login: {
@@ -103,6 +106,8 @@ export const EN: Strings = {
       'Sign-in failed. Please check the email address and password. After several failed attempts the account is temporarily locked.',
     emailRequired: 'Please enter a valid email address',
     passwordRequired: 'Please enter your password',
+    unavailable: 'The server cannot be reached. Please check your connection and try again.',
+    signedOutElsewhere: 'You were signed out in another tab.',
   },
 
   cockpit: {
@@ -562,11 +567,10 @@ export const EN: Strings = {
 
     choosePhotos: 'Choose photos',
     takePhoto: 'Take a photo',
-    photosSelected: '{0} photo(s) selected',
+    photosSelected: 'Selected photos: {0}',
     uploading: 'Uploading … {0} of {1}',
-    photosUploaded: '{0} photo(s) uploaded.',
-    photosFailed: '{0} photo(s) could not be uploaded. Please try again.',
-
+    photosUploaded: 'Photos uploaded: {0}.',
+    photosFailed: 'Not uploaded: {0}.',
     reopen: 'Reopen visit',
     reopenTitle: 'Reopen this site visit?',
     reopenBody:
@@ -589,6 +593,11 @@ export const EN: Strings = {
 
     leadDisqualifiedHint:
       'The enquiry behind this site visit is not being pursued. The visit can no longer be changed.',
+    draftRestored: 'Your unsaved notes have been restored.',
+    notesUnsaved: 'Not saved yet.',
+    photoFormat: 'Allowed are JPEG, PNG or WebP pictures up to 15 MB.',
+    caption: 'Caption (optional)',
+    captionFor: 'Caption for photo {0}',
   },
 
   /** The Project detail page and its invoice workflow (Wireframes E1–E3). */
@@ -975,5 +984,35 @@ export const EN: Strings = {
   a11y: {
     statusLabel: 'Status',
     loading: 'Loading content',
+  },
+
+  connection: {
+    title: 'No connection',
+    body:
+      'The server cannot be reached right now. You are still signed in. Work continues here as soon as the connection is back.',
+  },
+
+  unsaved: {
+    title: 'Unsaved input',
+    body: 'What you entered on this page has not been saved. If you continue, it is lost.',
+    inDialog: 'Discard your input?',
+    keep: 'Keep editing',
+    discard: 'Discard',
+  },
+
+  titles: {
+    login: 'Sign in',
+    cockpit: 'Cockpit',
+    leads: 'Leads',
+    inspections: 'Inspections',
+    angebote: 'Quotes',
+    invoices: 'Invoices',
+    projects: 'Projects',
+    catalog: 'Catalogue',
+    notifications: 'Notifications',
+    users: 'Users',
+    backup: 'Backup',
+    changePassword: 'Change password',
+    connection: 'No connection',
   },
 };
