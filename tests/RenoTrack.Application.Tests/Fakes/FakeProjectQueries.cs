@@ -40,6 +40,7 @@ public sealed class FakeProjectQueries : IProjectQueries
     public Task<PagedResult<ProjectListItemDto>> GetPagedAsync(
         ProjectStatus? status,
         string? searchTerm,
+        int? leadId,
         int page,
         int pageSize,
         CancellationToken cancellationToken)

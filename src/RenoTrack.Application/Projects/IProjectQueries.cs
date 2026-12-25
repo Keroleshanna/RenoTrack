@@ -58,6 +58,7 @@ public interface IProjectQueries
     Task<Common.PagedResult<ProjectListItemDto>> GetPagedAsync(
         Domain.Enums.ProjectStatus? status,
         string? searchTerm,
+        int? leadId,
         int page,
         int pageSize,
         CancellationToken cancellationToken);

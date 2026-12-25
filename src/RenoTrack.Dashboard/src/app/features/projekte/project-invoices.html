@@ -1,0 +1,331 @@
+<section class="rt-panel invoices">
+  <header class="rt-panel__head">
+    <div>
+      <h2 class="rt-subtitle">{{ t().projectDetail.invoices }}</h2>
+      <p class="rt-panel__sub">{{ t().projectDetail.invoicesHint }}</p>
+    </div>
+    @if (canInvoice()) {
+      <button
+        type="button"
+        class="rt-button rt-button--primary"
+        [disabled]="busy()"
+        (click)="openInvoiceDialog()"
+      >
+        {{ t().projectDetail.addInvoice }}
+      </button>
+    }
+  </header>
+
+  @if (project().invoices.length === 0) {
+    <p class="rt-caption">{{ t().projectDetail.noInvoices }}</p>
+  } @else {
+    <div class="rt-table-wrap">
+      <table class="rt-table">
+        <thead>
+          <tr>
+            <th>{{ t().invoices.columns.number }}</th>
+            <th>{{ t().invoices.columns.description }}</th>
+            <th>{{ t().invoices.columns.status }}</th>
+            <th class="rt-numeric">{{ t().invoices.columns.due }}</th>
+            <th class="rt-numeric">{{ t().invoices.columns.gross }}</th>
+            @if (isAdmin()) {
+              <th><span class="rt-visually-hidden">{{ t().angebotDetail.columns.actions }}</span></th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (invoice of project().invoices; track invoice.id) {
+            <tr>
+              <td class="invoice-number">{{ invoice.invoiceNumber }}</td>
+              <!-- Empty only on an invoice created before Phase 14 Slice 2; nothing is invented for it. -->
+              <td class="invoice-description">{{ invoice.description }}</td>
+              <td><app-status-chip kind="invoice" [value]="invoice.status" /></td>
+              <td class="rt-numeric">
+                @if (invoice.isOverdue) {
+                  <span class="rt-table__alert">{{ t().receivables.overdue }}</span>
+                }
+                {{ invoice.dueDate | date: t().formats.date : undefined : locale() }}
+              </td>
+              <td class="rt-numeric strong">
+                {{ invoice.grossAmount | currency: 'EUR' : 'symbol' : '1.2-2' : locale() }}
+              </td>
+              @if (isAdmin()) {
+                <td><div class="row-actions">
+                  @if (canDownloadDocument(invoice)) {
+                    <!-- The archived PDF (D113): what was issued, whatever the status since. -->
+                    <button
+                      type="button"
+                      class="rt-button rt-button--small"
+                      [disabled]="downloadingInvoiceId() === invoice.id"
+                      [attr.aria-busy]="downloadingInvoiceId() === invoice.id"
+                      [attr.aria-label]="t().projectDetail.downloadPdfLabel + ' ' + invoice.invoiceNumber"
+                      (click)="downloadDocument(invoice)"
+                    >
+                      {{ t().projectDetail.downloadPdf }}
+                    </button>
+                  }
+                  @if (canSend(invoice)) {
+                    <!-- A watermarked preview of the Draft, to check or show before it is issued. -->
+                    <button
+                      type="button"
+                      class="rt-button rt-button--small"
+                      [disabled]="downloadingInvoiceId() === invoice.id"
+                      [attr.aria-busy]="downloadingInvoiceId() === invoice.id"
+                      [attr.aria-label]="t().projectDetail.previewPdfLabel + ' ' + invoice.invoiceNumber"
+                      (click)="downloadPreview(invoice)"
+                    >
+                      {{ t().projectDetail.previewPdf }}
+                    </button>
+                    <button
+                      type="button"
+                      class="rt-button rt-button--small"
+                      [disabled]="busy()"
+                      (click)="sendingInvoice.set(invoice)"
+                    >
+                      {{ t().projectDetail.send }}
+                    </button>
+                  }
+                  @if (canMarkPaid(invoice)) {
+                    <button
+                      type="button"
+                      class="rt-button rt-button--small"
+                      [disabled]="busy()"
+                      (click)="openPayment(invoice)"
+                    >
+                      {{ t().projectDetail.markPaid }}
+                    </button>
+                  }
+                  @if (canVoid(invoice)) {
+                    <button
+                      type="button"
+                      class="rt-button rt-button--small rt-button--danger"
+                      [disabled]="busy()"
+                      (click)="openVoid(invoice)"
+                    >
+                      {{ t().projectDetail.void }}
+                    </button>
+                  }
+                </div></td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>
+
+<!-- Wireframe E2. The remaining balance is shown because it is what the amount is judged against. -->
+<app-dialog
+  [open]="invoiceDialogOpen()"
+  [heading]="t().projectDetail.addInvoice"
+  [description]="t().projectDetail.addInvoiceHint"
+  (closed)="invoiceDialogOpen.set(false)"
+>
+  <p class="rt-caption">
+    {{ t().projectDetail.remaining }}:
+    <strong>{{ project().remaining | currency: 'EUR' : 'symbol' : '1.2-2' : locale() }}</strong>
+  </p>
+
+  <form [formGroup]="invoiceForm" class="stacked">
+    <div class="rt-field">
+      <label class="rt-field__label" for="invoice-amount">{{
+        t().projectDetail.grossAmount
+      }}</label>
+      <input
+        id="invoice-amount"
+        class="rt-input"
+        type="number"
+        inputmode="decimal"
+        min="0.01"
+        step="0.01"
+        formControlName="grossAmount"
+        aria-describedby="invoice-amount-note"
+      />
+      <span id="invoice-amount-note">
+        @if (invoiceForm.controls.grossAmount.touched && invoiceForm.controls.grossAmount.invalid) {
+          <span class="rt-field__error">{{ t().projectDetail.amountInvalid }}</span>
+        } @else if (exceedsRemaining()) {
+          <!-- BR-3 warns and does not block: extra work agreed on site is real. -->
+          <span class="amount-warning">{{ t().projectDetail.amountExceedsRemaining }}</span>
+        }
+      </span>
+    </div>
+
+    <div class="rt-field">
+      <label class="rt-field__label" for="invoice-due">{{ t().projectDetail.dueDate }}</label>
+      <input id="invoice-due" class="rt-input" type="date" formControlName="dueDate" />
+      @if (invoiceForm.controls.dueDate.touched && invoiceForm.controls.dueDate.invalid) {
+        <span class="rt-field__error">{{ t().angebotDetail.required }}</span>
+      }
+    </div>
+
+    <!-- Phase 14 Slice 2 (D111): what the invoice bills for, printed on it verbatim. -->
+    <div class="rt-field">
+      <label class="rt-field__label" for="invoice-description">{{
+        t().projectDetail.description
+      }}</label>
+      <textarea
+        id="invoice-description"
+        class="rt-textarea"
+        formControlName="description"
+        aria-describedby="invoice-description-hint"
+      ></textarea>
+      <span id="invoice-description-hint" class="rt-caption">
+        {{ t().projectDetail.descriptionHint }}
+        ({{ invoiceForm.controls.description.value.trim().length }} / {{ descriptionMax }})
+      </span>
+      @if (invoiceForm.controls.description.touched && invoiceForm.controls.description.errors?.['required']) {
+        <span class="rt-field__error">{{ t().angebotDetail.required }}</span>
+      }
+      @if (invoiceForm.controls.description.errors?.['maxlength']) {
+        <span class="rt-field__error">{{ t().projectDetail.descriptionTooLong }}</span>
+      }
+    </div>
+
+    <!-- Optional: printed only when given, never assumed (D111). A single day is a start alone. -->
+    <fieldset class="rt-field service-period">
+      <legend class="rt-field__label">{{ t().projectDetail.servicePeriod }}</legend>
+      <p class="rt-caption">{{ t().projectDetail.servicePeriodHint }}</p>
+      <div class="service-period__dates">
+        <div class="rt-field">
+          <label class="rt-field__label" for="invoice-service-start">{{
+            t().projectDetail.servicePeriodStart
+          }}</label>
+          <input
+            id="invoice-service-start"
+            class="rt-input"
+            type="date"
+            formControlName="servicePeriodStart"
+          />
+        </div>
+        <div class="rt-field">
+          <label class="rt-field__label" for="invoice-service-end">{{
+            t().projectDetail.servicePeriodEnd
+          }}</label>
+          <input
+            id="invoice-service-end"
+            class="rt-input"
+            type="date"
+            formControlName="servicePeriodEnd"
+          />
+        </div>
+      </div>
+      @if (invoiceForm.errors?.['servicePeriodEndWithoutStart']) {
+        <span class="rt-field__error">{{ t().projectDetail.servicePeriodEndWithoutStart }}</span>
+      }
+      @if (invoiceForm.errors?.['servicePeriodEndBeforeStart']) {
+        <span class="rt-field__error">{{ t().projectDetail.servicePeriodEndBeforeStart }}</span>
+      }
+    </fieldset>
+  </form>
+
+  <ng-container dialogActions>
+    <button type="button" class="rt-button" (click)="invoiceDialogOpen.set(false)">
+      {{ t().actions.cancel }}
+    </button>
+    <button
+      type="button"
+      class="rt-button rt-button--primary"
+      [disabled]="busy()"
+      (click)="createInvoice()"
+    >
+      {{ t().actions.create }}
+    </button>
+  </ng-container>
+</app-dialog>
+
+<app-dialog
+  [open]="sendingInvoice() !== null"
+  [heading]="t().projectDetail.sendInvoiceTitle"
+  [description]="t().projectDetail.sendInvoiceBody"
+  (closed)="sendingInvoice.set(null)"
+>
+  <ng-container dialogActions>
+    <button type="button" class="rt-button" (click)="sendingInvoice.set(null)">
+      {{ t().actions.cancel }}
+    </button>
+    <button
+      type="button"
+      class="rt-button rt-button--primary"
+      [disabled]="busy()"
+      (click)="sendInvoice()"
+    >
+      {{ t().actions.confirm }}
+    </button>
+  </ng-container>
+</app-dialog>
+
+<!-- Wireframe E3. No amount field: Phase 8 records full payment only. -->
+<app-dialog
+  [open]="payingInvoice() !== null"
+  [heading]="t().projectDetail.markPaid"
+  [description]="t().projectDetail.markPaidHint"
+  (closed)="payingInvoice.set(null)"
+>
+  <form [formGroup]="paymentForm" class="stacked">
+    <div class="rt-field">
+      <label class="rt-field__label" for="paid-at">{{ t().projectDetail.paidAt }}</label>
+      <input id="paid-at" class="rt-input" type="date" formControlName="paidAt" />
+      @if (paymentForm.controls.paidAt.touched && paymentForm.controls.paidAt.invalid) {
+        <span class="rt-field__error">{{ t().angebotDetail.required }}</span>
+      }
+    </div>
+
+    <div class="rt-field">
+      <label class="rt-field__label" for="paid-method">{{ t().projectDetail.method }}</label>
+      <select id="paid-method" class="rt-select" formControlName="method">
+        @for (method of paymentMethods; track method) {
+          <option [value]="method">{{ t().paymentMethod[method] }}</option>
+        }
+      </select>
+    </div>
+  </form>
+
+  <ng-container dialogActions>
+    <button type="button" class="rt-button" (click)="payingInvoice.set(null)">
+      {{ t().actions.cancel }}
+    </button>
+    <button
+      type="button"
+      class="rt-button rt-button--primary"
+      [disabled]="busy()"
+      (click)="markPaid()"
+    >
+      {{ t().actions.confirm }}
+    </button>
+  </ng-container>
+</app-dialog>
+
+<app-dialog
+  [open]="voidingInvoice() !== null"
+  [heading]="t().projectDetail.voidTitle"
+  [description]="t().projectDetail.voidHint"
+  (closed)="voidingInvoice.set(null)"
+>
+  <form [formGroup]="voidForm">
+    <div class="rt-field">
+      <label class="rt-field__label" for="void-reason">{{
+        t().projectDetail.voidReason
+      }}</label>
+      <textarea id="void-reason" class="rt-textarea" formControlName="reason"></textarea>
+      @if (voidForm.controls.reason.touched && voidForm.controls.reason.invalid) {
+        <span class="rt-field__error">{{ t().angebotDetail.required }}</span>
+      }
+    </div>
+  </form>
+
+  <ng-container dialogActions>
+    <button type="button" class="rt-button" (click)="voidingInvoice.set(null)">
+      {{ t().actions.cancel }}
+    </button>
+    <button
+      type="button"
+      class="rt-button rt-button--danger"
+      [disabled]="busy()"
+      (click)="voidInvoice()"
+    >
+      {{ t().projectDetail.void }}
+    </button>
+  </ng-container>
+</app-dialog>

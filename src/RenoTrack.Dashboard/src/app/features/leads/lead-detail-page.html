@@ -147,7 +147,35 @@
         </footer>
       </section>
 
-      <section class="rt-panel">
+      <section class="rt-panel file">
+        <header class="rt-panel__head">
+          <h2 class="rt-subtitle">{{ t().leadDetail.visits }}</h2>
+        </header>
+
+        @if (visits(); as all) {
+          @for (visit of all; track visit.id) {
+            <a class="visit" [routerLink]="['/besichtigungen', visit.id]">
+              <span class="visit__when">
+                {{ visit.scheduledAt | date: t().formats.dateTime : undefined : locale() }}
+              </span>
+              <span>{{ visit.inspectorName }}</span>
+              <span class="rt-muted">
+                {{ visit.photoCount }}
+                {{ visit.photoCount === 1 ? t().inspections.photo : t().inspections.photos }}
+              </span>
+              <span class="visit__state">
+                {{ visit.completedAt ? t().inspections.done : t().inspections.open }}
+              </span>
+            </a>
+          } @empty {
+            <p class="rt-caption">{{ t().leadDetail.noVisits }}</p>
+          }
+        } @else {
+          <p class="rt-notice">{{ t().leadDetail.partFailed }}</p>
+        }
+      </section>
+
+      <section class="rt-panel file">
         <header class="rt-panel__head">
           <div>
             <h2 class="rt-subtitle">{{ t().leadDetail.angebote }}</h2>
@@ -155,7 +183,9 @@
           </div>
         </header>
 
-        @if (angebote().length === 0) {
+        @if (angebote() === null) {
+          <p class="rt-notice">{{ t().leadDetail.partFailed }}</p>
+        } @else if (angebote()?.length === 0) {
           <p class="rt-caption">{{ t().leadDetail.noAngebote }}</p>
         } @else {
           <div class="rt-table-wrap">
@@ -171,7 +201,7 @@
               <tbody>
                 @for (angebot of angebote(); track angebot.id) {
                   <tr>
-                    <td class="rt-numeric">
+                    <td>
                       <a [routerLink]="['/angebote', angebot.id]">{{ angebot.angebotNumber }}</a>
                     </td>
                     <td><app-status-chip kind="angebot" [value]="angebot.status" /></td>
@@ -189,6 +219,12 @@
         }
       </section>
 
+      @if (lead.status === 'Won') {
+        <app-lead-projects class="rt-panel file" [leadId]="lead.id" />
+      }
+
+      <app-lead-timeline class="rt-panel file" [leadId]="lead.id" [refresh]="lead" />
+
       <!-- Wireframe C2. BR-13 assigns the chosen Inspector to the Lead as well. -->
       <app-dialog
         [open]="scheduleOpen()"
@@ -204,7 +240,11 @@
               class="rt-input"
               type="datetime-local"
               formControlName="scheduledAt"
+              (input)="pastConfirmed.set(false)"
             />
+            @if (pastConfirmed()) {
+              <span class="rt-field__error" role="alert">{{ t().leadDetail.dateInPast }}</span>
+            }
             @if (
               scheduleForm.controls.scheduledAt.touched && scheduleForm.controls.scheduledAt.invalid
             ) {
@@ -240,7 +280,7 @@
             [disabled]="busy()"
             (click)="schedule()"
           >
-            {{ t().actions.save }}
+            {{ pastConfirmed() ? t().actions.saveAnyway : t().actions.save }}
           </button>
         </ng-container>
       </app-dialog>

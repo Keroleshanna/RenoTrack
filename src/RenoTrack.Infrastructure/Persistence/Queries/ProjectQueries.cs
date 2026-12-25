@@ -181,6 +181,7 @@ public sealed class ProjectQueries(RenoTrackDbContext dbContext) : IProjectQueri
     public async Task<PagedResult<ProjectListItemDto>> GetPagedAsync(
         ProjectStatus? status,
         string? searchTerm,
+        int? leadId,
         int page,
         int pageSize,
         CancellationToken cancellationToken)
@@ -190,6 +191,11 @@ public sealed class ProjectQueries(RenoTrackDbContext dbContext) : IProjectQueri
         if (status.HasValue)
         {
             query = query.Where(p => p.Status == status.Value);
+        }
+
+        if (leadId.HasValue)
+        {
+            query = query.Where(p => dbContext.Angebote.Any(a => a.Id == p.AngebotId && a.LeadId == leadId.Value));
         }
 
         if (SearchPattern.Contains(searchTerm) is { } pattern)

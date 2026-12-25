@@ -87,12 +87,13 @@ public sealed class ProjectsController(
     public async Task<IActionResult> GetAll(
         [FromQuery] ProjectStatus? status,
         [FromQuery] string? searchTerm = null,
+        [FromQuery] int? leadId = null,
         [FromQuery] int page = Pagination.FirstPage,
         [FromQuery] int pageSize = Pagination.DefaultPageSize,
         CancellationToken cancellationToken = default)
     {
         var result = await getProjectsHandler.HandleAsync(
-            new GetProjectsQuery(status, page, pageSize, searchTerm),
+            new GetProjectsQuery(status, page, pageSize, searchTerm, leadId),
             cancellationToken);
 
         return Ok(result);

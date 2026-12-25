@@ -22,3 +22,8 @@ export function addDays(date: Date, days: number): Date {
 export function daysSince(instant: string, now = new Date()): number {
   return Math.floor((now.getTime() - new Date(instant).getTime()) / 86_400_000);
 }
+
+/** Whether a `datetime-local` value lies before now. */
+export function isPast(localDateTime: string, now = new Date()): boolean {
+  return localDateTime !== '' && new Date(localDateTime).getTime() < now.getTime();
+}

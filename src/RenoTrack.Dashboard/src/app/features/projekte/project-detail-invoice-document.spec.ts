@@ -11,6 +11,7 @@ import { Auth, Role } from '../../core/auth/auth';
 import { DE } from '../../core/i18n/de';
 import { DocumentDownload } from '../../shared/ui/document-download';
 import { Notifier } from '../../shared/ui/notifier';
+import { mapApiErrors } from '../../../testing/map-api-errors';
 import { ProjectDetailPage } from './project-detail-page';
 
 /**
@@ -69,14 +70,7 @@ describe('Project detail — invoice document', () => {
       imports: [ProjectDetailPage],
       providers: [
         provideHttpClient(
-          withInterceptors([
-            (request, next) =>
-              next(request).pipe(
-                catchError((error: unknown) =>
-                  throwError(() => (error instanceof HttpErrorResponse ? toApiError(error) : error)),
-                ),
-              ),
-          ]),
+          withInterceptors([mapApiErrors]),
         ),
         provideHttpClientTesting(),
         provideRouter([]),
@@ -92,6 +86,7 @@ describe('Project detail — invoice document', () => {
     fixture.detectChanges();
 
     http.expectOne('/api/v1/projects/1').flush(project);
+    fixture.detectChanges();
     if (role === 'admin') {
       http.expectOne('/api/v1/customers/7').flush({ id: 7, leadId: 3, name: 'Erika Musterfrau', address: 'Weg 1' });
     }

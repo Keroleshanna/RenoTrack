@@ -563,6 +563,8 @@ export class RenoTrackApi {
   projects(query: {
     status?: ProjectStatusDto;
     searchTerm?: string;
+    /** Only what this enquiry became (D139). */
+    leadId?: number;
     page?: number;
     pageSize?: number;
   } = {}): Observable<PagedResult<ProjectListItemDto>> {

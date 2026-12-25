@@ -1,4 +1,4 @@
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -8,6 +8,7 @@ import { CustomerDto, ProjectDetailDto } from '../../core/api/contracts';
 import { Auth, Role } from '../../core/auth/auth';
 import { DE } from '../../core/i18n/de';
 import { Notifier } from '../../shared/ui/notifier';
+import { mapApiErrors } from '../../../testing/map-api-errors';
 import { ProjectDetailPage } from './project-detail-page';
 
 /**
@@ -50,7 +51,7 @@ describe('Project detail — billing address panel', () => {
     TestBed.configureTestingModule({
       imports: [ProjectDetailPage],
       providers: [
-        provideHttpClient(),
+        provideHttpClient(withInterceptors([mapApiErrors])),
         provideHttpClientTesting(),
         provideRouter([]),
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '1' }) } } },
@@ -119,6 +120,8 @@ describe('Project detail — billing address panel', () => {
     expect(request.request.body).toEqual({ address: 'Musterstraße 1\n12345 Musterstadt' });
 
     request.flush(null, { status: 404, statusText: 'Not Found' });
+    // The record moved on, so it is read again.
+    http.expectOne('/api/v1/customers/7').flush(customer);
     fixture.detectChanges();
 
     expect(dialog.open).toBeFalse();

@@ -62,6 +62,7 @@ export const DE = {
     clearSearch: 'Suche löschen',
     loadMore: 'Mehr laden',
     search: 'Suchen',
+    saveAnyway: 'Trotzdem speichern',
   },
 
   /** Aktionen auf Kontaktdaten — überall gleich, egal auf welchem Bildschirm sie auftauchen. */
@@ -570,6 +571,12 @@ export const DE = {
     disqualifiedBanner: 'Diese Anfrage wird nicht weiterverfolgt.',
     conflictReloaded:
       'Die Anfrage wurde inzwischen geändert. Der aktuelle Stand wurde neu geladen — bitte prüfen und bei Bedarf erneut versuchen.',
+    visits: 'Besichtigungen',
+    noVisits: 'Für diese Anfrage gibt es noch keine Besichtigung.',
+    projects: 'Projekt',
+    noProjects: 'Das Angebot ist angenommen, das Projekt wurde noch nicht angelegt.',
+    partFailed: 'Dieser Teil konnte nicht geladen werden. Bitte laden Sie die Seite neu.',
+    dateInPast: 'Dieser Termin liegt in der Vergangenheit. Bitte prüfen, oder erneut speichern.',
   },
 
   /** Die Vor-Ort-Ansicht (Wireframe C3) — der einzige bewusst mobil-zuerst gebaute Bildschirm. */
@@ -725,6 +732,13 @@ export const DE = {
     resumedMessage: 'Projekt wurde fortgesetzt.',
     onHoldHint:
       'Dieses Projekt ruht. Ein Abschluss ist erst nach dem Fortsetzen möglich.',
+    statusActions: 'Projektstatus',
+    completeTitle: 'Projekt abschließen?',
+    completeBody:
+      'Ein abgeschlossenes Projekt kann nicht wieder geöffnet werden, und es sind keine weiteren Rechnungen möglich.',
+    amountInvalid: 'Bitte einen Betrag ab 0,01 € mit höchstens zwei Nachkommastellen eingeben.',
+    amountExceedsRemaining:
+      'Dieser Betrag liegt über dem, was noch zu berechnen ist. Bitte prüfen.',
   },
 
   paymentMethod: {
@@ -1110,5 +1124,47 @@ export const DE = {
     voided: '{0} storniert',
     drafts: 'Entwürfe ({0})',
     failed: 'Die Übersicht der Forderungen konnte nicht geladen werden.',
+  },
+
+  timeline: {
+    heading: 'Verlauf',
+    hint: 'Was bisher geschehen ist, das Neueste zuerst.',
+    empty: 'Noch keine Einträge.',
+    showAll: 'Alle {0} Einträge anzeigen',
+    openProject: 'Projekt öffnen',
+    unknown: 'Vorgang geändert',
+    customer: 'Kunde',
+    system: 'Automatisch oder über die Website',
+    actions: {
+      LeadCreated: 'Anfrage eingegangen',
+      LeadContactDetailsUpdated: 'Kontaktdaten geändert',
+      LeadInspectorAssigned: 'Bauleitung zugewiesen',
+      LeadDisqualified: 'Nicht weiterverfolgt',
+      InspectionScheduled: 'Besichtigung geplant',
+      InspectionRescheduled: 'Besichtigung verschoben',
+      InspectionReassigned: 'Besichtigung neu zugewiesen',
+      InspectionDone: 'Besichtigung abgeschlossen',
+      InspectionReopened: 'Besichtigung wieder geöffnet',
+      AngebotCreated: 'Angebot begonnen',
+      AngebotEditedByAdmin: 'Von der Verwaltung bearbeitet: Angebot',
+      AngebotSubmittedForReview: 'Zur Prüfung eingereicht: Angebot',
+      AngebotReturnedForCorrection: 'Zur Korrektur geöffnet: Angebot',
+      AngebotChangesRequested: 'Änderungen angefordert: Angebot',
+      AngebotApproved: 'Freigegeben: Angebot',
+      AngebotSent: 'An den Kunden gesendet: Angebot',
+      AngebotLinkReissued: 'Neuer Kundenlink für Angebot',
+      AngebotRevised: 'Neue Fassung erstellt: Angebot',
+      AngebotCustomerApproved: 'Vom Kunden angenommen: Angebot',
+      AngebotCustomerRejected: 'Vom Kunden abgelehnt: Angebot',
+      ProjectCreated: 'Projekt angelegt',
+      ProjectPutOnHold: 'Projekt pausiert',
+      ProjectResumed: 'Projekt fortgesetzt',
+      ProjectCompleted: 'Projekt abgeschlossen',
+      CustomerAddressCorrected: 'Rechnungsanschrift geändert',
+      InvoiceCreated: 'Rechnung angelegt:',
+      InvoiceSent: 'Rechnung gesendet:',
+      InvoicePaid: 'Rechnung bezahlt:',
+      InvoiceVoided: 'Rechnung storniert:',
+    },
   },
 } as const;

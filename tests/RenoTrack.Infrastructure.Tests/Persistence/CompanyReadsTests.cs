@@ -163,6 +163,28 @@ public sealed class CompanyReadsTests(RenoTrackDbContextFixture fixture)
         Assert.Equal(before, await ReadAsync());
     }
 
+    /// <summary>D139: the customer's file asks for what one enquiry became, whatever the customer is called.</summary>
+    [Fact]
+    public async Task Projects_can_be_narrowed_to_one_lead()
+    {
+        var inspectorId = await InspectorAsync();
+        var projects = new List<Project>();
+        foreach (var lead in new[] { await LeadAsync(inspectorId), await LeadAsync(inspectorId) })
+        {
+            var angebot = await AngebotAsync(lead, inspectorId);
+            var customer = await AddAsync(Customer.Create(lead.Id, "Gleicher Name", "k@example.de", "0221"));
+            projects.Add(await AddAsync(Project.Create(customer.Id, angebot.Id, angebot.GrossTotal)));
+        }
+
+        await using var context = fixture.CreateContext();
+        var queries = new ProjectQueries(context);
+        var leadId = (await queries.GetByIdAsync(projects[0].Id, Today, default))!.LeadId;
+        var found = await queries.GetPagedAsync(null, null, leadId, 1, 25, default);
+
+        Assert.Equal([projects[0].Id], found.Items.Select(p => p.Id));
+        Assert.Equal(1, found.TotalCount);
+    }
+
     // ---- Overdue visits ---------------------------------------------------------------------------
 
     [Fact]
