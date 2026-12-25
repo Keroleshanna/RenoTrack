@@ -131,6 +131,20 @@ describe('Lead detail — the customer file', () => {
     expect(request.request.body).toEqual({ notes: 'Schlüssel beim Nachbarn' });
   });
 
+  it('leads to the first field that refused the save (M22)', async () => {
+    render('admin', 'New');
+    click(DE.leadDetail.scheduleInspection);
+    const dialog = host().querySelector('dialog[open]')!;
+    dialog.querySelector<HTMLInputElement>('#schedule-at')!.value = '';
+
+    click(DE.actions.save, dialog);
+    await new Promise((done) => setTimeout(done));
+
+    http.expectNone((request) => request.method === 'POST');
+    expect(document.activeElement?.id).toBe('schedule-at');
+    expect(dialog.querySelector('.rt-field__error')).not.toBeNull();
+  });
+
   it('offers Bauleitung no edit of the notes', () => {
     render('inspector', 'InspectionScheduled');
 

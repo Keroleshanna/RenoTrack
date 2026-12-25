@@ -38,6 +38,11 @@ import { I18n } from '../../core/i18n/i18n';
  * ## `Enter` confirms
  *
  * In a single-line field, `Enter` presses the dialog's primary button, as it would in any native form.
+ *
+ * ## A refused save leads to the field that refused it
+ *
+ * Pressing a button marks the invalid fields; the first of them then gets the focus, so nobody has to
+ * look for the reason in a form longer than the screen.
  */
 @Component({
   selector: 'app-dialog',
@@ -66,7 +71,7 @@ import { I18n } from '../../core/i18n/i18n';
         </div>
 
         <!-- Hidden rather than removed: projected content is only ever rendered in one place. -->
-        <footer #foot class="dialog__foot" [hidden]="askingToDiscard()">
+        <footer #foot class="dialog__foot" [hidden]="askingToDiscard()" (click)="focusRefusedField()">
           <ng-content select="[dialogActions]" />
         </footer>
 
@@ -219,6 +224,17 @@ export class Dialog {
       return;
     }
     this.closed.emit();
+  }
+
+  protected focusRefusedField(): void {
+    // After the owner's own click handler and the rendering it causes.
+    setTimeout(() =>
+      this.panel()
+        ?.nativeElement.querySelector<HTMLElement>(
+          'input.ng-invalid.ng-touched, select.ng-invalid.ng-touched, textarea.ng-invalid.ng-touched',
+        )
+        ?.focus(),
+    );
   }
 
   protected onEnter(event: Event): void {
