@@ -81,10 +81,11 @@ public sealed class ProductionHostTests(ProductionHostTests.Hosts hosts) : IClas
             Assert.Equal(Headers(apiOnly), Headers(packaged));
         }
 
-        // Every header except the two a packaged Dashboard adds to all responses.
+        // Every header except those a packaged Dashboard adds to all responses.
         static string[] Headers(HttpResponseMessage response) =>
             [.. response.Headers.Concat(response.Content.Headers)
-                .Where(header => header.Key is not ("X-Frame-Options" or "X-Content-Type-Options"))
+                .Where(header => header.Key is not
+                    ("X-Frame-Options" or "X-Content-Type-Options" or "Content-Security-Policy" or "Referrer-Policy"))
                 .Select(header => $"{header.Key}: {string.Join(", ", header.Value)}")
                 .Order(StringComparer.Ordinal)];
     }
@@ -111,6 +112,13 @@ public sealed class ProductionHostTests(ProductionHostTests.Hosts hosts) : IClas
 
         Assert.Equal(["DENY"], response.Headers.GetValues("X-Frame-Options"));
         Assert.Equal(["nosniff"], response.Headers.GetValues("X-Content-Type-Options"));
+        Assert.Equal(["same-origin"], response.Headers.GetValues("Referrer-Policy"));
+
+        // D137: scripts only from this origin, and never inline.
+        var policy = Assert.Single(response.Headers.GetValues("Content-Security-Policy")).Split("; ");
+        Assert.Contains("default-src 'self'", policy);
+        Assert.Contains("script-src 'self'", policy);
+        Assert.Contains("frame-ancestors 'none'", policy);
     }
 
     [Fact]

@@ -49,6 +49,21 @@ public interface IInspectionQueries
         CancellationToken cancellationToken);
 
     /// <summary>
+    /// Visits scheduled before <paramref name="before"/> and still open, oldest first. Like the schedule,
+    /// it leaves out visits of a disqualified Lead.
+    /// </summary>
+    Task<IReadOnlyList<InspectionDetailDto>> GetOpenBeforeAsync(
+        DateTime before,
+        int? inspectorId,
+        CancellationToken cancellationToken);
+
+    /// <summary>Every visit of one Lead within the caller's scope, newest first.</summary>
+    Task<IReadOnlyList<InspectionDetailDto>> GetForLeadAsync(
+        int leadId,
+        int? requestingInspectorId,
+        CancellationToken cancellationToken);
+
+    /// <summary>
     /// The photos of one Inspection, oldest first, or <c>null</c> when the Inspection does not exist
     /// or is not the requesting Inspector's — the same scope as <see cref="GetByIdAsync"/>.
     /// </summary>

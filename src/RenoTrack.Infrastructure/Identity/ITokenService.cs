@@ -54,6 +54,12 @@ public interface ITokenService
     /// </para>
     /// </remarks>
     Task<TokenPair?> RotateAsync(string refreshToken, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Ends one session: revokes this refresh token without a successor (D123). An unknown, expired or
+    /// already revoked token is left as it is, and the caller is not told.
+    /// </summary>
+    Task RevokeAsync(string refreshToken, CancellationToken cancellationToken);
 }
 
 /// <param name="AccessToken">Signed JWT.</param>

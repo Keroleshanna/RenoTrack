@@ -1,25 +1,17 @@
-using FluentValidation;
 using RenoTrack.Application.Common;
 using RenoTrack.Application.Invoices.Dtos;
 
 namespace RenoTrack.Application.Invoices.Queries.GetReceivables;
 
 /// <summary>
-/// The company's receivables position — invoiced, paid, open, overdue. Admin only (§5).
+/// The company's receivables position: open, overdue, drafts, and what this year brought. Admin only
+/// (PermissionMatrix.md §5).
 /// </summary>
-/// <param name="AsOf">
-/// The date "overdue" is judged against. **Taken from the caller rather than the server clock**, so
-/// the figure is reproducible, testable, and identical to whatever the client computed locally.
-/// </param>
-public sealed record GetReceivablesQuery(DateTime AsOf);
-
-public sealed class GetReceivablesQueryValidator : AbstractValidator<GetReceivablesQuery>
-{
-    public GetReceivablesQueryValidator()
-    {
-        RuleFor(q => q.AsOf).NotEqual(default(DateTime));
-    }
-}
+/// <remarks>
+/// It takes no date. The caller used to supply "as of" from its own clock, so two people in the same
+/// office could be told different overdue sums; the server's calendar decides now (D124).
+/// </remarks>
+public sealed record GetReceivablesQuery;
 
 /// <remarks>
 /// Aggregated in SQL by the query implementation, never by summing a page in memory — a total that
@@ -27,15 +19,14 @@ public sealed class GetReceivablesQueryValidator : AbstractValidator<GetReceivab
 /// the wrong number a cockpit exists to prevent.
 /// </remarks>
 public sealed class GetReceivablesQueryHandler(
-    IValidator<GetReceivablesQuery> validator,
-    IInvoiceQueries invoiceQueries) : IQueryHandler<GetReceivablesQuery, ReceivablesSummaryDto>
+    IInvoiceQueries invoiceQueries,
+    TimeProvider timeProvider,
+    InvoiceCalendar calendar) : IQueryHandler<GetReceivablesQuery, ReceivablesSummaryDto>
 {
-    public async Task<ReceivablesSummaryDto> HandleAsync(
+    public Task<ReceivablesSummaryDto> HandleAsync(
         GetReceivablesQuery query,
-        CancellationToken cancellationToken)
-    {
-        await validator.ValidateAndThrowAsync(query, cancellationToken);
-
-        return await invoiceQueries.GetReceivablesAsync(query.AsOf, cancellationToken);
-    }
+        CancellationToken cancellationToken) =>
+        invoiceQueries.GetReceivablesAsync(
+            ReceivablesPeriod.For(calendar.DateOf(timeProvider.GetUtcNow().UtcDateTime), calendar),
+            cancellationToken);
 }

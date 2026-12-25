@@ -274,7 +274,7 @@ public sealed class ProjectEndpointsTests(RenoTrackApiFactory factory)
         var row = body.GetProperty("invoices").EnumerateArray().Single();
 
         Assert.Equal(
-            ["id", "invoiceNumber", "grossAmount", "status", "dueDate", "description", "hasDocument"],
+            ["id", "invoiceNumber", "grossAmount", "status", "dueDate", "description", "hasDocument", "isOverdue"],
             row.EnumerateObject().Select(p => p.Name).ToArray());
         Assert.Equal("Draft", row.GetProperty("status").GetString());
         Assert.False(row.GetProperty("hasDocument").GetBoolean());

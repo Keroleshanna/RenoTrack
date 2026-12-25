@@ -5,7 +5,7 @@ const JPEG_QUALITY = 0.85;
 /** A photo already this small is sent exactly as it is. */
 const SEND_AS_IS_BYTES = 1.5 * 1024 * 1024;
 
-/** The formats the server stores (D125). Anything else is converted here or refused. */
+/** The formats the server stores (D126). Anything else is converted here or refused. */
 const STORED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 /** The browser could not read the file as a picture. */

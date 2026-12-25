@@ -30,7 +30,7 @@ public sealed class RemoveStaffAccountCommandHandler(
         var openWork = await accounts.GetOpenWorkAsync(account.Id, cancellationToken);
         if (openWork.OpenLeads > 0 || openWork.OpenInspections > 0)
         {
-            throw new ConflictException(OpenWorkMessage);
+            throw new ConflictException(OpenWorkMessage, ConflictReason.AccountHasOpenWork);
         }
 
         var deleted = await accounts.RemoveInspectorAsync(account.Id, cancellationToken);

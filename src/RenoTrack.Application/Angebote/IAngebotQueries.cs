@@ -54,11 +54,23 @@ public interface IAngebotQueries
     /// Only accepted Angebote that have not been turned into a Project yet — the Cockpit's
     /// "Angenommen – Projekt anlegen". Combined with <paramref name="status"/> like any filter.
     /// </param>
+    /// <param name="unansweredSince">
+    /// Only Angebote still <c>Sent</c> that went out before this instant; see <see cref="AngebotFollowUp"/>.
+    /// </param>
+    /// <param name="searchTerm">Part of the Angebot number or the Lead's name.</param>
     Task<Common.PagedResult<AngebotListItemDto>> GetPagedAsync(
         Domain.Enums.AngebotStatus? status,
         int? requestingInspectorId,
         int page,
         int pageSize,
         bool awaitingProject,
+        DateTime? unansweredSince,
+        string? searchTerm,
         CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The Project this Angebot became, or <see langword="null"/>. The Angebot has no such field: the
+    /// link is <c>Project.AngebotId</c>, so only a read can answer it from this side.
+    /// </summary>
+    Task<int?> GetProjectIdAsync(int angebotId, CancellationToken cancellationToken);
 }

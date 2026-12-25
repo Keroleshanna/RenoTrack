@@ -46,4 +46,5 @@ public sealed record ProjectInvoiceDto(
     InvoiceStatus Status,
     DateTime DueDate,
     string Description,
-    bool HasDocument);
+    bool HasDocument,
+    bool IsOverdue);

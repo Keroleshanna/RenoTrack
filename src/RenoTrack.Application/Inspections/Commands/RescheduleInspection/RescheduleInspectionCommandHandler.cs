@@ -1,4 +1,3 @@
-using System.Globalization;
 using FluentValidation;
 using RenoTrack.Application.Common;
 using RenoTrack.Application.Common.Exceptions;
@@ -58,7 +57,7 @@ public sealed class RescheduleInspectionCommandHandler(
             entityId: lead.Id,
             action: AuditAction.InspectionRescheduled,
             performedByUserId: command.RescheduledByAdminId,
-            details: string.Create(CultureInfo.InvariantCulture, $"From={previous:s}; To={command.ScheduledAt:s}"),
+            details: VisitMoveDetails.Format(previous, command.ScheduledAt),
             cancellationToken);
 
         return inspection.ToDto();

@@ -154,6 +154,21 @@ public sealed class TokenService(RenoTrackDbContext dbContext, JwtOptions option
         return new TokenPair(accessToken, accessTokenExpiresAt, newRefreshToken, refreshTokenExpiresAt, user.Id);
     }
 
+    /// <inheritdoc />
+    /// <remarks>
+    /// One conditional statement rather than load and save: a refresh racing with it simply finds the row
+    /// already revoked or not, and there is nothing to report to someone who is leaving.
+    /// </remarks>
+    public Task RevokeAsync(string refreshToken, CancellationToken cancellationToken)
+    {
+        var now = DateTime.UtcNow;
+        var hash = RefreshToken.Hash(refreshToken);
+
+        return dbContext.RefreshTokens
+            .Where(t => t.TokenHash == hash && t.RevokedAt == null)
+            .ExecuteUpdateAsync(set => set.SetProperty(t => t.RevokedAt, now), cancellationToken);
+    }
+
     /// <summary>
     /// Revokes every outstanding token for a user — the response to a replayed (already-revoked)
     /// token, where we cannot tell the legitimate holder from the thief.

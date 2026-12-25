@@ -1,3 +1,4 @@
+using RenoTrack.Application.Common.Exceptions;
 using RenoTrack.Application.Common;
 using RenoTrack.Application.Common.Documents;
 using RenoTrack.Domain.Entities;
@@ -110,7 +111,7 @@ public class InvoiceDocumentFactoryTests
     [InlineData("   ")]
     public void ACustomerWithoutAnAddressIsRefused(string? address)
     {
-        var ex = Assert.Throws<InvalidOperationException>(
+        var ex = Assert.Throws<ConflictException>(
             () => InvoiceDocumentFactory.Create(MixedRateInvoice(), CustomerWith(address), Calendar));
 
         Assert.Contains("the customer's address", ex.Message);
@@ -121,7 +122,7 @@ public class InvoiceDocumentFactoryTests
     [Fact]
     public void TheRefusalNamesNoCustomerData()
     {
-        var ex = Assert.Throws<InvalidOperationException>(
+        var ex = Assert.Throws<ConflictException>(
             () => InvoiceDocumentFactory.Create(MixedRateInvoice(), CustomerWith(null), Calendar));
 
         Assert.DoesNotContain("Erika", ex.Message);

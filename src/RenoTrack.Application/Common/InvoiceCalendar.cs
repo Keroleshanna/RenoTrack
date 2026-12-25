@@ -6,13 +6,13 @@ namespace RenoTrack.Application.Common;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Scope: the Invoice's issue date and its number year — nothing else.</b> An invoice is a German
+/// <b>Scope: the Invoice — its issue date, its number year, and since D124 the "today" that decides
+/// whether it is overdue.</b> An invoice is a German
 /// legal document (BR-5, §14 UStG), and its date is the date in Germany: an invoice created at 00:30
 /// on 1 January in Berlin is dated 1 January and numbered in the new year, although the instant is
 /// still 31 December in UTC. The zone is therefore fixed to <see cref="TimeZoneId"/> by decision,
 /// with no configuration. <b>This is not an application-wide time-zone policy.</b> The Angebot number
-/// year, the overdue/receivables "today" and date serialisation elsewhere still use UTC, and are
-/// recorded as separate future work (<c>NEXT_STEPS.md</c> §8e).
+/// year still uses UTC and is recorded as separate future work (<c>NEXT_STEPS.md</c> §8e).
 /// </para>
 /// <para>
 /// <b>The stored value stays the exact UTC instant.</b> The calendar date is derived from it, the
@@ -86,4 +86,14 @@ public sealed class InvoiceCalendar
 
     /// <summary>The calendar year, in <see cref="TimeZoneId"/>, of a UTC instant — the invoice-number year.</summary>
     public int YearOf(DateTime utcInstant) => DateOf(utcInstant).Year;
+
+    /// <summary>
+    /// Today's date in <see cref="TimeZoneId"/>, as the midnight value a due date is stored as.
+    /// </summary>
+    public DateTime TodayAt(TimeProvider clock) =>
+        DateOf(clock.GetUtcNow().UtcDateTime).ToDateTime(TimeOnly.MinValue);
+
+    /// <summary>The UTC instant at which a calendar date begins in <see cref="TimeZoneId"/>.</summary>
+    public DateTime StartOf(DateOnly date) =>
+        TimeZoneInfo.ConvertTimeToUtc(date.ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified), _zone);
 }

@@ -65,6 +65,8 @@ using RenoTrack.Application.Projects.Queries.GetProjectInvoiceBalance;
 using RenoTrack.Application.Projects.Dtos;
 using RenoTrack.Application.Common;
 using RenoTrack.Application.Common.Interfaces;
+using RenoTrack.Application.Dashboard.Dtos;
+using RenoTrack.Application.Dashboard.Queries.GetDashboardSummary;
 using RenoTrack.Application.Inspections.Commands.CompleteInspection;
 using RenoTrack.Application.Inspections.Commands.ReassignInspection;
 using RenoTrack.Application.Inspections.Commands.ReopenInspection;
@@ -82,6 +84,10 @@ using RenoTrack.Application.Inspections.Queries.GetInspectionPhotos;
 using RenoTrack.Application.Inspections.Queries.GetInspections;
 using RenoTrack.Application.Leads.Queries.GetLeadById;
 using RenoTrack.Application.Leads.Queries.GetLeads;
+using RenoTrack.Application.Leads.Queries.GetLeadTimeline;
+using RenoTrack.Application.Search;
+using RenoTrack.Application.Angebote.Commands.UpdateAngebotSection;
+using RenoTrack.Application.Invoices.Queries.GetInvoiceExport;
 
 namespace RenoTrack.Application;
 
@@ -177,6 +183,8 @@ public static class DependencyInjection
         services.AddScoped<IValidator<ResumeProjectCommand>, ResumeProjectCommandValidator>();
         services.AddScoped<IValidator<GetLeadByIdQuery>, GetLeadByIdQueryValidator>();
         services.AddScoped<IValidator<GetLeadsQuery>, GetLeadsQueryValidator>();
+        services.AddScoped<IValidator<GetLeadTimelineQuery>, GetLeadTimelineQueryValidator>();
+        services.AddScoped<IValidator<GlobalSearchQuery>, GlobalSearchQueryValidator>();
         services.AddScoped<IValidator<GetAngeboteQuery>, GetAngeboteQueryValidator>();
         services.AddScoped<IValidator<GetInvoicesQuery>, GetInvoicesQueryValidator>();
         services.AddScoped<IValidator<GetProjectsQuery>, GetProjectsQueryValidator>();
@@ -184,7 +192,6 @@ public static class DependencyInjection
         services.AddScoped<IValidator<GetInspectionPhotosQuery>, GetInspectionPhotosQueryValidator>();
         services.AddScoped<IValidator<GetInspectionPhotoFileQuery>, GetInspectionPhotoFileQueryValidator>();
         services.AddScoped<IValidator<GetInspectionScheduleQuery>, GetInspectionScheduleQueryValidator>();
-        services.AddScoped<IValidator<GetReceivablesQuery>, GetReceivablesQueryValidator>();
 
         services.AddScoped<IValidator<ScheduleInspectionCommand>, ScheduleInspectionCommandValidator>();
         services.AddScoped<IValidator<CompleteInspectionCommand>, CompleteInspectionCommandValidator>();
@@ -193,6 +200,7 @@ public static class DependencyInjection
 
         services.AddScoped<IValidator<CreateAngebotCommand>, CreateAngebotCommandValidator>();
         services.AddScoped<IValidator<AddAngebotSectionCommand>, AddAngebotSectionCommandValidator>();
+        services.AddScoped<IValidator<UpdateAngebotSectionCommand>, UpdateAngebotSectionCommandValidator>();
         services.AddScoped<IValidator<AddAngebotItemCommand>, AddAngebotItemCommandValidator>();
         services.AddScoped<IValidator<SubmitAngebotForReviewCommand>, SubmitAngebotForReviewCommandValidator>();
         services.AddScoped<IValidator<ApproveAngebotCommand>, ApproveAngebotCommandValidator>();
@@ -229,6 +237,7 @@ public static class DependencyInjection
         services.AddScoped<IValidator<RecordPaymentCommand>, RecordPaymentCommandValidator>();
         services.AddScoped<IValidator<VoidInvoiceCommand>, VoidInvoiceCommandValidator>();
         services.AddScoped<IValidator<GetPublicInvoiceByTokenQuery>, GetPublicInvoiceByTokenQueryValidator>();
+        services.AddScoped<IValidator<GetInvoiceExportQuery>, GetInvoiceExportQueryValidator>();
         services.AddScoped<IValidator<GetInvoiceDocumentQuery>, GetInvoiceDocumentQueryValidator>();
         services.AddScoped<IValidator<GetInvoiceDraftDocumentQuery>, GetInvoiceDraftDocumentQueryValidator>();
         services.AddScoped<IValidator<GetAngebotDocumentQuery>, GetAngebotDocumentQueryValidator>();
@@ -265,6 +274,7 @@ public static class DependencyInjection
 
         services.AddScoped<ICommandHandler<CreateAngebotCommand, AngebotDto>, CreateAngebotCommandHandler>();
         services.AddScoped<ICommandHandler<AddAngebotSectionCommand, SectionDto>, AddAngebotSectionCommandHandler>();
+        services.AddScoped<ICommandHandler<UpdateAngebotSectionCommand, AngebotSummaryDto>, UpdateAngebotSectionCommandHandler>();
         services.AddScoped<ICommandHandler<AddAngebotItemCommand, AddAngebotItemResult>, AddAngebotItemCommandHandler>();
         services.AddScoped<ICommandHandler<SubmitAngebotForReviewCommand, AngebotDto>, SubmitAngebotForReviewCommandHandler>();
         services.AddScoped<ICommandHandler<ApproveAngebotCommand, AngebotDto>, ApproveAngebotCommandHandler>();
@@ -315,8 +325,13 @@ public static class DependencyInjection
         services.AddScoped<IQueryHandler<GetStaffAccountsQuery, IReadOnlyList<StaffAccountDto>>, GetStaffAccountsQueryHandler>();
         services.AddScoped<IQueryHandler<GetInspectorOpenWorkQuery, InspectorOpenWorkDto>, GetInspectorOpenWorkQueryHandler>();
 
+        // The two reads that span every resource: the Cockpit's figures and the header search.
+        services.AddScoped<IQueryHandler<GetDashboardSummaryQuery, DashboardSummaryDto>, GetDashboardSummaryQueryHandler>();
+        services.AddScoped<IQueryHandler<GlobalSearchQuery, GlobalSearchResultDto>, GlobalSearchQueryHandler>();
+
         services.AddScoped<IQueryHandler<GetLeadByIdQuery, LeadDto>, GetLeadByIdQueryHandler>();
         services.AddScoped<IQueryHandler<GetLeadsQuery, PagedResult<LeadDto>>, GetLeadsQueryHandler>();
+        services.AddScoped<IQueryHandler<GetLeadTimelineQuery, IReadOnlyList<LeadTimelineEntryDto>>, GetLeadTimelineQueryHandler>();
 
         services.AddScoped<IQueryHandler<GetAngebotByIdQuery, AngebotDetailDto>, GetAngebotByIdQueryHandler>();
         services.AddScoped<IQueryHandler<GetAngeboteQuery, PagedResult<AngebotListItemDto>>, GetAngeboteQueryHandler>();
@@ -342,6 +357,9 @@ public static class DependencyInjection
         services.AddScoped<IQueryHandler<GetInspectionPhotosQuery, IReadOnlyList<InspectionPhotoDto>>, GetInspectionPhotosQueryHandler>();
         services.AddScoped<IQueryHandler<GetInspectionPhotoFileQuery, InspectionPhotoFile>, GetInspectionPhotoFileQueryHandler>();
         services.AddScoped<IQueryHandler<GetInspectionScheduleQuery, IReadOnlyList<InspectionDetailDto>>, GetInspectionScheduleQueryHandler>();
+        services.AddScoped<IQueryHandler<GetOverdueInspectionsQuery, IReadOnlyList<InspectionDetailDto>>, GetOverdueInspectionsQueryHandler>();
+        services.AddScoped<IQueryHandler<GetLeadInspectionsQuery, IReadOnlyList<InspectionDetailDto>>, GetLeadInspectionsQueryHandler>();
+        services.AddScoped<IQueryHandler<GetInvoiceExportQuery, RenderedDocumentFile>, GetInvoiceExportQueryHandler>();
         services.AddScoped<IQueryHandler<GetReceivablesQuery, ReceivablesSummaryDto>, GetReceivablesQueryHandler>();
 
         // The Admin's download of an issued invoice's archived PDF (Phase 14 Slice 3a, D113).

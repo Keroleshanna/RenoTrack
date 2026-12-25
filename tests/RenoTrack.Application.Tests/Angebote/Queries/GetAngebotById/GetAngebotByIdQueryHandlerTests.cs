@@ -15,12 +15,13 @@ public class GetAngebotByIdQueryHandlerTests
 
     private readonly FakeAngebotRepository _angebotRepository = new();
     private readonly FakeCatalogItemQueries _catalogItemQueries = new();
+    private readonly FakeAngebotQueries _angebotQueries = new();
     private readonly GetAngebotByIdQueryHandler _handler;
 
     public GetAngebotByIdQueryHandlerTests()
     {
         _handler = new GetAngebotByIdQueryHandler(
-            _angebotRepository, _catalogItemQueries, new OwnershipValidator());
+            _angebotRepository, _angebotQueries, _catalogItemQueries, new OwnershipValidator());
     }
 
     /// <summary>Two sections with mixed VAT rates, so the breakdown has something to prove.</summary>

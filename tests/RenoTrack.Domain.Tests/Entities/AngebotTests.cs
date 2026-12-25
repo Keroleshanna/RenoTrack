@@ -656,6 +656,7 @@ public class AngebotTests
     private static readonly string[] VersionedMutators =
     [
         nameof(Angebot.AddSection),
+        nameof(Angebot.UpdateSection),
         nameof(Angebot.AddItemToSection),
         nameof(Angebot.UpdateItem),
         nameof(Angebot.RemoveItem),
@@ -755,6 +756,11 @@ public class AngebotTests
                 var a = CreateAngebotInStatus(AngebotStatus.Draft);
                 return (a, () => a.AddSection("Pos. 2", 2));
             }
+            case nameof(Angebot.UpdateSection):
+            {
+                var a = CreateAngebotInStatus(AngebotStatus.Draft);
+                return (a, () => a.UpdateSection(a.Sections[0], "Bad", 1));
+            }
             case nameof(Angebot.AddItemToSection):
             {
                 var a = CreateAngebotInStatus(AngebotStatus.Draft);
@@ -831,6 +837,7 @@ public class AngebotTests
         Action act = mutator switch
         {
             nameof(Angebot.AddSection) => () => a.AddSection("Pos. 2", 2),
+            nameof(Angebot.UpdateSection) => () => a.UpdateSection(s, "Bad", 1),
             nameof(Angebot.AddItemToSection) => () => a.AddItemToSection(s, "X", 1m, ItemUnit.Piece(), Money.FromExact(1.00m), VatRate.Standard),
             nameof(Angebot.UpdateItem) => () => a.UpdateItem(s, s.Items[0], "X", 1m, ItemUnit.Piece(), Money.FromExact(1.00m), VatRate.Standard),
             nameof(Angebot.RemoveItem) => () => a.RemoveItem(s, s.Items[0]),

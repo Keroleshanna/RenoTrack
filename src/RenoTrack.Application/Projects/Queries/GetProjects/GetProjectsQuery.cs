@@ -15,7 +15,8 @@ namespace RenoTrack.Application.Projects.Queries.GetProjects;
 public sealed record GetProjectsQuery(
     ProjectStatus? Status,
     int Page = Pagination.FirstPage,
-    int PageSize = Pagination.DefaultPageSize);
+    int PageSize = Pagination.DefaultPageSize,
+    string? SearchTerm = null);
 
 public sealed class GetProjectsQueryValidator : AbstractValidator<GetProjectsQuery>
 {
@@ -23,6 +24,7 @@ public sealed class GetProjectsQueryValidator : AbstractValidator<GetProjectsQue
     {
         RuleFor(q => q.Page).GreaterThanOrEqualTo(Pagination.FirstPage);
         RuleFor(q => q.PageSize).InclusiveBetween(1, Pagination.MaxPageSize);
+        RuleFor(q => q.SearchTerm).MaximumLength(Pagination.MaxSearchTermLength);
         RuleFor(q => q.Status).IsInEnum().When(q => q.Status.HasValue);
     }
 }
@@ -46,6 +48,7 @@ public sealed class GetProjectsQueryHandler(
 
         return await projectQueries.GetPagedAsync(
             query.Status,
+            query.SearchTerm,
             query.Page,
             query.PageSize,
             cancellationToken);

@@ -91,8 +91,9 @@ public sealed class GetInspectionPhotoFileQueryHandler(
         }
     }
 
-    // The upload keeps the file's own extension and does not restrict it, so only known picture
-    // types are served as pictures; anything else is a plain download, never rendered.
+    // Uploads are JPEG, PNG or WebP since D126. Photos stored before that kept whatever extension they
+    // came with, so the other picture types stay listed; anything unknown is a plain download, never
+    // rendered.
     private static string ContentTypeFor(string fileUrl) =>
         Path.GetExtension(fileUrl).ToLowerInvariant() switch
         {

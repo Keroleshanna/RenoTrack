@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using RenoTrack.Application.Common;
 using RenoTrack.Application.Invoices;
 using RenoTrack.Application.Invoices.Dtos;
+using RenoTrack.Domain.Entities;
 using RenoTrack.Domain.Enums;
 
 namespace RenoTrack.Infrastructure.Persistence.Queries;
@@ -23,6 +24,9 @@ public sealed class InvoiceQueries(RenoTrackDbContext dbContext) : IInvoiceQueri
         InvoiceStatus? status,
         int? projectId,
         DateTime? dueBefore,
+        bool overdueOnly,
+        string? searchTerm,
+        DateTime today,
         int page,
         int pageSize,
         CancellationToken cancellationToken)
@@ -44,15 +48,132 @@ public sealed class InvoiceQueries(RenoTrackDbContext dbContext) : IInvoiceQueri
             query = query.Where(i => i.DueDate < dueBefore.Value);
         }
 
+        if (overdueOnly)
+        {
+            query = Overdue(query, today);
+        }
+
+        if (SearchPattern.Contains(searchTerm) is { } pattern)
+        {
+            query = query.Where(i =>
+                EF.Functions.Like(i.InvoiceNumber, pattern, SearchPattern.Escape)
+                || dbContext.Projects.Any(p => p.Id == i.ProjectId
+                    && dbContext.Customers.Any(c =>
+                        c.Id == p.CustomerId && EF.Functions.Like(c.Name, pattern, SearchPattern.Escape))));
+        }
+
         var totalCount = await query.CountAsync(cancellationToken);
 
         // Oldest due date first: an invoice list is a chase list, and the most overdue money is the
         // most urgent. Id breaks ties, since DueDate is emphatically not unique.
-        var items = await query
-            .OrderBy(i => i.DueDate)
-            .ThenBy(i => i.Id)
-            .Skip((page - Pagination.FirstPage) * pageSize)
-            .Take(pageSize)
+        var items = await ToListItems(
+                query
+                    .OrderBy(i => i.DueDate)
+                    .ThenBy(i => i.Id)
+                    .Skip((page - Pagination.FirstPage) * pageSize)
+                    .Take(pageSize),
+                today)
+            .ToListAsync(cancellationToken);
+
+        return new PagedResult<InvoiceListItemDto>(items, page, pageSize, totalCount);
+    }
+
+    public async Task<IReadOnlyList<InvoiceListItemDto>> GetIssuedBetweenAsync(
+        DateTime fromInstant,
+        DateTime beforeInstant,
+        DateTime today,
+        CancellationToken cancellationToken) =>
+        await ToListItems(
+                dbContext.Invoices
+                    .AsNoTracking()
+                    .Where(i => i.Status != InvoiceStatus.Draft)
+                    .Where(i => i.IssueDate >= fromInstant && i.IssueDate < beforeInstant)
+                    .OrderBy(i => i.IssueDate)
+                    .ThenBy(i => i.Id),
+                today)
+            .ToListAsync(cancellationToken);
+
+    /// <inheritdoc />
+    /// <remarks>
+    /// <para>
+    /// Aggregated in SQL via <c>EF.Property</c>, which is what lets a <c>SUM</c> see through the
+    /// <c>Money</c> value converter. The implementation note records why <c>.Amount</c> cannot.
+    /// </para>
+    /// <para>
+    /// <b><c>Void</c> is excluded from every figure except its own.</b> BR-9 retains a voided invoice
+    /// for its number, not as money owed.
+    /// </para>
+    /// </remarks>
+    public async Task<ReceivablesSummaryDto> GetReceivablesAsync(
+        ReceivablesPeriod period,
+        CancellationToken cancellationToken)
+    {
+        var invoices = dbContext.Invoices.AsNoTracking();
+        var ofTheYear = invoices.Where(i => i.IssueDate >= period.YearStart && i.IssueDate < period.NextYearStart);
+
+        var drafts = await TotalAsync(invoices.Where(i => i.Status == InvoiceStatus.Draft), cancellationToken);
+        var open = await TotalAsync(Unpaid(invoices), cancellationToken);
+        var overdue = await TotalAsync(Overdue(invoices, period.Today), cancellationToken);
+        var issued = await TotalAsync(
+            ofTheYear.Where(i => i.Status != InvoiceStatus.Draft && i.Status != InvoiceStatus.Void),
+            cancellationToken);
+        var voided = await TotalAsync(ofTheYear.Where(i => i.Status == InvoiceStatus.Void), cancellationToken);
+
+        // By the day the money arrived, not by the invoice's date: a December invoice paid in January
+        // is this year's income.
+        var firstDay = new DateTime(period.Today.Year, 1, 1);
+        var paid = await TotalAsync(
+            invoices.Where(i => i.Status == InvoiceStatus.Paid
+                && i.Payments.Any(p => p.PaidAt >= firstDay && p.PaidAt < firstDay.AddYears(1))),
+            cancellationToken);
+
+        return new ReceivablesSummaryDto(
+            period.Today.Year,
+            drafts.Gross,
+            drafts.Count,
+            open.Gross,
+            open.Count,
+            overdue.Gross,
+            overdue.Count,
+            issued.Gross,
+            issued.Count,
+            paid.Gross,
+            voided.Gross);
+    }
+
+    /// <summary>Sent and not paid: what customers owe.</summary>
+    private static IQueryable<Invoice> Unpaid(IQueryable<Invoice> source) =>
+        source.Where(i => i.Status == InvoiceStatus.Sent || i.Status == InvoiceStatus.Overdue);
+
+    /// <summary>
+    /// The one definition of "overdue" (StateMachine.md §3.3: "DueDate &lt; today and not yet Paid"), used
+    /// by the filter and the total. <see cref="ToListItems"/> repeats it as a projected expression.
+    /// </summary>
+    private static IQueryable<Invoice> Overdue(IQueryable<Invoice> source, DateTime today) =>
+        Unpaid(source).Where(i => i.DueDate < today);
+
+    /// <remarks>
+    /// <b>EF.Property, not .Amount.</b> EF Core cannot aggregate over a value-converted property: reading
+    /// <c>.Amount</c> translates in a plain projection but not inside SUM, where EF throws. Three
+    /// SQL-side formulations were tried and all three threw against real SQL Server.
+    /// <c>EF.Property&lt;decimal&gt;</c> names the provider-side column directly — the convention
+    /// <c>ProjectQueries.GetInvoiceBalanceAsync</c> uses too.
+    /// </remarks>
+    /// <remarks>
+    /// EF Core cannot aggregate over a value-converted property: <c>SUM</c> over <c>GrossAmount.Amount</c>
+    /// throws at run time, and so does a <c>Sum</c> inside a <c>GroupBy</c>. <c>EF.Property</c> names the
+    /// column itself. SQL's <c>SUM</c> over no rows is <c>NULL</c>, so it is coalesced.
+    /// </remarks>
+    private static async Task<(decimal Gross, int Count)> TotalAsync(
+        IQueryable<Invoice> source,
+        CancellationToken cancellationToken) => (
+            await source.SumAsync(
+                i => (decimal?)EF.Property<decimal>(i, nameof(Invoice.GrossAmount)),
+                cancellationToken) ?? 0m,
+            await source.CountAsync(cancellationToken));
+
+    private IQueryable<InvoiceListItemDto> ToListItems(IQueryable<Invoice> source, DateTime today) =>
+        source
             .Join(
                 dbContext.Projects.AsNoTracking(),
                 invoice => invoice.ProjectId,
@@ -80,74 +201,7 @@ public sealed class InvoiceQueries(RenoTrackDbContext dbContext) : IInvoiceQueri
                     pair.invoice.Payments
                         .Select(p => (DateTime?)p.PaidAt)
                         .Max(),
-                    pair.invoice.VoidReason))
-            .ToListAsync(cancellationToken);
-
-        return new PagedResult<InvoiceListItemDto>(items, page, pageSize, totalCount);
-    }
-
-    /// <inheritdoc />
-    /// <remarks>
-    /// <para>
-    /// Aggregated in SQL via <c>EF.Property</c>, which is what lets a <c>SUM</c> see through the
-    /// <c>Money</c> value converter. The implementation note records why <c>.Amount</c> cannot.
-    /// </para>
-    /// <para>
-    /// <b><c>Void</c> is excluded from every figure except its own.</b> BR-9 retains a voided invoice
-    /// for its number, not as money owed; counting it as outstanding would invent a receivable the
-    /// company has explicitly cancelled. It is reported separately so the totals still reconcile
-    /// against the raw book.
-    /// </para>
-    /// </remarks>
-    public async Task<ReceivablesSummaryDto> GetReceivablesAsync(
-        DateTime asOf,
-        CancellationToken cancellationToken)
-    {
-        // ---- EF.Property, not .Amount ---------------------------------------------------------
-        //
-        // **EF Core cannot aggregate over a value-converted property.** `GrossAmount` is a `Money`
-        // behind `MoneyConverter`; reading `.Amount` off it translates in a plain projection (the
-        // list read above relies on exactly that) but **not inside SUM**, where EF raises
-        // `InvalidOperationException` rather than silently evaluating on the client. Three SQL-side
-        // formulations were tried here and all three threw against real SQL Server before this one
-        // — every failure at runtime, and every one of them would have passed under the InMemory
-        // provider, which is D40's argument demonstrated.
-        //
-        // `EF.Property<decimal>` names the provider-side column directly, so the SUM runs in SQL.
-        // This is the same solution `ProjectQueries.GetInvoiceBalanceAsync` already documents for
-        // the same constraint — one convention, not two.
-        var live = dbContext.Invoices.AsNoTracking().Where(i => i.Status != InvoiceStatus.Void);
-        var overdue = live.Where(i => i.Status == InvoiceStatus.Sent && i.DueDate < asOf);
-
-        // SQL's SUM over no rows returns NULL, so each is coalesced — a company that has never
-        // invoiced must report 0, not null.
-        static async Task<decimal> SumGrossAsync(IQueryable<Domain.Entities.Invoice> source, CancellationToken ct) =>
-            await source.SumAsync(i => (decimal?)EF.Property<decimal>(i, nameof(Domain.Entities.Invoice.GrossAmount)), ct) ?? 0m;
-
-        // A Draft counts as money the company still intends to collect, which is why D67 lets one
-        // block Project completion. Only Void is excluded.
-        var invoicedGross = await SumGrossAsync(live, cancellationToken);
-        var paidGross = await SumGrossAsync(live.Where(i => i.Status == InvoiceStatus.Paid), cancellationToken);
-        var overdueGross = await SumGrossAsync(overdue, cancellationToken);
-
-        // Reported separately rather than hidden, so the totals still reconcile against the raw
-        // invoice book (BR-9 retains a voided invoice for its number, not as money owed).
-        var voidedGross = await SumGrossAsync(
-            dbContext.Invoices.AsNoTracking().Where(i => i.Status == InvoiceStatus.Void),
-            cancellationToken);
-
-        return new ReceivablesSummaryDto(
-            invoicedGross,
-            paidGross,
-
-            // Open is the remainder by construction, so paid + open can never fail to equal
-            // invoiced — a subtraction cannot drift from its own operands the way two independently
-            // computed sums could.
-            invoicedGross - paidGross,
-            overdueGross,
-            voidedGross,
-            await live.CountAsync(cancellationToken),
-            await live.CountAsync(i => i.Status != InvoiceStatus.Paid, cancellationToken),
-            await overdue.CountAsync(cancellationToken));
-    }
+                    pair.invoice.VoidReason,
+                    (pair.invoice.Status == InvoiceStatus.Sent || pair.invoice.Status == InvoiceStatus.Overdue)
+                        && pair.invoice.DueDate < today));
 }

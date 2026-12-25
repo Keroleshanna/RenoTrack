@@ -23,12 +23,24 @@ public sealed class ConflictException : Exception
         "This request could not be completed because the same record was changed at the same " +
         "time by someone else. Nothing was saved. Please reload and try again.";
 
+    /// <summary>What a client may tell its user, or <see langword="null"/> when there is nothing specific to do.</summary>
+    public ConflictReason? Reason { get; }
+
     /// <summary>
     /// The normal case: a business-state conflict this layer detected and phrased itself.
     /// </summary>
     public ConflictException(string message)
         : base(message)
     {
+    }
+
+    /// <summary>
+    /// A conflict the person can resolve; <paramref name="reason"/> tells a client which one (D132).
+    /// </summary>
+    public ConflictException(string message, ConflictReason reason)
+        : base(message)
+    {
+        Reason = reason;
     }
 
     /// <summary>

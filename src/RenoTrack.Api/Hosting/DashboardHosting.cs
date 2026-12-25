@@ -25,8 +25,23 @@ public static class DashboardHosting
         app.Environment.WebRootFileProvider.GetFileInfo(IndexPath) is { Exists: true, IsDirectory: false };
 
     /// <summary>
-    /// The two headers a signed-in staff interface needs at minimum: no other site may frame it
-    /// (clickjacking), and no response is sniffed into another content type. Set in <c>OnStarting</c>,
+    /// What the Dashboard's page may load and run (<b>D137</b>): its own files and nothing else. A script
+    /// that somehow reached the page could neither execute inline nor send data to another server.
+    /// </summary>
+    /// <remarks>
+    /// <c>'unsafe-inline'</c> is for styles only: Angular adds each component's styles as a
+    /// <c>&lt;style&gt;</c> element. <c>blob:</c> is how a photo fetched with the access token is shown.
+    /// The build must not inline critical CSS, which would need an inline script (angular.json).
+    /// </remarks>
+    private const string ContentSecurityPolicy =
+        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; " +
+        "img-src 'self' blob: data:; font-src 'self'; connect-src 'self'; object-src 'none'; " +
+        "base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
+
+    /// <summary>
+    /// The headers a signed-in staff interface needs: the content policy above, no framing by another
+    /// site (clickjacking), no sniffing into another content type, and no address handed to a site a
+    /// link leads to, because Dashboard addresses name customers' records. Set in <c>OnStarting</c>,
     /// because ASP.NET's exception middleware clears headers that were set earlier.
     /// </summary>
     public static void UseDashboardSecurityHeaders(this IApplicationBuilder app) =>
@@ -36,6 +51,8 @@ public static class DashboardHosting
             {
                 context.Response.Headers.XFrameOptions = "DENY";
                 context.Response.Headers.XContentTypeOptions = "nosniff";
+                context.Response.Headers.ContentSecurityPolicy = ContentSecurityPolicy;
+                context.Response.Headers["Referrer-Policy"] = "same-origin";
                 return Task.CompletedTask;
             });
 

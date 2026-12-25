@@ -1,3 +1,6 @@
+using RenoTrack.Application.Invoices.Dtos;
+using RenoTrack.Application.Invoices;
+using RenoTrack.Application.Common;
 using RenoTrack.Domain.Entities;
 using RenoTrack.Domain.Enums;
 using RenoTrack.Domain.ValueObjects;
@@ -93,7 +96,7 @@ public sealed class InvoiceQueriesTests(RenoTrackDbContextFixture fixture)
 
         await using var context = fixture.CreateContext();
         var result = await new InvoiceQueries(context)
-            .GetPagedAsync(null, projectId, null, 1, 25, default);
+            .GetPagedAsync(null, projectId, null, false, null, Today, 1, 25, default);
 
         var row = Assert.Single(result.Items);
         Assert.Equal(customerName, row.CustomerName);
@@ -120,7 +123,7 @@ public sealed class InvoiceQueriesTests(RenoTrackDbContextFixture fixture)
 
         await using var context = fixture.CreateContext();
         var result = await new InvoiceQueries(context)
-            .GetPagedAsync(null, projectId, null, 1, 25, default);
+            .GetPagedAsync(null, projectId, null, false, null, Today, 1, 25, default);
 
         var row = Assert.Single(result.Items);
         Assert.Equal(InvoiceStatus.Paid, row.Status);
@@ -136,7 +139,7 @@ public sealed class InvoiceQueriesTests(RenoTrackDbContextFixture fixture)
 
         await using var context = fixture.CreateContext();
         var result = await new InvoiceQueries(context)
-            .GetPagedAsync(null, projectId, null, 1, 25, default);
+            .GetPagedAsync(null, projectId, null, false, null, Today, 1, 25, default);
 
         Assert.Null(Assert.Single(result.Items).PaidAt);
     }
@@ -153,7 +156,7 @@ public sealed class InvoiceQueriesTests(RenoTrackDbContextFixture fixture)
 
         await using var context = fixture.CreateContext();
         var result = await new InvoiceQueries(context)
-            .GetPagedAsync(null, projectId, null, 1, 25, default);
+            .GetPagedAsync(null, projectId, null, false, null, Today, 1, 25, default);
 
         Assert.Equal([200m, 300m, 100m], result.Items.Select(i => i.GrossAmount));
     }
@@ -170,10 +173,10 @@ public sealed class InvoiceQueriesTests(RenoTrackDbContextFixture fixture)
         await using var context = fixture.CreateContext();
         var queries = new InvoiceQueries(context);
 
-        var sent = await queries.GetPagedAsync(InvoiceStatus.Sent, projectId, null, 1, 25, default);
+        var sent = await queries.GetPagedAsync(InvoiceStatus.Sent, projectId, null, false, null, Today, 1, 25, default);
         Assert.Equal(100m, Assert.Single(sent.Items).GrossAmount);
 
-        var dueSoon = await queries.GetPagedAsync(null, projectId, today, 1, 25, default);
+        var dueSoon = await queries.GetPagedAsync(null, projectId, today, false, null, Today, 1, 25, default);
         Assert.Equal(100m, Assert.Single(dueSoon.Items).GrossAmount);
     }
 
@@ -191,13 +194,24 @@ public sealed class InvoiceQueriesTests(RenoTrackDbContextFixture fixture)
 
         await using var context = fixture.CreateContext();
         var page = await new InvoiceQueries(context)
-            .GetPagedAsync(null, projectId, null, 1, 2, default);
+            .GetPagedAsync(null, projectId, null, false, null, Today, 1, 2, default);
 
         Assert.Equal(2, page.Items.Count);
         Assert.Equal(3, page.TotalCount);
     }
 
     // ---- Receivables -----------------------------------------------------------------------------
+
+    private static DateTime Today => DateTime.UtcNow.Date;
+
+    private static ReceivablesPeriod Period(DateTime today) =>
+        ReceivablesPeriod.For(DateOnly.FromDateTime(today), InvoiceCalendar.ForEuropeBerlin());
+
+    private async Task<ReceivablesSummaryDto> ReceivablesAsync(DateTime? today = null)
+    {
+        await using var context = fixture.CreateContext();
+        return await new InvoiceQueries(context).GetReceivablesAsync(Period(today ?? Today), default);
+    }
 
     /// <summary>
     /// The whole point of this class. Asserted as deltas, because the figures are company-wide and
@@ -206,39 +220,56 @@ public sealed class InvoiceQueriesTests(RenoTrackDbContextFixture fixture)
     [Fact]
     public async Task Aggregates_paid_open_and_overdue_across_the_invoice_book()
     {
-        var today = DateTime.UtcNow.Date;
         var adminId = await SeedAdminAsync();
+        var baseline = await ReceivablesAsync();
+        var (projectId, _) = await SeedProjectAsync();
 
-        await using (var before = fixture.CreateContext())
+        // Paid: issued and paid, never open.
+        await AddInvoiceAsync(projectId, 1_000m, Today.AddDays(-20), invoice =>
         {
-            var baseline = await new InvoiceQueries(before).GetReceivablesAsync(today, default);
+            invoice.Send("invoices/1/archived.pdf");
+            invoice.MarkPaid(PaymentMethod.BankTransfer, Today, adminId);
+        });
 
-            var (projectId, _) = await SeedProjectAsync();
+        // Sent and past due: issued, open AND overdue.
+        await AddInvoiceAsync(projectId, 400m, Today.AddDays(-1), invoice => invoice.Send("invoices/1/archived.pdf"));
 
-            // Paid: counts toward invoiced and paid, never toward open.
-            await AddInvoiceAsync(projectId, 1_000m, today.AddDays(-20), invoice =>
-            {
-                invoice.Send("invoices/1/archived.pdf");
-                invoice.MarkPaid(PaymentMethod.BankTransfer, today.AddDays(-15), adminId);
-            });
+        // Sent but not yet due: issued and open, never overdue. Due today is not overdue either.
+        await AddInvoiceAsync(projectId, 250m, Today, invoice => invoice.Send("invoices/1/archived.pdf"));
 
-            // Sent and past due: invoiced, open AND overdue.
-            await AddInvoiceAsync(projectId, 400m, today.AddDays(-1), invoice => invoice.Send("invoices/1/archived.pdf"));
+        var actual = await ReceivablesAsync();
 
-            // Sent but not yet due: invoiced and open, never overdue.
-            await AddInvoiceAsync(projectId, 250m, today.AddDays(10), invoice => invoice.Send("invoices/1/archived.pdf"));
+        Assert.Equal(1_650m, actual.IssuedGross - baseline.IssuedGross);
+        Assert.Equal(3, actual.IssuedCount - baseline.IssuedCount);
+        Assert.Equal(1_000m, actual.PaidGross - baseline.PaidGross);
+        Assert.Equal(650m, actual.OpenGross - baseline.OpenGross);
+        Assert.Equal(2, actual.OpenCount - baseline.OpenCount);
+        Assert.Equal(400m, actual.OverdueGross - baseline.OverdueGross);
+        Assert.Equal(1, actual.OverdueCount - baseline.OverdueCount);
+    }
 
-            await using var after = fixture.CreateContext();
-            var actual = await new InvoiceQueries(after).GetReceivablesAsync(today, default);
+    /// <summary>
+    /// C3: a draft nobody sent was counted as money customers owe, and as overdue once its date passed.
+    /// </summary>
+    [Fact]
+    public async Task A_draft_is_never_owed_and_never_overdue()
+    {
+        var baseline = await ReceivablesAsync();
+        var (projectId, _) = await SeedProjectAsync();
+        await AddInvoiceAsync(projectId, 5_000m, Today.AddDays(-30));
 
-            Assert.Equal(1_650m, actual.InvoicedGross - baseline.InvoicedGross);
-            Assert.Equal(1_000m, actual.PaidGross - baseline.PaidGross);
-            Assert.Equal(650m, actual.OpenGross - baseline.OpenGross);
-            Assert.Equal(400m, actual.OverdueGross - baseline.OverdueGross);
-            Assert.Equal(3, actual.InvoiceCount - baseline.InvoiceCount);
-            Assert.Equal(2, actual.OpenCount - baseline.OpenCount);
-            Assert.Equal(1, actual.OverdueCount - baseline.OverdueCount);
-        }
+        var actual = await ReceivablesAsync();
+
+        Assert.Equal(5_000m, actual.DraftGross - baseline.DraftGross);
+        Assert.Equal(1, actual.DraftCount - baseline.DraftCount);
+        Assert.Equal(baseline.OpenGross, actual.OpenGross);
+        Assert.Equal(baseline.OverdueGross, actual.OverdueGross);
+        Assert.Equal(baseline.IssuedGross, actual.IssuedGross);
+
+        await using var context = fixture.CreateContext();
+        var overdue = await new InvoiceQueries(context)
+            .GetPagedAsync(null, projectId, null, true, null, Today, 1, 25, default);
+        Assert.Empty(overdue.Items);
     }
 
     /// <summary>
@@ -248,49 +279,84 @@ public sealed class InvoiceQueriesTests(RenoTrackDbContextFixture fixture)
     [Fact]
     public async Task Excludes_voided_invoices_from_every_figure_but_their_own()
     {
-        var today = DateTime.UtcNow.Date;
-
-        await using var before = fixture.CreateContext();
-        var baseline = await new InvoiceQueries(before).GetReceivablesAsync(today, default);
-
+        var baseline = await ReceivablesAsync();
         var (projectId, _) = await SeedProjectAsync();
-        await AddInvoiceAsync(projectId, 900m, today.AddDays(-30), invoice =>
+        await AddInvoiceAsync(projectId, 900m, Today.AddDays(-30), invoice =>
         {
             invoice.Send("invoices/1/archived.pdf");
             invoice.Void("Doppelt erfasst");
         });
 
-        await using var after = fixture.CreateContext();
-        var actual = await new InvoiceQueries(after).GetReceivablesAsync(today, default);
+        var actual = await ReceivablesAsync();
 
-        Assert.Equal(0m, actual.InvoicedGross - baseline.InvoicedGross);
-        Assert.Equal(0m, actual.OpenGross - baseline.OpenGross);
-        Assert.Equal(0m, actual.OverdueGross - baseline.OverdueGross);
-        Assert.Equal(0, actual.InvoiceCount - baseline.InvoiceCount);
-
-        // Reported separately, so the totals still reconcile against the raw book.
-        Assert.Equal(900m, actual.VoidedGross - baseline.VoidedGross);
+        Assert.Equal(baseline with { VoidedGross = baseline.VoidedGross + 900m }, actual);
     }
 
-    /// <summary>
-    /// "Overdue" is judged against the caller's date, never a server clock — so the same data must
-    /// produce a different answer for a different <c>asOf</c>.
-    /// </summary>
+    /// <summary>The yearly figures belong to one year; money still owed does not stop being owed on 1 January.</summary>
     [Fact]
-    public async Task Judges_overdue_against_the_supplied_date()
+    public async Task The_year_bounds_what_was_issued_and_paid_but_not_what_is_owed()
     {
-        var today = DateTime.UtcNow.Date;
-        var dueDate = today.AddDays(5);
-
+        var nextYear = Today.AddYears(1);
+        var baseline = await ReceivablesAsync(nextYear);
         var (projectId, _) = await SeedProjectAsync();
-        await AddInvoiceAsync(projectId, 750m, dueDate, invoice => invoice.Send("invoices/1/archived.pdf"));
+        await AddInvoiceAsync(projectId, 750m, Today.AddDays(5), invoice => invoice.Send("invoices/1/archived.pdf"));
+
+        var actual = await ReceivablesAsync(nextYear);
+
+        Assert.Equal(nextYear.Year, actual.Year);
+        Assert.Equal(baseline.IssuedGross, actual.IssuedGross);
+        Assert.Equal(750m, actual.OpenGross - baseline.OpenGross);
+        Assert.Equal(750m, actual.OverdueGross - baseline.OverdueGross);
+    }
+
+    // ---- Overdue, search and export ----------------------------------------------------------------
+
+    [Fact]
+    public async Task The_overdue_filter_and_the_overdue_flag_agree()
+    {
+        var (projectId, _) = await SeedProjectAsync();
+        await AddInvoiceAsync(projectId, 100m, Today.AddDays(-1), invoice => invoice.Send("invoices/1/archived.pdf"));
+        await AddInvoiceAsync(projectId, 200m, Today, invoice => invoice.Send("invoices/1/archived.pdf"));
+
+        await using var context = fixture.CreateContext();
+        var queries = new InvoiceQueries(context);
+        var all = await queries.GetPagedAsync(null, projectId, null, false, null, Today, 1, 25, default);
+        var overdue = await queries.GetPagedAsync(null, projectId, null, true, null, Today, 1, 25, default);
+
+        Assert.Equal([true, false], all.Items.Select(i => i.IsOverdue));
+        Assert.Equal(100m, Assert.Single(overdue.Items).GrossAmount);
+    }
+
+    [Fact]
+    public async Task Finds_an_invoice_by_number_or_customer_and_takes_wildcards_literally()
+    {
+        var (projectId, customerName) = await SeedProjectAsync();
+        var invoice = await AddInvoiceAsync(projectId, 100m, Today);
 
         await using var context = fixture.CreateContext();
         var queries = new InvoiceQueries(context);
 
-        var beforeDue = await queries.GetReceivablesAsync(today, default);
-        var afterDue = await queries.GetReceivablesAsync(dueDate.AddDays(1), default);
+        Task<PagedResult<InvoiceListItemDto>> Search(string term) =>
+            queries.GetPagedAsync(null, projectId, null, false, term, Today, 1, 25, default);
 
-        Assert.Equal(750m, afterDue.OverdueGross - beforeDue.OverdueGross);
+        Assert.Single((await Search(invoice.InvoiceNumber)).Items);
+        Assert.Single((await Search($"  {customerName} ")).Items);
+        Assert.Empty((await Search("%")).Items);
+        Assert.Empty((await Search("_")).Items);
+    }
+
+    [Fact]
+    public async Task The_export_lists_issued_and_voided_invoices_but_no_drafts()
+    {
+        var (projectId, _) = await SeedProjectAsync();
+        await AddInvoiceAsync(projectId, 1m, Today);
+        var sent = await AddInvoiceAsync(projectId, 2m, Today, i => i.Send("invoices/1/archived.pdf"));
+        var voided = await AddInvoiceAsync(projectId, 3m, Today, i => i.Void("Test"));
+
+        await using var context = fixture.CreateContext();
+        var rows = await new InvoiceQueries(context)
+            .GetIssuedBetweenAsync(DateTime.UtcNow.AddMinutes(-5), DateTime.UtcNow.AddMinutes(5), Today, default);
+
+        Assert.Equal([sent.Id, voided.Id], rows.Where(r => r.ProjectId == projectId).Select(r => r.Id));
     }
 }

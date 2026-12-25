@@ -94,6 +94,8 @@ public sealed class AngebotQueries(RenoTrackDbContext dbContext) : IAngebotQueri
         int page,
         int pageSize,
         bool awaitingProject,
+        DateTime? unansweredSince,
+        string? searchTerm,
         CancellationToken cancellationToken)
     {
         var query = dbContext.Angebote.AsNoTracking();
@@ -115,6 +117,19 @@ public sealed class AngebotQueries(RenoTrackDbContext dbContext) : IAngebotQueri
         if (requestingInspectorId.HasValue)
         {
             query = query.Where(a => a.CreatedByInspectorId == requestingInspectorId.Value);
+        }
+
+        if (unansweredSince.HasValue)
+        {
+            query = query.Where(a => a.Status == AngebotStatus.Sent && a.SentAt < unansweredSince.Value);
+        }
+
+        if (SearchPattern.Contains(searchTerm) is { } pattern)
+        {
+            query = query.Where(a =>
+                EF.Functions.Like(a.AngebotNumber, pattern, SearchPattern.Escape)
+                || dbContext.Leads.Any(lead =>
+                    lead.Id == a.LeadId && EF.Functions.Like(lead.Name, pattern, SearchPattern.Escape)));
         }
 
         // Counted before paging, so TotalCount describes the whole filtered set.
@@ -145,4 +160,11 @@ public sealed class AngebotQueries(RenoTrackDbContext dbContext) : IAngebotQueri
 
         return new PagedResult<AngebotListItemDto>(items, page, pageSize, totalCount);
     }
+
+    public async Task<int?> GetProjectIdAsync(int angebotId, CancellationToken cancellationToken) =>
+        await dbContext.Projects
+            .AsNoTracking()
+            .Where(project => project.AngebotId == angebotId)
+            .Select(project => (int?)project.Id)
+            .SingleOrDefaultAsync(cancellationToken);
 }

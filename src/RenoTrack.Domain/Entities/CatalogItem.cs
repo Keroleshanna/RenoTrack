@@ -19,6 +19,11 @@ namespace RenoTrack.Domain.Entities;
 /// </summary>
 public sealed class CatalogItem
 {
+    /// <summary>The longest title. The validators, the guards here and the EF configuration read it (D109).</summary>
+    public const int MaxTitleLength = 300;
+
+    public const int MaxSpecificationLength = 4000;
+
     public int Id { get; private set; }
     public string Title { get; private set; }
     public string? DefaultSpecification { get; private set; }
@@ -40,8 +45,8 @@ public sealed class CatalogItem
         if (suggestedUnitPrice.Amount < 0)
             throw new ArgumentException("Suggested unit price cannot be negative.", nameof(suggestedUnitPrice));
 
-        Title = title.Trim();
-        DefaultSpecification = defaultSpecification?.Trim();
+        Title = TextGuard.Fits(title, MaxTitleLength, nameof(title));
+        DefaultSpecification = TextGuard.FitsOrNull(defaultSpecification, MaxSpecificationLength, nameof(defaultSpecification));
         DefaultUnit = defaultUnit;
         SuggestedUnitPrice = suggestedUnitPrice;
         CreatedFromAngebotItemId = createdFromAngebotItemId;
@@ -71,8 +76,8 @@ public sealed class CatalogItem
         if (suggestedUnitPrice.Amount < 0)
             throw new ArgumentException("Suggested unit price cannot be negative.", nameof(suggestedUnitPrice));
 
-        Title = title.Trim();
-        DefaultSpecification = defaultSpecification?.Trim();
+        Title = TextGuard.Fits(title, MaxTitleLength, nameof(title));
+        DefaultSpecification = TextGuard.FitsOrNull(defaultSpecification, MaxSpecificationLength, nameof(defaultSpecification));
         DefaultUnit = defaultUnit;
         SuggestedUnitPrice = suggestedUnitPrice;
     }

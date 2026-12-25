@@ -86,7 +86,7 @@ public sealed class ConvertAngebotToProjectCommandHandler(
         // Projects.AngebotId remains the backstop for two conversions racing past this point.
         if (await projectRepository.ExistsForAngebotAsync(angebot.Id, cancellationToken))
         {
-            throw new ConflictException($"Angebot {angebot.Id} has already been converted into a Project.");
+            throw new ConflictException($"Angebot {angebot.Id} has already been converted into a Project.", ConflictReason.AngebotAlreadyConverted);
         }
 
         var lead = await leadRepository.GetByIdAsync(angebot.LeadId, cancellationToken)
@@ -135,7 +135,8 @@ public sealed class ConvertAngebotToProjectCommandHandler(
         if (!lead.HasContactDetails)
         {
             throw new ConflictException(
-                $"Angebot {angebot.AngebotNumber} cannot become a Project yet: the Lead's phone and email are missing. Add them to the Lead first.");
+                $"Angebot {angebot.AngebotNumber} cannot become a Project yet: the Lead's phone and email are missing. Add them to the Lead first.",
+                ConflictReason.LeadContactMissing);
         }
 
         await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);

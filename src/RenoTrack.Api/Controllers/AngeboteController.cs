@@ -11,6 +11,7 @@ using RenoTrack.Application.Angebote.Commands.CreateAngebot;
 using RenoTrack.Application.Angebote.Commands.DuplicateAngebot;
 using RenoTrack.Application.Angebote.Commands.RemoveAngebotItem;
 using RenoTrack.Application.Angebote.Commands.UpdateAngebotItem;
+using RenoTrack.Application.Angebote.Commands.UpdateAngebotSection;
 using RenoTrack.Application.Angebote.Commands.RemoveAngebotSection;
 using RenoTrack.Application.Angebote.Commands.RequestAngebotChanges;
 using RenoTrack.Application.Angebote.Commands.ResendAngebot;
@@ -80,6 +81,7 @@ namespace RenoTrack.Api.Controllers;
 public sealed class AngeboteController(
     ICommandHandler<CreateAngebotCommand, AngebotDto> createAngebotHandler,
     ICommandHandler<AddAngebotSectionCommand, SectionDto> addSectionHandler,
+    ICommandHandler<UpdateAngebotSectionCommand, AngebotSummaryDto> updateSectionHandler,
     ICommandHandler<AddAngebotItemCommand, AddAngebotItemResult> addItemHandler,
     ICommandHandler<RemoveAngebotSectionCommand, AngebotSummaryDto> removeSectionHandler,
     ICommandHandler<RemoveAngebotItemCommand, AngebotSummaryDto> removeItemHandler,
@@ -209,11 +211,14 @@ public sealed class AngeboteController(
         [FromQuery] int page = Pagination.FirstPage,
         [FromQuery] int pageSize = Pagination.DefaultPageSize,
         [FromQuery] bool awaitingProject = false,
+        [FromQuery] bool followUpDue = false,
+        [FromQuery] string? searchTerm = null,
         CancellationToken cancellationToken = default)
     {
         // awaitingProject=true: accepted Angebote not yet turned into a Project (the Cockpit's red item).
+        // followUpDue=true: sent and still unanswered after AngebotFollowUp.WaitingDays (D130).
         var result = await getAngeboteHandler.HandleAsync(
-            new GetAngeboteQuery(status, RequestingInspectorId(), page, pageSize, awaitingProject),
+            new GetAngeboteQuery(status, RequestingInspectorId(), page, pageSize, awaitingProject, followUpDue, searchTerm),
             cancellationToken);
 
         return Ok(result);
@@ -244,6 +249,38 @@ public sealed class AngeboteController(
             cancellationToken);
 
         return StatusCode(StatusCodes.Status201Created, section);
+    }
+
+    /// <summary>
+    /// Renames a section and moves it to a position, keeping its lines (D131). Owning Inspector or any
+    /// Admin (D115).
+    /// </summary>
+    [HttpPut("{id:int}/sections/{sectionId:int}")]
+    [GenericConflictResponse]
+    [Authorize(Roles = $"{Roles.Admin},{Roles.Inspector}")]
+    [ProducesResponseType<AngebotSummaryDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> UpdateSection(
+        int id,
+        int sectionId,
+        UpdateSectionRequest request,
+        CancellationToken cancellationToken)
+    {
+        var summary = await updateSectionHandler.HandleAsync(
+            new UpdateAngebotSectionCommand(
+                id,
+                sectionId,
+                request.Title,
+                request.Position,
+                request.ExpectedVersion,
+                RequestingInspectorId: RequestingInspectorId(),
+                PerformedByUserId: CurrentUserId()),
+            cancellationToken);
+
+        return Ok(summary);
     }
 
     /// <summary>

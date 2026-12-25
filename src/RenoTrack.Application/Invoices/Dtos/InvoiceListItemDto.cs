@@ -18,10 +18,10 @@ namespace RenoTrack.Application.Invoices.Dtos;
 /// date, and the projection reads it rather than the schema gaining a denormalised field.
 /// </para>
 /// <para>
-/// <b>There is no <c>IsOverdue</c> flag, and that is deliberate.</b> <c>InvoiceStatus.Overdue</c>
-/// exists in the domain but nothing ever sets it — there is no scheduler and Phase 10 does not add
-/// one. Whether a `Sent` invoice is late is <c>DueDate &lt; today</c>, which the caller can evaluate
-/// from the fields already here. Materialising it as a boolean would look like persisted state.
+/// <b><c>IsOverdue</c> is derived when read, not stored</b> (D124). Nothing ever sets
+/// <c>InvoiceStatus.Overdue</c> — there is no scheduler. The flag is here because every browser
+/// answered the question with its own clock and time zone, so the badge, the filter and the total
+/// could disagree about the same invoice. "Today" is the date in Germany, on the server.
 /// </para>
 /// </remarks>
 public sealed record InvoiceListItemDto(
@@ -37,35 +37,44 @@ public sealed record InvoiceListItemDto(
     decimal VatAmount,
     decimal GrossAmount,
     DateTime? PaidAt,
-    string? VoidReason);
+    string? VoidReason,
+    bool IsOverdue);
 
 /// <summary>
-/// The receivables position across every Invoice matching a filter — the Cockpit's financial band.
+/// The company's receivables: what is owed now, and what one calendar year brought (<b>D125</b>).
 /// </summary>
 /// <remarks>
 /// <para>
-/// Computed in SQL over the whole matching set, never by summing a page. A page total would silently
-/// describe twenty-five rows while being labelled as the company's outstanding money, which is the
-/// kind of wrong number a cockpit exists to avoid.
+/// Computed in SQL over the whole invoice book, never by summing a page.
 /// </para>
 /// <para>
-/// <b><c>Void</c> invoices are excluded from every figure except <see cref="VoidedGross"/>.</b> BR-9
-/// keeps a voided invoice for its number, not as money owed — including it in "outstanding" would
-/// invent a receivable the company has explicitly cancelled. It is reported separately rather than
-/// hidden, so the totals reconcile against the raw invoice book.
+/// <b>Two kinds of figure, and mixing them was the defect.</b> <c>Draft</c>, <c>Open</c> and
+/// <c>Overdue</c> are positions: everything outstanding today, whatever year it was issued in.
+/// <c>Issued</c>, <c>Paid</c> and <c>Voided</c> are flows within <see cref="Year"/>. The first version
+/// reported an all-time total under a "this year" label and counted unsent drafts as money customers
+/// owe.
 /// </para>
 /// <para>
-/// <c>OverdueGross</c> is <c>Sent</c> with a due date in the past, evaluated against the caller's
-/// supplied "as of" date — see the note on <see cref="InvoiceListItemDto"/> about the unset
-/// <c>Overdue</c> status.
+/// <c>Paid</c> counts by the payment date and <c>Issued</c> by the invoice date, so they describe
+/// different invoices and are not expected to add up to each other.
 /// </para>
 /// </remarks>
+/// <param name="Year">The calendar year, in Germany, that the flow figures cover.</param>
+/// <param name="DraftGross">Created and not sent. No customer owes this yet.</param>
+/// <param name="OpenGross">Sent and unpaid, including what is overdue.</param>
+/// <param name="OverdueGross">The part of <paramref name="OpenGross"/> whose due date has passed.</param>
+/// <param name="IssuedGross">Dated in <paramref name="Year"/> and sent, paid or not. No drafts, no voided ones.</param>
+/// <param name="PaidGross">Payments dated in <paramref name="Year"/>.</param>
+/// <param name="VoidedGross">Dated in <paramref name="Year"/> and voided since (BR-9 keeps the number).</param>
 public sealed record ReceivablesSummaryDto(
-    decimal InvoicedGross,
-    decimal PaidGross,
+    int Year,
+    decimal DraftGross,
+    int DraftCount,
     decimal OpenGross,
-    decimal OverdueGross,
-    decimal VoidedGross,
-    int InvoiceCount,
     int OpenCount,
-    int OverdueCount);
+    decimal OverdueGross,
+    int OverdueCount,
+    decimal IssuedGross,
+    int IssuedCount,
+    decimal PaidGross,
+    decimal VoidedGross);

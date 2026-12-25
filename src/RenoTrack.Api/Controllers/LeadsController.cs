@@ -15,6 +15,7 @@ using RenoTrack.Application.Leads.Commands.UpdateLeadContactDetails;
 using RenoTrack.Application.Leads.Dtos;
 using RenoTrack.Application.Leads.Queries.GetLeadById;
 using RenoTrack.Application.Leads.Queries.GetLeads;
+using RenoTrack.Application.Leads.Queries.GetLeadTimeline;
 using RenoTrack.Domain.Enums;
 
 namespace RenoTrack.Api.Controllers;
@@ -46,7 +47,8 @@ public sealed class LeadsController(
     ICommandHandler<AssignLeadInspectorCommand, LeadDto> assignInspectorHandler,
     ICommandHandler<DisqualifyLeadCommand, LeadDto> disqualifyLeadHandler,
     IQueryHandler<GetLeadByIdQuery, LeadDto> getLeadByIdHandler,
-    IQueryHandler<GetLeadsQuery, PagedResult<LeadDto>> getLeadsHandler) : ControllerBase
+    IQueryHandler<GetLeadsQuery, PagedResult<LeadDto>> getLeadsHandler,
+    IQueryHandler<GetLeadTimelineQuery, IReadOnlyList<LeadTimelineEntryDto>> getTimelineHandler) : ControllerBase
 {
     /// <summary>
     /// Creates a Lead from the public website contact form (SRS FR-1.3, Sequence Diagram §1).
@@ -184,6 +186,19 @@ public sealed class LeadsController(
     }
 
     /// <summary>
+    /// What happened to this Lead and everything that grew out of it, newest first (SRS FR-2.5, D133).
+    /// Scoped like the Lead itself (PermissionMatrix.md §1); an Inspector gets no Customer or invoice events.
+    /// </summary>
+    [HttpGet("{id:int}/timeline")]
+    [ProducesResponseType<IReadOnlyList<LeadTimelineEntryDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetTimeline(int id, CancellationToken cancellationToken) =>
+        Ok(await getTimelineHandler.HandleAsync(
+            new GetLeadTimelineQuery(id, RequestingInspectorId()),
+            cancellationToken));
+
+    /// <summary>
     /// The Lead pipeline (SRS FR-2.4, Wireframe B2), filterable by status, assigned Inspector, and
     /// creation date range, with pagination per Architecture.md §5.1.
     /// </summary>
@@ -203,6 +218,7 @@ public sealed class LeadsController(
         [FromQuery] int? assignedInspectorId,
         [FromQuery] DateTime? createdFrom,
         [FromQuery] DateTime? createdTo,
+        [FromQuery] string? searchTerm = null,
         [FromQuery] int page = Pagination.FirstPage,
         [FromQuery] int pageSize = Pagination.DefaultPageSize,
         CancellationToken cancellationToken = default)
@@ -210,7 +226,7 @@ public sealed class LeadsController(
         var scopedInspectorId = RequestingInspectorId() ?? assignedInspectorId;
 
         var result = await getLeadsHandler.HandleAsync(
-            new GetLeadsQuery(status, scopedInspectorId, createdFrom, createdTo, page, pageSize),
+            new GetLeadsQuery(status, scopedInspectorId, createdFrom, createdTo, searchTerm, page, pageSize),
             cancellationToken);
 
         return Ok(result);

@@ -1,3 +1,4 @@
+using RenoTrack.Application.Common.Exceptions;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using RenoTrack.Application.Common;
@@ -107,8 +108,8 @@ public sealed class InvoiceVatLinePersistenceTests(RenoTrackDbContextFixture fix
     }
 
     /// <summary>
-    /// D111 Part 6, against the real column: <c>datetime2</c> keeps no kind, so the issue instant
-    /// comes back <see cref="DateTimeKind.Unspecified"/> — with the same value. Read through the
+    /// D111 Part 6, against the real column: <c>datetime2</c> keeps no kind, so the model marks the issue
+    /// instant as UTC on the way back (D124), with the same value. Read through the
     /// invoice calendar it gives the same Berlin date as the instant that was written: 23:30 UTC on
     /// New Year's Eve is 1 January either way.
     /// </summary>
@@ -125,7 +126,7 @@ public sealed class InvoiceVatLinePersistenceTests(RenoTrackDbContextFixture fix
         var reloaded = await readContext.Invoices.SingleAsync(i => i.Id == invoice.Id);
         var calendar = InvoiceCalendar.ForEuropeBerlin();
 
-        Assert.Equal(DateTimeKind.Unspecified, reloaded.IssueDate.Kind);
+        Assert.Equal(DateTimeKind.Utc, reloaded.IssueDate.Kind);
         Assert.Equal(issuedAt.Ticks, reloaded.IssueDate.Ticks);
         Assert.Equal(new DateOnly(2027, 1, 1), calendar.DateOf(reloaded.IssueDate));
         Assert.Equal(calendar.DateOf(issuedAt), calendar.DateOf(reloaded.IssueDate));
@@ -210,7 +211,7 @@ public sealed class InvoiceVatLinePersistenceTests(RenoTrackDbContextFixture fix
         Assert.Equal(string.Empty, historical.Description);
         Assert.Empty(historical.VatLines);
 
-        var ex = Assert.Throws<InvalidOperationException>(
+        var ex = Assert.Throws<ConflictException>(
             () => InvoiceDocumentFactory.Create(historical, customer, InvoiceCalendar.ForEuropeBerlin()));
         Assert.Contains("the invoice description", ex.Message);
         Assert.Contains("the invoice's VAT lines", ex.Message);

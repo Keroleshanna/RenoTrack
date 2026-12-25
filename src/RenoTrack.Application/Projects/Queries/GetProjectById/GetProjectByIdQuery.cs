@@ -36,13 +36,15 @@ public sealed class GetProjectByIdQueryValidator : AbstractValidator<GetProjectB
 /// </summary>
 public sealed class GetProjectByIdQueryHandler(
     IValidator<GetProjectByIdQuery> validator,
-    IProjectQueries projectQueries) : IQueryHandler<GetProjectByIdQuery, ProjectDetailDto>
+    IProjectQueries projectQueries,
+    TimeProvider timeProvider,
+    InvoiceCalendar calendar) : IQueryHandler<GetProjectByIdQuery, ProjectDetailDto>
 {
     public async Task<ProjectDetailDto> HandleAsync(GetProjectByIdQuery query, CancellationToken cancellationToken)
     {
         await validator.ValidateAndThrowAsync(query, cancellationToken);
 
-        return await projectQueries.GetByIdAsync(query.Id, cancellationToken)
+        return await projectQueries.GetByIdAsync(query.Id, calendar.TodayAt(timeProvider), cancellationToken)
             ?? throw new NotFoundException(nameof(Domain.Entities.Project), query.Id);
     }
 }

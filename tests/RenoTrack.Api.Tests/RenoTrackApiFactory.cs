@@ -85,6 +85,9 @@ public sealed class RenoTrackApiFactory : WebApplicationFactory<Program>, IAsync
         // LeadIntakeRateLimitEndpointTests overrides it back down to exercise rejection deliberately.
         builder.UseSetting($"{LeadIntakeRateLimitOptions.SectionName}:{nameof(LeadIntakeRateLimitOptions.PermitLimit)}", "10000");
 
+        // Signing in (D128), for the same reason: nearly every test here logs in from one address.
+        builder.UseSetting($"{LoginRateLimitOptions.SectionName}:{nameof(LoginRateLimitOptions.PermitLimit)}", "10000");
+
         // Migrate, because this fixture needs the Identity roles seeded and, as of D63, normal
         // startup no longer seeds them — Verify would fail on a database that has never been
         // initialized. This is a real requirement of the harness, not routing the test lifecycle

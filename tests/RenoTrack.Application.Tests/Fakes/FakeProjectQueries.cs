@@ -19,23 +19,33 @@ public sealed class FakeProjectQueries : IProjectQueries
 
     public void Seed(ProjectInvoiceBalanceDto balance) => _balances[balance.ProjectId] = balance;
 
-    public Task<ProjectDetailDto?> GetByIdAsync(int id, CancellationToken cancellationToken) =>
-        Task.FromResult(_projects.GetValueOrDefault(id));
+    public Task<ProjectDetailDto?> GetByIdAsync(int id, DateTime today, CancellationToken cancellationToken)
+    {
+        TodayCalls.Add(today);
+        return Task.FromResult(_projects.GetValueOrDefault(id));
+    }
+
+    public List<DateTime> TodayCalls { get; } = [];
+
+    public List<string?> SearchTerms { get; } = [];
 
     public Task<ProjectInvoiceBalanceDto?> GetInvoiceBalanceAsync(int projectId, CancellationToken cancellationToken) =>
         Task.FromResult(_balances.GetValueOrDefault(projectId));
-/// <summary>Records the list call's filter and paging, and returns a canned page.</summary>
+
+    /// <summary>Records the list call's filter and paging, and returns a canned page.</summary>
     public List<(ProjectStatus? Status, int Page, int PageSize)> PagedCalls { get; } = [];
 
     public PagedResult<ProjectListItemDto> PagedResult { get; set; } = new([], 1, 25, 0);
 
     public Task<PagedResult<ProjectListItemDto>> GetPagedAsync(
         ProjectStatus? status,
+        string? searchTerm,
         int page,
         int pageSize,
         CancellationToken cancellationToken)
     {
         PagedCalls.Add((status, page, pageSize));
+        SearchTerms.Add(searchTerm);
         return Task.FromResult(PagedResult);
     }
 }

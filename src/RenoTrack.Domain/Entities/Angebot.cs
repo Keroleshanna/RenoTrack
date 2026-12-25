@@ -222,6 +222,38 @@ public sealed class Angebot
     }
 
     /// <summary>
+    /// Renames a section and moves it to <paramref name="position"/> (the first is 1), without touching
+    /// its lines (<b>D131</b>). Renaming used to mean deleting the section and typing every line again.
+    /// </summary>
+    /// <remarks>
+    /// Every section is renumbered 1..n, so the order the document is read in never depends on duplicate
+    /// or missing numbers left by earlier edits. A position past the end means last.
+    /// </remarks>
+    /// <exception cref="ArgumentException">The title is empty or too long, or the position is below 1.</exception>
+    /// <exception cref="InvalidOperationException">The Angebot is not editable, or the section does not belong to it.</exception>
+    public void UpdateSection(AngebotSection section, string title, int position)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(position, 1);
+        EnsureEditable();
+
+        if (!_sections.Contains(section))
+            throw new InvalidOperationException($"The given section does not belong to Angebot {Id}.");
+
+        section.Rename(title);
+
+        // Stable: equal numbers keep the order they were added in, which is how they are displayed.
+        var ordered = _sections.Where(s => s != section).OrderBy(s => s.SortOrder).ToList();
+        ordered.Insert(Math.Min(position - 1, ordered.Count), section);
+
+        for (var index = 0; index < ordered.Count; index++)
+        {
+            ordered[index].MoveTo(index + 1);
+        }
+
+        IncrementVersion();
+    }
+
+    /// <summary>
     /// Removes a section and everything in it. <c>PermissionMatrix.md</c> §3 documents
     /// "Add/**remove** Sections &amp; Items — Inspector S", which is the evidence CLAUDE.md §2
     /// requires before a remover exists at all.

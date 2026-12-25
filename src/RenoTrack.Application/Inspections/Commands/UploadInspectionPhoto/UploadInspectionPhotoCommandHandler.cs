@@ -42,7 +42,7 @@ public sealed class UploadInspectionPhotoCommandHandler(
         lead.EnsureInspectionWorkAllowed(); // BR-16 — before any I/O, like BR-10 below
         leadRepository.RefuseCommitIfStatusChanged(lead); // BR-16, until the commit
 
-        var fileUrl = $"inspections/{inspection.Id}/{Guid.NewGuid()}{Path.GetExtension(command.FileName)}";
+        var fileUrl = $"inspections/{inspection.Id}/{Guid.NewGuid()}{PhotoContent.ExtensionOf(command.FileContent)}";
 
         var photo = inspection.AddPhoto(fileUrl, command.Caption); // BR-10 guard fires here — before any I/O
 

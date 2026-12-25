@@ -21,6 +21,7 @@ public sealed class LeadQueries(RenoTrackDbContext dbContext) : ILeadQueries
         int? assignedInspectorId,
         DateTime? createdFrom,
         DateTime? createdTo,
+        string? searchTerm,
         int page,
         int pageSize,
         CancellationToken cancellationToken)
@@ -53,6 +54,20 @@ public sealed class LeadQueries(RenoTrackDbContext dbContext) : ILeadQueries
 
         // Counted before paging is applied, so TotalCount describes the whole filtered set rather
         // than the page — which is what a client needs to render page controls.
+        if (SearchPattern.Contains(searchTerm) is { } pattern)
+        {
+            var digits = SearchPattern.PhoneDigits(searchTerm);
+
+            query = query.Where(lead =>
+                EF.Functions.Like(lead.Name, pattern, SearchPattern.Escape)
+                || (lead.Email != null && EF.Functions.Like(lead.Email, pattern, SearchPattern.Escape))
+                || (lead.Address != null && EF.Functions.Like(lead.Address, pattern, SearchPattern.Escape))
+                || (lead.Phone != null && EF.Functions.Like(lead.Phone, pattern, SearchPattern.Escape))
+                || (digits != null && lead.Phone != null && EF.Functions.Like(
+                    lead.Phone.Replace(" ", "").Replace("-", "").Replace("/", "").Replace("(", "").Replace(")", "").Replace(".", ""),
+                    digits)));
+        }
+
         var totalCount = await query.CountAsync(cancellationToken);
 
         // Newest first: Wireframe B2 is a work queue, where the most recent Lead is the one most

@@ -54,7 +54,7 @@ public class DisqualifiedLeadInspectionTests
     private Task PhotoAsync(int id) => new UploadInspectionPhotoCommandHandler(
             new UploadInspectionPhotoCommandValidator(), _inspections, _leads, _storage, _unitOfWork,
             new OwnershipValidator(), NullLogger<UploadInspectionPhotoCommandHandler>.Instance)
-        .HandleAsync(new UploadInspectionPhotoCommand(id, new MemoryStream([1]), "photo.jpg", null, InspectorId), default);
+        .HandleAsync(new UploadInspectionPhotoCommand(id, TestPhotos.Jpeg(), null, InspectorId), default);
 
     private Task CompleteAsync(int id) => new CompleteInspectionCommandHandler(
             new CompleteInspectionCommandValidator(), _inspections, _leads, _unitOfWork, _audit, new OwnershipValidator())

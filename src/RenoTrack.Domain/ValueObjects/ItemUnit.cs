@@ -11,6 +11,9 @@ namespace RenoTrack.Domain.ValueObjects;
 /// </summary>
 public sealed record ItemUnit
 {
+    /// <summary>The longest unit label. The validators, the guard here and the EF configuration read it (D109).</summary>
+    public const int MaxCodeLength = 50;
+
     /// <summary>
     /// The canonical wire/storage codes for the five standard units, exactly as written in
     /// SRS.md FR-4.3. This is also the single source of truth Infrastructure's EF Core
@@ -66,6 +69,9 @@ public sealed record ItemUnit
             throw new ArgumentException("Custom unit label is required.", nameof(label));
 
         var trimmed = label.Trim();
+        if (trimmed.Length > MaxCodeLength)
+            throw new ArgumentException($"A unit must not be longer than {MaxCodeLength} characters.", nameof(label));
+
         if (StandardCodes.Values.Contains(trimmed, StringComparer.OrdinalIgnoreCase))
         {
             throw new ArgumentException(

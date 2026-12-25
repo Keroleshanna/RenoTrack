@@ -59,7 +59,11 @@ public sealed record AngebotDetailDto(
     int? RevisesAngebotId = null,
     string? RevisesAngebotNumber = null,
     int? SupersededByAngebotId = null,
-    string? SupersededByAngebotNumber = null);
+    string? SupersededByAngebotNumber = null,
+
+    // The Project this quote became, so a converted quote links there instead of offering the
+    // conversion a second time.
+    int? ProjectId = null);
 
 public static class AngebotDetailMappingExtensions
 {

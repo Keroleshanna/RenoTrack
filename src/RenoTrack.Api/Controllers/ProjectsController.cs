@@ -86,12 +86,13 @@ public sealed class ProjectsController(
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> GetAll(
         [FromQuery] ProjectStatus? status,
+        [FromQuery] string? searchTerm = null,
         [FromQuery] int page = Pagination.FirstPage,
         [FromQuery] int pageSize = Pagination.DefaultPageSize,
         CancellationToken cancellationToken = default)
     {
         var result = await getProjectsHandler.HandleAsync(
-            new GetProjectsQuery(status, page, pageSize),
+            new GetProjectsQuery(status, page, pageSize, searchTerm),
             cancellationToken);
 
         return Ok(result);

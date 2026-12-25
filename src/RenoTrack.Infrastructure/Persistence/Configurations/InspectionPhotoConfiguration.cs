@@ -13,7 +13,7 @@ public sealed class InspectionPhotoConfiguration : IEntityTypeConfiguration<Insp
         builder.HasKey(p => p.Id);
 
         builder.Property(p => p.FileUrl).IsRequired().HasMaxLength(1000);
-        builder.Property(p => p.Caption).HasMaxLength(500);
+        builder.Property(p => p.Caption).HasMaxLength(InspectionPhoto.MaxCaptionLength);
         builder.Property(p => p.UploadedAt).IsRequired();
     }
 }

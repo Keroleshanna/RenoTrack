@@ -1,3 +1,4 @@
+using RenoTrack.Application.Common.Exceptions;
 using RenoTrack.Domain.Entities;
 
 namespace RenoTrack.Application.Common.Documents;
@@ -12,7 +13,7 @@ namespace RenoTrack.Application.Common.Documents;
 /// D113), which loads the two aggregates and calls this once, when the invoice is issued; the PDF
 /// rendered from the result is archived and never re-derived. The caller is responsible for passing
 /// the Customer of the Project the Invoice bills — neither aggregate can see the other (CLAUDE.md §2).
-/// Its refusals stay <see cref="InvalidOperationException"/> — a 409 — because every gap it names
+/// Its refusals stay <see cref="ConflictException"/> — a 409 — because every gap it names
 /// is business data an Admin can supply, unlike the generator's configuration refusal (a 500).
 /// </para>
 /// <para>
@@ -34,7 +35,7 @@ namespace RenoTrack.Application.Common.Documents;
 ///   </item>
 /// </list>
 /// <para>
-/// The refusal is an <see cref="InvalidOperationException"/> — the same type the generator throws
+/// The refusal is an <see cref="ConflictException"/> — the same type the generator throws
 /// for an incomplete company identity (D110) — whose message names the missing fields and never
 /// their values.
 /// </para>
@@ -48,7 +49,7 @@ namespace RenoTrack.Application.Common.Documents;
 /// </remarks>
 public static class InvoiceDocumentFactory
 {
-    /// <exception cref="InvalidOperationException">The invoice or customer lacks data the document requires.</exception>
+    /// <exception cref="ConflictException">The invoice or customer lacks data the document requires.</exception>
     public static InvoiceDocument Create(Invoice invoice, Customer customer, InvoiceCalendar calendar)
     {
         ArgumentNullException.ThrowIfNull(invoice);
@@ -66,10 +67,13 @@ public static class InvoiceDocumentFactory
 
         if (missing.Count > 0)
         {
-            throw new InvalidOperationException(
+            throw new ConflictException(
                 $"Invoice {invoice.InvoiceNumber} cannot be rendered as a document. Missing: "
                 + string.Join(", ", missing)
-                + ". These are never invented or recomputed for a document.");
+                + ". These are never invented or recomputed for a document.",
+                string.IsNullOrWhiteSpace(customer.Address)
+                    ? ConflictReason.CustomerAddressMissing
+                    : ConflictReason.InvoiceDataIncomplete);
         }
 
         return new InvoiceDocument(

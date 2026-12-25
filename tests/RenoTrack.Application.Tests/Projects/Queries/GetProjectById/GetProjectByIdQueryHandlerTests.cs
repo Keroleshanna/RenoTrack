@@ -1,4 +1,5 @@
 using FluentValidation;
+using RenoTrack.Application.Common;
 using RenoTrack.Application.Common.Exceptions;
 using RenoTrack.Application.Projects;
 using RenoTrack.Application.Projects.Dtos;
@@ -15,7 +16,8 @@ public class GetProjectByIdQueryHandlerTests
 
     public GetProjectByIdQueryHandlerTests()
     {
-        _handler = new GetProjectByIdQueryHandler(new GetProjectByIdQueryValidator(), _projectQueries);
+        _handler = new GetProjectByIdQueryHandler(
+            new GetProjectByIdQueryValidator(), _projectQueries, TimeProvider.System, InvoiceCalendar.ForEuropeBerlin());
     }
 
     private static ProjectDetailDto Detail(int id = 1) => new(
@@ -25,7 +27,7 @@ public class GetProjectByIdQueryHandlerTests
         AlreadyInvoiced: 8_000m, Remaining: 17_673.36m,
         Invoices:
         [
-            new ProjectInvoiceDto(11, "RE-2026-00017", 8_000m, InvoiceStatus.Sent, new DateTime(2026, 8, 15), "Abschlag 1", HasDocument: true),
+            new ProjectInvoiceDto(11, "RE-2026-00017", 8_000m, InvoiceStatus.Sent, new DateTime(2026, 8, 15), "Abschlag 1", HasDocument: true, IsOverdue: false),
         ]);
 
     [Fact]
@@ -114,7 +116,7 @@ public class GetProjectByIdQueryHandlerTests
             .ToArray();
 
         Assert.Equal(
-            ["Description", "DueDate", "GrossAmount", "HasDocument", "Id", "InvoiceNumber", "Status"],
+            ["Description", "DueDate", "GrossAmount", "HasDocument", "Id", "InvoiceNumber", "IsOverdue", "Status"],
             properties);
     }
 }

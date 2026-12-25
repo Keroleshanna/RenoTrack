@@ -27,7 +27,8 @@ public interface IProjectQueries
     /// not exist: an Inspector may look at the outcome of a Lead they worked.
     /// </para>
     /// </summary>
-    Task<ProjectDetailDto?> GetByIdAsync(int id, CancellationToken cancellationToken);
+    /// <param name="today">The date that decides which of the Project's invoices are overdue (D124).</param>
+    Task<ProjectDetailDto?> GetByIdAsync(int id, DateTime today, CancellationToken cancellationToken);
 
     /// <summary>
     /// BR-3's running total for one Project — agreed, already invoiced, and the difference — or
@@ -56,6 +57,7 @@ public interface IProjectQueries
     /// </remarks>
     Task<Common.PagedResult<ProjectListItemDto>> GetPagedAsync(
         Domain.Enums.ProjectStatus? status,
+        string? searchTerm,
         int page,
         int pageSize,
         CancellationToken cancellationToken);

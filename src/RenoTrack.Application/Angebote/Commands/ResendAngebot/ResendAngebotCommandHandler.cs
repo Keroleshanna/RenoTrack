@@ -68,7 +68,8 @@ public sealed class ResendAngebotCommandHandler(
         if (string.IsNullOrWhiteSpace(lead.Email))
         {
             throw new ConflictException(
-                $"The link for Angebot {angebot.AngebotNumber} cannot be emailed: the Lead has no email address.");
+                $"The link for Angebot {angebot.AngebotNumber} cannot be emailed: the Lead has no email address.",
+                ConflictReason.LeadHasNoEmail);
         }
 
         var current = await tokenLinkRepository.FindCurrentForAngebotAsync(angebot.Id, cancellationToken)

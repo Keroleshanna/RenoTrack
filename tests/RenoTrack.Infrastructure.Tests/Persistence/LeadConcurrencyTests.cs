@@ -485,7 +485,7 @@ public sealed class LeadConcurrencyTests(RenoTrackDbContextFixture fixture) : IA
                     new UploadInspectionPhotoCommandValidator(), inspections, leads, files, unitOfWork, ownership,
                     NullLogger<UploadInspectionPhotoCommandHandler>.Instance)
                 .HandleAsync(
-                    new UploadInspectionPhotoCommand(visit.InspectionId, new MemoryStream([1]), "late.jpg", null, visit.InspectorId), default),
+                    new UploadInspectionPhotoCommand(visit.InspectionId, new MemoryStream([0xFF, 0xD8, 0xFF, 0xE0]), null, visit.InspectorId), default),
             "reopen" => new ReopenInspectionCommandHandler(
                     new ReopenInspectionCommandValidator(), inspections, leads, unitOfWork, ownership, Audit(context))
                 .HandleAsync(new ReopenInspectionCommand(visit.InspectionId, visit.InspectorId), default),

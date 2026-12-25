@@ -4,6 +4,7 @@ namespace RenoTrack.Application.Angebote;
 public enum AngebotEditOperation
 {
     SectionAdded,
+    SectionUpdated,
     SectionRemoved,
     ItemAdded,
     ItemUpdated,

@@ -46,6 +46,9 @@ namespace RenoTrack.Domain.Entities;
 /// </summary>
 public sealed class Invoice
 {
+    /// <summary>The longest void reason. The validator, the guard here and the EF configuration read it (D109).</summary>
+    public const int MaxVoidReasonLength = 4000;
+
     /// <summary>
     /// The maximum length of <see cref="Description"/>, read by the Application validator, the
     /// guard in <see cref="Create"/> and the EF configuration alike — one definition, so the three
@@ -405,9 +408,11 @@ public sealed class Invoice
         if (string.IsNullOrWhiteSpace(reason))
             throw new ArgumentException("A void reason is required.", nameof(reason));
 
+        var voidReason = TextGuard.Fits(reason, MaxVoidReasonLength, nameof(reason));
+
         EnsureStatus(nameof(Void), InvoiceStatus.Draft, InvoiceStatus.Sent, InvoiceStatus.Overdue);
 
-        VoidReason = reason.Trim();
+        VoidReason = voidReason;
         Status = InvoiceStatus.Void;
     }
 

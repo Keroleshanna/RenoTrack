@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using RenoTrack.Domain.Entities;
+using RenoTrack.Domain.ValueObjects;
 using RenoTrack.Infrastructure.Persistence.ValueConverters;
 
 namespace RenoTrack.Infrastructure.Persistence.Configurations;
@@ -25,13 +26,13 @@ public sealed class AngebotItemConfiguration : IEntityTypeConfiguration<AngebotI
         builder.HasKey(i => i.Id);
 
         builder.Property(i => i.CatalogItemId);
-        builder.Property(i => i.Description).IsRequired().HasMaxLength(500);
-        builder.Property(i => i.Specification).HasMaxLength(4000);
+        builder.Property(i => i.Description).IsRequired().HasMaxLength(AngebotItem.MaxDescriptionLength);
+        builder.Property(i => i.Specification).HasMaxLength(AngebotItem.MaxSpecificationLength);
         builder.Property(i => i.Quantity).HasColumnType("decimal(18,2)").IsRequired();
 
         builder.Property(i => i.Unit)
             .HasConversion(new ItemUnitConverter())
-            .HasMaxLength(50)
+            .HasMaxLength(ItemUnit.MaxCodeLength)
             .IsRequired();
 
         builder.Property(i => i.UnitPrice)

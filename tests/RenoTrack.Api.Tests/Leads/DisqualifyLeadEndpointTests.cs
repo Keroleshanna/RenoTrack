@@ -224,7 +224,7 @@ public sealed class DisqualifyLeadEndpointTests(RenoTrackApiFactory factory)
         var visit = $"/api/v1/inspections/{inspectionId}";
         using var photo = new MultipartFormDataContent
         {
-            { new ByteArrayContent([1, 2, 3]) { Headers = { ContentType = new MediaTypeHeaderValue("image/jpeg") } }, "file", "late.jpg" },
+            { new ByteArrayContent(Inspections.TestPhotos.Jpeg) { Headers = { ContentType = new MediaTypeHeaderValue("image/jpeg") } }, "file", "late.jpg" },
         };
         var secondInspectorId = await factory.GetUserIdAsync(RenoTrackApiFactory.SecondInspectorEmail);
 
@@ -264,7 +264,7 @@ public sealed class DisqualifyLeadEndpointTests(RenoTrackApiFactory factory)
         var visit = $"/api/v1/inspections/{inspectionId}";
         using var photo = new MultipartFormDataContent
         {
-            { new ByteArrayContent([1, 2, 3]) { Headers = { ContentType = new MediaTypeHeaderValue("image/jpeg") } }, "file", "late.jpg" },
+            { new ByteArrayContent(Inspections.TestPhotos.Jpeg) { Headers = { ContentType = new MediaTypeHeaderValue("image/jpeg") } }, "file", "late.jpg" },
         };
 
         var response = action switch

@@ -23,6 +23,9 @@ public sealed class AngebotSection
 {
     private readonly List<AngebotItem> _items = [];
 
+    /// <summary>The longest title. The validators, this guard and the EF configuration all read it (D109).</summary>
+    public const int MaxTitleLength = 200;
+
     public int Id { get; private set; }
     public string Title { get; private set; }
     public int SortOrder { get; private set; }
@@ -36,9 +39,19 @@ public sealed class AngebotSection
         if (string.IsNullOrWhiteSpace(title))
             throw new ArgumentException("Section title is required.", nameof(title));
 
-        Title = title.Trim();
+        Title = TextGuard.Fits(title, MaxTitleLength, nameof(title));
         SortOrder = sortOrder;
     }
+
+    internal void Rename(string title)
+    {
+        if (string.IsNullOrWhiteSpace(title))
+            throw new ArgumentException("Section title is required.", nameof(title));
+
+        Title = TextGuard.Fits(title, MaxTitleLength, nameof(title));
+    }
+
+    internal void MoveTo(int sortOrder) => SortOrder = sortOrder;
 
     internal AngebotItem AddItem(
         string description,

@@ -6,6 +6,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.IdentityModel.Tokens;
+using RenoTrack.Application.Dashboard;
 using RenoTrack.Application.Angebote;
 using RenoTrack.Application.CatalogItems;
 using RenoTrack.Application.Common.Interfaces;
@@ -105,6 +106,8 @@ public static class DependencyInjection
         services.AddScoped<IAngebotQueries, AngebotQueries>();
         services.AddScoped<IAngebotReviewCommentQueries, AngebotReviewCommentQueries>();
         services.AddScoped<ILeadQueries, LeadQueries>();
+        services.AddScoped<ILeadTimelineQueries, LeadTimelineQueries>();
+        services.AddScoped<IDashboardQueries, DashboardQueries>();
         services.AddScoped<IProjectQueries, ProjectQueries>();
         services.AddScoped<IInvoiceQueries, InvoiceQueries>();
         services.AddScoped<IInspectionQueries, InspectionQueries>();

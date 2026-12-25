@@ -14,6 +14,9 @@ namespace RenoTrack.Domain.Entities;
 /// </summary>
 public sealed class InspectionPhoto
 {
+    /// <summary>The longest caption. The validator, the guard and the column all use this number (D109).</summary>
+    public const int MaxCaptionLength = 500;
+
     public int Id { get; private set; }
     public string FileUrl { get; private set; }
     public string? Caption { get; private set; }

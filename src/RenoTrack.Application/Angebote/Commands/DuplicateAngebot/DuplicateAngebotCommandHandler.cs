@@ -66,7 +66,7 @@ public sealed class DuplicateAngebotCommandHandler(
         // become a second route around "one non-terminal Angebot per Lead".
         if (await angebotRepository.HasActiveAngebotForLeadAsync(command.TargetLeadId, cancellationToken))
         {
-            throw new ConflictException($"Lead {command.TargetLeadId} already has an active Angebot.");
+            throw new ConflictException($"Lead {command.TargetLeadId} already has an active Angebot.", ConflictReason.LeadHasActiveAngebot);
         }
 
         var angebotNumber = await numberGenerator.NextAngebotNumberAsync(DateTime.UtcNow.Year, cancellationToken);

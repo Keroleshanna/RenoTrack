@@ -4,6 +4,7 @@ using RenoTrack.Application.Common;
 using RenoTrack.Application.Common.Exceptions;
 using RenoTrack.Application.Common.Interfaces;
 using RenoTrack.Domain.Entities;
+using RenoTrack.Domain.Enums;
 
 namespace RenoTrack.Application.Angebote.Queries.GetAngebotById;
 
@@ -28,6 +29,7 @@ namespace RenoTrack.Application.Angebote.Queries.GetAngebotById;
 /// </remarks>
 public sealed class GetAngebotByIdQueryHandler(
     IAngebotRepository angebotRepository,
+    IAngebotQueries angebotQueries,
     ICatalogItemQueries catalogItemQueries,
     IOwnershipValidator ownershipValidator) : IQueryHandler<GetAngebotByIdQuery, AngebotDetailDto>
 {
@@ -53,6 +55,11 @@ public sealed class GetAngebotByIdQueryHandler(
             : (HashSet<int>)await catalogItemQueries
                 .GetAngebotItemIdsWithCatalogEntryAsync(itemIds, cancellationToken);
 
-        return angebot.ToDetailDto(savedToCatalog);
+        // Only an accepted Angebot can have become a Project (BR-2), so no other state asks.
+        var projectId = angebot.Status == AngebotStatus.CustomerApproved
+            ? await angebotQueries.GetProjectIdAsync(angebot.Id, cancellationToken)
+            : null;
+
+        return angebot.ToDetailDto(savedToCatalog) with { ProjectId = projectId };
     }
 }
