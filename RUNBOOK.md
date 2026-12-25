@@ -9,6 +9,8 @@
 | `api/` | The API, with the Dashboard inside it (`wwwroot/`) | `dotnet RenoTrack.Api.dll` |
 | `website/` | The customer pages and the public website | `dotnet RenoTrack.Website.dll` |
 | `provisioning/` | Creates the roles and the first Admin | `dotnet RenoTrack.AccountProvisioning.dll` |
+| `operations/` | Windows scripts: scheduled backup and restore test (§4) | PowerShell |
+| `email-check/` | Sends one test message to the company itself (§9) | `dotnet RenoTrack.EmailCheck.dll` |
 | `migrations/` | Applies schema changes | `efbundle-win-x64.exe` or `efbundle-linux-x64` |
 
 **What is never in it, and must live outside the application folders:** secrets, the content pack, uploaded photos and issued invoices (`FileStorage:RootPath`), and the Website's Data Protection keys.
@@ -118,30 +120,37 @@ The API starts only on a database whose migrations match its version exactly. So
 
 **From the Dashboard** (Verwaltung, "Datensicherung"), once `Backup:TargetPath` and `Backup:StagingPath` are set. It writes a `.bak` and a `.zip` of the files, in the right order, and says whether SQL Server could read the backup back. "Not checked" means that the runtime login may not do that; check it with the deployment login as in the script below. The page warns when the newest backup in that folder is older than `Backup:WarnAfterDays`.
 
-**On a schedule.** The application has no timer, on purpose (D136). Use the operating system's. On Windows, save this as `backup.ps1` outside the package, adapt the first four lines, and run it daily with the Task Scheduler under an account that may back up the database and read the files:
+**On a schedule.** The application has no timer, on purpose (D136). On Windows, `operations/Register-RenoTrackBackup.ps1` adds a daily task to the Task Scheduler.
 
-```powershell
-$server = "localhost"; $database = "RenoTrack"
-$files  = "D:\RenoTrack\files"
-$staging = "D:\RenoTrack\staging"    # SQL Server's service account must be able to write here
-$target = "\\nas\renotrack"          # another machine
-$ErrorActionPreference = "Stop"
-$stamp = Get-Date -Format "yyyyMMdd-HHmmss"
-$bak = Join-Path $staging "scheduled-$database-$stamp.bak"
+1. Create a Windows account only for this, for example `FIRMA\svc-renotrack-backup`. Give it "Log on as a batch job", read access to the files, and write access to the staging and the target folder. The target belongs on another machine.
+2. Give SQL Server's service account write access to the staging folder, and the new account the rights to back up and to read a backup back:
 
-sqlcmd -S $server -E -b -Q "BACKUP DATABASE [$database] TO DISK = N'$bak' WITH INIT, CHECKSUM"
-if ($LASTEXITCODE -ne 0) { throw "The backup failed." }
-sqlcmd -S $server -E -b -Q "RESTORE VERIFYONLY FROM DISK = N'$bak' WITH CHECKSUM"
-if ($LASTEXITCODE -ne 0) { throw "The backup cannot be read back." }
-Copy-Item $bak $target; Remove-Item $bak
-
-# The files after the database, never before it.
-robocopy $files (Join-Path $target "files") /E /R:2 /W:5
-if ($LASTEXITCODE -ge 8) { throw "Copying the files failed." }
-exit 0
+```sql
+CREATE LOGIN [FIRMA\svc-renotrack-backup] FROM WINDOWS;
+ALTER SERVER ROLE dbcreator ADD MEMBER [FIRMA\svc-renotrack-backup];
+USE [RenoTrack];
+CREATE USER [FIRMA\svc-renotrack-backup] FOR LOGIN [FIRMA\svc-renotrack-backup];
+ALTER ROLE db_backupoperator ADD MEMBER [FIRMA\svc-renotrack-backup];
 ```
 
-`robocopy /E` adds and never deletes, so an invoice removed by mistake is still in the copy. The script does not delete old `.bak` files; decide how long to keep them. **It has not been run on a production machine.** Run it once by hand and restore the result before relying on it.
+3. Copy `operations/` to a folder that updates do not replace, and which only administrators can write to. In a PowerShell window started as administrator:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\Register-RenoTrackBackup.ps1 -Account FIRMA\svc-renotrack-backup -At 21:00 `
+  -FilesPath D:\RenoTrack\files -StagingPath D:\RenoTrack\staging -TargetPath \\nas\renotrack
+```
+
+4. Start it once and wait for the result. `0` means that the backup was written and read back.
+
+```powershell
+Start-ScheduledTask -TaskName 'RenoTrack Backup'
+(Get-ScheduledTaskInfo -TaskName 'RenoTrack Backup').LastTaskResult
+```
+
+5. Set the API's `Backup:TargetPath` to the same target, `Backup:Keep` to the same number (14), and `Backup:WarnAfterDays` to `2`. The Dashboard then lists these backups and warns when they stop.
+6. Run the restore test below.
+
+If the result is not `0`, run `Backup-RenoTrack.ps1` by hand with the same arguments under that account. It names the reason. Each archive holds all files, so plan for 14 times their size.
 
 **To restore** (with the applications stopped, using the deployment login):
 
@@ -151,13 +160,20 @@ sqlcmd -S <server> -E -b -Q "RESTORE DATABASE [RenoTrack] FROM DISK = N'<file>.b
 
 Then put the files back into `FileStorage:RootPath` without deleting what is there, and start the package that belongs to that database. `WITH REPLACE` overwrites the database: **back up the current one first**, even if it is damaged. Read §5 before restoring a database that customers have worked with.
 
-**A backup nobody has restored is not a backup.** Before going live, and regularly afterwards:
+**A backup nobody has restored is not a backup.** Before going live, and then every quarter:
 
-1. Restore the database under another name, and the files into another directory.
-2. Start the API from the same package against those copies, on a machine customers cannot reach. **Point its email settings at a test mail server**: this copy holds real customers' addresses.
+```powershell
+powershell -ExecutionPolicy Bypass -File .\Test-RenoTrackRestore.ps1 -BackupPath \\nas\renotrack -StagingPath D:\RenoTrack\staging
+```
+
+It takes the newest backup, restores it **as a new database** `RenoTrack_RestoreTest`, has SQL Server check it, unpacks the files into a new folder, and checks that every photo and every invoice is there. It cannot overwrite the real database or the real files. At the end it deletes both copies. Compare the numbers it prints with the Dashboard, and write down how long it took. The account needs the `dbcreator` role; a test server is better than the production server.
+
+**Once before going live, also open the copy with the application:**
+
+1. Run the same command with `-Keep -RehearsalFilesPath D:\RenoTrack\restore-test`.
+2. Start the API from the same package on another port, with `ConnectionStrings__RenoTrackDb` naming `RenoTrack_RestoreTest` and `FileStorage__RootPath` naming that folder, where customers cannot reach it. **Point its email settings at a test mail server**: this copy holds real customers' addresses.
 3. Sign in, open a Project, and download an issued invoice's PDF.
-4. Write down how long it took. That is your real recovery time.
-5. Delete the copies. They contain personal data.
+4. Stop it, then delete the copy: `DROP DATABASE [RenoTrack_RestoreTest]` and the folder. They hold personal data.
 
 ---
 
@@ -209,3 +225,29 @@ The warning "published without the Dashboard" means that `api/wwwroot` is missin
 The Website signs its forms with keys that ASP.NET Core stores in the home directory of the account it runs under: `%LOCALAPPDATA%\ASP.NET\DataProtection-Keys` on Windows, `~/.aspnet/DataProtection-Keys` on Linux. Run it under a dedicated account whose home directory survives restarts and updates, and keep that account when updating. Under IIS, turn on "Load User Profile".
 
 If the keys are lost, nothing is damaged, but a customer who had the accept or decline page open gets an error when sending it and must reload the page.
+
+---
+
+## 9. Test the company's mailbox
+
+Do this before the first customer gets an email. The tool uses the API's own `Email__…` settings and can write only to `Email:AdminRecipients` and `Email:FromAddress`. `Email__Enabled` may still be `false`.
+
+1. In a PowerShell window, set the settings. The password goes in without being shown:
+
+```powershell
+$env:Email__Host = 'smtp.example.de'; $env:Email__Port = '587'; $env:Email__SecurityMode = 'StartTls'
+$env:Email__FromAddress = 'angebote@example.de'; $env:Email__FromDisplayName = '<company>'
+$env:Email__AdminRecipients__0 = 'buero@example.de'
+$env:Email__Username = 'angebote@example.de'
+$env:Email__Password = [Net.NetworkCredential]::new('', (Read-Host 'Password' -AsSecureString)).Password
+```
+
+2. Show the settings. This sends nothing: `dotnet email-check/RenoTrack.EmailCheck.dll`
+3. Send one message: `dotnet email-check/RenoTrack.EmailCheck.dll --to buero@example.de`
+4. Check that it is in the inbox and not in the spam folder, that the sender's name and the umlauts are right, and that a reply goes to the right address.
+5. Add a **private address of your own at another provider** to `Email__AdminRecipients__1` and send one there too. Open the message's headers: `spf`, `dkim` and `dmarc` should all say `pass`. If not, the domain's DNS records are missing something, and customers will find your invoices in their spam folder.
+6. Close the window, so the password is gone from the environment.
+
+Exit codes: 0 done, 1 wrong usage or a refused address, 2 a setting is missing, 3 not sent, with the reason.
+
+**With a Microsoft 365 mailbox, read this first.** Microsoft starts switching off signing in with a password for sending at the end of January 2027; an administrator can get an exemption until 31 March 2027. RenoTrack signs in with a password (D148). Use a relay or a mail provider that keeps accepting one, or have OAuth built first.

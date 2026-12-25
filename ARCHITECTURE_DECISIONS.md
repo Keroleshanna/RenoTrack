@@ -3809,7 +3809,7 @@ A duplicate email is 409 "An account with this email already exists.", compared 
 
 ---
 
-## Dashboard Review, December 2026 — D122 to D143
+## Dashboard Review, December 2026 — D122 to D149
 
 **What this block is.** An independent review of the Dashboard found 3 critical, 16 high, 24 medium and 21 low issues (C1–C3, H1–H16, M1–M24, L1–L21). The Product Owner ordered all of them fixed. The decisions taken on the way are recorded here, one entry each. **None of them needs a migration.**
 
@@ -3987,3 +3987,68 @@ What a customer says in a second phone call had no place to go before the visit.
 
 **The previous text is not kept, and this was accepted with the decision.** The customer's own words from the website form can be replaced. The audit entry `LeadNotesUpdated` names who and when, and holds neither text, for D87's reason about personal data in the log. The dialog says so before anything is saved. Two Admins editing the same notes at once: the last one wins, as for the contact details.
 
+---
+
+## D144 — The Server Makes the Photo Previews
+
+**Date:** 2026-12-25. **Status:** Accepted. Closes "Server-side thumbnails" in `NEXT_STEPS.md` §8l. `GET /api/v1/inspections/{id}/photos/{photoId}/thumbnail` answers with a JPEG of at most 480 px, under the same ownership rule as the photo itself. It is made on first request, stored under `thumbnails/`, and made again when it is missing. **A thumbnail is a cache, never evidence:** if it cannot be made or stored, the original is served, and deleting the folder loses nothing. The size in the picture's header is checked before anything is decoded (64 megapixels), and two are made at a time, so one upload cannot take the server's memory. SkiaSharp was already in the solution for the media tool.
+
+The Dashboard loads the full size only for the photo being looked at.
+
+---
+
+## D145 — The Dashboard Carries the Company's Name and Logo
+
+**Date:** 2026-12-25. **Status:** Accepted. `Branding:CompanyName` and `Branding:LogoPath` are optional deployment configuration, served by the anonymous `GET /api/v1/branding` and `/branding/logo`, because the sign-in page needs them. Not `CompanyLegalIdentity`: that is what an invoice must print, and it is not public. **SVG is refused** because it can carry script. The file is recognised by its content, like a photo (D126). A broken logo costs the logo and logs a warning; it never costs the start or the sign-in. Colours stay the product's: they are contrast-checked as a set (D140).
+
+---
+
+## D146 — Security Settings Reviewed Before Launch
+
+**Date:** 2026-12-25. **Status:** Accepted. The review of `TrustedForwarders`, CSP and sessions changed this:
+
+- **The Website sends HSTS behind a proxy.** `UseHsts` ran before `UseForwardedHeaders`, so it never did (`NEXT_STEPS.md` §8i). Same order as the API now, with the same kind of test.
+- **A `/0` in `TrustedForwarders:KnownNetworks` stops the start** in both applications. It trusts every caller's own word about its address, which switches off every rate limit. This answers the revisit trigger recorded in Phase 11.
+- **A customer token page has a content policy of its own**, stricter than the marketing pages' (D103): no script, nothing from another origin.
+- **Every API answer is `no-store`** unless its endpoint says otherwise. They carry access tokens and customer data.
+- **A signing key with fewer than ten different characters is refused.** `changeme` repeated passed the length check.
+- The packaged Dashboard also sends `Permissions-Policy`.
+
+**Looked at and left as it is:** `refresh` and `logout` have no rate limit, because their credential is 256 random bits (D128). The refresh token stays in the tab's `sessionStorage`, which a script on the page could read; the content policy is what keeps such a script out. An issued access token lives until it expires (D117). `AllowedHosts` ships as `*` and belongs in the deployment's configuration.
+
+---
+
+## D147 — The Backup Scripts Are Part of the Package, and Tested
+
+**Date:** 2026-12-25. **Status:** Accepted. The runbook held a script to copy by hand. **It named its files differently from what the Dashboard looks for, so a schedule that worked would still have shown "overdue".** `tools/operations` replaces it with three Windows PowerShell 5.1 scripts that need no extra tool:
+
+- `Backup-RenoTrack.ps1` does what the Dashboard's button does (D136), with the same names and the same retention.
+- `Test-RenoTrackRestore.ps1` restores a backup **as a new database** and checks that every photo and invoice it names is in the archive. It never uses `REPLACE`, and refuses an existing database and the original's own name. It deletes the copy afterwards, because it holds personal data.
+- `Register-RenoTrackBackup.ps1` adds the daily task.
+
+They run in CI against LocalDB under Windows PowerShell, and again from the finished package. D136 stands: the application itself has no timer.
+
+---
+
+## D148 — An Email Check That Can Only Write to the Company
+
+**Date:** 2026-12-25. **Status:** Accepted. `email-check/` in the package reads the API's own `Email` settings and sends one fixed message through the application's own transport (`SmtpTransport`). Without an argument it sends nothing. **The recipient must be one of `Email:AdminRecipients` or the sender itself**, checked before a connection is opened. It opens no database, so it knows no customer.
+
+**Known limit: the transport signs in with a user name and password.** Microsoft begins switching that off for Exchange Online at the end of January 2027, with an exemption on request until 31 March 2027. With a Microsoft 365 mailbox the company needs a relay or another provider, or OAuth has to be built first. Revisit when the mailbox is known (SRS OQ-3b).
+
+---
+
+## D149 — No Search Index: Measured, Not Needed
+
+**Date:** 2026-12-25. **Status:** Accepted. Measured on the published build and SQL Server 2022, on data made up for the purpose. Median of six requests:
+
+| | 10,000 enquiries, 12,000 invoices | 100,000 enquiries, 120,000 invoices |
+|---|---|---|
+| Search across everything (Admin) | 0.26–0.47 s | 1.9–2.5 s |
+| Search in the enquiries list | 0.12–0.22 s | 0.55–0.72 s |
+| Lists without a search | under 0.03 s | under 0.09 s |
+| One record and its history | under 0.01 s | under 0.01 s |
+
+**An ordinary index would not help.** The search finds a word anywhere in a name, so SQL Server reads every row, and the time goes into comparing text, not into reading. No list lacks an index either.
+
+**The fast alternative was tried and rejected.** Comparing in a binary collation is ten times faster, but then "Strasse" no longer finds "Straße", and a German address search needs that. **Revisit** at about 30,000 enquiries, or when a search takes more than a second: then a stored, normalised search column that keeps ß = ss, or full-text search.
