@@ -6,7 +6,7 @@ using RenoTrack.Infrastructure.TokenLinks;
 namespace RenoTrack.Infrastructure.Tests.Email;
 
 /// <summary>
-/// Enforces the copy freeze (S1-2, <c>PHASE9_PROGRESS.md</c> "Slice 1 — approved email copy").
+/// Enforces the copy freeze approved in Phase 9 Slice 1.
 ///
 /// <para><b>Every template is asserted against its complete body, never a substring.</b> A
 /// contains-check would let a silent reword pass, which is exactly what the freeze exists to

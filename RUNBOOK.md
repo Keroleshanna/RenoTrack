@@ -1,6 +1,6 @@
 # RUNBOOK.md — Installing and Operating the RenoTrack Runtime Package
 
-**Status:** Living document, introduced with the runtime package (**D119**). It is shipped inside every package. It names no company, host or provider: every value in `<angle brackets>` is yours. The settings themselves are listed in the repository's `DEPLOYMENT_CONFIGURATION.md`.
+**Status:** Living document, introduced with the runtime package (**D119**). It is shipped inside every package. It names no company, host or provider: every value in `<angle brackets>` is yours. The settings themselves are listed in `DEPLOYMENT_CONFIGURATION.md`, in the package's `configuration/` folder.
 
 **What the package is.** CI builds `renotrack-<commit>` from a clean checkout. Deploy the one from the run on `main`; packages built for a pull request are for testing. GitHub deletes artifacts after a while, so **keep your own copy of every package you deploy**: a rollback needs it.
 
@@ -11,6 +11,7 @@
 | `provisioning/` | Creates the roles and the first Admin | `dotnet RenoTrack.AccountProvisioning.dll` |
 | `operations/` | Windows scripts: scheduled backup and restore test (§4) | PowerShell |
 | `email-check/` | Sends one test message to the company itself (§9) | `dotnet RenoTrack.EmailCheck.dll` |
+| `configuration/` | Settings templates and the list of all settings | – |
 | `migrations/` | Applies schema changes | `efbundle-win-x64.exe` or `efbundle-linux-x64` |
 
 **What is never in it, and must live outside the application folders:** secrets, the content pack, uploaded photos and issued invoices (`FileStorage:RootPath`), and the Website's Data Protection keys.
@@ -24,9 +25,9 @@
 - [ ] A SQL Server and an **empty database**, created beforehand.
 - [ ] Two database logins: a **deployment** login that may change the schema, and a **runtime** login that may only read and write data. The API never needs more.
 - [ ] A durable, backed-up directory for `FileStorage:RootPath`. It holds every issued invoice, and an issued invoice is never generated again.
-- [ ] A TLS certificate and a reverse proxy, or certificates on both applications (§7).
+- [ ] A TLS certificate for both host names. On Windows, IIS holds it (2.7); elsewhere a reverse proxy does (§7).
 - [ ] Two host names: one for staff (API and Dashboard), one for customers (Website).
-- [ ] The settings in `DEPLOYMENT_CONFIGURATION.md`, as environment variables or from a secret store.
+- [ ] On Windows: IIS and the **ASP.NET Core 10 Hosting Bundle**, which contains the runtime. Install IIS first.
 
 ---
 
@@ -78,7 +79,78 @@ Exit codes: 0 done, 1 wrong usage, 2 database not ready, 3 refused, 4 password t
 
 **2.5 Close that terminal**, so the deployment login is gone from the environment.
 
-**2.6 Start both applications** with the runtime login and `ASPNETCORE_ENVIRONMENT=Production`, **each from its own folder**. Started from any other folder, it can answer style sheets and scripts with empty files.
+**2.6 Fill in the settings.** Copy the two templates and edit the copies, not the templates:
+
+```powershell
+$release = 'D:\RenoTrack\releases\<commit>'
+Copy-Item "$release\configuration\api.template.json" "$release\api\appsettings.Production.json"
+Copy-Item "$release\configuration\website.template.json" "$release\website\appsettings.Production.json"
+```
+
+In a JSON file every `\` in a path is written `\\`. The signing key is a random value nobody needs to know:
+
+```powershell
+$bytes = New-Object byte[] 48; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes); [Convert]::ToBase64String($bytes)
+```
+
+The company's name, contact details, Impressum and Datenschutz for the customer pages go into the content folder that `ContentPack:RootPath` names. `configuration/CONTENT_PACK.md` describes its two files. Without `Site` in it, there is no marketing website, only the customer pages.
+
+Keep a copy of both filled-in files in the company's password store: a rebuilt server needs them.
+
+**2.7 Start both applications.** An application runs as Production unless it is told otherwise.
+
+**On Windows, with IIS.** IIS answers the browser itself, so there is no reverse proxy to configure. In a **Windows PowerShell** window (not PowerShell 7) started as administrator:
+
+```powershell
+Import-Module WebAdministration
+$release = 'D:\RenoTrack\releases\<commit>'
+$certificate = '<thumbprint of the certificate in Local Computer, Personal>'
+$sites = @(
+  @{ Name = 'RenoTrackApi';     Folder = 'api';     HostName = '<staff host>' },
+  @{ Name = 'RenoTrackWebsite'; Folder = 'website'; HostName = '<customer host>' })
+
+foreach ($site in $sites) {
+  New-WebAppPool -Name $site.Name
+  $pool = "IIS:\AppPools\$($site.Name)"
+  Set-ItemProperty $pool -Name managedRuntimeVersion -Value ''
+  Set-ItemProperty $pool -Name startMode -Value AlwaysRunning
+  Set-ItemProperty $pool -Name processModel.idleTimeout -Value ([TimeSpan]::Zero)
+  Set-ItemProperty $pool -Name processModel.loadUserProfile -Value $true
+
+  $folder = "$release\$($site.Folder)"
+  icacls $folder /grant "IIS AppPool\$($site.Name):(OI)(CI)RX"
+  # Administrators, SYSTEM and the application itself; nobody else.
+  icacls "$folder\appsettings.Production.json" /inheritance:r /grant '*S-1-5-32-544:F' '*S-1-5-18:F' "IIS AppPool\$($site.Name):R"
+
+  New-Website -Name $site.Name -PhysicalPath $folder -ApplicationPool $site.Name -HostHeader $site.HostName -Port 443 -Ssl -SslFlags 1
+  (Get-WebBinding -Name $site.Name -Protocol https).AddSslCertificate($certificate, 'My')
+  New-WebBinding -Name $site.Name -Protocol http -Port 80 -HostHeader $site.HostName
+  # IIS would log full paths, and the paths of customers' links are their credentials (§7).
+  Set-ItemProperty "IIS:\Sites\$($site.Name)" -Name logFile.enabled -Value $false
+}
+icacls 'D:\RenoTrack\files' /grant 'IIS AppPool\RenoTrackApi:(OI)(CI)M'
+# The content folder, and for the Dashboard's backup button also the staging and the target folder:
+icacls 'D:\RenoTrack\content' /grant 'IIS AppPool\RenoTrackWebsite:(OI)(CI)RX'
+icacls 'D:\RenoTrack\staging' /grant 'IIS AppPool\RenoTrackApi:(OI)(CI)M'
+```
+
+- **The database login without a password:** `Server=<server>;Database=RenoTrack;Trusted_Connection=True;TrustServerCertificate=True`. If SQL Server runs on the same machine, the login is `IIS AppPool\RenoTrackApi`; on another machine it is this server's computer account, `<DOMAIN>\<SERVER>$`.
+
+```sql
+CREATE LOGIN [IIS AppPool\RenoTrackApi] FROM WINDOWS;
+USE [RenoTrack];
+CREATE USER [IIS AppPool\RenoTrackApi] FOR LOGIN [IIS AppPool\RenoTrackApi];
+ALTER ROLE db_datareader ADD MEMBER [IIS AppPool\RenoTrackApi];
+ALTER ROLE db_datawriter ADD MEMBER [IIS AppPool\RenoTrackApi];
+-- Only for the Dashboard's backup button:
+ALTER ROLE db_backupoperator ADD MEMBER [IIS AppPool\RenoTrackApi];
+```
+
+- **The Website calls the API on the same server.** Add `127.0.0.1 <staff host>` to `C:\Windows\System32\drivers\etc\hosts`, set `PublicApi:BaseUrl` to `https://<staff host>`, and set the API's `TrustedForwarders:KnownProxies` to `[ "127.0.0.1" ]`. Otherwise all customers share one rate limit.
+- **Do not install IIS's "WebDAV Publishing".** It answers PUT and DELETE itself, and saving in the Dashboard fails with 405.
+- **Errors** are in the Event Viewer under Windows Logs, Application. If a site answers 500.30, the reason is there, and §6 explains it.
+
+**Anywhere else**, start each application **from its own folder**. Started from any other folder, it can answer style sheets and scripts with empty files. How they are kept running (systemd, for example) is the host's decision.
 
 ```powershell
 cd <package>/api; dotnet RenoTrack.Api.dll
@@ -88,9 +160,7 @@ cd <package>/api; dotnet RenoTrack.Api.dll
 cd <package>/website; dotnet RenoTrack.Website.dll
 ```
 
-How they are kept running (a Windows service, IIS, systemd) is the host's decision.
-
-**2.7 Check.**
+**2.8 Check.**
 
 - [ ] `https://<staff host>/` shows the sign-in page, and the Admin can sign in.
 - [ ] Reloading `https://<staff host>/benutzer` keeps the page.
@@ -110,7 +180,23 @@ The API starts only on a database whose migrations match its version exactly. So
 3. **Back up the database** (§4).
 4. Run the new package's migration bundle (2.1, 2.2). If the release has no new migration, it changes nothing.
 5. Run `initialize-roles`. It changes nothing when the roles exist.
-6. Start the new API and Website with the same configuration, and repeat the checks in 2.7.
+6. Copy both `appsettings.Production.json` files into the new package.
+7. Start the new API and Website, and repeat the checks in 2.8.
+
+With IIS, step 2 is `Stop-Website` and `Stop-WebAppPool` for both names. Steps 6 and 7 are:
+
+```powershell
+foreach ($site in @{ Name = 'RenoTrackApi'; Folder = 'api' }, @{ Name = 'RenoTrackWebsite'; Folder = 'website' }) {
+  $folder = "$release\$($site.Folder)"
+  Copy-Item "$oldRelease\$($site.Folder)\appsettings.Production.json" $folder
+  icacls $folder /grant "IIS AppPool\$($site.Name):(OI)(CI)RX"
+  icacls "$folder\appsettings.Production.json" /inheritance:r /grant '*S-1-5-32-544:F' '*S-1-5-18:F' "IIS AppPool\$($site.Name):R"
+  Set-ItemProperty "IIS:\Sites\$($site.Name)" -Name physicalPath -Value $folder
+  Start-WebAppPool $site.Name; Start-Website $site.Name
+}
+```
+
+`$release` is the new package and `$oldRelease` the running one. Rolling back (§5) is the same with the two exchanged.
 
 ---
 
@@ -212,6 +298,8 @@ The warning "published without the Dashboard" means that `api/wwwroot` is missin
 
 ## 7. Reverse proxy and forwarded headers
 
+With IIS as in 2.7 there is no proxy, and only the lines about the Website and about logging apply. IIS's own request log records full paths, so 2.7 turns it off for both sites: the Website's calls to the API carry the same paths.
+
 - The proxy ends TLS, redirects HTTP to HTTPS, passes on the original `Host`, and sets `X-Forwarded-For` and `X-Forwarded-Proto` itself instead of trusting the visitor's.
 - **`TrustedForwarders` in both applications names that proxy**, and nothing wider. Without it the API sends no `Strict-Transport-Security`, and all customers share one rate limit.
 - **The Website should call the API directly** (`PublicApi:BaseUrl` with an internal HTTPS address), not through the public proxy. Each application reads one forwarding step only, so a second proxy in between can put all customers into one rate limit. Also add the Website's own address to the API's `TrustedForwarders`.
@@ -251,3 +339,19 @@ $env:Email__Password = [Net.NetworkCredential]::new('', (Read-Host 'Password' -A
 Exit codes: 0 done, 1 wrong usage or a refused address, 2 a setting is missing, 3 not sent, with the reason.
 
 **With a Microsoft 365 mailbox, read this first.** Microsoft starts switching off signing in with a password for sending at the end of January 2027; an administrator can get an exemption until 31 March 2027. RenoTrack signs in with a password (D148). Use a relay or a mail provider that keeps accepting one, or have OAuth built first.
+
+---
+
+## 10. Before the first real customer
+
+Everything here happens on the company's server or belongs to the company. In this order:
+
+- [ ] §2 done, and every check in 2.8 passed.
+- [ ] The API's startup warnings read. Each one names a setting left empty on purpose.
+- [ ] The mailbox test arrived, also at another provider (§9).
+- [ ] The scheduled backup ran once, and its restore test passed (§4).
+- [ ] One complete trial run with a made-up customer and **your own email address**: enquiry, visit with a photo, Angebot, accept it through the emailed link, project, invoice, payment. Compare the name, tax number and IBAN on the invoice PDF with the company's papers.
+- [ ] The tax adviser has seen that PDF (`INVOICING_OPEN_QUESTIONS.md` in the repository, above all the retention notice for private customers).
+- [ ] Impressum and Datenschutz open on the customer host.
+- [ ] **Start with an empty database.** The trial's Angebot and invoice took numbers, and an invoice is never deleted. Do the trial with a database and a file folder of its own. Then repeat 2.1 to 2.5 and the SQL commands of 2.7 for the real database, and change the connection string and `FileStorage:RootPath`.
+- [ ] The Inspectors' accounts are created under "Benutzer", and each of them has signed in once.

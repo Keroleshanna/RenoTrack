@@ -145,8 +145,8 @@ public sealed class PublicController(
     /// deliberately indistinguishably. 410 means the link genuinely expired.
     /// </para>
     /// <para>
-    /// <b>Bank details are absent</b>, though Wireframe A4 shows them: no document defines where the
-    /// company's IBAN/BIC live (G-5). A4's "[ Download PDF ]" is the action below, and
+    /// <b>Bank details are absent</b>, though Wireframe A4 shows them: they are printed on the PDF
+    /// when <c>CompanyLegalIdentity:Iban</c> is configured (D151). A4's "[ Download PDF ]" is the action below, and
     /// <c>documentAvailable</c> tells the page whether to offer it (D114). The VAT is still a total:
     /// the per-rate lines (D111) are printed on the PDF, and this read was deliberately not widened.
     /// </para>

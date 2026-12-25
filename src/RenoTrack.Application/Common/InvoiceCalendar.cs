@@ -12,7 +12,7 @@ namespace RenoTrack.Application.Common;
 /// on 1 January in Berlin is dated 1 January and numbered in the new year, although the instant is
 /// still 31 December in UTC. The zone is therefore fixed to <see cref="TimeZoneId"/> by decision,
 /// with no configuration. <b>This is not an application-wide time-zone policy.</b> The Angebot number
-/// year still uses UTC and is recorded as separate future work (<c>NEXT_STEPS.md</c> §8e).
+/// year still uses UTC and is recorded as separate future work (<c>NEXT_STEPS.md</c>).
 /// </para>
 /// <para>
 /// <b>The stored value stays the exact UTC instant.</b> The calendar date is derived from it, the

@@ -26,7 +26,7 @@ namespace RenoTrack.Infrastructure.Persistence.Configurations;
 /// <para>
 /// <b><c>Address</c> is nullable</b>, matching the Domain property and ERD.md's corrected diagram.
 /// The public contact form does not collect an address, so a required column here would make
-/// conversion of a website-sourced Lead impossible — see `PHASE7_PROGRESS.md`, decision 1.
+/// conversion of a website-sourced Lead impossible.
 /// </para>
 /// </summary>
 public sealed class CustomerConfiguration : IEntityTypeConfiguration<Customer>

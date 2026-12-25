@@ -10,6 +10,7 @@ using RenoTrack.Api.RateLimiting;
 using RenoTrack.Api.Security;
 using RenoTrack.Application;
 using RenoTrack.Infrastructure;
+using RenoTrack.Infrastructure.Documents;
 using RenoTrack.Infrastructure.Email;
 using RenoTrack.Infrastructure.Identity;
 using RenoTrack.Infrastructure.Persistence;
@@ -98,6 +99,11 @@ if (branding.LogoProblem is { } logoProblem)
     app.Logger.LogWarning("The configured logo is not shown. {Problem}", logoProblem);
 }
 
+foreach (var warning in app.Services.GetRequiredService<CompanyLegalIdentityOptions>().StartupWarnings())
+{
+    app.Logger.LogWarning("{Warning}", warning);
+}
+
 // Email readiness (Phase 9 Slice 1, S1-3). A no-op outside Production; in Production it refuses to
 // start unless Email:Enabled is explicitly true, so a host cannot serve normally while silently
 // delivering none of FR-9.1/FR-9.2's notifications. Deliberately before the database step: it reads
@@ -115,7 +121,7 @@ using (var scope = app.Services.CreateScope())
 // deliberately prevents the application from serving requests: an unreachable database, an
 // incompatible migration history, or a missing role each mean traffic would misbehave rather than
 // fail cleanly. No user account is ever created here — that is a separate step below, and it is
-// unreachable in Production (SRS OQ-1 remains open).
+// unreachable in Production (D117).
 using (var scope = app.Services.CreateScope())
 {
     var databaseInitializer = scope.ServiceProvider.GetRequiredService<DatabaseInitializer>();

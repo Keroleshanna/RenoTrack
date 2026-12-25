@@ -26,14 +26,9 @@ namespace RenoTrack.Application.Angebote.Commands.SendAngebot;
 /// <c>Sent</c> would be a live customer-facing credential for a document nobody believes was sent,
 /// and a <c>Sent</c> Angebot with no token link is a customer who can never respond.
 ///
-/// **StateMachine.md §2.3's "Lead has a valid email address" guard is not re-checked here, and that
-/// is a considered conclusion rather than an oversight** — see the Slice 2 record in
-/// PHASE6_PROGRESS.md. Presence is already structurally guaranteed (Lead.Create rejects a blank
-/// email, Lead exposes no way to change it afterwards, and the column is NOT NULL), so a presence
-/// check would be unreachable code. Format is enforced by CreateLeadCommandValidator's
-/// <c>.EmailAddress()</c>, and re-running shape validation inside a handler is what CLAUDE.md §5
-/// and §6 both forbid. The residual risk is recorded rather than papered over: that format
-/// guarantee rests on one validator at what is currently the only Lead.Create call site.
+/// **A Lead may have no email address** (it can come from a phone call), so its presence is checked
+/// here and refused as <c>LeadHasNoEmail</c>. The format is not: the validators that store an address
+/// check it, and re-running shape validation inside a handler is what CLAUDE.md §5 and §6 forbid.
 /// </summary>
 public sealed class SendAngebotCommandHandler(
     IValidator<SendAngebotCommand> validator,

@@ -1,0 +1,20 @@
+// Settings of the customer pages. Copy to <package>/website/appsettings.Production.json and fill in.
+// Every key is explained in DEPLOYMENT_CONFIGURATION.md.
+{
+  // The customer host name, without https://. "*" accepts every host.
+  "AllowedHosts": "",
+  // The staff host with https://. The certificate is checked, so the name must be the one it was issued for.
+  "PublicApi": {
+    "BaseUrl": ""
+  },
+  // The company's name, contact details, logo and legal texts: a folder outside the package that holds
+  // site.json, legal.json and brand/ (CONTENT_PACK.md). Without "Site" in site.json there is no marketing
+  // website, only the customer pages. Use / or \\ in Windows paths.
+  "ContentPack": {
+    "RootPath": ""
+  },
+  // Only a reverse proxy in front of the Website. Empty when IIS answers the browser itself.
+  "TrustedForwarders": {
+    "KnownProxies": []
+  }
+}

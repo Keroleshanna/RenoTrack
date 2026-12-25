@@ -226,6 +226,20 @@ public sealed class InvoicePdfTests
     }
 
     [Fact]
+    public void Startup_warns_about_what_an_invoice_would_be_missing_and_never_names_a_value()
+    {
+        var bare = new CompanyLegalIdentityOptions { LegalName = "Nur ein Name (Testdaten)", LogoPath = "does-not-exist.png" };
+        var warnings = bare.StartupWarnings().ToArray();
+
+        Assert.Equal(3, warnings.Length);
+        Assert.Contains("CompanyLegalIdentity:StreetAddress", warnings[0], StringComparison.Ordinal);
+        Assert.Contains("CompanyLegalIdentity:Iban", warnings[1], StringComparison.Ordinal);
+        Assert.Contains("CompanyLegalIdentity:LogoPath", warnings[2], StringComparison.Ordinal);
+        Assert.DoesNotContain(warnings, warning => warning.Contains("Nur ein Name", StringComparison.Ordinal));
+        Assert.Single(CompleteIdentity().StartupWarnings());
+    }
+
+    [Fact]
     public void The_billed_position_is_a_table_row_with_its_net_amount()
     {
         var text = Render();

@@ -26,9 +26,8 @@ namespace RenoTrack.Infrastructure.Documents;
 /// and the template prints whichever is supplied.
 /// </para>
 /// <para>
-/// <b>Deliberately not here:</b> bank details. §14 does not require them, and an invoice carrying
-/// payment instructions nobody verified is worse than one without. They are a known gap in
-/// <c>NEXT_STEPS.md</c> rather than an invented field.
+/// <b>Bank details are optional.</b> §14 does not require them, so an invoice without them is issued.
+/// It then asks for a transfer and names no account, which is why startup warns (D151).
 /// </para>
 /// </remarks>
 public sealed class CompanyLegalIdentityOptions
@@ -106,6 +105,28 @@ public sealed class CompanyLegalIdentityOptions
         }
 
         return missing;
+    }
+
+    /// <summary>
+    /// What the operator should hear about at startup, before a customer holds the document. Names
+    /// keys, never values. Empty when nothing is missing.
+    /// </summary>
+    public IEnumerable<string> StartupWarnings()
+    {
+        if (!IsComplete)
+        {
+            yield return $"No invoice can be sent and no PDF can be made until '{string.Join("', '", MissingKeys())}' is configured.";
+        }
+
+        if (string.IsNullOrWhiteSpace(Iban))
+        {
+            yield return $"Invoices ask for a transfer but name no account: '{SectionName}:{nameof(Iban)}' is not configured.";
+        }
+
+        if (!string.IsNullOrWhiteSpace(LogoPath) && !File.Exists(LogoPath))
+        {
+            yield return $"Documents are printed without a logo: the file in '{SectionName}:{nameof(LogoPath)}' does not exist.";
+        }
     }
 
     /// <summary>

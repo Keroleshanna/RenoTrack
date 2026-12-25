@@ -41,7 +41,7 @@ public sealed class StaffAccountEndpointsTests(RenoTrackApiFactory factory)
     };
 
     /// <summary>
-    /// An empty-body 403 proves the role gate refused it, not a handler (NEXT_STEPS §5a): a
+    /// An empty-body 403 proves the role gate refused it, not a handler (NEXT_STEPS.md §4): a
     /// ForbiddenException would carry a ProblemDetails body.
     /// </summary>
     [Theory]

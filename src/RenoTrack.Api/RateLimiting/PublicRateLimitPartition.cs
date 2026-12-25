@@ -19,7 +19,7 @@ namespace RenoTrack.Api.RateLimiting;
 /// absent: a wrongly-trusted header lets any caller spoof a fresh partition per request and defeat
 /// the limiter entirely. <b>Known consequence:</b> behind a reverse proxy without trusted
 /// <c>ForwardedHeaders</c> configuration, clients collapse into the proxy's address and share one
-/// bucket. That is a deployment prerequisite, tracked in <c>NEXT_STEPS.md</c> — not something to
+/// bucket. That is a deployment prerequisite, listed in <c>DEPLOYMENT_CONFIGURATION.md</c> — not something to
 /// paper over here.
 /// </para>
 /// </remarks>
