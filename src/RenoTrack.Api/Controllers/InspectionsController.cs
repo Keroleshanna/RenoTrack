@@ -45,7 +45,8 @@ public sealed class InspectionsController(
     IQueryHandler<GetOverdueInspectionsQuery, IReadOnlyList<InspectionDetailDto>> getOverdueHandler,
     IQueryHandler<GetLeadInspectionsQuery, IReadOnlyList<InspectionDetailDto>> getForLeadHandler,
     IQueryHandler<GetInspectionPhotosQuery, IReadOnlyList<InspectionPhotoDto>> getPhotosHandler,
-    IQueryHandler<GetInspectionPhotoFileQuery, InspectionPhotoFile> getPhotoFileHandler)
+    IQueryHandler<GetInspectionPhotoFileQuery, InspectionPhotoFile> getPhotoFileHandler,
+    IQueryHandler<GetInspectionPhotoThumbnailQuery, InspectionPhotoFile> getPhotoThumbnailHandler)
     : ControllerBase
 {
     /// <summary>What a multipart request adds around the file and its caption.</summary>
@@ -100,8 +101,23 @@ public sealed class InspectionsController(
             new GetInspectionPhotoFileQuery(id, photoId, RequestingInspectorId()),
             cancellationToken);
 
-        // Never kept by the browser (D123): the pictures show customers' homes, and a cached copy stayed
-        // readable on a shared device after signing out. The gallery keeps what it has already loaded.
+        return Picture(photo);
+    }
+
+    /// <summary>The same photo, small, for the gallery's grid (<b>D144</b>). Made on first view.</summary>
+    [HttpGet("{id:int}/photos/{photoId:int}/thumbnail")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetPhotoThumbnail(int id, int photoId, CancellationToken cancellationToken) =>
+        Picture(await getPhotoThumbnailHandler.HandleAsync(
+            new GetInspectionPhotoThumbnailQuery(id, photoId, RequestingInspectorId()),
+            cancellationToken));
+
+    // Never kept by the browser (D123): the pictures show customers' homes, and a cached copy stayed
+    // readable on a shared device after signing out. The gallery keeps what it has already loaded.
+    private FileStreamResult Picture(InspectionPhotoFile photo)
+    {
         Response.Headers.CacheControl = "no-store";
         Response.Headers.XContentTypeOptions = "nosniff";
         return File(photo.Content, photo.ContentType);

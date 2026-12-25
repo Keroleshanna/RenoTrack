@@ -1,0 +1,108 @@
+<header class="bar">
+  <div class="bar__inner">
+    <span class="bar__brand">
+      <span class="bar__mark" aria-hidden="true">R</span>
+      <span class="bar__brand-name">{{ t().app.name }}</span>
+    </span>
+
+    @if (!auth.mustChangePassword()) {
+      <app-global-search />
+    }
+
+    <nav class="bar__nav" [attr.aria-label]="t().nav.mainNavigation">
+      <!-- A forced account can reach nothing but its password screen, so it is offered nothing. -->
+      @for (item of mainItems(); track item.route) {
+        <ng-container [ngTemplateOutlet]="link" [ngTemplateOutletContext]="{ $implicit: item }" />
+      }
+      <button
+        type="button"
+        class="bar__link bar__more-button"
+        [class.bar__link--active]="inMore()"
+        [attr.aria-expanded]="moreOpen()"
+        aria-controls="more"
+        (click)="moreOpen.set(!moreOpen())"
+      >
+        <svg class="bar__icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 7h16M4 12h16M4 17h16" />
+        </svg>
+        <span class="bar__label">{{ t().nav.more }}</span>
+      </button>
+    </nav>
+
+    @if (moreOpen()) {
+      <div class="bar__backdrop" aria-hidden="true" (click)="moreOpen.set(false)"></div>
+    }
+
+    <div
+      id="more"
+      class="bar__more"
+      [class.bar__more--open]="moreOpen()"
+      routerLinkActive
+      (isActiveChange)="inMore.set($event)"
+    >
+      @if (moreItems().length) {
+        <nav class="bar__nav bar__nav--more" [attr.aria-label]="t().nav.moreNavigation">
+          @for (item of moreItems(); track item.route) {
+            <ng-container [ngTemplateOutlet]="link" [ngTemplateOutletContext]="{ $implicit: item }" />
+          }
+        </nav>
+      }
+
+    <div class="bar__account-area">
+      <!--
+        The language switcher: deliberately small and quiet. It is a preference, not a
+        destination, and must not compete with the navigation (D79).
+      -->
+      <div class="bar__lang" role="group" [attr.aria-label]="t().language.label">
+        @for (option of languages; track option) {
+          <button
+            type="button"
+            class="bar__lang-option"
+            [class.bar__lang-option--active]="lang() === option"
+            [attr.aria-pressed]="lang() === option"
+            [attr.lang]="option"
+            (click)="i18n.use(option)"
+          >
+            {{ option === 'de' ? t().language.de : t().language.en }}
+          </button>
+        }
+      </div>
+
+      @if (user(); as user) {
+        <span class="bar__user">
+          <span class="bar__avatar" aria-hidden="true">{{ initials() }}</span>
+          <span class="bar__user-text">
+            <span class="bar__user-name">{{ user.name }}</span>
+            <span class="bar__user-role">{{ roleLabel() }}</span>
+          </span>
+        </span>
+        <a class="bar__account" routerLink="/konto/passwort" routerLinkActive="bar__account--active" (click)="moreOpen.set(false)">
+          {{ t().nav.changePassword }}
+        </a>
+      }
+
+      <button type="button" class="bar__logout" (click)="logout()">{{ t().nav.logout }}</button>
+    </div>
+    </div>
+  </div>
+</header>
+
+<ng-template #link let-item>
+  <a
+    class="bar__link"
+    [routerLink]="item.route"
+    routerLinkActive="bar__link--active"
+    ariaCurrentWhenActive="page"
+    (click)="moreOpen.set(false)"
+  >
+    <svg class="bar__icon" viewBox="0 0 24 24" aria-hidden="true">
+      @for (d of iconOf(item); track $index) {
+        <path [attr.d]="d" />
+      }
+    </svg>
+    <span class="bar__label" [class.bar__label--long]="item.short">{{ item.label }}</span>
+    @if (item.short) {
+      <span class="bar__label bar__label--short">{{ item.short }}</span>
+    }
+  </a>
+</ng-template>

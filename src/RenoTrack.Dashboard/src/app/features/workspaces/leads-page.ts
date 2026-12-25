@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { EMPTY, Observable } from 'rxjs';
 
 import { ContactActions } from '../../shared/ui/contact-actions';
@@ -13,14 +12,11 @@ import {
   LEAD_STATUSES,
   LeadDto,
   LeadStatusDto,
-  MANUAL_LEAD_SOURCES,
-  ManualLeadSourceDto,
   PagedResult,
 } from '../../core/api/contracts';
-import { Dialog } from '../../shared/ui/dialog';
-import { Notifier } from '../../shared/ui/notifier';
 import { StatusChip } from '../../shared/ui/status-chip';
 import { LeadBoard } from './lead-board';
+import { NewLeadDialog } from './new-lead-dialog';
 import { FilterOption, WorkspaceChrome } from './workspace-chrome';
 import { ListQuery, WorkspacePage } from './workspace-page';
 
@@ -54,11 +50,10 @@ function readStoredView(): 'board' | 'list' | null {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     DatePipe,
-    ReactiveFormsModule,
     RouterLink,
     ContactActions,
-    Dialog,
     LeadBoard,
+    NewLeadDialog,
     StatusChip,
     WorkspaceChrome,
   ],
@@ -106,7 +101,7 @@ function readStoredView(): 'board' | 'list' | null {
       </div>
 
       @if (isAdmin()) {
-        <button chromeActions type="button" class="rt-button rt-button--primary" (click)="openCreate()">
+        <button chromeActions type="button" class="rt-button rt-button--primary" (click)="newLead.open()">
           {{ t().leads.newLead }}
         </button>
       }
@@ -191,78 +186,7 @@ function readStoredView(): 'board' | 'list' | null {
       <p class="rt-caption hint">{{ t().leads.readOnlyHint }}</p>
     </app-workspace-chrome>
 
-    <!--
-      FR-2.1. The source is offered as Phone/Email/Kleinanzeigen only — the contract has no Website member, so
-      a manually-entered Lead structurally cannot claim to have arrived through the contact form.
-    -->
-    <app-dialog
-      [open]="createOpen()"
-      [heading]="t().leadForm.createTitle"
-      [description]="t().leadForm.createHint"
-      (closed)="createOpen.set(false)"
-    >
-      <form [formGroup]="form">
-        <div class="rt-field">
-          <label class="rt-field__label" for="lead-name">{{ t().leadForm.name }}</label>
-          <input id="lead-name" type="text" class="rt-input" formControlName="name" />
-          @if (form.controls.name.touched && form.controls.name.invalid) {
-            <span class="rt-field__error">{{ t().angebotDetail.required }}</span>
-          }
-        </div>
-
-        <div class="fields">
-          <div class="rt-field">
-            <label class="rt-field__label" for="lead-phone">{{ t().leadForm.phone }} ({{ t().leadForm.optional }})</label>
-            <input id="lead-phone" type="tel" class="rt-input" formControlName="phone" />
-          </div>
-
-          <div class="rt-field">
-            <label class="rt-field__label" for="lead-email">{{ t().leadForm.email }} ({{ t().leadForm.optional }})</label>
-            <input id="lead-email" type="email" class="rt-input" formControlName="email" />
-            @if (form.controls.email.touched && form.controls.email.invalid) {
-              <span class="rt-field__error">{{ t().leadForm.invalidEmail }}</span>
-            }
-          </div>
-        </div>
-
-        <div class="rt-field">
-          <label class="rt-field__label" for="lead-source">{{ t().leadForm.source }}</label>
-          <select id="lead-source" class="rt-select" formControlName="source">
-            @for (source of manualSources; track source) {
-              <option [value]="source">{{ t().leadSource[source] }}</option>
-            }
-          </select>
-        </div>
-
-        <div class="rt-field">
-          <label class="rt-field__label" for="lead-address">
-            {{ t().leadForm.address }} ({{ t().leadForm.optional }})
-          </label>
-          <input id="lead-address" type="text" class="rt-input" formControlName="address" />
-        </div>
-
-        <div class="rt-field">
-          <label class="rt-field__label" for="lead-notes">
-            {{ t().leadForm.notes }} ({{ t().leadForm.optional }})
-          </label>
-          <textarea id="lead-notes" class="rt-textarea" rows="3" formControlName="notes"></textarea>
-        </div>
-      </form>
-
-      <ng-container dialogActions>
-        <button type="button" class="rt-button" (click)="createOpen.set(false)">
-          {{ t().actions.cancel }}
-        </button>
-        <button
-          type="button"
-          class="rt-button rt-button--primary"
-          [disabled]="busy()"
-          (click)="create()"
-        >
-          {{ t().actions.create }}
-        </button>
-      </ng-container>
-    </app-dialog>
+    <app-new-lead-dialog #newLead />
   `,
   styles: `
     .hint {
@@ -305,31 +229,14 @@ function readStoredView(): 'board' | 'list' | null {
       font-size: 12px;
       font-weight: 600;
     }
-    .fields {
-      display: grid;
-      gap: var(--rt-space-4);
-      grid-template-columns: 1fr 1fr;
-    }
-    @media (max-width: 599px) {
-      .fields {
-        grid-template-columns: 1fr;
-      }
-    }
   `,
 })
 export class LeadsPage extends WorkspacePage<LeadDto> {
   private readonly api = inject(RenoTrackApi);
   private readonly auth = inject(Auth);
-  private readonly notifier = inject(Notifier);
-  private readonly navigator = inject(Router);
 
   /** §1: "Create Lead manually (phone/email) — Admin F, Inspector —". */
   protected readonly isAdmin = computed(() => this.auth.role() === 'admin');
-
-  protected readonly manualSources = MANUAL_LEAD_SOURCES;
-
-  protected readonly busy = signal(false);
-  protected readonly createOpen = signal(false);
 
   /**
    * The latest visit of each Lead, for the appointment column. A separate read, because a Lead carries
@@ -344,19 +251,6 @@ export class LeadsPage extends WorkspacePage<LeadDto> {
   protected readonly boardStatus = computed(() => this.query().status as LeadStatusDto | null);
   protected readonly boardTotal = signal(0);
   protected readonly count = computed(() => (this.view() === 'board' ? this.boardTotal() : this.total()));
-
-  protected readonly form = new FormGroup({
-    name: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
-    // Optional: a Kleinanzeigen enquiry often comes with a name and an appointment only.
-    phone: new FormControl('', { nonNullable: true }),
-    email: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.email],
-    }),
-    source: new FormControl<ManualLeadSourceDto>('Phone', { nonNullable: true }),
-    address: new FormControl('', { nonNullable: true }),
-    notes: new FormControl('', { nonNullable: true }),
-  });
 
   protected readonly subtitle = computed(() =>
     this.auth.role() === 'inspector' ? this.t().leads.subtitleInspector : this.t().leads.subtitleAdmin,
@@ -425,58 +319,5 @@ export class LeadsPage extends WorkspacePage<LeadDto> {
       page,
       pageSize: this.pageSize,
     });
-  }
-
-  protected openCreate(): void {
-    this.form.reset({
-      name: '',
-      phone: '',
-      email: '',
-      source: 'Phone',
-      address: '',
-      notes: '',
-    });
-    this.createOpen.set(true);
-  }
-
-  /**
-   * Creates the Lead and goes straight to it.
-   *
-   * Navigating rather than reloading the list: an Admin who has just typed an enquiry in almost
-   * always wants to schedule the visit next, and that action lives on the detail screen. The list
-   * would otherwise show the new row somewhere under the current filter — or not at all, if the
-   * filter excludes `New`.
-   */
-  protected create(): void {
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
-      return;
-    }
-
-    const value = this.form.getRawValue();
-    this.busy.set(true);
-
-    this.api
-      .createLeadManually({
-        name: value.name,
-        phone: value.phone.trim() || null,
-        email: value.email.trim() || null,
-        source: value.source,
-        // Empty boxes are absent values, not empty strings — both columns are nullable.
-        address: value.address.trim() || null,
-        notes: value.notes.trim() || null,
-      })
-      .subscribe({
-        next: (lead) => {
-          this.busy.set(false);
-          this.createOpen.set(false);
-          this.notifier.success(this.t().leadForm.created);
-          void this.navigator.navigate(['/leads', lead.id]);
-        },
-        error: (error: unknown) => {
-          this.busy.set(false);
-          this.notifier.error(this.errors.for(error));
-        },
-      });
   }
 }

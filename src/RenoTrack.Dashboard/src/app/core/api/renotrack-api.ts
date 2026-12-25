@@ -663,6 +663,11 @@ export class RenoTrackApi {
     return this.http.get(`/api/v1/inspections/${id}/photos/${photoId}/file`, { responseType: 'blob' });
   }
 
+  /** The same photo, small, for the grid (D144). */
+  inspectionPhotoThumbnail(id: number, photoId: number): Observable<Blob> {
+    return this.http.get(`/api/v1/inspections/${id}/photos/${photoId}/thumbnail`, { responseType: 'blob' });
+  }
+
   /**
    * Records the Inspector's on-site notes (FR-3.3). Assigned Inspector only, and only while the
    * Inspection is open — BR-10 makes a completed Inspection immutable, and the aggregate enforces it.

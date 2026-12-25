@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { CurrencyPipe, DatePipe } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { catchError, forkJoin, of, switchMap } from 'rxjs';
 
@@ -23,8 +23,10 @@ import { Dialog } from '../../shared/ui/dialog';
 import { ErrorState, Skeleton } from '../../shared/ui/state-panels';
 import { StatusChip } from '../../shared/ui/status-chip';
 import { canDisqualifyLead, canEditLeadNotes } from './lead-capabilities';
+import { LeadAngebote } from './lead-angebote';
 import { LeadProjects } from './lead-projects';
 import { LeadTimeline } from './lead-timeline';
+import { LeadVisits } from './lead-visits';
 
 /**
  * Wireframe **C1** — one enquiry, the two actions that move it forward, and the one that ends it.
@@ -47,15 +49,16 @@ import { LeadTimeline } from './lead-timeline';
   selector: 'app-lead-detail-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    CurrencyPipe,
     DatePipe,
     ReactiveFormsModule,
     RouterLink,
     ContactActions,
     Dialog,
     ErrorState,
+    LeadAngebote,
     LeadProjects,
     LeadTimeline,
+    LeadVisits,
     Skeleton,
     StatusChip,
   ],

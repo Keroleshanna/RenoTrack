@@ -7,7 +7,6 @@ import {
   signal,
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Observable } from 'rxjs';
 
 import { StaffAccountDto } from '../../core/api/contracts';
@@ -18,9 +17,10 @@ import { I18n } from '../../core/i18n/i18n';
 import { Dialog } from '../../shared/ui/dialog';
 import { Notifier } from '../../shared/ui/notifier';
 import { WorkspaceChrome } from '../workspaces/workspace-chrome';
+import { CreateInspectorDialog } from './create-inspector-dialog';
 import { OpenWork, OpenWorkState } from './open-work';
-import { generateTemporaryPassword, staffAccountErrorKey } from './staff-passwords';
-import { TemporaryPasswordField } from './temporary-password-field';
+import { ResetPasswordDialog } from './reset-password-dialog';
+import { staffAccountErrorKey } from './staff-passwords';
 import {
   StaffAccountCapabilities,
   canManageStaffAccounts,
@@ -51,7 +51,7 @@ type LoadState = 'loading' | 'error' | 'ready';
 @Component({
   selector: 'app-users-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, ReactiveFormsModule, Dialog, OpenWork, TemporaryPasswordField, WorkspaceChrome],
+  imports: [CreateInspectorDialog, DatePipe, Dialog, OpenWork, ResetPasswordDialog, WorkspaceChrome],
   template: `
     <app-workspace-chrome
       [title]="t().users.title"
@@ -68,7 +68,7 @@ type LoadState = 'loading' | 'error' | 'ready';
           chromeActions
           type="button"
           class="rt-button rt-button--primary"
-          (click)="openCreate()"
+          (click)="createDialog.open()"
         >
           {{ t().users.newInspector }}
         </button>
@@ -107,7 +107,7 @@ type LoadState = 'loading' | 'error' | 'ready';
                 <td>
                   <div class="actions">
                     @if (row.caps.canResetPassword) {
-                      <button type="button" class="rt-button rt-button--small" (click)="openReset(row.account)">
+                      <button type="button" class="rt-button rt-button--small" (click)="resetDialog.open(row.account)">
                         {{ t().users.resetPassword }}
                       </button>
                     }
@@ -138,42 +138,7 @@ type LoadState = 'loading' | 'error' | 'ready';
       </div>
     </app-workspace-chrome>
 
-    <!-- Create: the role is the endpoint's, so the form has no role field at all. -->
-    <app-dialog
-      [open]="createOpen()"
-      [heading]="t().users.createTitle"
-      [description]="t().users.createBody"
-      (closed)="closeCreate()"
-    >
-      <form [formGroup]="createForm" novalidate>
-        <div class="rt-field">
-          <label class="rt-field__label" for="user-name">{{ t().users.name }}</label>
-          <input id="user-name" type="text" class="rt-input" formControlName="name" autocomplete="off" />
-          @if (createForm.controls.name.touched && createForm.controls.name.invalid) {
-            <span class="rt-field__error">{{ t().users.required }}</span>
-          }
-        </div>
-        <div class="rt-field">
-          <label class="rt-field__label" for="user-email">{{ t().users.email }}</label>
-          <input id="user-email" type="email" class="rt-input" formControlName="email" autocomplete="off" />
-          @if (createForm.controls.email.touched && createForm.controls.email.invalid) {
-            <span class="rt-field__error">{{ t().users.required }}</span>
-          }
-        </div>
-        <app-temporary-password-field fieldId="user-password" [control]="createForm.controls.temporaryPassword" />
-      </form>
-
-      @if (dialogError(); as key) {
-        <p class="dialog-error" role="alert">{{ t().users.errors[key] }}</p>
-      }
-
-      <ng-container dialogActions>
-        <button type="button" class="rt-button" (click)="closeCreate()">{{ t().actions.cancel }}</button>
-        <button type="button" class="rt-button rt-button--primary" [disabled]="busy()" (click)="create()">
-          {{ t().actions.create }}
-        </button>
-      </ng-container>
-    </app-dialog>
+    <app-create-inspector-dialog #createDialog (changed)="load()" />
 
     <!-- Deactivate: confirmed with the open work, because assigned work stays assigned (D83). -->
     <app-dialog
@@ -235,28 +200,7 @@ type LoadState = 'loading' | 'error' | 'ready';
       </ng-container>
     </app-dialog>
 
-    <app-dialog
-      [open]="resetOpen()"
-      [heading]="t().users.resetTitle"
-      [description]="t().users.resetBody"
-      (closed)="closeReset()"
-    >
-      <p class="rt-body">{{ target()?.name }} · {{ target()?.email }}</p>
-      <form [formGroup]="resetForm" novalidate>
-        <app-temporary-password-field fieldId="reset-password" [control]="resetForm.controls.temporaryPassword" />
-      </form>
-
-      @if (dialogError(); as key) {
-        <p class="dialog-error" role="alert">{{ t().users.errors[key] }}</p>
-      }
-
-      <ng-container dialogActions>
-        <button type="button" class="rt-button" (click)="closeReset()">{{ t().actions.cancel }}</button>
-        <button type="button" class="rt-button rt-button--danger" [disabled]="busy()" (click)="reset()">
-          {{ t().users.resetPassword }}
-        </button>
-      </ng-container>
-    </app-dialog>
+    <app-reset-password-dialog #resetDialog (changed)="load()" />
   `,
   styles: `
     .actions {
@@ -293,12 +237,9 @@ export class UsersPage {
   protected readonly accounts = signal<readonly StaffAccountDto[]>([]);
 
   protected readonly busy = signal(false);
-  protected readonly dialogError = signal<ReturnType<typeof staffAccountErrorKey> | null>(null);
 
-  protected readonly createOpen = signal(false);
   protected readonly deactivateOpen = signal(false);
   protected readonly reactivateOpen = signal(false);
-  protected readonly resetOpen = signal(false);
   protected readonly removeOpen = signal(false);
 
   protected readonly target = signal<StaffAccountDto | null>(null);
@@ -329,25 +270,6 @@ export class UsersPage {
     return this.accounts().length ? ('ready' as const) : ('empty' as const);
   });
 
-  protected readonly createForm = new FormGroup({
-    name: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
-    email: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.required, Validators.email],
-    }),
-    temporaryPassword: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.required],
-    }),
-  });
-
-  protected readonly resetForm = new FormGroup({
-    temporaryPassword: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.required],
-    }),
-  });
-
   constructor() {
     this.load();
   }
@@ -362,54 +284,6 @@ export class UsersPage {
       error: (error: unknown) => {
         this.loadError.set(this.errors.for(error));
         this.state.set('error');
-      },
-    });
-  }
-
-  // ---- Create ---------------------------------------------------------------------------------
-
-  protected openCreate(): void {
-    this.dialogError.set(null);
-    this.createForm.reset({ name: '', email: '', temporaryPassword: generateTemporaryPassword() });
-    this.createOpen.set(true);
-  }
-
-  protected closeCreate(): void {
-    this.createOpen.set(false);
-    // The temporary password is forgotten as soon as the dialog closes.
-    this.createForm.reset();
-    this.dialogError.set(null);
-  }
-
-  protected create(): void {
-    if (this.createForm.invalid || this.busy()) {
-      this.createForm.markAllAsTouched();
-      return;
-    }
-
-    this.busy.set(true);
-    this.dialogError.set(null);
-    const { name, email, temporaryPassword } = this.createForm.getRawValue();
-
-    this.api.createInspectorAccount({ name, email, temporaryPassword }).subscribe({
-      next: () => {
-        this.busy.set(false);
-        this.closeCreate();
-        this.notifier.success(this.t().users.created);
-        this.load();
-      },
-      // Stays open on a refusal the Admin can fix (a taken address, a refused password) — the
-      // fields are theirs to correct. Anything else closes, because a retry would meet it again.
-      error: (error: unknown) => {
-        this.busy.set(false);
-        const key = staffAccountErrorKey(error, 'create');
-        if (key === 'duplicate' || key === 'policy' || key === 'email') {
-          this.dialogError.set(key);
-          return;
-        }
-        this.closeCreate();
-        this.notifier.error(this.t().users.errors[key]);
-        this.load();
       },
     });
   }
@@ -452,56 +326,6 @@ export class UsersPage {
     if (account) {
       this.run(this.reactivateOpen, this.api.reactivateStaffAccount(account.id), () => this.t().users.reactivated);
     }
-  }
-
-  // ---- Reset ----------------------------------------------------------------------------------
-
-  protected openReset(account: StaffAccountDto): void {
-    this.target.set(account);
-    this.dialogError.set(null);
-    this.resetForm.reset({ temporaryPassword: generateTemporaryPassword() });
-    this.resetOpen.set(true);
-  }
-
-  protected closeReset(): void {
-    this.resetOpen.set(false);
-    this.resetForm.reset();
-    this.dialogError.set(null);
-  }
-
-  protected reset(): void {
-    const account = this.target();
-    if (!account || this.busy()) {
-      return;
-    }
-    if (this.resetForm.invalid) {
-      this.resetForm.markAllAsTouched();
-      return;
-    }
-
-    this.busy.set(true);
-    this.dialogError.set(null);
-    const { temporaryPassword } = this.resetForm.getRawValue();
-
-    this.api.resetStaffPassword(account.id, { temporaryPassword }).subscribe({
-      next: () => {
-        this.busy.set(false);
-        this.closeReset();
-        this.notifier.success(this.t().users.resetDone);
-        this.load();
-      },
-      error: (error: unknown) => {
-        this.busy.set(false);
-        const key = staffAccountErrorKey(error, 'other');
-        if (key === 'policy') {
-          this.dialogError.set(key);
-          return;
-        }
-        this.closeReset();
-        this.notifier.error(this.t().users.errors[key]);
-        this.load();
-      },
-    });
   }
 
   // ---- Shared ---------------------------------------------------------------------------------

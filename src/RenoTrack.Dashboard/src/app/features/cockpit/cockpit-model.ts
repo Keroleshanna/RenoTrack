@@ -7,91 +7,13 @@ import { RenoTrackApi } from '../../core/api/renotrack-api';
 import { Auth, Role } from '../../core/auth/auth';
 import { addDays, isoDate } from '../../core/format/calendar';
 import { I18n } from '../../core/i18n/i18n';
-import { FunnelRow } from '../../shared/charts/charts';
 import {
-  BackupStatusDto,
   DashboardSummaryDto,
-  FOLLOW_UP_DAYS,
   InspectionDetailDto,
   LeadStatusDto,
-  PagedResult,
-  ProjectListItemDto,
 } from '../../core/api/contracts';
-
-/** A headline figure, already formatted for the active language. */
-export interface Kpi {
-  readonly id: string;
-  readonly label: string;
-  readonly value: string;
-  readonly hint: string;
-  readonly alarming?: boolean;
-  readonly route: readonly unknown[];
-  readonly queryParams?: Readonly<Record<string, string>>;
-}
-
-/** One thing waiting on this user. Every entry routes somewhere real. */
-export interface Decision {
-  readonly id: string;
-  readonly severity: 'high' | 'medium' | 'info';
-  /** How many, or null for something that is not counted. */
-  readonly count: number | null;
-  readonly title: string;
-  readonly hint: string;
-  readonly value: string | null;
-  readonly route: readonly unknown[];
-  readonly queryParams?: Readonly<Record<string, string>>;
-}
-
-export interface Appointment {
-  readonly id: number;
-  readonly time: string;
-  readonly customer: string;
-  readonly address: string;
-  /** Who goes. Null for an Inspector, whose plan holds only their own visits. */
-  readonly inspector: string | null;
-  readonly done: boolean;
-}
-
-export interface Schedule {
-  readonly today: readonly Appointment[];
-  readonly tomorrow: readonly Appointment[];
-}
-
-export interface ProjectRow {
-  readonly id: number;
-  readonly customer: string;
-  readonly angebotNumber: string;
-  readonly status: string;
-  readonly agreed: string;
-}
-
-export interface Pipeline {
-  readonly stages: readonly FunnelRow[];
-  readonly successRate: string | null;
-}
-
-/** One independently loaded part of the page: its content, or why there is none. */
-export type Part<T> = { readonly value: T; readonly error?: never } | { readonly value?: never; readonly error: string };
-
-/** Everything the Cockpit loads from the API, before any label is written. */
-export interface CockpitData {
-  readonly role: Role;
-  readonly summary: Part<DashboardSummaryDto>;
-  /** Every visit from today through the next seven days. */
-  readonly week: Part<readonly InspectionDetailDto[]>;
-  readonly projects: Part<PagedResult<ProjectListItemDto>>;
-  /** Null for an Inspector, who has no part in backups. */
-  readonly backup: Part<BackupStatusDto> | null;
-  readonly now: Date;
-}
-
-export interface Cockpit {
-  readonly kpis: readonly Kpi[];
-  readonly decisions: readonly Decision[];
-  readonly pipeline: Pipeline | null;
-  readonly schedule: Schedule | null;
-  readonly projects: readonly ProjectRow[] | null;
-}
+import { Appointment, Cockpit, CockpitData, Kpi, Part, Pipeline } from './cockpit';
+import { CockpitDecisions, openVisits } from './cockpit-decisions';
 
 /** Projects listed on the page. The rest are one click away. */
 const PROJECT_ROWS = 6;
@@ -124,6 +46,7 @@ export class CockpitModel {
   private readonly auth = inject(Auth);
   private readonly errors = inject(ErrorMessages);
   private readonly i18n = inject(I18n);
+  private readonly decisions = inject(CockpitDecisions);
 
   /** Loads the data only; labels are written by {@link compose}. Never fails: see {@link Part}. */
   fetch(now = new Date()): Observable<CockpitData> {
@@ -149,7 +72,7 @@ export class CockpitModel {
 
     return {
       kpis: d.role === 'admin' ? this.adminKpis(summary) : this.inspectorKpis(summary, week, today),
-      decisions: d.role === 'admin' ? this.adminDecisions(summary, d.backup?.value) : this.inspectorDecisions(summary, today),
+      decisions: d.role === 'admin' ? this.decisions.forAdmin(summary, d.backup?.value) : this.decisions.forInspector(summary, today),
       pipeline: summary ? this.pipeline(summary) : null,
       schedule:
         week && today
@@ -284,183 +207,6 @@ export class CockpitModel {
     };
   }
 
-  private adminDecisions(summary: DashboardSummaryDto | undefined, backup: BackupStatusDto | undefined): readonly Decision[] {
-    const t = this.i18n.t().cockpit.decisions;
-    const euros = (value: number) => this.i18n.wholeEuros(value);
-    const decisions: Decision[] = [];
-
-    if (summary) {
-      decisions.push(
-        {
-          id: 'awaiting-project',
-          severity: 'high',
-          count: summary.awaitingProject?.count ?? 0,
-          title: t.awaitingProject,
-          hint: t.awaitingProjectHint,
-          value: euros(summary.awaitingProject?.gross ?? 0),
-          route: ['/angebote'],
-          queryParams: { awaitingProject: 'true' },
-        },
-        {
-          id: 'quotes-to-approve',
-          severity: 'high',
-          count: summary.inReview.count,
-          title: t.quotesToApprove,
-          hint: t.quotesToApproveHint,
-          value: euros(summary.inReview.gross),
-          route: ['/angebote'],
-          queryParams: { status: 'InReview' },
-        },
-        {
-          id: 'invoices-overdue',
-          severity: 'high',
-          count: summary.receivables?.overdueCount ?? 0,
-          title: t.invoicesOverdue,
-          hint: t.invoicesOverdueHint,
-          value: euros(summary.receivables?.overdueGross ?? 0),
-          route: ['/rechnungen'],
-          queryParams: { overdue: 'true' },
-        },
-        this.overdueVisits(summary),
-      );
-    }
-
-    if (backup?.configured && backup.isOverdue) {
-      decisions.push({
-        id: 'backup-overdue',
-        severity: 'high',
-        count: null,
-        title: t.backupOverdue,
-        hint: t.backupOverdueHint,
-        value: null,
-        route: ['/sicherung'],
-      });
-    }
-
-    if (summary) {
-      decisions.push(
-        {
-          id: 'leads-to-schedule',
-          severity: 'medium',
-          count: summary.leads.New,
-          title: t.leadsToSchedule,
-          hint: t.leadsToScheduleHint,
-          value: null,
-          route: ['/leads'],
-          queryParams: { status: 'New' },
-        },
-        this.followUp(summary, euros(summary.followUpDue.gross)),
-        this.awaitingCustomer(summary, euros(summary.awaitingDecision.gross)),
-      );
-    }
-
-    return waiting(decisions);
-  }
-
-  private inspectorDecisions(
-    summary: DashboardSummaryDto | undefined,
-    today: readonly InspectionDetailDto[] | null,
-  ): readonly Decision[] {
-    const t = this.i18n.t().cockpit.decisions;
-    const decisions: Decision[] = [
-      {
-        id: 'inspections-today',
-        severity: 'high',
-        count: openVisits(today ?? []),
-        title: t.inspectionsToday,
-        hint: t.inspectionsTodayHint,
-        value: null,
-        route: ['/besichtigungen'],
-      },
-    ];
-
-    if (summary) {
-      decisions.push(
-        this.overdueVisits(summary),
-        // The office is waiting on a returned quote and has said what to change, so it comes before
-        // the quotes nobody has started.
-        {
-          id: 'quotes-changes-requested',
-          severity: 'high',
-          count: summary.changesRequestedAngebote,
-          title: t.quotesChangesRequested,
-          hint: t.quotesChangesRequestedHint,
-          value: null,
-          route: ['/angebote'],
-          queryParams: { status: 'ChangesRequested' },
-        },
-        // Two entries, because they are two lists. As one figure it counted both and could only link
-        // to one of them.
-        {
-          id: 'quotes-to-write',
-          severity: 'high',
-          count: summary.leads.InspectionDone,
-          title: t.quotesToWrite,
-          hint: t.quotesToWriteHint,
-          value: null,
-          route: ['/leads'],
-          queryParams: { status: 'InspectionDone' },
-        },
-        {
-          id: 'drafts-to-finish',
-          severity: 'medium',
-          count: summary.draftAngebote,
-          title: t.draftsToFinish,
-          hint: t.draftsToFinishHint,
-          value: null,
-          route: ['/angebote'],
-          queryParams: { status: 'Draft' },
-        },
-        this.followUp(summary, null),
-        this.awaitingCustomer(summary, null),
-      );
-    }
-
-    return waiting(decisions);
-  }
-
-  private overdueVisits(summary: DashboardSummaryDto): Decision {
-    const t = this.i18n.t().cockpit.decisions;
-    return {
-      id: 'visits-overdue',
-      severity: 'high',
-      count: summary.overdueVisits,
-      title: t.visitsOverdue,
-      hint: t.visitsOverdueHint,
-      value: null,
-      route: ['/besichtigungen'],
-      queryParams: { view: 'overdue' },
-    };
-  }
-
-  private followUp(summary: DashboardSummaryDto, value: string | null): Decision {
-    const t = this.i18n.t().cockpit.decisions;
-    return {
-      id: 'follow-up',
-      severity: 'medium',
-      count: summary.followUpDue.count,
-      title: t.followUp,
-      hint: this.i18n.format(t.followUpHint, FOLLOW_UP_DAYS),
-      value,
-      route: ['/angebote'],
-      queryParams: { followUpDue: 'true' },
-    };
-  }
-
-  private awaitingCustomer(summary: DashboardSummaryDto, value: string | null): Decision {
-    const t = this.i18n.t().cockpit.decisions;
-    return {
-      id: 'awaiting-customer',
-      severity: 'info',
-      count: summary.awaitingDecision.count,
-      title: t.awaitingCustomer,
-      hint: t.awaitingCustomerHint,
-      value,
-      route: ['/angebote'],
-      queryParams: { status: 'Sent' },
-    };
-  }
-
   /**
    * Where enquiries stand now, stage by stage, and how many of the decided ones were won.
    *
@@ -506,16 +252,7 @@ export class CockpitModel {
   }
 }
 
-function openVisits(visits: readonly InspectionDetailDto[]): number {
-  return visits.filter((visit) => !visit.completedAt).length;
-}
-
 /** `scheduledAt` is local wall-clock time without a zone (D121), so its first ten characters are the day. */
 function isOn(visit: InspectionDetailDto, day: Date): boolean {
   return visit.scheduledAt.slice(0, 10) === isoDate(day);
-}
-
-/** The Cockpit lists work, and "0 overdue invoices" is the absence of it. */
-function waiting(decisions: readonly Decision[]): readonly Decision[] {
-  return decisions.filter((entry) => entry.count === null || entry.count > 0);
 }

@@ -133,6 +133,7 @@ public static class DependencyInjection
         fileStorageOptions.Validate();
         services.AddSingleton(fileStorageOptions);
         services.AddScoped<IFileStorage, LocalDiskFileStorage>();
+        services.AddSingleton<IPhotoThumbnailer, SkiaPhotoThumbnailer>();
 
         // Optional (unlike file storage): without a backup folder the Admin page shows the feature as
         // off rather than failing startup, so CI and any other host start normally.

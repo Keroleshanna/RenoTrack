@@ -193,6 +193,7 @@ public static class DependencyInjection
         services.AddScoped<IValidator<GetInspectionByIdQuery>, GetInspectionByIdQueryValidator>();
         services.AddScoped<IValidator<GetInspectionPhotosQuery>, GetInspectionPhotosQueryValidator>();
         services.AddScoped<IValidator<GetInspectionPhotoFileQuery>, GetInspectionPhotoFileQueryValidator>();
+        services.AddScoped<IValidator<GetInspectionPhotoThumbnailQuery>, GetInspectionPhotoThumbnailQueryValidator>();
         services.AddScoped<IValidator<GetInspectionScheduleQuery>, GetInspectionScheduleQueryValidator>();
 
         services.AddScoped<IValidator<ScheduleInspectionCommand>, ScheduleInspectionCommandValidator>();
@@ -359,6 +360,7 @@ public static class DependencyInjection
         services.AddScoped<IQueryHandler<GetInspectionByIdQuery, InspectionDetailDto>, GetInspectionByIdQueryHandler>();
         services.AddScoped<IQueryHandler<GetInspectionPhotosQuery, IReadOnlyList<InspectionPhotoDto>>, GetInspectionPhotosQueryHandler>();
         services.AddScoped<IQueryHandler<GetInspectionPhotoFileQuery, InspectionPhotoFile>, GetInspectionPhotoFileQueryHandler>();
+        services.AddScoped<IQueryHandler<GetInspectionPhotoThumbnailQuery, InspectionPhotoFile>, GetInspectionPhotoThumbnailQueryHandler>();
         services.AddScoped<IQueryHandler<GetInspectionScheduleQuery, IReadOnlyList<InspectionDetailDto>>, GetInspectionScheduleQueryHandler>();
         services.AddScoped<IQueryHandler<GetOverdueInspectionsQuery, IReadOnlyList<InspectionDetailDto>>, GetOverdueInspectionsQueryHandler>();
         services.AddScoped<IQueryHandler<GetLeadInspectionsQuery, IReadOnlyList<InspectionDetailDto>>, GetLeadInspectionsQueryHandler>();

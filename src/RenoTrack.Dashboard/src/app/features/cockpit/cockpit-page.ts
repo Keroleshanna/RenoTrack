@@ -10,7 +10,8 @@ import { FunnelChart } from '../../shared/charts/charts';
 import { ReceivablesPanel } from '../../shared/ui/receivables-panel';
 import { EmptyState, ErrorState, Skeleton } from '../../shared/ui/state-panels';
 import { StatusChip } from '../../shared/ui/status-chip';
-import { CockpitData, CockpitModel } from './cockpit-model';
+import { CockpitData } from './cockpit';
+import { CockpitModel } from './cockpit-model';
 
 /** How old the figures may get while the page is in view. */
 export const COCKPIT_REFRESH_MS = 5 * 60_000;

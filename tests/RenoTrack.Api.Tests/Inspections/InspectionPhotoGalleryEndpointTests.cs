@@ -64,6 +64,58 @@ public sealed class InspectionPhotoGalleryEndpointTests(RenoTrackApiFactory fact
         Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync($"/api/v1/inspections/{inspectionId}/photos/{photoId}/file")).StatusCode);
     }
 
+    /// <summary>
+    /// The gallery's small pictures (D144). The upload is a real 1600 x 1200 JPEG, and the second read must
+    /// come from what the first one stored.
+    /// </summary>
+    [Fact]
+    public async Task The_thumbnail_is_small_private_and_leaves_the_original_alone()
+    {
+        var inspectionId = await SeedInspectionAsync();
+        var original = TestPhotos.RealJpeg(1600, 1200);
+        int photoId;
+        using (var owner = await ClientAsync(RenoTrackApiFactory.InspectorEmail, RenoTrackApiFactory.InspectorPassword))
+        {
+            var upload = await TestPhotos.UploadAsync(owner, inspectionId, original);
+            photoId = (await upload.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetInt32();
+        }
+
+        using var admin = await ClientAsync(RenoTrackApiFactory.AdminEmail, RenoTrackApiFactory.AdminPassword);
+        var path = $"/api/v1/inspections/{inspectionId}/photos/{photoId}";
+
+        var first = await admin.GetAsync($"{path}/thumbnail");
+        Assert.Equal(HttpStatusCode.OK, first.StatusCode);
+        Assert.Equal("image/jpeg", first.Content.Headers.ContentType?.MediaType);
+        Assert.True(first.Headers.CacheControl?.NoStore);
+        Assert.Equal("nosniff", Assert.Single(first.Headers.GetValues("X-Content-Type-Options")));
+        var thumbnail = await first.Content.ReadAsByteArrayAsync();
+        Assert.True(thumbnail.Length < original.Length / 3, $"{thumbnail.Length} of {original.Length} bytes");
+
+        Assert.Equal(thumbnail, await admin.GetByteArrayAsync($"{path}/thumbnail"));
+        Assert.Equal(original, await admin.GetByteArrayAsync($"{path}/file"));
+
+        using var other = await ClientAsync(RenoTrackApiFactory.SecondInspectorEmail, RenoTrackApiFactory.SecondInspectorPassword);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync($"{path}/thumbnail")).StatusCode);
+        using var anonymous = factory.CreateClient();
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync($"{path}/thumbnail")).StatusCode);
+    }
+
+    /// <summary>A file that says it is a JPEG and is not one: the gallery gets it as it was stored.</summary>
+    [Fact]
+    public async Task A_picture_that_cannot_be_scaled_is_served_as_it_is()
+    {
+        var inspectionId = await SeedInspectionAsync();
+        using var owner = await ClientAsync(RenoTrackApiFactory.InspectorEmail, RenoTrackApiFactory.InspectorPassword);
+        var upload = await TestPhotos.UploadAsync(owner, inspectionId, TestPhotos.Png, "x.png");
+        var photoId = (await upload.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetInt32();
+
+        var response = await owner.GetAsync($"/api/v1/inspections/{inspectionId}/photos/{photoId}/thumbnail");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("image/png", response.Content.Headers.ContentType?.MediaType);
+        Assert.Equal(TestPhotos.Png, await response.Content.ReadAsByteArrayAsync());
+    }
+
     [Fact]
     public async Task A_photo_is_only_reachable_through_its_own_inspection()
     {

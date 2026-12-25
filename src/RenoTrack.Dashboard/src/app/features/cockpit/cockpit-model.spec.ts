@@ -6,7 +6,8 @@ import { DashboardSummaryDto } from '../../core/api/contracts';
 import { Auth, Role } from '../../core/auth/auth';
 import { EN } from '../../core/i18n/en';
 import { I18n, LANG_STORAGE_KEY } from '../../core/i18n/i18n';
-import { CockpitData, CockpitModel } from './cockpit-model';
+import { CockpitData } from './cockpit';
+import { CockpitModel } from './cockpit-model';
 
 /**
  * The Cockpit's composition: which figures each role gets, that each figure is the server's own, that
