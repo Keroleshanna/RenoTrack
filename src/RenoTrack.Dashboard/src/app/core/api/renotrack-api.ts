@@ -134,13 +134,18 @@ export class RenoTrackApi {
    * Corrects a Lead's contact details (§1 — Admin any Lead, Inspector their own).
    *
    * `PUT`, so all four fields are replaced: omitting the address clears it. `notes` is deliberately
-   * not editable — §1 grants "contact details" and no document grants an edit of the enquiry text.
+   * not among them: they have their own permission, see `updateLeadNotes`.
    */
   updateLeadContactDetails(
     id: number,
     contact: { name: string; phone: string | null; email: string | null; address: string | null },
   ): Observable<LeadDto> {
     return this.http.put<LeadDto>(`/api/v1/leads/${id}`, contact);
+  }
+
+  /** Replaces the enquiry's notes; `null` clears them (§1, Admin only, D143). */
+  updateLeadNotes(id: number, notes: string | null): Observable<LeadDto> {
+    return this.http.put<LeadDto>(`/api/v1/leads/${id}/notes`, { notes });
   }
 
   /**

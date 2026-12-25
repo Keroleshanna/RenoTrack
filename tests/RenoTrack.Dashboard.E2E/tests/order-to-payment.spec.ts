@@ -116,7 +116,7 @@ test('an enquiry becomes a visit, a quote, a project and a paid invoice', async 
     await office.getByRole('link', { name: 'Anfrage öffnen' }).click();
     const story = office.locator('app-lead-timeline');
     await story.getByRole('button', { name: /^Alle \d+ Einträge anzeigen$/ }).click();
-    for (const event of ['Anfrage eingegangen', 'Besichtigung abgeschlossen', 'Freigegeben', 'Projekt angelegt', 'Rechnung bezahlt']) {
+    for (const event of ['Anfrage eingegangen', 'Besichtigung abgeschlossen', 'Angebot freigegeben', 'Projekt angelegt', 'Rechnung bezahlt']) {
       await expect(story).toContainText(event);
     }
   });

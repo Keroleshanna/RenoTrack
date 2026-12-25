@@ -12,6 +12,7 @@ using RenoTrack.Application.Leads.Commands.AssignLeadInspector;
 using RenoTrack.Application.Leads.Commands.CreateLead;
 using RenoTrack.Application.Leads.Commands.DisqualifyLead;
 using RenoTrack.Application.Leads.Commands.UpdateLeadContactDetails;
+using RenoTrack.Application.Leads.Commands.UpdateLeadNotes;
 using RenoTrack.Application.Leads.Dtos;
 using RenoTrack.Application.Leads.Queries.GetLeadById;
 using RenoTrack.Application.Leads.Queries.GetLeads;
@@ -44,6 +45,7 @@ namespace RenoTrack.Api.Controllers;
 public sealed class LeadsController(
     ICommandHandler<CreateLeadCommand, LeadDto> createLeadHandler,
     ICommandHandler<UpdateLeadContactDetailsCommand, LeadDto> updateContactDetailsHandler,
+    ICommandHandler<UpdateLeadNotesCommand, LeadDto> updateNotesHandler,
     ICommandHandler<AssignLeadInspectorCommand, LeadDto> assignInspectorHandler,
     ICommandHandler<DisqualifyLeadCommand, LeadDto> disqualifyLeadHandler,
     IQueryHandler<GetLeadByIdQuery, LeadDto> getLeadByIdHandler,
@@ -275,6 +277,25 @@ public sealed class LeadsController(
 
         return Ok(lead);
     }
+
+    /// <summary>
+    /// Replaces a Lead's notes, or clears them with <c>null</c> (<c>PermissionMatrix.md</c> §1 "Edit
+    /// Lead notes — Admin F", <b>D143</b>). An Inspector gets 403 even on their own Lead: their notes
+    /// belong to the visit.
+    /// </summary>
+    [HttpPut("{id:int}/notes")]
+    [Authorize(Roles = Roles.Admin)]
+    [ProducesResponseType<LeadDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> UpdateNotes(
+        int id,
+        UpdateLeadNotesRequest request,
+        CancellationToken cancellationToken) =>
+        Ok(await updateNotesHandler.HandleAsync(
+            new UpdateLeadNotesCommand(id, request.Notes, CurrentUserId()),
+            cancellationToken));
 
     /// <summary>
     /// Assigns or reassigns the Inspector responsible for a Lead (<c>PermissionMatrix.md</c> §1

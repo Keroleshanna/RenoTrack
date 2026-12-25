@@ -22,7 +22,7 @@ import { ContactActions } from '../../shared/ui/contact-actions';
 import { Dialog } from '../../shared/ui/dialog';
 import { ErrorState, Skeleton } from '../../shared/ui/state-panels';
 import { StatusChip } from '../../shared/ui/status-chip';
-import { canDisqualifyLead } from './lead-capabilities';
+import { canDisqualifyLead, canEditLeadNotes } from './lead-capabilities';
 import { LeadProjects } from './lead-projects';
 import { LeadTimeline } from './lead-timeline';
 
@@ -90,6 +90,7 @@ export class LeadDetailPage {
   /** Set once a visit in the past has been pointed out, so the next press means it. */
   protected readonly pastConfirmed = signal(false);
   protected readonly editContactOpen = signal(false);
+  protected readonly notesOpen = signal(false);
   protected readonly assignOpen = signal(false);
   protected readonly disqualifyOpen = signal(false);
   protected readonly disqualificationReasons = LEAD_DISQUALIFICATION_REASONS;
@@ -122,6 +123,8 @@ export class LeadDetailPage {
     () => this.auth.role() === 'inspector' && this.lead()?.status === 'InspectionDone',
   );
 
+  protected readonly canEditNotes = computed(() => canEditLeadNotes(this.auth.role()));
+
   protected readonly canDisqualify = computed(() => {
     const lead = this.lead();
     return lead !== null && canDisqualifyLead(this.auth.role(), lead.status);
@@ -148,6 +151,8 @@ export class LeadDetailPage {
     }),
     address: new FormControl('', { nonNullable: true }),
   });
+
+  protected readonly notesForm = new FormGroup({ notes: new FormControl('', { nonNullable: true }) });
 
   protected readonly assignForm = new FormGroup({
     inspectorId: new FormControl<number | null>(null, { validators: [Validators.required] }),
@@ -282,6 +287,19 @@ export class LeadDetailPage {
         reload: () => this.load(),
       },
     );
+  }
+
+  protected openNotes(): void {
+    this.notesForm.reset({ notes: this.lead()?.notes ?? '' });
+    this.notesOpen.set(true);
+  }
+
+  protected saveNotes(): void {
+    this.actions.run(this.api.updateLeadNotes(this.id, this.notesForm.getRawValue().notes.trim() || null), {
+      success: this.t().leadDetail.notesSaved,
+      close: () => this.notesOpen.set(false),
+      reload: () => this.load(),
+    });
   }
 
   protected openAssign(): void {

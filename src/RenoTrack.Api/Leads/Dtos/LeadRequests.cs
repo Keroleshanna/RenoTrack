@@ -15,8 +15,7 @@ namespace RenoTrack.Api.Leads.Dtos;
 /// </para>
 /// <para>
 /// <c>Notes</c> is absent, matching the Domain method — §1 grants editing of contact details, and
-/// FR-2.1 lists notes as a separate field. See <c>Lead.UpdateContactDetails</c> for the full
-/// reasoning and why the resulting gap is recorded rather than quietly closed.
+/// FR-2.1 lists notes as a separate field. They have their own endpoint and permission (D143).
 /// </para>
 /// <para>
 /// No validation attributes: <c>UpdateLeadContactDetailsCommandValidator</c> owns the field rules,
@@ -28,6 +27,12 @@ public sealed record UpdateLeadContactDetailsRequest(
     string? Phone,
     string? Email,
     string? Address);
+
+/// <summary>
+/// <c>PUT /api/v1/leads/{id}/notes</c> (D143). <c>[JsonRequired]</c>, because null clears the notes:
+/// a body that merely forgot them is a 400 and never an erased text.
+/// </summary>
+public sealed record UpdateLeadNotesRequest([property: JsonRequired] string? Notes);
 
 /// <summary>
 /// Names the Inspector a Lead is being handed to (<c>PermissionMatrix.md</c> §1).

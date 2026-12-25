@@ -137,10 +137,10 @@
 }
 
 .grid > .rt-panel {
-  grid-column: span 6;
+  grid-column: span 12;
 }
 
-.grid > .panel--decisions {
+.grid > :is(.panel--decisions, .panel--funnel) {
   grid-column: span 7;
 }
 
@@ -148,8 +148,13 @@
   grid-column: span 5;
 }
 
-.grid > .panel--full {
-  grid-column: span 12;
+// Two columns that fill up on their own: the short to-do list and the pipeline share the left one
+// beside the day, so a full day no longer leaves half a screen of white next to it.
+@media (min-width: 900px) {
+  .grid > .panel--day {
+    grid-row: span 2;
+    align-self: start;
+  }
 }
 
 .count-pill {
@@ -241,6 +246,7 @@
 }
 
 .decision__go {
+  grid-column: 4;
   display: grid;
   place-items: center;
   width: 32px;
@@ -397,14 +403,8 @@
 // narrowing: decisions and the day come first, because that is what a phone is used for on site.
 
 @media (max-width: 1279px) {
-  .grid > .rt-panel,
-  .grid > .panel--decisions,
-  .grid > .panel--day {
+  .grid > :is(.panel--decisions, .panel--day, .panel--funnel) {
     grid-column: span 6;
-  }
-
-  .grid > .panel--full {
-    grid-column: span 12;
   }
 }
 
@@ -423,10 +423,7 @@
     font-size: 34px;
   }
 
-  .grid > .rt-panel,
-  .grid > .panel--decisions,
-  .grid > .panel--day,
-  .grid > .panel--full {
+  .grid > .rt-panel.rt-panel {
     grid-column: span 12;
   }
 

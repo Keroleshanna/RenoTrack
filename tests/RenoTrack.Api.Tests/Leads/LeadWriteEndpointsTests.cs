@@ -23,6 +23,53 @@ namespace RenoTrack.Api.Tests.Leads;
 [Collection("Api")]
 public sealed class LeadWriteEndpointsTests(RenoTrackApiFactory factory)
 {
+    // ---------- PUT /leads/{id}/notes (D143) ----------
+
+    [Fact]
+    public async Task Admin_replaces_the_notes_and_the_timeline_says_who_did_it()
+    {
+        var leadId = await SeedLeadAsync(assignedInspectorId: null);
+        using var client = await AdminAsync();
+
+        var response = await client.PutAsJsonAsync($"/api/v1/leads/{leadId}/notes", new { notes = "Bitte erst ab 16 Uhr anrufen" });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var lead = await client.GetFromJsonAsync<JsonElement>($"/api/v1/leads/{leadId}");
+        Assert.Equal("Bitte erst ab 16 Uhr anrufen", lead.GetProperty("notes").GetString());
+
+        var timeline = await client.GetFromJsonAsync<JsonElement>($"/api/v1/leads/{leadId}/timeline");
+        var entry = timeline.EnumerateArray().Single(e => e.GetProperty("action").GetString() == "LeadNotesUpdated");
+        Assert.False(string.IsNullOrEmpty(entry.GetProperty("actorName").GetString()));
+        Assert.DoesNotContain("16 Uhr", entry.GetRawText());
+    }
+
+    [Fact]
+    public async Task Inspector_cannot_change_the_notes_even_of_their_own_lead()
+    {
+        var leadId = await SeedLeadAsync(assignedInspectorId: await InspectorIdAsync());
+        using var client = await InspectorAsync();
+
+        var response = await client.PutAsJsonAsync($"/api/v1/leads/{leadId}/notes", new { notes = "x" });
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Notes_missing_from_the_body_or_too_long_are_refused_and_change_nothing()
+    {
+        var leadId = await SeedLeadAsync(assignedInspectorId: null);
+        using var client = await AdminAsync();
+        await client.PutAsJsonAsync($"/api/v1/leads/{leadId}/notes", new { notes = "Bleibt" });
+
+        var missing = await client.PutAsJsonAsync($"/api/v1/leads/{leadId}/notes", new { });
+        var tooLong = await client.PutAsJsonAsync($"/api/v1/leads/{leadId}/notes", new { notes = new string('x', Lead.MaxNotesLength + 1) });
+
+        Assert.Equal(HttpStatusCode.BadRequest, missing.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, tooLong.StatusCode);
+        var lead = await client.GetFromJsonAsync<JsonElement>($"/api/v1/leads/{leadId}");
+        Assert.Equal("Bleibt", lead.GetProperty("notes").GetString());
+    }
+
     // ---------- PUT /leads/{id} ----------
 
     [Fact]

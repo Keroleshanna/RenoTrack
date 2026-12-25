@@ -1,6 +1,6 @@
 # PROJECT_STATE.md — Where RenoTrack Actually Stands
 
-> **2026-12-25 — Dashboard review fixes (D122–D142): on branch `claude/project-thread-84yd43`, not merged.** An independent review found 64 issues in the Dashboard; the Product Owner ordered them fixed. **No migration.** What was deliberately not built is in `NEXT_STEPS.md` §8l.
+> **2026-12-25 — Dashboard review fixes (D122–D143): on branch `claude/project-thread-84yd43`, not merged.** An independent review found 64 issues in the Dashboard; the Product Owner ordered them fixed. **No migration.** What was deliberately not built is in `NEXT_STEPS.md` §8l.
 >
 > **Verification before the pull request** (Linux, real SQL Server 2022 in place of LocalDB):
 > - Domain **552**, Application **788**, Documents **39**, Api **816**, AccountProvisioning **36**, all passing. Infrastructure **580 of 583**: the three others test Windows path rules and pass only on Windows, before this work too. Website and MediaPrep are unchanged and run in CI.

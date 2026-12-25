@@ -128,6 +128,7 @@ Each feature below is written as: **Description**, **Actors**, **Requirements** 
 - FR-2.4: The dashboard shall provide a Lead list/pipeline view, filterable by status, assigned Inspector, and date range.
 - FR-2.5: Every status change and key action on a Lead shall be recorded in an activity/audit trail visible on the Lead's detail page. *(Built, D133.)*
 - FR-2.6: The Admin shall be able to **disqualify** a Lead that will not be pursued, as long as no Angebot exists for it, by choosing one fixed reason: spam or invalid, duplicate, customer unreachable, customer withdrew, or declined by the company. Disqualifying is final, sends no email, and is distinct from a customer rejecting an Angebot. A disqualified Lead leaves the default Lead list and the open counts, and stays findable by its status. *(Added by Slice 4, `ARCHITECTURE_DECISIONS.md` **D120**, BR-16.)*
+- FR-2.7: The Admin shall be able to change a Lead's notes at any time, for example after a second phone call. The change is recorded in the activity trail with who and when; the previous text is not kept. *(Decided by the Product Owner on 2026-12-25, `ARCHITECTURE_DECISIONS.md` **D143**.)*
 
 ### 3.3 Inspection Management
 **Description:** Captures what the Inspector observes and photographs on-site.

@@ -116,6 +116,28 @@ describe('Lead detail — the customer file', () => {
     expect(navigate).toHaveBeenCalledWith(['/angebote', 40]);
   });
 
+  it('lets the office add a note, and sends it on its own (D143)', () => {
+    render('admin', 'New');
+    click(DE.leadDetail.addNotes);
+    const dialog = host().querySelector('dialog[open]')!;
+    const text = dialog.querySelector<HTMLTextAreaElement>('#lead-notes')!;
+    text.value = '  Schlüssel beim Nachbarn ';
+    text.dispatchEvent(new Event('input'));
+
+    click(DE.actions.save, dialog);
+
+    const request = http.expectOne('/api/v1/leads/1/notes');
+    expect(request.request.method).toBe('PUT');
+    expect(request.request.body).toEqual({ notes: 'Schlüssel beim Nachbarn' });
+  });
+
+  it('offers Bauleitung no edit of the notes', () => {
+    render('inspector', 'InspectionScheduled');
+
+    expect(host().textContent).not.toContain(DE.leadDetail.addNotes);
+    expect(host().textContent).not.toContain(DE.leadDetail.editNotes);
+  });
+
   it('asks once more before planning a visit in the past', () => {
     render('admin', 'New');
     click(DE.leadDetail.scheduleInspection);

@@ -1,7 +1,7 @@
 import { Page, expect, test } from '@playwright/test';
 
 import { ADMIN, INSPECTOR } from '../accounts';
-import { Api, QuoteInProgress, draftQuote, signIn, uniqueName } from '../support';
+import { Api, QuoteInProgress, createLead, draftQuote, signIn, uniqueName } from '../support';
 
 const SCREENS = [
   { name: 'small phone', width: 320, height: 640 },
@@ -101,6 +101,23 @@ test('a dialog fits a small phone and its buttons can be reached', async ({ page
   await save.scrollIntoViewIfNeeded();
   await expect(save).toBeInViewport({ ratio: 1 });
   await expectNothingWiderThanTheScreen(page, 'dialog');
+});
+
+test('a long column scrolls by itself, and the board stays about one screen high', async ({ page, request }) => {
+  const admin = await Api.as(request, ADMIN);
+  for (let i = 0; i < 12; i++) {
+    await createLead(admin, uniqueName('Board'));
+  }
+
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await signIn(page, ADMIN);
+  await page.goto('/leads');
+
+  const column = page.locator('.board__column').first();
+  await expect(column.locator('.card').nth(11)).toBeAttached();
+  const { content, box } = await column.evaluate((e) => ({ content: e.scrollHeight, box: e.clientHeight }));
+  expect(content, 'the column has more than it shows').toBeGreaterThan(box);
+  expect(box).toBeLessThanOrEqual(768);
 });
 
 /** Wide content scrolls inside its own box. The page itself never moves sideways. */

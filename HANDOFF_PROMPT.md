@@ -354,8 +354,8 @@ ENVIRONMENT CONDITIONS YOU WILL HIT, ALL DOCUMENTED AND NONE A CODE DEFECT:
   - git has no user identity configured, and the checkout's files belong to a previous Windows
     account. Pass identity and safe.directory per command with -c; never change git config.
   - There is no gh CLI; GitHub is read through its REST API or the signed-in browser.
-- A fresh worktree has no Dashboard node_modules. `npm ci` fails on a pre-existing Angular peer
-  conflict; `npm ci` installs the unchanged lockfile (Slice 2b).
+- A fresh worktree has no Dashboard node_modules. `npm ci` installs them; it needs no
+  flag since D141.
 - Browser QA of the Website runs against `dotnet publish` output, started from the publish
   directory. Started from anywhere else, MapStaticAssets serves every static file as 200 with zero
   bytes and the page renders unstyled, which looks exactly like a CSS defect (CLAUDE.md §24).

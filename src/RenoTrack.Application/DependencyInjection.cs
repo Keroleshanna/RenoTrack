@@ -79,6 +79,7 @@ using RenoTrack.Application.Leads.Commands.AssignLeadInspector;
 using RenoTrack.Application.Leads.Commands.CreateLead;
 using RenoTrack.Application.Leads.Commands.DisqualifyLead;
 using RenoTrack.Application.Leads.Commands.UpdateLeadContactDetails;
+using RenoTrack.Application.Leads.Commands.UpdateLeadNotes;
 using RenoTrack.Application.Leads.Dtos;
 using RenoTrack.Application.Inspections.Queries.GetInspectionPhotos;
 using RenoTrack.Application.Inspections.Queries.GetInspections;
@@ -174,6 +175,7 @@ public static class DependencyInjection
 
         services.AddScoped<IValidator<CreateLeadCommand>, CreateLeadCommandValidator>();
         services.AddScoped<IValidator<UpdateLeadContactDetailsCommand>, UpdateLeadContactDetailsCommandValidator>();
+        services.AddScoped<IValidator<UpdateLeadNotesCommand>, UpdateLeadNotesCommandValidator>();
         services.AddScoped<IValidator<AssignLeadInspectorCommand>, AssignLeadInspectorCommandValidator>();
         services.AddScoped<IValidator<DisqualifyLeadCommand>, DisqualifyLeadCommandValidator>();
         services.AddScoped<IValidator<ReassignInspectionCommand>, ReassignInspectionCommandValidator>();
@@ -261,6 +263,7 @@ public static class DependencyInjection
 
         services.AddScoped<ICommandHandler<CreateLeadCommand, LeadDto>, CreateLeadCommandHandler>();
         services.AddScoped<ICommandHandler<UpdateLeadContactDetailsCommand, LeadDto>, UpdateLeadContactDetailsCommandHandler>();
+        services.AddScoped<ICommandHandler<UpdateLeadNotesCommand, LeadDto>, UpdateLeadNotesCommandHandler>();
         services.AddScoped<ICommandHandler<AssignLeadInspectorCommand, LeadDto>, AssignLeadInspectorCommandHandler>();
         services.AddScoped<ICommandHandler<DisqualifyLeadCommand, LeadDto>, DisqualifyLeadCommandHandler>();
 

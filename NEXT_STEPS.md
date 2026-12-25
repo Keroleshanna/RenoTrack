@@ -287,7 +287,7 @@ Phase 10 (the Dashboard) is complete on `feature/phase-10-dashboard` and accepte
 - **`Angebot.InspectionId` is null for anything created through the Dashboard** (D84), because no per-Lead Inspection read exists. **Revisit trigger:** the first screen or document that actually needs the link — add the read endpoint deliberately and populate it.
 - ~~**No manual Lead creation in the Dashboard.**~~ — **resolved.** `POST /api/v1/leads/manual` is Admin-only and its `source` is typed so that `Website` is not expressible, which is what keeps the FR-9.2 notification unreachable from it (**D86**). The anonymous contact form is unchanged.
 - ~~**No Catalog management screen (F1).**~~ — **resolved.** `/katalog` serves both roles; Admin creates, edits and retires, an Inspector reads. **The Audit Log screen remains unbuilt** — a documented §8 permission with no read endpoint, owned by Phase 15.
-- **A Lead's `Notes` can be written only at creation** (**D87**). `PermissionMatrix.md` §1 grants editing of "contact details", and FR-2.1 lists notes as a separate field, so the edit deliberately stops at name/phone/email/address. **Revisit trigger:** a documented permission to edit the enquiry text — not a user asking, and not by inference from this gap.
+- ~~**A Lead's `Notes` can be written only at creation** (**D87**).~~ **Done (D143)**, for Admins, by the Product Owner's decision.
 - **Putting a Project on hold records no reason** (**D90**), though StateMachine §4.3 mentions an optional one. `ERD.md` defines no column, and the only home would be a best-effort audit row (D50), which is not storage a caller can rely on. **Revisit trigger:** an ERD column, decided deliberately.
 - **No Customers workspace, and no `GET /api/v1/customers` list** (**D91**). Customer identity appears where it is acted on — Project detail, Invoice list, originating Lead. **D91's revisit trigger fired in Phase 14 Slice 2b (D112):** BR-5 lets an Admin act on one field, the address, through `PUT /api/v1/customers/{id}/address` and an Admin-only `GET /api/v1/customers/{id}`. No workspace, list or search was built, and none should be without a further documented requirement.
 - ~~**No user-account administration screen, and this one is not merely deferred.**~~ **Resolved by D117 (Slice 1, Production User Management, merged as PR #42):** `/benutzer` exists for Admins, manages Inspector accounts only, and D117 replaced the rule this item cited. The original text follows for history. `PermissionMatrix.md` §8 marks it Admin `F*` with its own open flag, but building it would contradict **D64** and `CLAUDE.md` §22 head-on: **no code path creates a user account in Production**, and `DatabaseInitializerTests` pins that. SRS **OQ-1 is still open**, and it must be resolved as a decision before any such screen exists. Development accounts come from `DevelopmentBootstrap` alone.
@@ -422,10 +422,9 @@ The two hazards this design was concerned with (stored totals drifting from the 
 - **Not part of Slice 5 by decision:** cancelling a visit, postponing it without a new date, notifying anyone, and detecting calendar conflicts.
 - ~~**A visit missed more than 90 days ago is not linked from the Leads list.**~~ **Done (D127):** missed visits have a view of their own, without a limit.
 
-### 8l. Recorded during the Dashboard review fixes (D122–D142) — not built
+### 8l. Recorded during the Dashboard review fixes (D122–D143) — not built
 
 - **Every Inspector can read every Project and its amounts.** `PermissionMatrix.md` §5 grants it, unscoped. The review questioned it; it is the Product Owner's decision.
-- **A Lead's notes cannot be corrected after creation** (D87). Also the Product Owner's decision.
 - **The overdue date is now the server's day in Germany (D124). The Angebot number year is still UTC.**
 - **DATEV export.** The CSV (D135) is a list. DATEV needs account numbers and tax keys from the company's tax adviser.
 - **Payment reminders (Mahnungen) and partial payments.** No requirement documents either; Phase 8 records full payment only.

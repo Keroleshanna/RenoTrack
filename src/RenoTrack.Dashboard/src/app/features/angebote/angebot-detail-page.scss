@@ -19,6 +19,11 @@
   margin-bottom: var(--rt-space-5);
 }
 
+.head > :first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .head__sub {
   margin-top: var(--rt-space-2);
 }
@@ -83,10 +88,13 @@
   display: flex;
   flex-direction: column;
   align-items: flex-end;
+  min-width: 0;
   text-align: right;
 }
 
 .paper__customer {
+  max-width: 100%;
+  overflow-wrap: anywhere;
   font-weight: 700;
 }
 
@@ -244,8 +252,9 @@
 
 .summary__row {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: var(--rt-space-6);
+  gap: 0 var(--rt-space-6);
   font-size: 13.5px;
 }
 
@@ -255,6 +264,7 @@
 }
 
 .summary__row dd {
+  margin-left: auto;
   font-variant-numeric: tabular-nums;
   font-weight: 600;
 }

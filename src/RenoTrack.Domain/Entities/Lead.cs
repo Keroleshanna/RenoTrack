@@ -276,9 +276,8 @@ public sealed class Lead
     /// among them.</b> §1 grants editing of "contact details"; FR-2.1 lists notes separately from
     /// name/phone/email/address, and no document grants an edit of the enquiry description itself.
     /// Including it here would widen a documented permission by assumption rather than by
-    /// evidence — the same discipline CLAUDE.md §2 applies to child-entity update methods. That
-    /// leaves Lead notes writable only at creation, which is recorded as a known gap rather than
-    /// quietly closed here.
+    /// evidence — the same discipline CLAUDE.md §2 applies to child-entity update methods. The notes
+    /// have their own method, <see cref="UpdateNotes"/>, under their own permission (D143).
     /// </para>
     /// <para>
     /// <b>No <see cref="LeadStatus"/> guard, for the same reason <see cref="AssignInspector"/> has
@@ -312,6 +311,19 @@ public sealed class Lead
         Phone = trimmedPhone;
         Email = trimmedEmail;
         Address = trimmedAddress;
+    }
+
+    /// <summary>
+    /// Replaces the enquiry's notes, or clears them when nothing is given (FR-2.7, <b>D143</b>). An
+    /// Admin's action, unlike <see cref="UpdateContactDetails"/>, and like it free of a
+    /// <see cref="LeadStatus"/> guard: a correction is not a lifecycle transition.
+    /// </summary>
+    public void UpdateNotes(string? notes)
+    {
+        var trimmedNotes = Optional(notes);
+        EnsureFits(trimmedNotes, MaxNotesLength, nameof(notes));
+
+        Notes = trimmedNotes;
     }
 
     /// <summary>

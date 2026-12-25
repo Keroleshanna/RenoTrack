@@ -148,6 +148,22 @@ const BOARD_STATUSES = LEAD_STATUSES.filter(
       font-size: 13px;
       font-weight: 700;
     }
+    /* With room for it, each column scrolls by itself, so the page stays one screen and the heads stay
+       in view. On a phone one page scrolls, because a box that scrolls inside a page is a trap there. */
+    @media (min-width: 900px) {
+      .board__column {
+        max-height: max(420px, calc(100vh - 160px));
+        overflow-y: auto;
+        padding-top: 0;
+      }
+      .board__head {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        padding-top: var(--rt-space-3);
+        background: var(--rt-surface-sunken);
+      }
+    }
     .board__count {
       padding: 1px 9px;
       background: var(--rt-surface-raised);

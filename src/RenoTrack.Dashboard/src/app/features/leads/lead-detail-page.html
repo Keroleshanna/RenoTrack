@@ -99,6 +99,12 @@
             {{ t().leadDetail.editContact }}
           </button>
 
+          @if (canEditNotes()) {
+            <button type="button" class="rt-button" [disabled]="busy()" (click)="openNotes()">
+              {{ lead.notes ? t().leadDetail.editNotes : t().leadDetail.addNotes }}
+            </button>
+          }
+
           <!-- Assignment is Admin-only (§1). Wording changes with whether anyone holds it yet. -->
           @if (isAdmin()) {
             <button
@@ -285,10 +291,26 @@
         </ng-container>
       </app-dialog>
 
-      <!--
-        §1's contact correction. Notes are absent on purpose — the permission covers contact
-        details, and no document grants an edit of the enquiry text itself.
-      -->
+      <app-dialog
+        [open]="notesOpen()"
+        [heading]="t().leadDetail.notes"
+        [description]="t().leadDetail.notesHint"
+        (closed)="notesOpen.set(false)"
+      >
+        <form [formGroup]="notesForm" class="rt-field">
+          <label class="rt-field__label" for="lead-notes">{{ t().leadDetail.notes }}</label>
+          <textarea id="lead-notes" class="rt-textarea" rows="6" maxlength="2000" formControlName="notes"></textarea>
+        </form>
+
+        <ng-container dialogActions>
+          <button type="button" class="rt-button" (click)="notesOpen.set(false)">{{ t().actions.cancel }}</button>
+          <button type="button" class="rt-button rt-button--primary" [disabled]="busy()" (click)="saveNotes()">
+            {{ t().actions.save }}
+          </button>
+        </ng-container>
+      </app-dialog>
+
+      <!-- §1's contact correction. The notes have a permission of their own, and so a dialog (D143). -->
       <app-dialog
         [open]="editContactOpen()"
         [heading]="t().leadForm.editTitle"

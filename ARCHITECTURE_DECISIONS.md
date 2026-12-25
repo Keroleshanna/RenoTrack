@@ -1764,7 +1764,7 @@ The gap is recorded here and in `NEXT_STEPS.md` rather than papered over. C1 is 
 
 ## D87 — `Lead.UpdateContactDetails` Covers Four Fields and Deliberately Excludes `Notes`
 
-**Date:** 2026-08-16 (Phase 10, operational completion). **Status:** Accepted.
+**Date:** 2026-08-16 (Phase 10, operational completion). **Status:** Accepted. The notes got their own permission in **D143**; the four fields here are unchanged.
 
 ### Context
 
@@ -3809,7 +3809,7 @@ A duplicate email is 409 "An account with this email already exists.", compared 
 
 ---
 
-## Dashboard Review, December 2026 — D122 to D142
+## Dashboard Review, December 2026 — D122 to D143
 
 **What this block is.** An independent review of the Dashboard found 3 critical, 16 high, 24 medium and 21 low issues (C1–C3, H1–H16, M1–M24, L1–L21). The Product Owner ordered all of them fixed. The decisions taken on the way are recorded here, one entry each. **None of them needs a migration.**
 
@@ -3865,7 +3865,7 @@ A duplicate email is 409 "An account with this email already exists.", compared 
 
 **Date:** 2026-12-25. **Status:** Accepted. **Replaces the "no document restricts formats" reading of CLAUDE.md §22.**
 
-**Context (H11).** Any file with any extension was stored as a photo and served to the browser under a type guessed from its name.
+**Context (H10).** Any file with any extension was stored as a photo and served to the browser under a type guessed from its name.
 
 **Decision.** JPEG, PNG and WebP, up to 15 MB, recognised by their first bytes. The storage extension comes from the recognised format and never from the file name. The Dashboard scales large pictures down and converts what the browser can decode before uploading. Photos stored earlier stay readable.
 
@@ -3881,7 +3881,7 @@ A duplicate email is 409 "An account with this email already exists.", compared 
 
 ## D128 — Signing In Is Rate-Limited per Address, and an Unknown Address Takes as Long as a Known One
 
-**Date:** 2026-12-25. **Status:** Accepted. **Context (H2).** Account lockout does nothing against one password tried on many accounts. And the identical 401 (D60) was undone by the clock: an unknown address was answered without a password hash, so visibly faster.
+**Date:** 2026-12-25. **Status:** Accepted. **Context (H12).** Account lockout does nothing against one password tried on many accounts. And the identical 401 (D60) was undone by the clock: an unknown address was answered without a password hash, so visibly faster.
 
 **Decision.** `RateLimiting:Login`, 20 attempts in five minutes per address, a bucket of its own (D109's rule). A refusal that never reached a password check spends the time of one. `refresh` has no such limit: its credential is 256 random bits.
 
@@ -3891,7 +3891,7 @@ A duplicate email is 409 "An account with this email already exists.", compared 
 
 ## D129 — The Cockpit Is One Read
 
-**Date:** 2026-12-25. **Status:** Accepted. **Context (C1, H4).** The Cockpit made up to a dozen requests, added up one page of rows and called it a total, and one failure blanked the page. **Decision.** `GET /api/v1/dashboard/summary` counts and sums whole tables in SQL. An Inspector gets their own work; money and conversions are `null` for them, so the permission stays the server's. D78 stands: every figure is still the server's.
+**Date:** 2026-12-25. **Status:** Accepted. **Context (M3, M4).** The Cockpit made up to a dozen requests, added up one page of rows and called it a total, and one failure blanked the page. **Decision.** `GET /api/v1/dashboard/summary` counts and sums whole tables in SQL. An Inspector gets their own work; money and conversions are `null` for them, so the permission stays the server's. D78 stands: every figure is still the server's.
 
 ---
 
@@ -3933,7 +3933,7 @@ A duplicate email is 409 "An account with this email already exists.", compared 
 
 ## D136 — A Backup Is Read Back Before It Is Called a Backup
 
-**Date:** 2026-12-25. **Status:** Accepted. **Context (H12).** A backup was reported as done although nobody had read it, a broken-off copy was listed like a finished one, and nothing said that the last one was months old.
+**Date:** 2026-12-25. **Status:** Accepted. **Context (M24).** A backup was reported as done although nobody had read it, a broken-off copy was listed like a finished one, and nothing said that the last one was months old.
 
 **Decision.** The file gets its final name only when it is complete. SQL Server reads it back (`RESTORE VERIFYONLY` with checksums). That needs a permission the runtime login deliberately lacks (D63), so a refusal is reported as "not checked" and not as a failure. The Dashboard warns after `Backup:WarnAfterDays` (8). The files are archived after the database, so every file the database names is in it.
 
@@ -3976,3 +3976,14 @@ A duplicate email is 409 "An account with this email already exists.", compared 
 **Date:** 2026-12-25. **Status:** Accepted. `tests/RenoTrack.Dashboard.E2E` (Playwright) drives the packaged API with the Dashboard inside it and a real SQL Server, in its own Linux CI job. It holds only what a component test cannot prove: the way from enquiry to paid invoice, what each role reaches, lost connections, and whether every page fits five screen sizes. **Its first run justified it:** saving a new enquiry asked whether to discard it, and a long customer name widened four pages on a phone. 346 component tests were green at the time.
 
 D40's rule holds: a real SQL Server, not a substitute. The LocalDB suites stay on Windows (D56). Playwright is a development dependency of that folder alone.
+
+---
+
+## D143 — An Admin Can Change a Lead's Notes
+
+**Date:** 2026-12-25. **Status:** Accepted. Decided by the Product Owner; closes review finding L21 and the revisit trigger of D87.
+
+What a customer says in a second phone call had no place to go before the visit. `Lead.UpdateNotes` and `PUT /api/v1/leads/{id}/notes` replace the text at any status, for Admins only. It is a separate permission and not a fifth contact field, because an Inspector may edit those (§1) and may not edit the notes.
+
+**The previous text is not kept, and this was accepted with the decision.** The customer's own words from the website form can be replaced. The audit entry `LeadNotesUpdated` names who and when, and holds neither text, for D87's reason about personal data in the log. The dialog says so before anything is saved. Two Admins editing the same notes at once: the last one wins, as for the contact details.
+

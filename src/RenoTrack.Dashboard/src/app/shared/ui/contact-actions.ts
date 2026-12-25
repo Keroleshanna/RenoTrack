@@ -79,6 +79,7 @@ import { I18n } from '../../core/i18n/i18n';
       display: flex;
       flex-wrap: wrap;
       gap: var(--rt-space-2);
+      margin-top: var(--rt-space-3);
     }
     .contact__action {
       display: inline-flex;
