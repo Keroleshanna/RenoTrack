@@ -1,243 +1,219 @@
-import { I18n, LANG_STORAGE_KEY } from '../../core/i18n/i18n';
-import { EN } from '../../core/i18n/en';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 
+import { DashboardSummaryDto } from '../../core/api/contracts';
 import { Auth, Role } from '../../core/auth/auth';
-import { Cockpit, CockpitModel, CockpitData } from './cockpit-model';
-import { LEAD_STATUSES } from '../../core/api/contracts';
+import { EN } from '../../core/i18n/en';
+import { I18n, LANG_STORAGE_KEY } from '../../core/i18n/i18n';
+import { CockpitData } from './cockpit';
+import { CockpitModel } from './cockpit-model';
 
 /**
- * The Cockpit's composition.
- *
- * The behaviour worth pinning is **what the role changes**, because it is a permission question
- * rather than a styling one: `PermissionMatrix.md` §5 gives Bauleitung no Invoice permission, so
- * their Cockpit must not even *request* money. A regression there would show up as a 403 in the
- * console and an empty panel — or worse, as a screen that quietly renders someone else's figures.
+ * The Cockpit's composition: which figures each role gets, that each figure is the server's own, that
+ * its link leads to the same rows, and that one failed request costs one panel.
  */
 describe('CockpitModel', () => {
   let model: CockpitModel;
   let http: HttpTestingController;
   let auth: Auth;
 
+  const now = new Date(2026, 7, 14, 9, 0);
+
+  const summary: DashboardSummaryDto = {
+    leads: { New: 4, InspectionScheduled: 8, InspectionDone: 2, AngebotInProgress: 1, AngebotSent: 5, Won: 3, Lost: 1 },
+    inReview: { count: 2, gross: 2_000 },
+    awaitingDecision: { count: 5, gross: 50_000 },
+    followUpDue: { count: 3, gross: 30_000 },
+    draftAngebote: 6,
+    changesRequestedAngebote: 1,
+    awaitingProject: { count: 2, gross: 1_500 },
+    overdueVisits: 7,
+    activeProjects: 9,
+    receivables: {
+      year: 2026,
+      draftGross: 900,
+      draftCount: 1,
+      openGross: 30_000,
+      openCount: 3,
+      overdueGross: 12_000,
+      overdueCount: 2,
+      issuedGross: 100_000,
+      issuedCount: 10,
+      paidGross: 70_000,
+      voidedGross: 0,
+    },
+  };
+
+  const visit = {
+    leadId: 1,
+    leadName: 'Maria Weber',
+    leadAddress: null,
+    leadPhone: null,
+    inspectorId: 2,
+    inspectorName: 'Ines Bau',
+    notes: null,
+    completedAt: null,
+    photoCount: 0,
+    leadStatus: 'InspectionScheduled',
+  };
+
   beforeEach(() => {
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()],
     });
-
     model = TestBed.inject(CockpitModel);
     http = TestBed.inject(HttpTestingController);
     auth = TestBed.inject(Auth);
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    localStorage.removeItem(LANG_STORAGE_KEY);
+    http.verify();
+  });
 
-  /** Answers every request the Cockpit makes, and reports which URLs were asked for. */
-  function respond(options: { leadCount?: number; overdueCount?: number; awaitingProjectCount?: number } = {}): string[] {
+  function load(role: Role, answers: Record<string, unknown> = {}): { data: CockpitData; urls: string[] } {
+    spyOn(auth, 'role').and.returnValue(role);
+    let data: CockpitData | undefined;
+    model.fetch(now).subscribe((result) => (data = result));
+
     const urls: string[] = [];
-
+    const all: Record<string, unknown> = {
+      '/api/v1/dashboard/summary':
+        role === 'admin' ? summary : { ...summary, receivables: null, awaitingProject: null },
+      '/api/v1/inspections': [],
+      '/api/v1/projects': { items: [], page: 1, pageSize: 6, totalCount: 0 },
+      '/api/v1/backup': { configured: true, recent: [], isOverdue: false, verified: null },
+      ...answers,
+    };
     for (const request of http.match(() => true)) {
-      urls.push(request.request.urlWithParams);
-      const url = request.request.url;
-
-      if (url === '/api/v1/leads') {
-        request.flush({ items: [], page: 1, pageSize: 1, totalCount: options.leadCount ?? 3 });
-      } else if (url === '/api/v1/angebote' && request.request.params.get('awaitingProject') === 'true') {
-        request.flush({
-          items: [{ grossTotal: 1_000 }, { grossTotal: 500 }],
-          page: 1,
-          pageSize: 25,
-          totalCount: options.awaitingProjectCount ?? 2,
-        });
-      } else if (url === '/api/v1/angebote') {
-        request.flush({ items: [], page: 1, pageSize: 25, totalCount: 2 });
-      } else if (url === '/api/v1/projects') {
-        request.flush({ items: [], page: 1, pageSize: 25, totalCount: 4 });
-      } else if (url === '/api/v1/inspections') {
-        request.flush([]);
-      } else if (url === '/api/v1/invoices/receivables') {
-        request.flush({
-          invoicedGross: 100_000,
-          paidGross: 70_000,
-          openGross: 30_000,
-          overdueGross: 12_000,
-          voidedGross: 0,
-          invoiceCount: 10,
-          openCount: 3,
-          overdueCount: options.overdueCount ?? 2,
-        });
-      } else if (url === '/api/v1/invoices') {
-        request.flush({ items: [], page: 1, pageSize: 25, totalCount: 2 });
+      urls.push(request.request.url);
+      const answer = all[request.request.url];
+      if (answer === 'fails') {
+        request.flush(null, { status: 500, statusText: 'Server Error' });
       } else {
-        request.flush(null);
+        request.flush(answer as object);
       }
     }
-
-    return urls;
+    return { data: data!, urls };
   }
 
-  function load(role: Role): { cockpit?: Cockpit; urls: string[] } {
-    spyOn(auth, 'role').and.returnValue(role);
-
-    let cockpit: Cockpit | undefined;
-    model.load(new Date('2026-08-15T09:00:00')).subscribe((result) => (cockpit = result));
-
-    const urls = respond();
-    return { cockpit, urls };
-  }
-
-  // -----------------------------------------------------------------------------------------------
-  // Role
-  // -----------------------------------------------------------------------------------------------
-
-  /**
-   * The security-relevant assertion. Not "the panel is hidden" — the request is never made, so a
-   * 403 is avoided by not asking rather than handled after the fact.
-   */
-  it('never requests invoice data for site management', () => {
-    const { urls } = load('inspector');
-
-    expect(urls.some((url) => url.includes('/api/v1/invoices'))).toBeFalse();
-  });
-
-  it('requests invoice data for the office', () => {
+  it('makes four requests for the office and never counts by paging a list', () => {
     const { urls } = load('admin');
 
-    expect(urls.some((url) => url.includes('/api/v1/invoices/receivables'))).toBeTrue();
+    expect(urls.sort()).toEqual([
+      '/api/v1/backup',
+      '/api/v1/dashboard/summary',
+      '/api/v1/inspections',
+      '/api/v1/projects',
+    ]);
   });
 
-  it('gives the office money on its KPI row and site management none', () => {
-    const admin = load('admin').cockpit;
-    expect(admin?.kpis.some((kpi) => kpi.id === 'overdue')).toBeTrue();
-    expect(admin?.money).not.toBeNull();
+  it('shows site management no money and asks for none', () => {
+    const { data, urls } = load('inspector');
+    const cockpit = model.compose(data);
 
-    TestBed.resetTestingModule();
-    TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+    expect(urls.some((url) => url.includes('invoices') || url.includes('backup'))).toBeFalse();
+    expect(cockpit.kpis.some((kpi) => kpi.value.includes('€'))).toBeFalse();
+    expect(cockpit.decisions.some((entry) => entry.value?.includes('€'))).toBeFalse();
+  });
+
+  it('prints the sums the server counted, whatever the size of a page', () => {
+    const { kpis, decisions } = model.compose(load('admin').data);
+
+    expect(kpis.find((kpi) => kpi.id === 'open-quotes')!.value).toContain('50.000');
+    expect(kpis.find((kpi) => kpi.id === 'outstanding')!.value).toContain('30.000');
+    expect(decisions.find((entry) => entry.id === 'follow-up')!.value).toContain('30.000');
+  });
+
+  it('links every count to the list filtered by the same rule', () => {
+    const { decisions } = model.compose(load('admin').data);
+
+    const target = Object.fromEntries(decisions.map((entry) => [entry.id, [entry.route[0], entry.queryParams]]));
+    expect(target).toEqual({
+      'awaiting-project': ['/angebote', { awaitingProject: 'true' }],
+      'quotes-to-approve': ['/angebote', { status: 'InReview' }],
+      'invoices-overdue': ['/rechnungen', { overdue: 'true' }],
+      'visits-overdue': ['/besichtigungen', { view: 'overdue' }],
+      'leads-to-schedule': ['/leads', { status: 'New' }],
+      'follow-up': ['/angebote', { followUpDue: 'true' }],
+      'awaiting-customer': ['/angebote', { status: 'Sent' }],
     });
-    model = TestBed.inject(CockpitModel);
-    http = TestBed.inject(HttpTestingController);
-    auth = TestBed.inject(Auth);
-
-    const inspector = load('inspector').cockpit;
-    expect(inspector?.kpis.some((kpi) => kpi.id === 'overdue')).toBeFalse();
-    expect(inspector?.money).toBeNull();
   });
 
-  // -----------------------------------------------------------------------------------------------
-  // Counting and composition
-  // -----------------------------------------------------------------------------------------------
+  it('counts unstarted quotes and drafts apart, because they are two lists', () => {
+    const { decisions, kpis } = model.compose(load('inspector').data);
 
-  /**
-   * Counts must come from `totalCount`, not from the number of rows returned — a `pageSize=1`
-   * request returns one row while describing a table of any size.
-   */
-  it('asks for one row per status count rather than paging the table', () => {
-    const { urls } = load('admin');
+    expect(decisions.find((entry) => entry.id === 'quotes-to-write')!.count).toBe(2);
+    expect(decisions.find((entry) => entry.id === 'drafts-to-finish')!.count).toBe(6);
+    expect(kpis.find((kpi) => kpi.id === 'quotes-to-write')!.value).toBe('2');
+  });
 
-    const countRequests = urls.filter(
-      (url) => url.startsWith('/api/v1/leads?') && url.endsWith('pageSize=1'),
+  it('omits what has nothing in it', () => {
+    const { decisions } = model.compose(
+      load('admin', { '/api/v1/dashboard/summary': { ...summary, overdueVisits: 0 } }).data,
     );
 
-    expect(countRequests.length).toBe(LEAD_STATUSES.length);
+    expect(decisions.some((entry) => entry.id === 'visits-overdue')).toBeFalse();
   });
 
-  // -----------------------------------------------------------------------------------------------
-  // Angenommen – Projekt anlegen
-  // -----------------------------------------------------------------------------------------------
+  it('warns the office about an old backup, and only where backups are set up', () => {
+    const { data } = load('admin', {
+      '/api/v1/backup': { configured: true, recent: [], isOverdue: true, verified: null },
+    });
 
-  it('puts accepted quotes without a project first, in red, linked to exactly those quotes', () => {
-    const { cockpit } = load('admin');
-
-    const first = cockpit!.decisions[0];
-    expect(first.id).toBe('awaiting-project');
-    expect(first.severity).toBe('high');
-    expect(first.count).toBe(2);
-    expect(first.route).toEqual(['/angebote']);
-    expect(first.queryParams).toEqual({ status: 'CustomerApproved', awaitingProject: 'true' });
-    expect(first.value).toContain('1.500');
+    const warned = (d: CockpitData) => model.compose(d).decisions.some((entry) => entry.id === 'backup-overdue');
+    expect(warned(data)).toBeTrue();
+    expect(
+      warned({ ...data, backup: { value: { configured: false, recent: [], isOverdue: true, verified: null } } }),
+    ).toBeFalse();
   });
 
-  it('counts them in the decisions tile', () => {
-    const { cockpit } = load('admin');
+  it('keeps the rest of the page when one request fails', () => {
+    const { data } = load('admin', { '/api/v1/projects': 'fails' });
+    const cockpit = model.compose(data);
 
-    // 2 in review + 2 awaiting a project + 2 overdue invoices.
-    expect(cockpit!.kpis.find((kpi) => kpi.id === 'decisions')?.value).toBe('6');
+    expect(data.projects.error).toBeTruthy();
+    expect(cockpit.projects).toBeNull();
+    expect(cockpit.kpis.length).toBe(5);
+    expect(cockpit.schedule).not.toBeNull();
   });
 
-  it('does not ask on behalf of site management, who cannot convert', () => {
-    const { urls } = load('inspector');
+  it('claims no figure when the summary fails', () => {
+    const cockpit = model.compose(load('admin', { '/api/v1/dashboard/summary': 'fails' }).data);
 
-    expect(urls.some((url) => url.includes('awaitingProject'))).toBeFalse();
+    expect(cockpit.kpis).toEqual([]);
+    expect(cockpit.pipeline).toBeNull();
+  });
+
+  it('splits one request for the week into today and tomorrow', () => {
+    const { data } = load('admin', {
+      '/api/v1/inspections': [
+        { ...visit, id: 1, scheduledAt: '2026-08-14T08:30:00' },
+        { ...visit, id: 2, scheduledAt: '2026-08-15T10:00:00' },
+        { ...visit, id: 3, scheduledAt: '2026-08-18T10:00:00' },
+      ],
+    });
+    const { schedule } = model.compose(data);
+
+    expect(schedule!.today.map((slot) => [slot.id, slot.time, slot.inspector])).toEqual([[1, '08:30', 'Ines Bau']]);
+    expect(schedule!.tomorrow.map((slot) => slot.id)).toEqual([2]);
+  });
+
+  /** The old chart divided one stage's count by the one before it and printed 200 %. */
+  it('prints no rate between stages, and a success rate over decided enquiries only', () => {
+    const { pipeline } = model.compose(load('admin').data);
+
+    expect(pipeline!.stages.map((row) => row.count)).toEqual([4, 8, 2, 1, 5, 3]);
+    expect(JSON.stringify(pipeline!.stages)).not.toContain('%');
+    expect(pipeline!.successRate).toContain('75 %');
+    expect(pipeline!.successRate).toContain('3 von 4');
   });
 
   it('rewrites its labels in the new language without loading again', () => {
-    spyOn(auth, 'role').and.returnValue('admin');
-    let data: CockpitData | undefined;
-    model.fetch(new Date('2026-08-15T09:00:00')).subscribe((result) => (data = result));
-    respond();
+    const { data } = load('admin');
+    TestBed.inject(I18n).use('en');
 
-    const i18n = TestBed.inject(I18n);
-    i18n.use('de');
-    const german = model.compose(data!).kpis.map((kpi) => kpi.label);
-    i18n.use('en');
-    const english = model.compose(data!).kpis.map((kpi) => kpi.label);
-    localStorage.removeItem(LANG_STORAGE_KEY);
-
-    expect(english).not.toEqual(german);
-    expect(english).toContain(EN.cockpit.kpi.decisions);
-  });
-
-  /** An empty queue is the absence of work, not a zero to render. */
-  it('omits decisions with nothing in them', () => {
-    const { cockpit } = load('admin');
-
-    expect(cockpit?.decisions.every((entry) => entry.count > 0)).toBeTrue();
-  });
-
-  /**
-   * The three money segments must sum to the invoiced total. Overdue is a *subset* of open, so
-   * showing both at face value would double-count it and the bar would over-run its own total.
-   */
-  it('shows open money net of overdue so the segments sum to the invoiced total', () => {
-    const { cockpit } = load('admin');
-    const segments = cockpit?.money ?? [];
-
-    const sum = segments.reduce((total, segment) => total + segment.value, 0);
-
-    expect(sum).toBe(100_000);
-    expect(segments.find((s) => s.id === 'open')?.value).toBe(18_000);
-    expect(segments.find((s) => s.id === 'overdue')?.value).toBe(12_000);
-  });
-
-  /** `Lost` is absent from the funnel: it shows progression, and a lost enquiry left it. */
-  it('builds a funnel that ends at Won and never includes Lost', () => {
-    const { cockpit } = load('admin');
-
-    const ids = cockpit?.funnel.map((row) => row.id) ?? [];
-
-    expect(ids).toEqual([
-      'New',
-      'InspectionScheduled',
-      'InspectionDone',
-      'AngebotInProgress',
-      'AngebotSent',
-      'Won',
-    ]);
-    expect(ids).not.toContain('Lost');
-  });
-
-  /** BR-16: a disqualified enquiry was never decided by a customer. Every status answers 3 here. */
-  it('leaves disqualified enquiries out of the success rate', () => {
-    const { cockpit } = load('admin');
-
-    expect(cockpit?.funnelSummary).toContain('3 von 6');
-  });
-
-  it('gives every decision a route, so the cockpit always leads to real work', () => {
-    const { cockpit } = load('admin');
-
-    expect(cockpit?.decisions.every((entry) => entry.route.length > 0)).toBeTrue();
+    expect(model.compose(data).kpis.map((kpi) => kpi.label)).toContain(EN.cockpit.kpi.outstanding);
   });
 });

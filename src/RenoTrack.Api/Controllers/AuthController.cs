@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using RenoTrack.Api.Auth.Dtos;
+using RenoTrack.Api.RateLimiting;
 using RenoTrack.Infrastructure.Identity;
 
 namespace RenoTrack.Api.Controllers;
@@ -36,10 +38,17 @@ public sealed class AuthController(
     private const string InvalidCredentialsMessage = "Invalid email or password.";
     private const string InvalidRefreshTokenMessage = "Invalid refresh token.";
 
+    /// <summary>A hash of a random value nobody knows, in the format Identity creates today.</summary>
+    private static readonly ApplicationUser NoUser = new() { Name = string.Empty };
+    private static readonly Lazy<string> NoUserPasswordHash = new(
+        () => new PasswordHasher<ApplicationUser>().HashPassword(NoUser, Guid.NewGuid().ToString()));
+
     [HttpPost("login")]
     [AllowAnonymous]
+    [EnableRateLimiting(LoginRateLimitOptions.PolicyName)]
     [ProducesResponseType<AuthResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     public async Task<IActionResult> Login(LoginRequest request, CancellationToken cancellationToken)
     {
         var user = await userManager.FindByEmailAsync(request.Email);
@@ -49,6 +58,7 @@ public sealed class AuthController(
             // Logged (not returned) so a real brute-force attempt is visible in logs even though
             // the response says nothing.
             logger.LogWarning("Login failed: no user for the supplied email.");
+            SpendPasswordCheckTime(request.Password);
             return InvalidCredentials();
         }
 
@@ -57,6 +67,7 @@ public sealed class AuthController(
         if (await userManager.IsLockedOutAsync(user))
         {
             logger.LogWarning("Login failed: user {UserId} is locked out.", user.Id);
+            SpendPasswordCheckTime(request.Password);
             return InvalidCredentials();
         }
 
@@ -130,6 +141,31 @@ public sealed class AuthController(
     /// <b>The message itself is unchanged and must stay generic</b> — the shape is what was wrong, not
     /// the deliberate unhelpfulness that keeps this from being an account-enumeration oracle.
     /// </remarks>
+    /// <summary>
+    /// Ends the session this refresh token belongs to (<b>D123</b>).
+    /// </summary>
+    /// <remarks>
+    /// Anonymous, because the access token has often expired by the time somebody signs out and the
+    /// refresh token is the credential being given up. Always 204: whether a token was known is not
+    /// anybody's business. Only this session ends; the user's other devices stay signed in.
+    /// </remarks>
+    [HttpPost("logout")]
+    [AllowAnonymous]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> Logout(RefreshRequest request, CancellationToken cancellationToken)
+    {
+        await tokenService.RevokeAsync(request.RefreshToken, cancellationToken);
+        return NoContent();
+    }
+
+    /// <summary>
+    /// Spends the time a real password check takes, so a refusal that never reached one cannot be told
+    /// apart by its speed (<b>D128</b>). The identical 401 body would otherwise be undone by the clock:
+    /// an unknown address answered in a fraction of the time a known one took.
+    /// </summary>
+    private void SpendPasswordCheckTime(string password) =>
+        userManager.PasswordHasher.VerifyHashedPassword(NoUser, NoUserPasswordHash.Value, password);
+
     private IActionResult InvalidCredentials() =>
         Problem(statusCode: StatusCodes.Status401Unauthorized, title: "Unauthorized", detail: InvalidCredentialsMessage);
 

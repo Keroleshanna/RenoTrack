@@ -209,7 +209,7 @@ public sealed class AngebotQueriesTests(RenoTrackDbContextFixture fixture)
 
         await using var readContext = fixture.CreateContext();
         var result = await new AngebotQueries(readContext)
-            .GetPagedAsync(null, inspectorId, 1, 25, awaitingProject: true, default);
+            .GetPagedAsync(null, inspectorId, 1, 25, awaitingProject: true, unansweredSince: null, searchTerm: null, default);
 
         var only = Assert.Single(result.Items);
         Assert.Equal(waiting.Id, only.Id);

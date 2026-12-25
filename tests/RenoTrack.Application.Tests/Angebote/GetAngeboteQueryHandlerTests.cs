@@ -20,10 +20,12 @@ public sealed class GetAngeboteQueryHandlerTests
 {
     private readonly FakeAngebotQueries _queries = new();
     private readonly GetAngeboteQueryHandler _handler;
+    private static readonly DateTimeOffset Now = new(2026, 12, 25, 9, 0, 0, TimeSpan.Zero);
 
     public GetAngeboteQueryHandlerTests()
     {
-        _handler = new GetAngeboteQueryHandler(new GetAngeboteQueryValidator(), _queries);
+        _handler = new GetAngeboteQueryHandler(
+            new GetAngeboteQueryValidator(), _queries, new FakeTimeProvider(Now));
     }
 
     [Fact]
@@ -76,6 +78,25 @@ public sealed class GetAngeboteQueryHandlerTests
         Assert.Equal("ANG-2026-00001", row.AngebotNumber);
         Assert.Equal("M. Klein", row.LeadName);
         Assert.Equal(1, result.TotalCount);
+    }
+
+    /// <summary>D130: the list and the Cockpit's figure must use the same number of days.</summary>
+    [Fact]
+    public async Task Follow_up_due_asks_for_quotes_sent_more_than_a_week_ago()
+    {
+        await _handler.HandleAsync(new GetAngeboteQuery(null, null, FollowUpDue: true), default);
+        await _handler.HandleAsync(new GetAngeboteQuery(null, null), default);
+
+        Assert.Equal([Now.UtcDateTime.AddDays(-7), null], _queries.UnansweredSinceCalls);
+    }
+
+    [Fact]
+    public async Task Rejects_a_search_term_nobody_types()
+    {
+        await Assert.ThrowsAsync<ValidationException>(
+            () => _handler.HandleAsync(
+                new GetAngeboteQuery(null, null, SearchTerm: new string('x', Pagination.MaxSearchTermLength + 1)),
+                default));
     }
 
     // ---- Shape validation (CLAUDE.md §5) ---------------------------------------------------------

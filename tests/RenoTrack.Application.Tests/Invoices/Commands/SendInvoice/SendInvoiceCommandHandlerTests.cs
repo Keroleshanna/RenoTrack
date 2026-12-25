@@ -363,7 +363,7 @@ public class SendInvoiceCommandHandlerTests
     {
         SeedDraftInvoice(customerAddress: null);
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+        var ex = await Assert.ThrowsAsync<ConflictException>(
             () => _handler.HandleAsync(Command, CancellationToken.None));
 
         Assert.Contains("the customer's address", ex.Message);

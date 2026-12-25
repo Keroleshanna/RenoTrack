@@ -74,6 +74,18 @@ export class I18n {
     }
   }
 
+  /**
+   * Money rounded to whole euros, for figures that are compared at a glance. A document always shows
+   * its exact cents (BR-11), because there the figure is the contract.
+   */
+  wholeEuros(value: number): string {
+    return new Intl.NumberFormat(this.locale(), {
+      style: 'currency',
+      currency: 'EUR',
+      maximumFractionDigits: 0,
+    }).format(value);
+  }
+
   /** Fills `{0}`, `{1}`, … in a dictionary string. */
   format(template: string, ...values: readonly (string | number)[]): string {
     return values.reduce<string>(

@@ -43,9 +43,11 @@
 
   --rt-border: #e8ebf1;
   --rt-border-strong: #d3d8e2;
+  // The outline of a field is what shows that it is one, so it stands out by 3:1 (WCAG 1.4.11).
+  --rt-border-field: #8790a3;
 
   --rt-text: #141821;
-  --rt-text-muted: #6b7385;
+  --rt-text-muted: #565e70;
   --rt-text-inverse: #f4f6fa;
 
   // The company's own colours, from the website and the logo: navy for structure and orientation,
@@ -55,10 +57,14 @@
   --rt-accent: #ef7d1a;
   --rt-accent-strong: #d96a0b;
   --rt-accent-soft: #fff1e4;
+  // The orange is too light for white text on it (2.8:1) and to be text on white (2.8:1). Navy goes on it,
+  // and a darker orange is used where the colour itself has to be read.
+  --rt-on-accent: var(--rt-brand-strong);
+  --rt-accent-text: #a84d06;
 
-  --rt-success: #1f9d63;
+  --rt-success: #177a4c;
   --rt-warning: #c98a0c;
-  --rt-danger: #d13b2a;
+  --rt-danger: #c0321f;
   --rt-warning-bg: #fdf5e2;
   --rt-danger-bg: #ffe9e6;
 
@@ -90,11 +96,11 @@
   // Redesign A: New is the company orange — a new enquiry is the thing to act on first. The borders
   // match the fill, so a chip is a soft tinted pill rather than an outlined box.
   --rt-status-new-bg: #fff1e4;
-  --rt-status-new-fg: #b55408;
+  --rt-status-new-fg: var(--rt-accent-text);
   --rt-status-new-border: #fff1e4;
 
   --rt-status-scheduled-bg: #e8f0fe;
-  --rt-status-scheduled-fg: #2f6fd0;
+  --rt-status-scheduled-fg: #2a63bd;
   --rt-status-scheduled-border: #e8f0fe;
 
   --rt-status-done-bg: #e0f4f2;
@@ -110,12 +116,12 @@
   --rt-status-sent-border: #efeafd;
 
   --rt-status-won-bg: #e4f6ec;
-  --rt-status-won-fg: #1a8656;
+  --rt-status-won-fg: #177a4c;
   --rt-status-won-border: #e4f6ec;
 
   // Lost stays deliberately NOT alarm-red: losing a quote is a normal outcome, so it recedes to grey.
   --rt-status-lost-bg: #eef1f6;
-  --rt-status-lost-fg: #6b7385;
+  --rt-status-lost-fg: #565e70;
   --rt-status-lost-border: #eef1f6;
 
   // Motion — short and unfussy. Nothing on this screen should animate while it is being read.
@@ -124,6 +130,8 @@
   --rt-ease: cubic-bezier(0.2, 0, 0.2, 1);
 
   --rt-header-height: 56px;
+  // The navigation at the foot of a phone or tablet, without the space some phones keep free below it.
+  --rt-tabbar-height: 60px;
   --rt-sidebar-width: 236px;
   --rt-content-max: 1440px;
 }

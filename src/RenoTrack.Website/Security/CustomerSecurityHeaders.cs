@@ -21,6 +21,15 @@ public static class CustomerSecurityHeaders
     internal const string TokenRouteParameterName = "token";
 
     /// <summary>
+    /// A customer page runs no script and loads nothing but its own stylesheet, fonts and the logo, so the browser
+    /// is told to refuse everything else. Razor's encoding already keeps staff-typed text inert; this is the second
+    /// lock on a page whose address is a credential.
+    /// </summary>
+    internal const string TokenPageContentSecurityPolicy =
+        "default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; form-action 'self'; " +
+        "frame-ancestors 'none'; base-uri 'none'";
+
+    /// <summary>
     /// Applies the headers. Must be registered **after** <c>UseRouting</c>, because the token rule
     /// reads the matched endpoint's route values — before routing there are none, and the strict
     /// headers would silently never be applied.
@@ -55,6 +64,12 @@ public static class CustomerSecurityHeaders
                     // and braces — the link is unguessable and never published — but a crawler that
                     // reached one forwarded link would otherwise be free to keep it.
                     headers["X-Robots-Tag"] = "noindex, nofollow, noarchive";
+
+                    // Pages only: the invoice PDF is a download, and a policy on it governs nothing useful.
+                    if (context.Response.ContentType?.StartsWith("text/html", StringComparison.OrdinalIgnoreCase) == true)
+                    {
+                        headers["Content-Security-Policy"] = TokenPageContentSecurityPolicy;
+                    }
                 }
 
                 return Task.CompletedTask;

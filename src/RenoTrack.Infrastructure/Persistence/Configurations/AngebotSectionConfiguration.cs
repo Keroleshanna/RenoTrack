@@ -18,7 +18,7 @@ public sealed class AngebotSectionConfiguration : IEntityTypeConfiguration<Angeb
         builder.ToTable("AngebotSections");
         builder.HasKey(s => s.Id);
 
-        builder.Property(s => s.Title).IsRequired().HasMaxLength(200);
+        builder.Property(s => s.Title).IsRequired().HasMaxLength(AngebotSection.MaxTitleLength);
         builder.Property(s => s.SortOrder).IsRequired();
 
         builder.Ignore(s => s.Subtotal);

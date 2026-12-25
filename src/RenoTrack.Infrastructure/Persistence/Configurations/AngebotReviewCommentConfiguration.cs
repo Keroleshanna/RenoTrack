@@ -21,7 +21,7 @@ public sealed class AngebotReviewCommentConfiguration : IEntityTypeConfiguration
 
         builder.Property(c => c.AngebotId).IsRequired();
         builder.Property(c => c.AdminUserId).IsRequired();
-        builder.Property(c => c.Comment).IsRequired().HasMaxLength(4000);
+        builder.Property(c => c.Comment).IsRequired().HasMaxLength(AngebotReviewComment.MaxCommentLength);
         builder.Property(c => c.CreatedAt).IsRequired();
 
         builder.HasOne<Angebot>()

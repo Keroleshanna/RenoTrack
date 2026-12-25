@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using RenoTrack.Domain.Entities;
 using RenoTrack.Infrastructure.Identity;
 using RenoTrack.Infrastructure.Persistence.Entities;
+using RenoTrack.Infrastructure.Persistence.ValueConverters;
 
 namespace RenoTrack.Infrastructure.Persistence;
 
@@ -41,5 +42,8 @@ public sealed class RenoTrackDbContext(DbContextOptions<RenoTrackDbContext> opti
         base.OnModelCreating(modelBuilder);
 
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(RenoTrackDbContext).Assembly);
+
+        // Last, so it sees every property the configurations and Identity have added.
+        UtcDateTimeConvention.Apply(modelBuilder);
     }
 }

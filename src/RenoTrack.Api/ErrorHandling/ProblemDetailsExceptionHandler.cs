@@ -43,6 +43,8 @@ internal sealed class ProblemDetailsExceptionHandler(
     ILogger<ProblemDetailsExceptionHandler> logger)
     : IExceptionHandler
 {
+    internal const string ConflictCodeKey = "code";
+
     public async ValueTask<bool> TryHandleAsync(
         HttpContext httpContext,
         Exception exception,
@@ -59,6 +61,7 @@ internal sealed class ProblemDetailsExceptionHandler(
             && GenericConflictResponseAttribute.AppliesTo(httpContext))
         {
             problemDetails.Detail = GenericConflictResponseAttribute.Detail;
+            problemDetails.Extensions.Remove(ConflictCodeKey);
             if (RouteDiagnostics.Template(httpContext) is { } template)
             {
                 problemDetails.Instance = $"/{template}";
@@ -132,7 +135,7 @@ internal sealed class ProblemDetailsExceptionHandler(
 
         ForbiddenException => Problem(StatusCodes.Status403Forbidden, "Forbidden", exception.Message),
 
-        ConflictException => Problem(StatusCodes.Status409Conflict, "Conflict", exception.Message),
+        ConflictException conflict => Conflict(conflict),
 
         // Phase 6: an expired customer token link. Sequence Diagram §6 names 410 explicitly, and
         // §12 requires the specific reason — folding it into the 404 above would contradict both.
@@ -157,12 +160,31 @@ internal sealed class ProblemDetailsExceptionHandler(
 
         InvalidOperationException => Problem(StatusCodes.Status409Conflict, "Conflict", exception.Message),
 
+        // The web server refused the request itself, e.g. a body over the endpoint's limit (413). Its
+        // status is the answer; its message is the framework's and is not passed on.
+        BadHttpRequestException badRequest => Problem(badRequest.StatusCode, "Bad Request", detail: null),
+
         // Never echo an unmapped exception's message — it may carry internal detail.
         _ => Problem(
             StatusCodes.Status500InternalServerError,
             "An unexpected error occurred.",
             detail: null),
     };
+
+    /// <remarks>
+    /// <c>code</c> (D132) tells a client which conflict this is, so it can name the next step in its
+    /// user's language. It is absent when there is nothing specific to do.
+    /// </remarks>
+    private static ProblemDetails Conflict(ConflictException exception)
+    {
+        var problem = Problem(StatusCodes.Status409Conflict, "Conflict", exception.Message);
+        if (exception.Reason is { } reason)
+        {
+            problem.Extensions[ConflictCodeKey] = reason.ToString();
+        }
+
+        return problem;
+    }
 
     private static ProblemDetails Problem(int status, string title, string? detail) => new()
     {

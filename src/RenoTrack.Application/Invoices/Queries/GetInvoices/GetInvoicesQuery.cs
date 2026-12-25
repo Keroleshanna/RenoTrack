@@ -12,6 +12,8 @@ public sealed record GetInvoicesQuery(
     InvoiceStatus? Status,
     int? ProjectId,
     DateTime? DueBefore,
+    bool OverdueOnly = false,
+    string? SearchTerm = null,
     int Page = Pagination.FirstPage,
     int PageSize = Pagination.DefaultPageSize);
 
@@ -23,6 +25,7 @@ public sealed class GetInvoicesQueryValidator : AbstractValidator<GetInvoicesQue
         RuleFor(q => q.Page).GreaterThanOrEqualTo(Pagination.FirstPage);
         RuleFor(q => q.PageSize).InclusiveBetween(1, Pagination.MaxPageSize);
         RuleFor(q => q.Status).IsInEnum().When(q => q.Status.HasValue);
+        RuleFor(q => q.SearchTerm).MaximumLength(Pagination.MaxSearchTermLength);
         RuleFor(q => q.ProjectId).GreaterThan(0).When(q => q.ProjectId.HasValue);
     }
 }
@@ -34,7 +37,9 @@ public sealed class GetInvoicesQueryValidator : AbstractValidator<GetInvoicesQue
 /// </remarks>
 public sealed class GetInvoicesQueryHandler(
     IValidator<GetInvoicesQuery> validator,
-    IInvoiceQueries invoiceQueries) : IQueryHandler<GetInvoicesQuery, PagedResult<InvoiceListItemDto>>
+    IInvoiceQueries invoiceQueries,
+    TimeProvider timeProvider,
+    InvoiceCalendar calendar) : IQueryHandler<GetInvoicesQuery, PagedResult<InvoiceListItemDto>>
 {
     public async Task<PagedResult<InvoiceListItemDto>> HandleAsync(
         GetInvoicesQuery query,
@@ -46,6 +51,9 @@ public sealed class GetInvoicesQueryHandler(
             query.Status,
             query.ProjectId,
             query.DueBefore,
+            query.OverdueOnly,
+            query.SearchTerm,
+            calendar.TodayAt(timeProvider),
             query.Page,
             query.PageSize,
             cancellationToken);

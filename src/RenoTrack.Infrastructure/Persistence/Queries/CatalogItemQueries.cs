@@ -26,16 +26,14 @@ public sealed class CatalogItemQueries(RenoTrackDbContext dbContext) : ICatalogI
             .AsNoTracking()
             .Where(c => !c.IsRetired);
 
-        if (!string.IsNullOrWhiteSpace(searchTerm))
+        if (SearchPattern.Contains(searchTerm) is { } pattern)
         {
-            var term = searchTerm.Trim();
-
             // EF.Functions.Like rather than string.Contains, so matching uses the column's own
             // collation — case-insensitive on this database — instead of depending on how the
             // provider happens to translate a .NET string comparison.
             query = query.Where(c =>
-                EF.Functions.Like(c.Title, $"%{term}%")
-                || (c.DefaultSpecification != null && EF.Functions.Like(c.DefaultSpecification, $"%{term}%")));
+                EF.Functions.Like(c.Title, pattern, SearchPattern.Escape)
+                || (c.DefaultSpecification != null && EF.Functions.Like(c.DefaultSpecification, pattern, SearchPattern.Escape)));
         }
 
         // Counted before paging, so the total reflects the filter rather than the page.

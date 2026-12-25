@@ -40,6 +40,7 @@ public sealed record InspectionDetailDto(
     string? LeadPhone,
     DateTime ScheduledAt,
     int InspectorId,
+    string InspectorName,
     string? Notes,
     DateTime? CompletedAt,
     int PhotoCount,

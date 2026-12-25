@@ -2,7 +2,9 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { provideHttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 
-import { Auth } from './auth';
+import { Auth, RestoreResult } from './auth';
+import { SessionPeers } from './session-peers';
+import { fakePeers } from './session-peers.testing';
 import { AuthResponseDto } from '../api/contracts';
 
 /**
@@ -31,12 +33,18 @@ describe('Auth', () => {
 
   let auth: Auth;
   let http: HttpTestingController;
+  let peers: ReturnType<typeof fakePeers>;
 
   beforeEach(() => {
     sessionStorage.clear();
+    peers = fakePeers();
 
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: SessionPeers, useValue: peers },
+      ],
     });
 
     auth = TestBed.inject(Auth);
@@ -112,16 +120,18 @@ describe('Auth', () => {
     expect(auth.isAuthenticated()).toBeFalse();
     expect(auth.user()).toBeNull();
     expect(sessionStorage.getItem('renotrack.refresh')).toBeNull();
+
+    http.expectOne('/api/v1/auth/logout').flush(null);
   });
 
   it('restores a session from a stored refresh token after a reload', () => {
     sessionStorage.setItem('renotrack.refresh', 'refresh-1');
 
-    let restored: boolean | undefined;
+    let restored: RestoreResult | undefined;
     auth.restore().subscribe((value) => (restored = value));
     http.expectOne('/api/v1/auth/refresh').flush(response);
 
-    expect(restored).toBeTrue();
+    expect(restored).toBe('restored');
     expect(auth.role()).toBe('admin');
   });
 
@@ -133,22 +143,22 @@ describe('Auth', () => {
   it('reports no session, without erroring, when the stored refresh token is refused', () => {
     sessionStorage.setItem('renotrack.refresh', 'revoked');
 
-    let restored: boolean | undefined;
+    let restored: RestoreResult | undefined;
     let failed = false;
     auth.restore().subscribe({ next: (value) => (restored = value), error: () => (failed = true) });
     http.expectOne('/api/v1/auth/refresh').flush(null, { status: 401, statusText: 'Unauthorized' });
 
     expect(failed).toBeFalse();
-    expect(restored).toBeFalse();
+    expect(restored).toBe('none');
     expect(auth.isAuthenticated()).toBeFalse();
     expect(sessionStorage.getItem('renotrack.refresh')).toBeNull();
   });
 
   it('reports no session when nothing is stored, without calling the server', () => {
-    let restored: boolean | undefined;
+    let restored: RestoreResult | undefined;
     auth.restore().subscribe((value) => (restored = value));
 
-    expect(restored).toBeFalse();
+    expect(restored).toBe('none');
   });
 
   /**
@@ -254,4 +264,119 @@ describe('Auth', () => {
     expect(auth.mustChangePassword()).toBeTrue();
     expect(sessionStorage.getItem('renotrack.refresh')).toBe('refresh-1');
   });
+
+  // ---- Only a refusal ends a session (review finding H2) ----------------------------------------
+
+  for (const [what, status] of [
+    ['the connection is gone', 0],
+    ['the server fails', 500],
+    ['the server is throttling', 429],
+  ] as const) {
+    it(`keeps the session and the stored token when ${what} during a refresh`, () => {
+      signIn();
+
+      let failed = false;
+      auth.refresh().subscribe({ error: () => (failed = true) });
+      const request = http.expectOne('/api/v1/auth/refresh');
+      if (status === 0) {
+        request.error(new ProgressEvent('error'));
+      } else {
+        request.flush(null, { status, statusText: 'x' });
+      }
+
+      expect(failed).toBeTrue();
+      expect(auth.isAuthenticated()).toBeTrue();
+      expect(sessionStorage.getItem('renotrack.refresh')).toBe('refresh-1');
+
+      // And the next attempt is a real one, not a replay of the failure.
+      auth.refresh().subscribe();
+      http.expectOne('/api/v1/auth/refresh').flush(response);
+    });
+  }
+
+  it('reports an unreachable server as unavailable, not as signed out, and keeps the token', () => {
+    sessionStorage.setItem('renotrack.refresh', 'refresh-1');
+
+    let restored: RestoreResult | undefined;
+    auth.restore().subscribe((value) => (restored = value));
+    http.expectOne('/api/v1/auth/refresh').error(new ProgressEvent('error'));
+
+    expect(restored).toBe('unavailable');
+    expect(sessionStorage.getItem('renotrack.refresh')).toBe('refresh-1');
+  });
+
+  // ---- One session for all tabs (D122, review finding H3) ---------------------------------------
+
+  it('takes over the session of another open tab instead of asking to sign in', () => {
+    peers.answer = lasting({ accessToken: 'from-sibling', refreshToken: 'refresh-9' });
+
+    let restored: RestoreResult | undefined;
+    auth.restore().subscribe((value) => (restored = value));
+
+    expect(restored).toBe('restored');
+    expect(auth.token).toBe('from-sibling');
+    expect(sessionStorage.getItem('renotrack.refresh')).toBe('refresh-9');
+  });
+
+  /** A duplicated tab carries a copy of the token. Spending it would revoke both tabs. */
+  it('asks the other tabs before spending the stored token', () => {
+    sessionStorage.setItem('renotrack.refresh', 'copied');
+    peers.answer = lasting({ accessToken: 'from-sibling', refreshToken: 'refresh-9' });
+
+    auth.restore().subscribe();
+
+    http.expectNone('/api/v1/auth/refresh');
+    expect(sessionStorage.getItem('renotrack.refresh')).toBe('refresh-9');
+  });
+
+  it('adopts a rotation another tab announced, but never another user’s session', () => {
+    signIn();
+
+    peers.sessions.next(lasting({ userId: 8, refreshToken: 'someone-else' }));
+    expect(sessionStorage.getItem('renotrack.refresh')).toBe('refresh-1');
+
+    peers.sessions.next(lasting({ refreshToken: 'refresh-2' }));
+    expect(sessionStorage.getItem('renotrack.refresh')).toBe('refresh-2');
+  });
+
+  it('announces its own rotation, so no tab is left holding a spent token', () => {
+    signIn();
+    auth.refresh().subscribe();
+    http.expectOne('/api/v1/auth/refresh').flush({ ...response, refreshToken: 'refresh-2' });
+
+    expect(peers.announced.map((session) => session.refreshToken)).toEqual([
+      'refresh-1',
+      'refresh-2',
+    ]);
+  });
+
+  it('signs out when the same user signed out in another tab', () => {
+    signIn();
+    const left = jasmine.createSpy('left');
+    auth.signedOutElsewhere$.subscribe(left);
+
+    peers.ended.next(8);
+    expect(auth.isAuthenticated()).toBeTrue();
+
+    peers.ended.next(7);
+    expect(auth.isAuthenticated()).toBeFalse();
+    expect(left).toHaveBeenCalledTimes(1);
+  });
+
+  it('tells the server and the other tabs about a sign-out, and needs neither to succeed', () => {
+    signIn();
+
+    auth.logout();
+
+    const request = http.expectOne('/api/v1/auth/logout');
+    expect(request.request.body).toEqual({ refreshToken: 'refresh-1' });
+    request.error(new ProgressEvent('error'));
+    expect(peers.endedUsers).toEqual([7]);
+    expect(auth.isAuthenticated()).toBeFalse();
+  });
+
+  function lasting(overrides: Partial<AuthResponseDto>): AuthResponseDto {
+    const inAnHour = new Date(Date.now() + 3_600_000).toISOString();
+    return { ...response, accessTokenExpiresAt: inAnHour, ...overrides };
+  }
 });

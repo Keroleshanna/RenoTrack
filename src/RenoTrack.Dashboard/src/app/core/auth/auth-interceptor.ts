@@ -3,11 +3,16 @@ import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, switchMap, throwError } from 'rxjs';
 
-import { Auth } from './auth';
-import { toApiError } from '../api/api-error';
+import { Auth, isRefused } from './auth';
+import { ApiError, toApiError } from '../api/api-error';
 
-/** The two anonymous auth routes. Attaching a bearer token to either is meaningless. */
-const ANONYMOUS_PATHS = ['/api/v1/auth/login', '/api/v1/auth/refresh'];
+/** The anonymous routes. Attaching a bearer token to any of them is meaningless. */
+const ANONYMOUS_PATHS = [
+  '/api/v1/auth/login',
+  '/api/v1/auth/refresh',
+  '/api/v1/auth/logout',
+  '/api/v1/branding',
+];
 
 /**
  * Attaches the bearer token, and turns one 401 into a refresh-and-replay.
@@ -33,31 +38,58 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
         return throwError(() => error);
       }
 
-      const canRefresh = error.status === 401 && !isAnonymous && auth.hasStoredRefreshToken;
+      if (error.status !== 401 || isAnonymous) {
+        return throwError(() => toApiError(error));
+      }
 
-      if (!canRefresh) {
-        if (error.status === 401 && !isAnonymous) {
-          // Nothing left to try: send them to sign in rather than leaving a screen that silently
-          // renders nothing.
-          auth.logout();
-          void router.navigate(['/anmelden']);
-        }
+      const endSession = (): void => {
+        auth.discard();
+        void router.navigate(['/anmelden'], { queryParams: { weiter: returnTarget(router) } });
+      };
+
+      if (!auth.hasStoredRefreshToken) {
+        // Nothing left to try: send them to sign in rather than leaving a screen that silently
+        // renders nothing.
+        endSession();
         return throwError(() => toApiError(error));
       }
 
       return auth.refresh().pipe(
-        switchMap((token) => next(withToken(request, token))),
+        // **Before** `switchMap`, so it sees a failed refresh and nothing else. Placed after it, this
+        // handler also caught whatever the replayed request answered, and an ordinary 409 or 500 on
+        // the first request after the access token ran out ended the session and discarded the form
+        // (review finding C1).
         catchError((refreshError: unknown) => {
-          auth.logout();
-          void router.navigate(['/anmelden']);
-          return throwError(() =>
-            refreshError instanceof HttpErrorResponse ? toApiError(refreshError) : toApiError(error),
-          );
+          if (refreshError instanceof ApiError && !isRefused(refreshError)) {
+            // The server could not be asked. The session is intact; the caller reports the failure
+            // and the user can simply try again.
+            return throwError(() => refreshError);
+          }
+          endSession();
+          return throwError(() => toApiError(error));
         }),
+        switchMap((token) =>
+          next(withToken(request, token)).pipe(
+            catchError((replayError: unknown) => {
+              if (!(replayError instanceof HttpErrorResponse)) {
+                return throwError(() => replayError);
+              }
+              if (replayError.status === 401) {
+                endSession();
+              }
+              return throwError(() => toApiError(replayError));
+            }),
+          ),
+        ),
       );
     }),
   );
 };
+
+/** Where to continue after signing in again; the sign-in screen itself is never a target. */
+function returnTarget(router: Router): string | null {
+  return router.url.startsWith('/anmelden') ? null : router.url;
+}
 
 function withToken(request: HttpRequest<unknown>, token: string | null): HttpRequest<unknown> {
   return token ? request.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : request;

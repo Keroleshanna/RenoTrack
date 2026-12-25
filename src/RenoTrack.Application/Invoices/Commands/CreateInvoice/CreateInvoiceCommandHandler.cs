@@ -58,7 +58,8 @@ public sealed class CreateInvoiceCommandHandler(
         if (project.Status == ProjectStatus.Completed)
         {
             throw new ConflictException(
-                $"Project {project.Id} is completed; invoices can only be created against an Active or OnHold Project.");
+                $"Project {project.Id} is completed; invoices can only be created against an Active or OnHold Project.",
+                ConflictReason.ProjectCompleted);
         }
 
         // The rate mix comes from the originating Angebot (FR-8.2: "consistent with the originating

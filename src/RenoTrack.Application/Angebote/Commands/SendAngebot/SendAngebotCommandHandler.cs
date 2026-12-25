@@ -64,7 +64,8 @@ public sealed class SendAngebotCommandHandler(
         if (string.IsNullOrWhiteSpace(lead.Email))
         {
             throw new ConflictException(
-                $"Angebot {angebot.AngebotNumber} cannot be emailed: the Lead has no email address. Add it, or mark the Angebot as sent.");
+                $"Angebot {angebot.AngebotNumber} cannot be emailed: the Lead has no email address. Add it, or mark the Angebot as sent.",
+                ConflictReason.LeadHasNoEmail);
         }
 
         angebot.Send();

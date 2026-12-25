@@ -35,18 +35,19 @@ jobs:
       # reason beyond convenience: PDFsharp resolves no font on its own, so the generator carries an
       # embedded font and its own resolver. That risk is cross-platform, and this is the job that
       # runs on Linux.
-      - name: Test (Domain, Application, Website, MediaPrep, Documents)
+      - name: Test (Domain, Application, Website, MediaPrep, Documents, EmailCheck)
         run: |
           dotnet test tests/RenoTrack.Domain.Tests/RenoTrack.Domain.Tests.csproj --no-build --configuration Release
           dotnet test tests/RenoTrack.Application.Tests/RenoTrack.Application.Tests.csproj --no-build --configuration Release
           dotnet test tests/RenoTrack.Website.Tests/RenoTrack.Website.Tests.csproj --no-build --configuration Release
           dotnet test tests/RenoTrack.MediaPrep.Tests/RenoTrack.MediaPrep.Tests.csproj --no-build --configuration Release
           dotnet test tests/RenoTrack.Documents.Tests/RenoTrack.Documents.Tests.csproj --no-build --configuration Release
+          dotnet test tests/RenoTrack.EmailCheck.Tests/RenoTrack.EmailCheck.Tests.csproj --no-build --configuration Release
 
   # The Angular Dashboard (D117). It references no backend project, so it needs neither .NET nor a
-  # database and runs beside build-and-test rather than after it. --legacy-peer-deps: a plain
-  # `npm ci` fails on an existing Angular peer-dependency conflict. The lint script allows no
-  # warnings, and `npm run build` is the production build.
+  # database and runs beside build-and-test rather than after it. The lint script allows no warnings,
+  # and `npm run build` is the production build. The audit covers what ships to the browser; a known
+  # vulnerability there fails the job (D141).
   dashboard:
     runs-on: ubuntu-latest
     defaults:
@@ -60,7 +61,10 @@ jobs:
           node-version: "24"
 
       - name: Install
-        run: npm ci --legacy-peer-deps --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
+
+      - name: Audit what ships
+        run: npm audit --omit=dev
 
       - name: Lint
         run: npm run lint
@@ -113,7 +117,7 @@ jobs:
         run: dotnet test tests/RenoTrack.AccountProvisioning.Tests/RenoTrack.AccountProvisioning.Tests.csproj --no-build --configuration Release
 
   # The Production runtime package (D119): the published API with the Dashboard inside it, the Website,
-  # the provisioning tool, one migration bundle per operating system and the runbook. Built from a clean
+  # the provisioning and email-check tools, the backup scripts, one migration bundle per operating system and the runbook. Built from a clean
   # checkout, so no developer file can reach it. It holds no secret and no company value, and needs no
   # database to build. The apps are portable (`dotnet X.dll`); UseAppHost=false leaves out the launcher
   # that would only run on this job's operating system.
@@ -138,15 +142,16 @@ jobs:
       - name: Build the Dashboard
         working-directory: src/RenoTrack.Dashboard
         run: |
-          npm ci --legacy-peer-deps --no-audit --no-fund
+          npm ci --no-audit --no-fund
           npm run build
 
-      - name: Publish the API with the Dashboard, the Website and the provisioning tool
+      - name: Publish the API with the Dashboard, the Website and the tools
         run: |
           dotnet publish src/RenoTrack.Api --configuration Release -p:UseAppHost=false --output "package/$RUNTIME_PACKAGE/api" \
             -p:DashboardDist="$PWD/src/RenoTrack.Dashboard/dist/RenoTrack.Dashboard/browser"
           dotnet publish src/RenoTrack.Website --configuration Release -p:UseAppHost=false --output "package/$RUNTIME_PACKAGE/website"
           dotnet publish tools/RenoTrack.AccountProvisioning --configuration Release -p:UseAppHost=false --output "package/$RUNTIME_PACKAGE/provisioning"
+          dotnet publish tools/RenoTrack.EmailCheck --configuration Release -p:UseAppHost=false --output "package/$RUNTIME_PACKAGE/email-check"
 
       # Self-contained, so a bundle needs no .NET installation, and one per operating system.
       - name: Build the migration bundles
@@ -163,6 +168,7 @@ jobs:
       - name: Assemble and verify the package
         run: |
           cp RUNBOOK.md "package/$RUNTIME_PACKAGE/"
+          cp -r tools/operations "package/$RUNTIME_PACKAGE/operations"
           node tools/runtime-package/verify-package.mjs "package/$RUNTIME_PACKAGE"
           mkdir rehearsal
           cp tools/runtime-package/rehearsal.mjs rehearsal/
@@ -211,3 +217,58 @@ jobs:
 
       - name: Rehearse the Production installation
         run: node rehearsal/rehearsal.mjs "package/renotrack-${{ github.sha }}" rehearsal/migrations.txt
+
+  # The Dashboard in a real browser against the packaged API and a real SQL Server (D142). Linux, because
+  # SQL Server runs there as a service container. The database is created by the run and dies with it.
+  dashboard-e2e:
+    needs: runtime-package
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      sql:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: "Y"
+          # Guards nothing: the container exists only for this job and is reachable only from it.
+          MSSQL_SA_PASSWORD: Throwaway-Ci-Only-1
+        ports:
+          - 1433:1433
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P Throwaway-Ci-Only-1 -Q 'SELECT 1'"
+          --health-interval 5s --health-timeout 5s --health-retries 30
+    defaults:
+      run:
+        working-directory: tests/RenoTrack.Dashboard.E2E
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: renotrack-${{ github.sha }}
+          path: package
+
+      - name: Install
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+
+      - name: Test
+        env:
+          E2E_API: ${{ github.workspace }}/package/renotrack-${{ github.sha }}/api
+          E2E_SQL: Server=localhost,1433;User Id=sa;Password=Throwaway-Ci-Only-1;TrustServerCertificate=True
+        run: npm test
+
+      # What the browser showed when a test failed.
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: dashboard-e2e-report
+          path: tests/RenoTrack.Dashboard.E2E/playwright-report

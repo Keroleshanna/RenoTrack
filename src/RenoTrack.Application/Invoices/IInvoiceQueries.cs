@@ -27,27 +27,44 @@ namespace RenoTrack.Application.Invoices;
 public interface IInvoiceQueries
 {
     /// <summary>
-    /// Invoices, newest first, optionally filtered by status and by a due-date window.
+    /// Invoices by due date, optionally filtered.
     /// </summary>
-    /// <param name="dueBefore">
-    /// Upper bound on <c>DueDate</c>, used for "due soon" and "overdue" reads. Applied to the date
-    /// only, so the caller decides what "today" means rather than the query assuming a server clock.
-    /// </param>
+    /// <param name="dueBefore">Exclusive upper bound on <c>DueDate</c>.</param>
+    /// <param name="overdueOnly">Only unpaid invoices whose due date is before <paramref name="today"/>.</param>
+    /// <param name="searchTerm">Part of the invoice number or the customer's name.</param>
+    /// <param name="today">The date "overdue" is judged against (D124).</param>
     Task<PagedResult<InvoiceListItemDto>> GetPagedAsync(
         InvoiceStatus? status,
         int? projectId,
         DateTime? dueBefore,
+        bool overdueOnly,
+        string? searchTerm,
+        DateTime today,
         int page,
         int pageSize,
         CancellationToken cancellationToken);
 
-    /// <summary>
-    /// The receivables position across every Invoice, aggregated in SQL.
-    /// </summary>
-    /// <param name="asOf">
-    /// The date "overdue" is judged against. Supplied by the caller rather than read from the server
-    /// clock, so the figure is reproducible and testable — and so a client in a different timezone
-    /// cannot be told a different number than the one it computed locally.
-    /// </param>
-    Task<ReceivablesSummaryDto> GetReceivablesAsync(DateTime asOf, CancellationToken cancellationToken);
+    /// <summary>Every invoice dated within a period, oldest first, for the accounting export.</summary>
+    Task<IReadOnlyList<InvoiceListItemDto>> GetIssuedBetweenAsync(
+        DateTime fromInstant,
+        DateTime beforeInstant,
+        DateTime today,
+        CancellationToken cancellationToken);
+
+    /// <summary>The receivables position, aggregated in SQL.</summary>
+    Task<ReceivablesSummaryDto> GetReceivablesAsync(ReceivablesPeriod period, CancellationToken cancellationToken);
+}
+
+/// <summary>
+/// What "today" and "this year" mean for one receivables read, resolved once by the handler.
+/// </summary>
+/// <param name="Today">The calendar date that decides what is overdue; its year is the reported one.</param>
+/// <param name="YearStart">The UTC instant the year began in Germany: <c>IssueDate</c> is an instant.</param>
+/// <param name="NextYearStart">The UTC instant the following year begins.</param>
+public sealed record ReceivablesPeriod(DateTime Today, DateTime YearStart, DateTime NextYearStart)
+{
+    public static ReceivablesPeriod For(DateOnly today, InvoiceCalendar calendar) => new(
+        today.ToDateTime(TimeOnly.MinValue),
+        calendar.StartOf(new DateOnly(today.Year, 1, 1)),
+        calendar.StartOf(new DateOnly(today.Year + 1, 1, 1)));
 }

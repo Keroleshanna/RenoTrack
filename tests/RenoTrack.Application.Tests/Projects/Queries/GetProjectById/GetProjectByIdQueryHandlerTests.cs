@@ -1,8 +1,10 @@
 using FluentValidation;
+using RenoTrack.Application.Common;
 using RenoTrack.Application.Common.Exceptions;
 using RenoTrack.Application.Projects;
 using RenoTrack.Application.Projects.Dtos;
 using RenoTrack.Application.Projects.Queries.GetProjectById;
+using RenoTrack.Domain.Entities;
 using RenoTrack.Domain.Enums;
 using RenoTrack.Application.Tests.Fakes;
 
@@ -11,11 +13,14 @@ namespace RenoTrack.Application.Tests.Projects.Queries.GetProjectById;
 public class GetProjectByIdQueryHandlerTests
 {
     private readonly FakeProjectQueries _projectQueries = new();
+    private readonly FakeLeadRepository _leads = new();
     private readonly GetProjectByIdQueryHandler _handler;
 
     public GetProjectByIdQueryHandlerTests()
     {
-        _handler = new GetProjectByIdQueryHandler(new GetProjectByIdQueryValidator(), _projectQueries);
+        _handler = new GetProjectByIdQueryHandler(
+            new GetProjectByIdQueryValidator(), _projectQueries,
+            new ProjectAccess(_projectQueries, _leads, new OwnershipValidator()), TimeProvider.System, InvoiceCalendar.ForEuropeBerlin());
     }
 
     private static ProjectDetailDto Detail(int id = 1) => new(
@@ -25,7 +30,7 @@ public class GetProjectByIdQueryHandlerTests
         AlreadyInvoiced: 8_000m, Remaining: 17_673.36m,
         Invoices:
         [
-            new ProjectInvoiceDto(11, "RE-2026-00017", 8_000m, InvoiceStatus.Sent, new DateTime(2026, 8, 15), "Abschlag 1", HasDocument: true),
+            new ProjectInvoiceDto(11, "RE-2026-00017", 8_000m, InvoiceStatus.Sent, new DateTime(2026, 8, 15), "Abschlag 1", HasDocument: true, IsOverdue: false),
         ]);
 
     [Fact]
@@ -33,7 +38,7 @@ public class GetProjectByIdQueryHandlerTests
     {
         _projectQueries.Seed(Detail(id: 5));
 
-        var result = await _handler.HandleAsync(new GetProjectByIdQuery(5), CancellationToken.None);
+        var result = await _handler.HandleAsync(new GetProjectByIdQuery(5, null), CancellationToken.None);
 
         Assert.Equal(5, result.Id);
         Assert.Equal("M. Klein", result.CustomerName);
@@ -45,7 +50,7 @@ public class GetProjectByIdQueryHandlerTests
     public async Task AMissingProjectThrowsNotFound()
     {
         await Assert.ThrowsAsync<NotFoundException>(
-            () => _handler.HandleAsync(new GetProjectByIdQuery(404), CancellationToken.None));
+            () => _handler.HandleAsync(new GetProjectByIdQuery(404, null), CancellationToken.None));
     }
 
     [Theory]
@@ -54,26 +59,28 @@ public class GetProjectByIdQueryHandlerTests
     public async Task AMalformedIdFailsValidation(int id)
     {
         await Assert.ThrowsAsync<ValidationException>(
-            () => _handler.HandleAsync(new GetProjectByIdQuery(id), CancellationToken.None));
+            () => _handler.HandleAsync(new GetProjectByIdQuery(id, null), CancellationToken.None));
     }
 
-    /// <summary>
-    /// The read is unscoped: `PermissionMatrix.md` §5 marks it Admin "F" / Inspector "R", and "R" is
-    /// read-only rather than scoped. This pins the query's shape — a caller cannot pass an Inspector
-    /// id even if someone later wanted a per-Inspector restriction, so reintroducing one would be a
-    /// visible signature change reviewed against §5, not a quiet predicate added to a WHERE clause.
-    /// </summary>
+    /// <summary>D150: the Lead's assigned Inspector reads the Project, a colleague is refused.</summary>
     [Fact]
-    public void TheQueryCarriesNoRequestingInspectorId()
+    public async Task AnInspectorReadsOnlyTheProjectOfTheirOwnLead()
     {
-        var parameters = typeof(GetProjectByIdQuery)
-            .GetConstructors()
-            .Single()
-            .GetParameters()
-            .Select(p => p.Name!)
-            .ToArray();
+        _projectQueries.Seed(Detail(id: 5));
+        var lead = Lead.Create("M. Klein", "0176 1", null, LeadSource.Phone);
+        lead.AssignInspector(8);
+        _projectQueries.LeadIds[5] = _leads.Seed(lead).Id;
 
-        Assert.Equal([nameof(GetProjectByIdQuery.Id)], parameters);
+        Assert.NotNull(await _handler.HandleAsync(new GetProjectByIdQuery(5, 8), CancellationToken.None));
+        await Assert.ThrowsAsync<ForbiddenException>(
+            () => _handler.HandleAsync(new GetProjectByIdQuery(5, 9), CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task AnUnknownProjectIsNotFoundForAnInspectorToo()
+    {
+        await Assert.ThrowsAsync<NotFoundException>(
+            () => _handler.HandleAsync(new GetProjectByIdQuery(404, 8), CancellationToken.None));
     }
 
     /// <summary>
@@ -86,7 +93,7 @@ public class GetProjectByIdQueryHandlerTests
     {
         _projectQueries.Seed(Detail(id: 5));
 
-        var result = await _handler.HandleAsync(new GetProjectByIdQuery(5), CancellationToken.None);
+        var result = await _handler.HandleAsync(new GetProjectByIdQuery(5, null), CancellationToken.None);
 
         Assert.Equal(8_000m, result.AlreadyInvoiced);
         Assert.Equal(17_673.36m, result.Remaining);
@@ -114,7 +121,7 @@ public class GetProjectByIdQueryHandlerTests
             .ToArray();
 
         Assert.Equal(
-            ["Description", "DueDate", "GrossAmount", "HasDocument", "Id", "InvoiceNumber", "Status"],
+            ["Description", "DueDate", "GrossAmount", "HasDocument", "Id", "InvoiceNumber", "IsOverdue", "Status"],
             properties);
     }
 }

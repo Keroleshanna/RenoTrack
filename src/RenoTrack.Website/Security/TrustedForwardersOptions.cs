@@ -89,6 +89,15 @@ public sealed class TrustedForwardersOptions
                     "valid CIDR network, e.g. '10.0.0.0/8'.");
             }
 
+            // A /0 is canonical and trusts every address there is, so any caller could state its own address and
+            // walk around every rate limit (D146).
+            if (parsed.PrefixLength == 0)
+            {
+                throw new InvalidOperationException(
+                    $"Configuration '{SectionName}:{nameof(KnownNetworks)}' contains '{network}', which trusts every " +
+                    "address on the internet. Name the proxy itself or its own network.");
+            }
+
             // Canonicality is enforced here because the framework does not enforce it, despite
             // documenting that it does. `System.Net.IPNetwork`'s own type remark claims "the
             // constructor and the parsing methods will throw in case there are non-zero bits after

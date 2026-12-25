@@ -19,6 +19,7 @@ public sealed record GetLeadsQuery(
     int? AssignedInspectorId,
     DateTime? CreatedFrom,
     DateTime? CreatedTo,
+    string? SearchTerm = null,
     int Page = Pagination.FirstPage,
     int PageSize = Pagination.DefaultPageSize);
 
@@ -33,6 +34,7 @@ public sealed class GetLeadsQueryValidator : AbstractValidator<GetLeadsQuery>
     {
         RuleFor(q => q.Page).GreaterThanOrEqualTo(Pagination.FirstPage);
         RuleFor(q => q.PageSize).InclusiveBetween(1, Pagination.MaxPageSize);
+        RuleFor(q => q.SearchTerm).MaximumLength(Pagination.MaxSearchTermLength);
         RuleFor(q => q.Status).IsInEnum().When(q => q.Status.HasValue);
 
         RuleFor(q => q.CreatedFrom)
@@ -65,6 +67,7 @@ public sealed class GetLeadsQueryHandler(
             query.AssignedInspectorId,
             query.CreatedFrom,
             query.CreatedTo,
+            query.SearchTerm,
             query.Page,
             query.PageSize,
             cancellationToken);

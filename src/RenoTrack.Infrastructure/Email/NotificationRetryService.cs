@@ -88,7 +88,8 @@ public sealed class NotificationRetryService(
         {
             throw new ConflictException(
                 "Email delivery is disabled for this deployment, so notifications cannot be retried. " +
-                "Enable 'Email:Enabled' and restart before retrying.");
+                "Enable 'Email:Enabled' and restart before retrying.",
+                ConflictReason.EmailDisabled);
         }
 
         var executor = serviceProvider.GetRequiredService<NotificationRetryExecutor>();

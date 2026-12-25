@@ -37,7 +37,7 @@ public sealed class CreateAngebotCommandHandler(
 
         if (await angebotRepository.HasActiveAngebotForLeadAsync(command.LeadId, cancellationToken))
         {
-            throw new ConflictException($"Lead {command.LeadId} already has an active Angebot.");
+            throw new ConflictException($"Lead {command.LeadId} already has an active Angebot.", ConflictReason.LeadHasActiveAngebot);
         }
 
         var angebotNumber = await numberGenerator.NextAngebotNumberAsync(DateTime.UtcNow.Year, cancellationToken);

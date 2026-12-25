@@ -10,7 +10,7 @@ public class GetAngeboteQueryHandlerTests
 
     public GetAngeboteQueryHandlerTests()
     {
-        _handler = new GetAngeboteQueryHandler(new GetAngeboteQueryValidator(), _queries);
+        _handler = new GetAngeboteQueryHandler(new GetAngeboteQueryValidator(), _queries, TimeProvider.System);
     }
 
     [Fact]

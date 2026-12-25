@@ -20,12 +20,17 @@ namespace RenoTrack.Application.Angebote.Queries.GetAngebote;
 /// visibility by asking, exactly as <c>GetLeadsQuery</c> works. <c>PermissionMatrix.md</c> §3–4 marks
 /// the Inspector "S" and the Admin "F".
 /// </param>
+/// <param name="FollowUpDue">
+/// Only quotes the customer has left unanswered for <see cref="AngebotFollowUp.WaitingDays"/> days.
+/// </param>
 public sealed record GetAngeboteQuery(
     AngebotStatus? Status,
     int? RequestingInspectorId,
     int Page = Pagination.FirstPage,
     int PageSize = Pagination.DefaultPageSize,
-    bool AwaitingProject = false);
+    bool AwaitingProject = false,
+    bool FollowUpDue = false,
+    string? SearchTerm = null);
 
 /// <summary>Shape only (CLAUDE.md §5): paging bounds and a real enum value.</summary>
 public sealed class GetAngeboteQueryValidator : AbstractValidator<GetAngeboteQuery>
@@ -34,6 +39,7 @@ public sealed class GetAngeboteQueryValidator : AbstractValidator<GetAngeboteQue
     {
         RuleFor(q => q.Page).GreaterThanOrEqualTo(Pagination.FirstPage);
         RuleFor(q => q.PageSize).InclusiveBetween(1, Pagination.MaxPageSize);
+        RuleFor(q => q.SearchTerm).MaximumLength(Pagination.MaxSearchTermLength);
         RuleFor(q => q.Status).IsInEnum().When(q => q.Status.HasValue);
     }
 }
@@ -51,7 +57,8 @@ public sealed class GetAngeboteQueryValidator : AbstractValidator<GetAngeboteQue
 /// </remarks>
 public sealed class GetAngeboteQueryHandler(
     IValidator<GetAngeboteQuery> validator,
-    IAngebotQueries angebotQueries) : IQueryHandler<GetAngeboteQuery, PagedResult<AngebotListItemDto>>
+    IAngebotQueries angebotQueries,
+    TimeProvider timeProvider) : IQueryHandler<GetAngeboteQuery, PagedResult<AngebotListItemDto>>
 {
     public async Task<PagedResult<AngebotListItemDto>> HandleAsync(
         GetAngeboteQuery query,
@@ -65,6 +72,8 @@ public sealed class GetAngeboteQueryHandler(
             query.Page,
             query.PageSize,
             query.AwaitingProject,
+            query.FollowUpDue ? AngebotFollowUp.SentBefore(timeProvider) : null,
+            query.SearchTerm,
             cancellationToken);
     }
 }

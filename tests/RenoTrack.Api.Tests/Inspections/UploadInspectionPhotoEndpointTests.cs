@@ -1,7 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using System.Text;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -33,10 +32,7 @@ public sealed class UploadInspectionPhotoEndpointTests(RenoTrackApiFactory facto
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
 
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
-        var fileUrl = body.GetProperty("fileUrl").GetString()!;
-
-        Assert.StartsWith($"inspections/{inspectionId}/", fileUrl);
-        Assert.EndsWith(".jpg", fileUrl);
+        Assert.False(body.TryGetProperty("fileUrl", out _));
         Assert.Equal("On-site", body.GetProperty("caption").GetString());
     }
 
@@ -46,20 +42,11 @@ public sealed class UploadInspectionPhotoEndpointTests(RenoTrackApiFactory facto
         var inspectionId = await SeedInspectionAsync();
         using var client = await InspectorClientAsync();
 
-        var response = await UploadAsync(client, inspectionId, "bathroom.jpg");
-        var fileUrl = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("fileUrl").GetString()!;
+        await UploadAsync(client, inspectionId, "bathroom.jpg");
+        var fileUrl = await StoredFileUrlAsync(inspectionId);
 
         Assert.True(File.Exists(PhysicalPath(fileUrl)));
-        Assert.Equal(PhotoContent, await File.ReadAllTextAsync(PhysicalPath(fileUrl)));
-
-        using var scope = factory.Services.CreateScope();
-        var dbContext = scope.ServiceProvider.GetRequiredService<RenoTrackDbContext>();
-        var inspection = await dbContext.Inspections
-            .AsNoTracking()
-            .Include(i => i.Photos)
-            .SingleAsync(i => i.Id == inspectionId);
-
-        Assert.Contains(inspection.Photos, photo => photo.FileUrl == fileUrl);
+        Assert.Equal(TestPhotos.Jpeg, await File.ReadAllBytesAsync(PhysicalPath(fileUrl)));
     }
 
     // ---- the side-effect ordering rule (CLAUDE.md §12) ----
@@ -98,16 +85,20 @@ public sealed class UploadInspectionPhotoEndpointTests(RenoTrackApiFactory facto
     }
 
     [Fact]
-    public async Task A_pathological_extension_is_rejected_before_any_file_is_written()
+    public async Task A_file_that_is_no_photo_is_rejected_before_anything_is_written()
     {
         var inspectionId = await SeedInspectionAsync();
         using var client = await InspectorClientAsync();
 
         var filesBefore = ExistingFileCount();
 
-        var response = await UploadAsync(client, inspectionId, "photo." + new string('x', 40));
+        // The name and the declared type both claim a JPEG.
+        var response = await TestPhotos.UploadAsync(
+            client, inspectionId, "<svg onload='alert(1)'/>"u8.ToArray(), "photo.jpg");
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var errors = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("errors");
+        Assert.True(errors.TryGetProperty("File", out _));
         Assert.Equal(filesBefore, ExistingFileCount());
     }
 
@@ -119,11 +110,11 @@ public sealed class UploadInspectionPhotoEndpointTests(RenoTrackApiFactory facto
 
         var response = await UploadAsync(client, inspectionId, "../../evil.jpg");
 
-        // Accepted, because Path.GetExtension reduces this to ".jpg" — the traversal never reaches
+        // Accepted, because the name is not used at all — the traversal never reaches
         // the storage key, which is built from the inspection id and a GUID.
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
 
-        var fileUrl = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("fileUrl").GetString()!;
+        var fileUrl = await StoredFileUrlAsync(inspectionId);
 
         Assert.StartsWith($"inspections/{inspectionId}/", fileUrl);
         Assert.DoesNotContain("..", fileUrl);
@@ -218,8 +209,6 @@ public sealed class UploadInspectionPhotoEndpointTests(RenoTrackApiFactory facto
 
     // ---- helpers ----
 
-    private const string PhotoContent = "fake-image-bytes";
-
     private string PhysicalPath(string fileUrl) =>
         Path.Combine(factory.StorageRoot, fileUrl.Replace('/', Path.DirectorySeparatorChar));
 
@@ -228,16 +217,19 @@ public sealed class UploadInspectionPhotoEndpointTests(RenoTrackApiFactory facto
             ? Directory.GetFiles(factory.StorageRoot, "*", SearchOption.AllDirectories).Length
             : 0;
 
-    private static async Task<HttpResponseMessage> UploadAsync(HttpClient client, int inspectionId, string fileName)
+    private static Task<HttpResponseMessage> UploadAsync(HttpClient client, int inspectionId, string fileName) =>
+        TestPhotos.UploadAsync(client, inspectionId, TestPhotos.Jpeg, fileName, "On-site");
+
+    /// <summary>The storage key is never returned, so it is read from the row (D126).</summary>
+    private async Task<string> StoredFileUrlAsync(int inspectionId)
     {
-        using var form = new MultipartFormDataContent();
-        var file = new ByteArrayContent(Encoding.UTF8.GetBytes(PhotoContent));
-        file.Headers.ContentType = new MediaTypeHeaderValue("image/jpeg");
-
-        form.Add(file, "file", fileName);
-        form.Add(new StringContent("On-site"), "caption");
-
-        return await client.PostAsync($"/api/v1/inspections/{inspectionId}/photos", form);
+        using var scope = factory.Services.CreateScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<RenoTrackDbContext>();
+        var inspection = await dbContext.Inspections
+            .AsNoTracking()
+            .Include(i => i.Photos)
+            .SingleAsync(i => i.Id == inspectionId);
+        return Assert.Single(inspection.Photos).FileUrl;
     }
 
     private Task<HttpClient> InspectorClientAsync() =>

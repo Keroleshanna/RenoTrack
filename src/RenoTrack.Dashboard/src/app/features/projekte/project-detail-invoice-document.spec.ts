@@ -1,16 +1,15 @@
-import { HttpErrorResponse, HttpHeaders, provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpHeaders, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
-import { catchError, throwError } from 'rxjs';
 
-import { toApiError } from '../../core/api/api-error';
 import { ProjectDetailDto, ProjectInvoiceDto } from '../../core/api/contracts';
 import { Auth, Role } from '../../core/auth/auth';
 import { DE } from '../../core/i18n/de';
 import { DocumentDownload } from '../../shared/ui/document-download';
 import { Notifier } from '../../shared/ui/notifier';
+import { mapApiErrors } from '../../../testing/map-api-errors';
 import { ProjectDetailPage } from './project-detail-page';
 
 /**
@@ -31,6 +30,7 @@ describe('Project detail — invoice document', () => {
     invoiceNumber: 'RE-2026-00011',
     grossAmount: 500,
     status: 'Void',
+    isOverdue: false,
     dueDate: '2026-10-20',
     description: 'Abschlag 1',
     hasDocument: true,
@@ -68,14 +68,7 @@ describe('Project detail — invoice document', () => {
       imports: [ProjectDetailPage],
       providers: [
         provideHttpClient(
-          withInterceptors([
-            (request, next) =>
-              next(request).pipe(
-                catchError((error: unknown) =>
-                  throwError(() => (error instanceof HttpErrorResponse ? toApiError(error) : error)),
-                ),
-              ),
-          ]),
+          withInterceptors([mapApiErrors]),
         ),
         provideHttpClientTesting(),
         provideRouter([]),
@@ -91,6 +84,7 @@ describe('Project detail — invoice document', () => {
     fixture.detectChanges();
 
     http.expectOne('/api/v1/projects/1').flush(project);
+    fixture.detectChanges();
     if (role === 'admin') {
       http.expectOne('/api/v1/customers/7').flush({ id: 7, leadId: 3, name: 'Erika Musterfrau', address: 'Weg 1' });
     }

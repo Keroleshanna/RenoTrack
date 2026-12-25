@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using RenoTrack.Api.Invoices.Dtos;
 using RenoTrack.Application.Common;
 using RenoTrack.Application.Common.Documents;
@@ -13,6 +14,7 @@ using RenoTrack.Application.Invoices.Commands.VoidInvoice;
 using RenoTrack.Application.Invoices.Dtos;
 using RenoTrack.Application.Invoices.Queries.GetInvoiceDraftDocument;
 using RenoTrack.Application.Invoices.Queries.GetInvoiceDocument;
+using RenoTrack.Application.Invoices.Queries.GetInvoiceExport;
 using RenoTrack.Application.Invoices.Queries.GetInvoices;
 using RenoTrack.Application.Invoices.Queries.GetReceivables;
 
@@ -30,7 +32,7 @@ namespace RenoTrack.Api.Controllers;
 /// </para>
 /// <para>
 /// <b>The Project's invoice balance is deliberately *not* here.</b> It lives on
-/// <c>ProjectsController</c>, because §5 grants it Admin <c>F</c> / Inspector <c>R</c> as Project
+/// <c>ProjectsController</c>, because §5 grants it Admin <c>F</c> / Inspector <c>S</c> as Project
 /// financial-summary data. An Inspector reading that summary gains no Invoice permission — every
 /// action on this controller stays Admin-only, which is exactly why the two live apart.
 /// </para>
@@ -65,7 +67,8 @@ public sealed class InvoicesController(
     IQueryHandler<GetInvoicesQuery, PagedResult<InvoiceListItemDto>> getInvoicesHandler,
     IQueryHandler<GetReceivablesQuery, ReceivablesSummaryDto> getReceivablesHandler,
     IQueryHandler<GetInvoiceDocumentQuery, InvoiceDocumentFile> getInvoiceDocumentHandler,
-    IQueryHandler<GetInvoiceDraftDocumentQuery, RenderedDocumentFile> getInvoiceDraftDocumentHandler) : ControllerBase
+    IQueryHandler<GetInvoiceDraftDocumentQuery, RenderedDocumentFile> getInvoiceDraftDocumentHandler,
+    IQueryHandler<GetInvoiceExportQuery, RenderedDocumentFile> getInvoiceExportHandler) : ControllerBase
 {
     /// <summary>
     /// The Invoice list, filterable by status, Project and due date. Admin only (§5).
@@ -85,12 +88,14 @@ public sealed class InvoicesController(
         [FromQuery] InvoiceStatus? status,
         [FromQuery] int? projectId,
         [FromQuery] DateTime? dueBefore,
+        [FromQuery] bool overdue = false,
+        [FromQuery] string? searchTerm = null,
         [FromQuery] int page = Pagination.FirstPage,
         [FromQuery] int pageSize = Pagination.DefaultPageSize,
         CancellationToken cancellationToken = default)
     {
         var result = await getInvoicesHandler.HandleAsync(
-            new GetInvoicesQuery(status, projectId, dueBefore, page, pageSize),
+            new GetInvoicesQuery(status, projectId, dueBefore, overdue, searchTerm, page, pageSize),
             cancellationToken);
 
         return Ok(result);
@@ -106,24 +111,43 @@ public sealed class InvoicesController(
     /// two different scopes in one payload and invite a client to believe the page explained it.
     /// </para>
     /// <para>
-    /// <c>asOf</c> defaults to today on the server only when the caller omits it. Passing it
-    /// explicitly is preferred and is what the Dashboard does, so the client's own notion of "today"
-    /// decides what counts as overdue rather than the server's timezone.
+    /// The day and the year are the server's, in Europe/Berlin (D124): "overdue" is a statement about
+    /// the company's money, so it cannot depend on which browser asked.
     /// </para>
     /// </remarks>
     [HttpGet("receivables")]
     [ProducesResponseType<ReceivablesSummaryDto>(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<IActionResult> GetReceivables(
-        [FromQuery] DateTime? asOf,
-        CancellationToken cancellationToken = default)
+    public async Task<IActionResult> GetReceivables(CancellationToken cancellationToken)
     {
         var result = await getReceivablesHandler.HandleAsync(
-            new GetReceivablesQuery(asOf ?? DateTime.UtcNow.Date),
+            new GetReceivablesQuery(),
             cancellationToken);
 
         return Ok(result);
+    }
+
+    /// <summary>
+    /// The issued invoices dated from <paramref name="from"/> to <paramref name="to"/>, both included, as a
+    /// CSV file (D135). Admin only (§5). Voided invoices are listed too: their numbers must be accounted for.
+    /// </summary>
+    [HttpGet("export")]
+    [ProducesResponseType<FileContentResult>(StatusCodes.Status200OK, "text/csv")]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> Export(
+        [FromQuery, BindRequired] DateOnly from,
+        [FromQuery, BindRequired] DateOnly to,
+        CancellationToken cancellationToken)
+    {
+        var file = await getInvoiceExportHandler.HandleAsync(
+            new GetInvoiceExportQuery(from, to),
+            cancellationToken);
+
+        Response.Headers.CacheControl = "no-store";
+        Response.Headers.XContentTypeOptions = "nosniff";
+
+        return File(file.Content, "text/csv", file.FileName);
     }
 
     /// <summary>

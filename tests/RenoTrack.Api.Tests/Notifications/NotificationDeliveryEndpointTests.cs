@@ -232,12 +232,11 @@ public sealed class NotificationDeliveryEndpointTests(RenoTrackApiFactory factor
     }
 
     /// <summary>
-    /// The polymorphic business reference is reported exactly as stored — not resolved to a title,
-    /// a number or a link. There is no foreign key to join through, and this endpoint is an
-    /// operational view of the delivery record rather than a report about the business object.
+    /// The polymorphic business reference is reported exactly as stored. The names looked up beside it
+    /// (D138) are null when the record does not resolve, and never an error.
     /// </summary>
     [Fact]
-    public async Task Entity_type_and_id_are_flat_fields_with_no_resolved_business_data()
+    public async Task Entity_type_and_id_are_flat_fields_and_an_unresolvable_one_names_nothing()
     {
         var entityId = NextEntityId();
         var id = await SeedAsync(new NotificationDelivery(NotificationType.NewWebsiteLead, "Lead", entityId));
@@ -248,8 +247,9 @@ public sealed class NotificationDeliveryEndpointTests(RenoTrackApiFactory factor
         Assert.Equal("Lead", item.GetProperty("entityType").GetString());
         Assert.Equal(entityId, item.GetProperty("entityId").GetInt32());
 
-        // Exactly the twelve persisted columns — nothing reloaded, nothing synthesized.
-        Assert.Equal(12, item.EnumerateObject().Count());
+        // The twelve persisted columns and the three looked-up names, and nothing else.
+        Assert.Equal(15, item.EnumerateObject().Count());
+        Assert.Equal(JsonValueKind.Null, item.GetProperty("customerName").ValueKind);
         Assert.Equal(1, item.GetProperty("attemptCount").GetInt32());
     }
 

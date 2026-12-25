@@ -5,6 +5,7 @@ using RenoTrack.Application.Common;
 using RenoTrack.Domain.Enums;
 using RenoTrack.Application.Common.Exceptions;
 using RenoTrack.Api.Projects.Dtos;
+using RenoTrack.Api.Security;
 using RenoTrack.Application.Projects.Commands.CompleteProject;
 using RenoTrack.Application.Projects.Commands.ConvertAngebotToProject;
 using RenoTrack.Application.Projects.Commands.PutProjectOnHold;
@@ -28,13 +29,9 @@ namespace RenoTrack.Api.Controllers;
 /// Architecture.md §5.2 names the route; `PROJECT_ROADMAP.md` names this controller.
 /// </para>
 /// <para>
-/// <b>Writing is Admin-only; reading is open to both roles and unscoped.</b> PermissionMatrix.md §5
-/// marks "Convert Angebot to Project" Admin <c>F</c> and "View Project detail" Admin <c>F</c> /
-/// Inspector <c>R</c>. <c>R</c> is read-only but **not** scoped — the matrix's own note explains
-/// why ("Inspector can view, e.g. to see the outcome of a Lead they worked, but not act on it") —
-/// so **no <c>IOwnershipValidator</c> call exists anywhere in this feature**, and none should be
-/// added. Both actions are <c>F</c>/<c>R</c>, never <c>S</c>; an ownership check here would be a
-/// semantic error rather than merely redundant (CLAUDE.md §16).
+/// <b>Writing is Admin-only. An Inspector reads only the Projects of Leads assigned to them</b>
+/// (PermissionMatrix.md §5, <b>D150</b>). Lists are filtered in the query; the single reads ask
+/// <c>ProjectAccess</c> and answer 403. The Admin-only commands are <c>F</c> and carry no ownership check.
 /// </para>
 /// <para>
 /// Wireframe E1 heads its Project-detail screen "Roles: Admin", which reads as a contradiction of
@@ -72,13 +69,7 @@ public sealed class ProjectsController(
     /// Before Phase 10 a Project was reachable only by id, so this list was unreachable without
     /// already knowing every id — a gap recorded before any of this was built.
     /// </para>
-    /// <para>
-    /// <b>Unscoped for both roles, deliberately.</b> `PermissionMatrix.md` §5 grants Project reads as
-    /// Admin "F" / Inspector "R" with no ownership qualifier, so an Inspector may list every Project
-    /// — and that read still confers no Invoice permission whatsoever. Adding a scope here would
-    /// invent a restriction the matrix does not have, which is as much a defect as omitting one it
-    /// does.
-    /// </para>
+    /// <para>An Inspector gets only the Projects of Leads assigned to them (<b>D150</b>).</para>
     /// </remarks>
     [HttpGet]
     [ProducesResponseType<PagedResult<ProjectListItemDto>>(StatusCodes.Status200OK)]
@@ -86,12 +77,14 @@ public sealed class ProjectsController(
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> GetAll(
         [FromQuery] ProjectStatus? status,
+        [FromQuery] string? searchTerm = null,
+        [FromQuery] int? leadId = null,
         [FromQuery] int page = Pagination.FirstPage,
         [FromQuery] int pageSize = Pagination.DefaultPageSize,
         CancellationToken cancellationToken = default)
     {
         var result = await getProjectsHandler.HandleAsync(
-            new GetProjectsQuery(status, page, pageSize),
+            new GetProjectsQuery(status, User.RequestingInspectorId(), page, pageSize, searchTerm, leadId),
             cancellationToken);
 
         return Ok(result);
@@ -227,7 +220,7 @@ public sealed class ProjectsController(
 
     /// <summary>
     /// One Project with the originating context and Invoices Wireframe E1 renders (SRS FR-7.4).
-    /// Admin "F", Inspector "R".
+    /// Admin "F", Inspector "S".
     /// </summary>
     /// <remarks>
     /// <b>FR-7.4 is served in full as of Phase 8 Slice 6.</b> The response carries the Project, its
@@ -235,17 +228,18 @@ public sealed class ProjectsController(
     /// figures and the Project's Invoices. The two figures follow Slice 3's rules exactly —
     /// <c>Void</c> excluded and nothing else, never clamped, so a negative <c>remaining</c> is
     /// BR-3's warning. <b>Voided Invoices still appear in the list</b> (BR-9); they are absent from
-    /// the arithmetic only. All of it is Inspector-readable and unscoped, and none of it confers
-    /// any Invoice-management permission.
+    /// the arithmetic only. An Inspector reads it for their own Leads' Projects, and none of it
+    /// confers any Invoice-management permission.
     /// </remarks>
     [HttpGet("{id:int}")]
     [ProducesResponseType<ProjectDetailDto>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetById(int id, CancellationToken cancellationToken)
     {
         var project = await getProjectByIdHandler.HandleAsync(
-            new GetProjectByIdQuery(id),
+            new GetProjectByIdQuery(id, User.RequestingInspectorId()),
             cancellationToken);
 
         return Ok(project);
@@ -253,15 +247,13 @@ public sealed class ProjectsController(
 
     /// <summary>
     /// A Project's invoice balance (BR-3, Sequence Diagram §8, Wireframes E1/E2). Admin "F",
-    /// Inspector "R".
+    /// Inspector "S".
     /// </summary>
     /// <remarks>
     /// <para>
     /// <b>This is Project financial-summary data, not an Invoice-management action</b>, which is why
-    /// it sits on this controller rather than <c>InvoicesController</c>. `PermissionMatrix.md` §5
-    /// grants it Admin <c>F</c> / Inspector <c>R</c> — the same grant as the Project detail read
-    /// directly above, read-only and **unscoped**, so there is no <c>IOwnershipValidator</c> call
-    /// and no per-Inspector filtering. It confers no permission over Invoices themselves: create,
+    /// it sits on this controller rather than <c>InvoicesController</c>. It has the scope of the Project
+    /// detail read directly above. It confers no permission over Invoices themselves: create,
     /// send, mark-paid and void all remain Admin-only on <c>InvoicesController</c>.
     /// </para>
     /// <para>
@@ -274,11 +266,12 @@ public sealed class ProjectsController(
     [HttpGet("{id:int}/invoice-balance")]
     [ProducesResponseType<ProjectInvoiceBalanceDto>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetInvoiceBalance(int id, CancellationToken cancellationToken)
     {
         var balance = await getInvoiceBalanceHandler.HandleAsync(
-            new GetProjectInvoiceBalanceQuery(id),
+            new GetProjectInvoiceBalanceQuery(id, User.RequestingInspectorId()),
             cancellationToken);
 
         return Ok(balance);

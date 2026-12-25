@@ -145,6 +145,19 @@ public sealed class TrustedForwardersOptionsTests
     /// not the network itself.
     /// </summary>
     [Theory]
+    [InlineData("0.0.0.0/0")]
+    [InlineData("::/0")]
+    public void A_network_that_is_the_whole_internet_is_refused(string network)
+    {
+        var options = new TrustedForwardersOptions { KnownNetworks = [network] };
+
+        var error = Assert.Throws<InvalidOperationException>(() => options.Build());
+
+        Assert.Contains("TrustedForwarders:KnownNetworks", error.Message, StringComparison.Ordinal);
+        Assert.Contains("every address", error.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
     [InlineData("10.0.0.0/8")]
     [InlineData("192.168.1.0/24")]
     [InlineData("172.16.0.0/12")]

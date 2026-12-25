@@ -99,6 +99,12 @@
             {{ t().leadDetail.editContact }}
           </button>
 
+          @if (canEditNotes()) {
+            <button type="button" class="rt-button" [disabled]="busy()" (click)="openNotes()">
+              {{ lead.notes ? t().leadDetail.editNotes : t().leadDetail.addNotes }}
+            </button>
+          }
+
           <!-- Assignment is Admin-only (§1). Wording changes with whether anyone holds it yet. -->
           @if (isAdmin()) {
             <button
@@ -147,47 +153,14 @@
         </footer>
       </section>
 
-      <section class="rt-panel">
-        <header class="rt-panel__head">
-          <div>
-            <h2 class="rt-subtitle">{{ t().leadDetail.angebote }}</h2>
-            <p class="rt-panel__sub">{{ t().leadDetail.angeboteHint }}</p>
-          </div>
-        </header>
+      <app-lead-visits class="rt-panel file" [visits]="visits()" />
+      <app-lead-angebote class="rt-panel file" [angebote]="angebote()" />
 
-        @if (angebote().length === 0) {
-          <p class="rt-caption">{{ t().leadDetail.noAngebote }}</p>
-        } @else {
-          <div class="rt-table-wrap">
-            <table class="rt-table">
-              <thead>
-                <tr>
-                  <th>{{ t().angebote.columns.number }}</th>
-                  <th>{{ t().angebote.columns.status }}</th>
-                  <th class="rt-numeric">{{ t().angebote.columns.gross }}</th>
-                  <th class="rt-numeric">{{ t().angebote.columns.created }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (angebot of angebote(); track angebot.id) {
-                  <tr>
-                    <td class="rt-numeric">
-                      <a [routerLink]="['/angebote', angebot.id]">{{ angebot.angebotNumber }}</a>
-                    </td>
-                    <td><app-status-chip kind="angebot" [value]="angebot.status" /></td>
-                    <td class="rt-numeric strong">
-                      {{ angebot.grossTotal | currency: 'EUR' : 'symbol' : '1.2-2' : locale() }}
-                    </td>
-                    <td class="rt-numeric">
-                      {{ angebot.createdAt | date: t().formats.date : undefined : locale() }}
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        }
-      </section>
+      @if (lead.status === 'Won') {
+        <app-lead-projects class="rt-panel file" [leadId]="lead.id" />
+      }
+
+      <app-lead-timeline class="rt-panel file" [leadId]="lead.id" [refresh]="lead" />
 
       <!-- Wireframe C2. BR-13 assigns the chosen Inspector to the Lead as well. -->
       <app-dialog
@@ -204,7 +177,11 @@
               class="rt-input"
               type="datetime-local"
               formControlName="scheduledAt"
+              (input)="pastConfirmed.set(false)"
             />
+            @if (pastConfirmed()) {
+              <span class="rt-field__error" role="alert">{{ t().leadDetail.dateInPast }}</span>
+            }
             @if (
               scheduleForm.controls.scheduledAt.touched && scheduleForm.controls.scheduledAt.invalid
             ) {
@@ -240,15 +217,31 @@
             [disabled]="busy()"
             (click)="schedule()"
           >
+            {{ pastConfirmed() ? t().actions.saveAnyway : t().actions.save }}
+          </button>
+        </ng-container>
+      </app-dialog>
+
+      <app-dialog
+        [open]="notesOpen()"
+        [heading]="t().leadDetail.notes"
+        [description]="t().leadDetail.notesHint"
+        (closed)="notesOpen.set(false)"
+      >
+        <form [formGroup]="notesForm" class="rt-field">
+          <label class="rt-field__label" for="lead-notes">{{ t().leadDetail.notes }}</label>
+          <textarea id="lead-notes" class="rt-textarea" rows="6" maxlength="2000" formControlName="notes"></textarea>
+        </form>
+
+        <ng-container dialogActions>
+          <button type="button" class="rt-button" (click)="notesOpen.set(false)">{{ t().actions.cancel }}</button>
+          <button type="button" class="rt-button rt-button--primary" [disabled]="busy()" (click)="saveNotes()">
             {{ t().actions.save }}
           </button>
         </ng-container>
       </app-dialog>
 
-      <!--
-        §1's contact correction. Notes are absent on purpose — the permission covers contact
-        details, and no document grants an edit of the enquiry text itself.
-      -->
+      <!-- §1's contact correction. The notes have a permission of their own, and so a dialog (D143). -->
       <app-dialog
         [open]="editContactOpen()"
         [heading]="t().leadForm.editTitle"

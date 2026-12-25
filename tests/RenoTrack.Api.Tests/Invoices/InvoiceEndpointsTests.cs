@@ -364,24 +364,7 @@ public sealed partial class InvoiceEndpointsTests(RenoTrackApiFactory factory)
     // ---- Balance authorization (the decision this slice recorded) -----------
 
     /// <summary>
-    /// `PermissionMatrix.md` §5 grants the balance read Admin <c>F</c> / Inspector <c>R</c> — Project
-    /// financial-summary data, read-only and **unscoped**. This Inspector is not the one who worked
-    /// the Lead, and must still be able to read it: an ownership check appearing here would be the
-    /// <c>S</c>-semantics the matrix does not grant.
-    /// </summary>
-    [Fact]
-    public async Task An_inspector_can_read_the_balance_and_is_not_scoped()
-    {
-        var projectId = await ConvertedProjectAsync();
-        using var inspector = await InspectorClientAsync();
-
-        var response = await inspector.GetAsync($"/api/v1/projects/{projectId}/invoice-balance");
-
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-    }
-
-    /// <summary>
-    /// The other half of that decision, and the one that keeps it narrow: reading the summary grants
+    /// Reading the summary of their own Lead's Project (who may read it: ProjectEndpointsTests) grants
     /// an Inspector nothing over Invoices themselves. Both facts are asserted in one test so they
     /// cannot drift apart.
     /// </summary>

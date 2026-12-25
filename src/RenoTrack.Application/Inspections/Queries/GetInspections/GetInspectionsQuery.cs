@@ -98,3 +98,50 @@ public sealed class GetInspectionScheduleQueryHandler(
             cancellationToken);
     }
 }
+
+// -------------------------------------------------------------------------------------------------
+// Visits nobody has completed
+// -------------------------------------------------------------------------------------------------
+
+/// <summary>
+/// Open visits whose day is over (<b>D127</b>): the schedule only ever looked forward, so a visit that
+/// was forgotten or never marked complete disappeared from every screen at midnight.
+/// </summary>
+/// <param name="InspectorId">The caller's own id for an Inspector; an Admin's optional filter otherwise.</param>
+public sealed record GetOverdueInspectionsQuery(int? InspectorId);
+
+/// <remarks>
+/// <c>ScheduledAt</c> is a wall-clock time without a zone (D121), so it is compared with the calendar
+/// date in Germany. A visit planned for this morning is not overdue yet: nobody reports from the site
+/// at the minute it ends.
+/// </remarks>
+public sealed class GetOverdueInspectionsQueryHandler(
+    IInspectionQueries inspectionQueries,
+    TimeProvider timeProvider,
+    InvoiceCalendar calendar)
+    : IQueryHandler<GetOverdueInspectionsQuery, IReadOnlyList<InspectionDetailDto>>
+{
+    public Task<IReadOnlyList<InspectionDetailDto>> HandleAsync(
+        GetOverdueInspectionsQuery query,
+        CancellationToken cancellationToken) =>
+        inspectionQueries.GetOpenBeforeAsync(calendar.TodayAt(timeProvider), query.InspectorId, cancellationToken);
+}
+
+// -------------------------------------------------------------------------------------------------
+// One Lead's visits
+// -------------------------------------------------------------------------------------------------
+
+public sealed record GetLeadInspectionsQuery(int LeadId, int? RequestingInspectorId);
+
+/// <remarks>
+/// A collection, so it is scoped in SQL (CLAUDE.md §22). An unknown Lead has no visits and answers with
+/// an empty list, as <c>GetLeadAngeboteQuery</c> does.
+/// </remarks>
+public sealed class GetLeadInspectionsQueryHandler(IInspectionQueries inspectionQueries)
+    : IQueryHandler<GetLeadInspectionsQuery, IReadOnlyList<InspectionDetailDto>>
+{
+    public Task<IReadOnlyList<InspectionDetailDto>> HandleAsync(
+        GetLeadInspectionsQuery query,
+        CancellationToken cancellationToken) =>
+        inspectionQueries.GetForLeadAsync(query.LeadId, query.RequestingInspectorId, cancellationToken);
+}

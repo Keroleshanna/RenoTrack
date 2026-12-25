@@ -1,3 +1,6 @@
+using RenoTrack.Domain.ValueObjects;
+using RenoTrack.Domain.Entities;
+using RenoTrack.Application.Common;
 using FluentValidation;
 using RenoTrack.Domain.Enums;
 
@@ -50,10 +53,11 @@ public sealed class UpdateAngebotItemCommandValidator : AbstractValidator<Update
         RuleFor(c => c.ExpectedVersion).GreaterThanOrEqualTo(0);
         RuleFor(c => c.RequestingInspectorId).GreaterThan(0).When(c => c.RequestingInspectorId is not null);
         RuleFor(c => c.PerformedByUserId).GreaterThan(0);
-        RuleFor(c => c.Description).NotEmpty();
-        RuleFor(c => c.UnitCode).NotEmpty();
-        RuleFor(c => c.Quantity).GreaterThan(0);
-        RuleFor(c => c.UnitPrice).GreaterThanOrEqualTo(0);
+        RuleFor(c => c.Description).NotEmpty().MaximumLength(AngebotItem.MaxDescriptionLength);
+        RuleFor(c => c.UnitCode).NotEmpty().MaximumLength(ItemUnit.MaxCodeLength);
+        RuleFor(c => c.Quantity).MustBeAQuantity();
+        RuleFor(c => c.UnitPrice).MustBeAnAmount();
+        RuleFor(c => c.Specification).MaximumLength(AngebotItem.MaxSpecificationLength);
         RuleFor(c => c.VatRate).IsInEnum();
     }
 }

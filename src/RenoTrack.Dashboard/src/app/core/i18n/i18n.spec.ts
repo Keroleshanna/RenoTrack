@@ -45,7 +45,6 @@ describe('i18n', () => {
   it('leaves no English value identical to its German counterpart, except where that is correct', () => {
     const legitimatelyIdentical = new Set([
       'app.name',
-      'app.dashboard',
       'nav.cockpit',
       'nav.leads',
       'leads.title',
@@ -55,7 +54,6 @@ describe('i18n', () => {
       'language.de',
       'language.en',
       'filters.status',
-      'a11y.statusLabel',
       'angebote.status.Draft',
       'invoices.status.Draft',
       'invoices.status.Sent',
@@ -88,6 +86,9 @@ describe('i18n', () => {
       'projectDetail.downloadPdf',
       // "Board" is the same loanword in German and English.
       'leads.viewBoard',
+      // Browser-tab titles that repeat two navigation entries spelled the same in both languages.
+      'titles.cockpit',
+      'titles.leads',
     ]);
 
     const untranslated = Object.keys(german).filter(

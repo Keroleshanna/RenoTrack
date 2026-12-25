@@ -27,6 +27,18 @@ namespace RenoTrack.Domain.Entities;
 /// </summary>
 public sealed class AngebotItem
 {
+    /// <summary>The longest description. The validators, the guards here and the EF configuration read it (D109).</summary>
+    public const int MaxDescriptionLength = 500;
+
+    public const int MaxSpecificationLength = 4000;
+
+    /// <summary>
+    /// The decimals a quantity keeps. The column is <c>decimal(18,2)</c>, so a third decimal used to be
+    /// rounded away on save while the totals had been calculated with it: the quote then disagreed with
+    /// its own line (D131).
+    /// </summary>
+    public const int QuantityDecimals = 2;
+
     public int Id { get; private set; }
     public int? CatalogItemId { get; private set; }
     public string Description { get; private set; }
@@ -49,11 +61,13 @@ public sealed class AngebotItem
             throw new ArgumentException("Description is required.", nameof(description));
         if (quantity <= 0)
             throw new ArgumentException("Quantity must be greater than zero.", nameof(quantity));
+        if (decimal.Round(quantity, QuantityDecimals) != quantity)
+            throw new ArgumentException($"Quantity must have at most {QuantityDecimals} decimal places.", nameof(quantity));
         if (unitPrice.Amount < 0)
             throw new ArgumentException("Unit price cannot be negative.", nameof(unitPrice));
 
-        Description = description.Trim();
-        Specification = specification?.Trim();
+        Description = TextGuard.Fits(description, MaxDescriptionLength, nameof(description));
+        Specification = TextGuard.FitsOrNull(specification, MaxSpecificationLength, nameof(specification));
         Quantity = quantity;
         Unit = unit;
         UnitPrice = unitPrice;
@@ -101,11 +115,13 @@ public sealed class AngebotItem
             throw new ArgumentException("Description is required.", nameof(description));
         if (quantity <= 0)
             throw new ArgumentException("Quantity must be greater than zero.", nameof(quantity));
+        if (decimal.Round(quantity, QuantityDecimals) != quantity)
+            throw new ArgumentException($"Quantity must have at most {QuantityDecimals} decimal places.", nameof(quantity));
         if (unitPrice.Amount < 0)
             throw new ArgumentException("Unit price cannot be negative.", nameof(unitPrice));
 
-        Description = description.Trim();
-        Specification = specification?.Trim();
+        Description = TextGuard.Fits(description, MaxDescriptionLength, nameof(description));
+        Specification = TextGuard.FitsOrNull(specification, MaxSpecificationLength, nameof(specification));
         Quantity = quantity;
         Unit = unit;
         UnitPrice = unitPrice;

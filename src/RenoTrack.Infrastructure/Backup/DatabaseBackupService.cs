@@ -15,7 +15,7 @@ public interface IDatabaseBackupService
 
 /// <summary>
 /// The Admin's "Jetzt sichern": the same three steps as <c>backup-db.ps1</c> — SQL Server writes a
-/// .bak into the staging folder, it is moved to the backup folder, the uploaded files are zipped next
+/// .bak into the staging folder and reads it back, it is copied to the backup folder, the uploaded files are zipped next
 /// to it — then only the newest backups are kept. It only ever adds a backup; nothing in the database
 /// changes, which is why the button needs no confirmation.
 /// </summary>
@@ -31,28 +31,38 @@ public sealed class DatabaseBackupService(
     private string Database => new SqlConnectionStringBuilder(connectionString).InitialCatalog;
 
     public BackupStatusDto GetStatus() =>
-        options.IsConfigured
-            ? new BackupStatusDto(true, BackupFolder.List(options.TargetPath, Database))
-            : new BackupStatusDto(false, []);
+        options.IsConfigured ? Status(verified: null) : new BackupStatusDto(false, []);
+
+    private BackupStatusDto Status(bool? verified)
+    {
+        var recent = BackupFolder.List(options.TargetPath, Database);
+        return new BackupStatusDto(
+            true,
+            recent,
+            BackupFolder.IsOverdue(recent, DateTimeOffset.Now, options.WarnAfterDays),
+            verified);
+    }
 
     public async Task<BackupStatusDto> BackUpNowAsync(CancellationToken cancellationToken)
     {
         if (!options.IsConfigured)
         {
-            throw new ConflictException("Backups are not configured on this installation.");
+            throw new ConflictException("Backups are not configured on this installation.", ConflictReason.BackupNotConfigured);
         }
 
         if (!await Running.WaitAsync(0, cancellationToken))
         {
-            throw new ConflictException("A backup is already running.");
+            throw new ConflictException("A backup is already running.", ConflictReason.BackupRunning);
         }
+
+        var database = Database;
+        var stamp = BackupFolder.Timestamp(DateTime.Now);
+        var bakName = BackupFolder.DatabaseFileName(database, stamp);
+        var staged = Path.Combine(options.StagingPath, bakName);
 
         try
         {
-            var database = Database;
-            var stamp = BackupFolder.Timestamp(DateTime.Now);
-            var bakName = BackupFolder.DatabaseFileName(database, stamp);
-            var staged = Path.Combine(options.StagingPath, bakName);
+            bool verified;
 
             Directory.CreateDirectory(options.TargetPath);
 
@@ -67,26 +77,78 @@ public sealed class DatabaseBackupService(
                     $"BACKUP DATABASE [{database.Replace("]", "]]")}] TO DISK = @path WITH INIT, CHECKSUM";
                 command.Parameters.AddWithValue("@path", staged);
                 await command.ExecuteNonQueryAsync(cancellationToken);
+
+                verified = await VerifyAsync(connection, staged, cancellationToken);
             }
 
-            File.Copy(staged, Path.Combine(options.TargetPath, bakName), overwrite: true);
-            File.Delete(staged);
+            await BackupFolder.PublishAsync(options.TargetPath, bakName, async partial =>
+            {
+                await using var source = File.OpenRead(staged);
+                await using var target = File.Create(partial);
+                await source.CopyToAsync(target, cancellationToken);
+            });
 
             var files = fileStorage.RootPath;
             if (Directory.Exists(files) && Directory.EnumerateFiles(files, "*", SearchOption.AllDirectories).Any())
             {
-                var archive = Path.Combine(options.TargetPath, BackupFolder.FilesArchiveName(database, stamp));
-                ZipFile.CreateFromDirectory(files, archive, CompressionLevel.Optimal, includeBaseDirectory: false);
+                // After the database, never before it: a file is written before its row is committed, so
+                // every file the backed-up database names is in this archive.
+                await BackupFolder.PublishAsync(
+                    options.TargetPath,
+                    BackupFolder.FilesArchiveName(database, stamp),
+                    partial => Task.Run(
+                        () => ZipFile.CreateFromDirectory(
+                            files, partial, CompressionLevel.Optimal, includeBaseDirectory: false),
+                        cancellationToken));
             }
 
             BackupFolder.Prune(options.TargetPath, database, options.Keep);
             logger.LogInformation("Backup {File} written to {Folder}", bakName, options.TargetPath);
 
-            return GetStatus();
+            return Status(verified);
         }
         finally
         {
+            if (File.Exists(staged))
+            {
+                File.Delete(staged);
+            }
+
             Running.Release();
         }
     }
+
+    /// <summary>
+    /// Has SQL Server read the file back and compare its checksums (D136). A damaged file fails the
+    /// backup, because the Admin must not be told that it worked.
+    /// </summary>
+    /// <remarks>
+    /// Reading a backup back needs the <c>CREATE DATABASE</c> permission, which the runtime login
+    /// deliberately may not have (D63). Then the backup is kept and reported as not checked.
+    /// </remarks>
+    private async Task<bool> VerifyAsync(
+        SqlConnection connection,
+        string path,
+        CancellationToken cancellationToken)
+    {
+        await using var command = connection.CreateCommand();
+        command.CommandTimeout = 600;
+        command.CommandText = "RESTORE VERIFYONLY FROM DISK = @path WITH CHECKSUM";
+        command.Parameters.AddWithValue("@path", path);
+
+        try
+        {
+            await command.ExecuteNonQueryAsync(cancellationToken);
+            return true;
+        }
+        catch (SqlException exception) when (exception.Errors.Cast<SqlError>().Any(e => e.Number == CreateDatabaseDenied))
+        {
+            logger.LogWarning(
+                exception,
+                "The backup was written but could not be verified: the login may not read backups back.");
+            return false;
+        }
+    }
+
+    private const int CreateDatabaseDenied = 262;
 }

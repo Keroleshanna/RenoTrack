@@ -219,6 +219,44 @@ public class LeadTests
         Assert.Equal(status, lead.Status);
     }
 
+    // ---- UpdateNotes (D143) ----------------------------------------------
+
+    [Theory]
+    [MemberData(nameof(AllStatuses))]
+    public void UpdateNotes_WorksFromAnyStatusAndChangesNothingElse(LeadStatus status)
+    {
+        var lead = CreateLeadInStatus(status);
+        var (name, phone, email, address) = (lead.Name, lead.Phone, lead.Email, lead.Address);
+
+        lead.UpdateNotes("  Schlüssel beim Nachbarn  ");
+
+        Assert.Equal("Schlüssel beim Nachbarn", lead.Notes);
+        Assert.Equal(status, lead.Status);
+        Assert.Equal((name, phone, email, address), (lead.Name, lead.Phone, lead.Email, lead.Address));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("   ")]
+    public void UpdateNotes_WithNothingClearsThem(string? notes)
+    {
+        var lead = Lead.Create(ValidName, ValidPhone, ValidEmail, LeadSource.Phone, notes: "Alt");
+
+        lead.UpdateNotes(notes);
+
+        Assert.Null(lead.Notes);
+    }
+
+    [Fact]
+    public void UpdateNotes_ThatAreTooLongLeaveTheOldOnes()
+    {
+        var lead = Lead.Create(ValidName, ValidPhone, ValidEmail, LeadSource.Phone, notes: "Alt");
+
+        Assert.Throws<ArgumentException>(() => lead.UpdateNotes(new string('x', Lead.MaxNotesLength + 1)));
+
+        Assert.Equal("Alt", lead.Notes);
+    }
+
     // ---- UpdateContactDetails --------------------------------------------
     // Clerical correction, deliberately independent of LeadStatus for the same reason
     // AssignInspector is (PermissionMatrix.md §1 places no timing restriction on it).

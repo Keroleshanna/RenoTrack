@@ -82,7 +82,7 @@ public sealed class GetInspectionPhotoFileQueryHandler(
         try
         {
             var content = await fileStorage.OpenReadAsync(fileUrl, cancellationToken);
-            return new InspectionPhotoFile(content, ContentTypeFor(fileUrl));
+            return new InspectionPhotoFile(content, PhotoContentType.Of(fileUrl));
         }
         catch (FileNotFoundException)
         {
@@ -90,10 +90,14 @@ public sealed class GetInspectionPhotoFileQueryHandler(
             throw new NotFoundException(nameof(InspectionPhoto), query.PhotoId);
         }
     }
+}
 
-    // The upload keeps the file's own extension and does not restrict it, so only known picture
-    // types are served as pictures; anything else is a plain download, never rendered.
-    private static string ContentTypeFor(string fileUrl) =>
+internal static class PhotoContentType
+{
+    // Uploads are JPEG, PNG or WebP since D126. Photos stored before that kept whatever extension they
+    // came with, so the other picture types stay listed; anything unknown is a plain download, never
+    // rendered.
+    public static string Of(string fileUrl) =>
         Path.GetExtension(fileUrl).ToLowerInvariant() switch
         {
             ".jpg" or ".jpeg" => "image/jpeg",

@@ -79,6 +79,7 @@ import { I18n } from '../../core/i18n/i18n';
       display: flex;
       flex-wrap: wrap;
       gap: var(--rt-space-2);
+      margin-top: var(--rt-space-3);
     }
     .contact__action {
       display: inline-flex;
@@ -145,7 +146,8 @@ export function whatsAppNumber(phone: string | null | undefined): string | null 
     return null;
   }
 
-  const trimmed = phone.trim();
+  // "+49 (0)151 …" writes the trunk zero in brackets precisely because it is left out from abroad.
+  const trimmed = phone.trim().replace(/^(\+|00)([\d\s]*?)\(0\)/, '$1$2');
   const digits = trimmed.replace(/\D/g, '');
 
   if (digits.length < 6) {

@@ -1,10 +1,32 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { Observable, catchError, finalize, map, of, shareReplay, tap, throwError } from 'rxjs';
+import {
+  Observable,
+  Subject,
+  catchError,
+  finalize,
+  map,
+  of,
+  shareReplay,
+  switchMap,
+  tap,
+  throwError,
+} from 'rxjs';
 
+import { ApiError } from '../api/api-error';
 import { AuthResponseDto } from '../api/contracts';
+import { SessionPeers } from './session-peers';
 
 export type Role = 'admin' | 'inspector';
+
+/**
+ * Whether a session could be brought back.
+ *
+ * `unavailable` is not a kind of `none`: the server could not be asked, so nothing is known about the
+ * token and nothing may be thrown away. Treating it as "signed out" is what logged people out on a
+ * building site whenever the phone lost its signal (review finding H2).
+ */
+export type RestoreResult = 'restored' | 'none' | 'unavailable';
 
 export interface Session {
   readonly userId: number;
@@ -45,10 +67,29 @@ const REFRESH_TOKEN_KEY = 'renotrack.refresh';
  *
  * **The refresh request is itself never retried.** Presenting an already-revoked token *is* reuse,
  * and reuse revokes the entire chain.
+ *
+ * ## Only a refusal ends a session
+ *
+ * A refresh that is answered with 401 means the token is spent, expired, revoked, or belongs to an
+ * inactive account. Every other failure (no connection, a timeout, a 500, a 429) says nothing about
+ * the token, so the session and the stored token stay and the next request tries again.
+ *
+ * ## One session for all tabs of the browser (D122)
+ *
+ * See `SessionPeers`: a tab asks its siblings before spending a token, and refreshes under a
+ * browser-wide lock.
  */
 @Injectable({ providedIn: 'root' })
 export class Auth {
   private readonly http = inject(HttpClient);
+  private readonly peers = inject(SessionPeers);
+
+  /** The response this tab's session came from: what a sibling tab is told when it asks. */
+  private held: AuthResponseDto | null = null;
+
+  private readonly endedElsewhere = new Subject<void>();
+  /** The user signed out in another tab; the application leaves for the sign-in screen. */
+  readonly signedOutElsewhere$ = this.endedElsewhere.asObservable();
 
   private readonly accessToken = signal<string | null>(null);
   private readonly session = signal<Session | null>(null);
@@ -60,6 +101,24 @@ export class Auth {
   readonly role = computed<Role | null>(() => this.session()?.role ?? null);
   readonly isAuthenticated = computed(() => this.accessToken() !== null);
   readonly mustChangePassword = computed(() => this.session()?.mustChangePassword ?? false);
+
+  constructor() {
+    this.peers.answerWith(() => this.held);
+
+    // A sibling rotated the token this tab also holds. Without adopting its result, this tab's copy
+    // would be spent and its next use would be reuse.
+    this.peers.sessions$.subscribe((session) => {
+      if (this.held?.userId === session.userId && isNewer(session, this.held)) {
+        this.adopt(session);
+      }
+    });
+    this.peers.ended$.subscribe((userId) => {
+      if (this.held?.userId === userId) {
+        this.clear();
+        this.endedElsewhere.next();
+      }
+    });
+  }
 
   get token(): string | null {
     return this.accessToken();
@@ -91,34 +150,35 @@ export class Auth {
   }
 
   /**
-   * Restores a session after a page reload, from the stored refresh token.
+   * Restores a session after a page reload, or takes over the one another open tab already has.
    *
-   * Returns `false` rather than throwing when there is nothing to restore: the caller is a route
-   * guard, and "no session" is an ordinary answer there, not a fault.
+   * Never errors: the caller is a route guard, and an erroring guard kills the navigation and leaves
+   * a blank page (D117 browser QA).
    */
-  restore(): Observable<boolean> {
+  restore(): Observable<RestoreResult> {
     if (this.accessToken()) {
-      return of(true);
+      return of('restored');
     }
     if (!this.readRefreshToken()) {
-      return of(false);
+      return this.peers.ask(isUsable).pipe(
+        map((session) => {
+          if (!session) {
+            return 'none';
+          }
+          this.adopt(session);
+          return 'restored';
+        }),
+      );
     }
 
     return this.refresh().pipe(
-      map(() => true),
-      // Any failure means the token was unknown, expired, revoked, or belongs to an inactive user.
-      // All four mean the session is genuinely over — an answer, not an error. Rethrowing here made
-      // the guard's navigation fail and left a blank page instead of the sign-in screen (D117
-      // browser QA: a reload after an Admin reset or a deactivation).
-      catchError(() => {
-        this.clear();
-        return of(false);
-      }),
+      map((): RestoreResult => 'restored'),
+      catchError((error: unknown) => of<RestoreResult>(isRefused(error) ? 'none' : 'unavailable')),
     );
   }
 
   /**
-   * Rotates the refresh token, sharing one request across every concurrent caller.
+   * Obtains a fresh access token, sharing one request across every concurrent caller.
    *
    * `shareReplay({ refCount: false })` so a late subscriber — a second 401 that arrived while the
    * request was in flight — receives the token rather than triggering a second rotation with a
@@ -129,19 +189,17 @@ export class Auth {
       return this.refreshInFlight;
     }
 
-    const refreshToken = this.readRefreshToken();
-    if (!refreshToken) {
+    if (!this.readRefreshToken()) {
       return throwError(() => new Error('No refresh token available.'));
     }
 
-    this.refreshInFlight = this.http
-      .post<AuthResponseDto>('/api/v1/auth/refresh', { refreshToken })
+    this.refreshInFlight = this.peers
+      .exclusively(() =>
+        this.peers
+          .ask((session) => this.wouldReplaceOwn(session))
+          .pipe(switchMap((session) => (session ? of(this.adopt(session)) : this.rotate()))),
+      )
       .pipe(
-        map((response) => {
-          this.accept(response);
-          return response.accessToken;
-        }),
-        tap({ error: () => this.clear() }),
         finalize(() => {
           this.refreshInFlight = null;
         }),
@@ -152,17 +210,68 @@ export class Auth {
   }
 
   /**
-   * Ends the session client-side.
+   * Ends the session, here, in the other tabs, and on the server (D123).
    *
-   * **There is deliberately no logout endpoint** — no requirement documents one, and D60's stance is
-   * that authentication gains a command only when it gains a business rule. Clearing the refresh
-   * token is what makes this meaningful at all, which is exactly why D73 refused `localStorage`.
+   * The local part does not wait for the server: signing out must work without a connection. The
+   * request is best effort; if it is lost, the token still expires on its own.
    */
   logout(): void {
+    const refreshToken = this.readRefreshToken();
+    const userId = this.session()?.userId;
+
+    this.clear();
+
+    if (userId !== undefined) {
+      this.peers.announceEnd(userId);
+    }
+    if (refreshToken) {
+      this.http
+        .post<void>('/api/v1/auth/logout', { refreshToken })
+        .subscribe({ error: () => undefined });
+    }
+  }
+
+  /** Forgets the session in this tab only: the server has already refused it. */
+  discard(): void {
     this.clear();
   }
 
+  private rotate(): Observable<string> {
+    return this.http
+      .post<AuthResponseDto>('/api/v1/auth/refresh', { refreshToken: this.readRefreshToken() })
+      .pipe(
+        map((response) => {
+          this.accept(response);
+          return response.accessToken;
+        }),
+        tap({
+          error: (error: unknown) => {
+            if (isRefused(error)) {
+              this.clear();
+            }
+          },
+        }),
+      );
+  }
+
+  /** Whether a sibling's session is a later state of this tab's own. */
+  private wouldReplaceOwn(session: AuthResponseDto): boolean {
+    if (!isUsable(session)) {
+      return false;
+    }
+    // Right after a reload or a tab duplication nothing is held yet, only the stored token.
+    return !this.held || (this.held.userId === session.userId && isNewer(session, this.held));
+  }
+
   private accept(response: AuthResponseDto): Session {
+    this.adopt(response);
+    this.peers.announce(response);
+    return this.session()!;
+  }
+
+  /** Takes a session over without announcing it, so two tabs never echo each other. */
+  private adopt(response: AuthResponseDto): string {
+    this.held = response;
     const session: Session = {
       userId: response.userId,
       name: response.name,
@@ -178,10 +287,11 @@ export class Auth {
     this.session.set(session);
     sessionStorage.setItem(REFRESH_TOKEN_KEY, response.refreshToken);
 
-    return session;
+    return response.accessToken;
   }
 
   private clear(): void {
+    this.held = null;
     this.accessToken.set(null);
     this.session.set(null);
     this.refreshInFlight = null;
@@ -191,6 +301,27 @@ export class Auth {
   private readRefreshToken(): string | null {
     return sessionStorage.getItem(REFRESH_TOKEN_KEY);
   }
+}
+
+/**
+ * The server answered and said no, as opposed to not having answered.
+ *
+ * In the running application every error has already been through `authInterceptor`, the refresh's own
+ * included, so it arrives as an `ApiError` and never as the raw response.
+ */
+export function isRefused(error: unknown): boolean {
+  return (error instanceof ApiError || error instanceof HttpErrorResponse) && error.status === 401;
+}
+
+/** A margin, so a token is not taken over in the last seconds of its life. */
+const USABLE_FOR_MS = 10_000;
+
+function isUsable(session: AuthResponseDto): boolean {
+  return Date.parse(session.accessTokenExpiresAt) - Date.now() > USABLE_FOR_MS;
+}
+
+function isNewer(session: AuthResponseDto, than: AuthResponseDto): boolean {
+  return Date.parse(session.accessTokenExpiresAt) > Date.parse(than.accessTokenExpiresAt);
 }
 
 /**

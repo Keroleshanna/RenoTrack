@@ -1,21 +1,27 @@
 using FluentValidation;
+using RenoTrack.Application.Common;
 using RenoTrack.Application.Common.Exceptions;
+using RenoTrack.Application.Projects;
 using RenoTrack.Application.Projects.Dtos;
 using RenoTrack.Application.Projects.Queries.GetProjectInvoiceBalance;
 using RenoTrack.Application.Tests.Fakes;
+using RenoTrack.Domain.Entities;
+using RenoTrack.Domain.Enums;
 
 namespace RenoTrack.Application.Tests.Projects.Queries.GetProjectInvoiceBalance;
 
 public class GetProjectInvoiceBalanceQueryHandlerTests
 {
     private readonly FakeProjectQueries _projectQueries = new();
+    private readonly FakeLeadRepository _leads = new();
     private readonly GetProjectInvoiceBalanceQueryHandler _handler;
 
     public GetProjectInvoiceBalanceQueryHandlerTests()
     {
         _handler = new GetProjectInvoiceBalanceQueryHandler(
             new GetProjectInvoiceBalanceQueryValidator(),
-            _projectQueries);
+            _projectQueries,
+            new ProjectAccess(_projectQueries, _leads, new OwnershipValidator()));
     }
 
     [Fact]
@@ -23,7 +29,7 @@ public class GetProjectInvoiceBalanceQueryHandlerTests
     {
         _projectQueries.Seed(new ProjectInvoiceBalanceDto(7, 25_673.36m, 8_000.00m, 17_673.36m));
 
-        var result = await _handler.HandleAsync(new GetProjectInvoiceBalanceQuery(7), CancellationToken.None);
+        var result = await _handler.HandleAsync(new GetProjectInvoiceBalanceQuery(7, null), CancellationToken.None);
 
         Assert.Equal(25_673.36m, result.AgreedTotal);
         Assert.Equal(8_000.00m, result.AlreadyInvoiced);
@@ -34,14 +40,14 @@ public class GetProjectInvoiceBalanceQueryHandlerTests
     public async Task AnUnknownProjectIsNotFound()
     {
         await Assert.ThrowsAsync<NotFoundException>(
-            () => _handler.HandleAsync(new GetProjectInvoiceBalanceQuery(999), CancellationToken.None));
+            () => _handler.HandleAsync(new GetProjectInvoiceBalanceQuery(999, null), CancellationToken.None));
     }
 
     [Fact]
     public async Task ANonPositiveIdFailsValidation()
     {
         await Assert.ThrowsAsync<ValidationException>(
-            () => _handler.HandleAsync(new GetProjectInvoiceBalanceQuery(0), CancellationToken.None));
+            () => _handler.HandleAsync(new GetProjectInvoiceBalanceQuery(0, null), CancellationToken.None));
     }
 
     /// <summary>
@@ -55,7 +61,7 @@ public class GetProjectInvoiceBalanceQueryHandlerTests
     {
         _projectQueries.Seed(new ProjectInvoiceBalanceDto(7, 10_000.00m, 12_500.00m, -2_500.00m));
 
-        var result = await _handler.HandleAsync(new GetProjectInvoiceBalanceQuery(7), CancellationToken.None);
+        var result = await _handler.HandleAsync(new GetProjectInvoiceBalanceQuery(7, null), CancellationToken.None);
 
         Assert.Equal(-2_500.00m, result.Remaining);
     }
@@ -84,22 +90,24 @@ public class GetProjectInvoiceBalanceQueryHandlerTests
             properties);
     }
 
-    /// <summary>
-    /// `PermissionMatrix.md` §5 grants this Admin <c>F</c> / Inspector <c>R</c> — read-only but
-    /// **unscoped**, exactly like the Project detail read. A <c>RequestingInspectorId</c> appearing
-    /// here would be a visible signature change to review against §5, not a predicate quietly added
-    /// to a <c>WHERE</c> clause.
-    /// </summary>
+    /// <summary>D150: the Lead's assigned Inspector reads the Project, a colleague is refused.</summary>
     [Fact]
-    public void TheQueryCarriesNoScopeParameter()
+    public async Task AnInspectorReadsOnlyTheProjectOfTheirOwnLead()
     {
-        var parameters = typeof(GetProjectInvoiceBalanceQuery)
-            .GetConstructors()
-            .Single()
-            .GetParameters()
-            .Select(p => p.Name!)
-            .ToArray();
+        _projectQueries.Seed(new ProjectInvoiceBalanceDto(7, 100m, 0m, 100m));
+        var lead = Lead.Create("M. Klein", "0176 1", null, LeadSource.Phone);
+        lead.AssignInspector(8);
+        _projectQueries.LeadIds[7] = _leads.Seed(lead).Id;
 
-        Assert.Equal([nameof(GetProjectInvoiceBalanceQuery.ProjectId)], parameters);
+        Assert.NotNull(await _handler.HandleAsync(new GetProjectInvoiceBalanceQuery(7, 8), CancellationToken.None));
+        await Assert.ThrowsAsync<ForbiddenException>(
+            () => _handler.HandleAsync(new GetProjectInvoiceBalanceQuery(7, 9), CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task AnUnknownProjectIsNotFoundForAnInspectorToo()
+    {
+        await Assert.ThrowsAsync<NotFoundException>(
+            () => _handler.HandleAsync(new GetProjectInvoiceBalanceQuery(404, 8), CancellationToken.None));
     }
 }

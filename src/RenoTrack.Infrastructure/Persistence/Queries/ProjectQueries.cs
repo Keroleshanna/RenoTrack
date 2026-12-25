@@ -47,7 +47,10 @@ public sealed class ProjectQueries(RenoTrackDbContext dbContext) : IProjectQueri
     /// primary key is the tiebreaker.
     /// </para>
     /// </summary>
-    public async Task<ProjectDetailDto?> GetByIdAsync(int id, CancellationToken cancellationToken)
+    public async Task<ProjectDetailDto?> GetByIdAsync(
+        int id,
+        DateTime today,
+        CancellationToken cancellationToken)
     {
         var header = await (from project in dbContext.Projects.AsNoTracking()
                             join customer in dbContext.Customers.AsNoTracking() on project.CustomerId equals customer.Id
@@ -83,7 +86,9 @@ public sealed class ProjectQueries(RenoTrackDbContext dbContext) : IProjectQueri
                 invoice.Status,
                 invoice.DueDate,
                 invoice.Description,
-                invoice.DocumentFileUrl != null))
+                invoice.DocumentFileUrl != null,
+                (invoice.Status == InvoiceStatus.Sent || invoice.Status == InvoiceStatus.Overdue)
+                    && invoice.DueDate < today))
             .ToListAsync(cancellationToken);
 
         // StateMachine.md §3.3 excludes Void from remaining-balance math and excludes nothing else,
@@ -163,6 +168,12 @@ public sealed class ProjectQueries(RenoTrackDbContext dbContext) : IProjectQueri
             project.AgreedTotal - alreadyInvoiced);
     }
 
+    public Task<int?> GetLeadIdAsync(int projectId, CancellationToken cancellationToken) =>
+        dbContext.Projects.AsNoTracking()
+            .Where(p => p.Id == projectId)
+            .Join(dbContext.Angebote, p => p.AngebotId, a => a.Id, (_, a) => (int?)a.LeadId)
+            .SingleOrDefaultAsync(cancellationToken);
+
     /// <inheritdoc />
     /// <remarks>
     /// Joined out explicitly to <c>Customers</c> and <c>Angebote</c>, for the same reason the detail
@@ -175,6 +186,9 @@ public sealed class ProjectQueries(RenoTrackDbContext dbContext) : IProjectQueri
     /// </remarks>
     public async Task<PagedResult<ProjectListItemDto>> GetPagedAsync(
         ProjectStatus? status,
+        string? searchTerm,
+        int? leadId,
+        int? requestingInspectorId,
         int page,
         int pageSize,
         CancellationToken cancellationToken)
@@ -184,6 +198,27 @@ public sealed class ProjectQueries(RenoTrackDbContext dbContext) : IProjectQueri
         if (status.HasValue)
         {
             query = query.Where(p => p.Status == status.Value);
+        }
+
+        if (leadId.HasValue)
+        {
+            query = query.Where(p => dbContext.Angebote.Any(a => a.Id == p.AngebotId && a.LeadId == leadId.Value));
+        }
+
+        // Null means Admin. The Lead decides, never the Angebot's author: the Admin hands work over by
+        // reassigning the Lead (D150). ProjectAccess is the same rule for one Project.
+        if (requestingInspectorId.HasValue)
+        {
+            query = query.AssignedTo(requestingInspectorId.Value, dbContext);
+        }
+
+        if (SearchPattern.Contains(searchTerm) is { } pattern)
+        {
+            query = query.Where(p =>
+                dbContext.Customers.Any(c =>
+                    c.Id == p.CustomerId && EF.Functions.Like(c.Name, pattern, SearchPattern.Escape))
+                || dbContext.Angebote.Any(a =>
+                    a.Id == p.AngebotId && EF.Functions.Like(a.AngebotNumber, pattern, SearchPattern.Escape)));
         }
 
         var totalCount = await query.CountAsync(cancellationToken);

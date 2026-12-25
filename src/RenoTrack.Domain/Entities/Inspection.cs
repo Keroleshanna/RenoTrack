@@ -18,6 +18,9 @@ namespace RenoTrack.Domain.Entities;
 /// </summary>
 public sealed class Inspection
 {
+    /// <summary>The longest notes. The validator, the guard here and the EF configuration read it (D109).</summary>
+    public const int MaxNotesLength = 2000;
+
     private readonly List<InspectionPhoto> _photos = [];
 
     public int Id { get; private set; }
@@ -61,6 +64,12 @@ public sealed class Inspection
     public InspectionPhoto AddPhoto(string fileUrl, string? caption = null)
     {
         EnsureNotCompleted(nameof(AddPhoto));
+
+        // Here and not in the constructor, which EF Core also calls for every stored row (CLAUDE.md §2).
+        if (caption?.Trim().Length > InspectionPhoto.MaxCaptionLength)
+            throw new ArgumentException(
+                $"Caption must not exceed {InspectionPhoto.MaxCaptionLength} characters.", nameof(caption));
+
         var photo = new InspectionPhoto(fileUrl, caption);
         _photos.Add(photo);
         return photo;
@@ -71,7 +80,7 @@ public sealed class Inspection
     public void UpdateNotes(string? notes)
     {
         EnsureNotCompleted(nameof(UpdateNotes));
-        Notes = notes?.Trim();
+        Notes = TextGuard.FitsOrNull(notes, MaxNotesLength, nameof(notes));
     }
 
     /// <summary>

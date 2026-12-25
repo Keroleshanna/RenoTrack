@@ -1,0 +1,408 @@
+<section class="document">
+  <header class="rt-panel__head">
+    <div>
+      <h2 class="rt-subtitle">{{ t().angebotDetail.positions }}</h2>
+      <p class="rt-panel__sub">{{ t().angebotDetail.positionsHint }}</p>
+    </div>
+    @if (capabilities().canEdit) {
+      <button
+        type="button"
+        class="rt-button rt-button--primary"
+        [disabled]="busy()"
+        (click)="openSectionDialog(null)"
+      >
+        {{ t().angebotDetail.addSection }}
+      </button>
+    }
+  </header>
+
+  @if (angebot().sections.length === 0) {
+    <app-empty-state
+      [title]="t().angebotDetail.emptyTitle"
+      [body]="
+        capabilities().canEdit ? t().angebotDetail.emptyBody : t().angebotDetail.emptyBodyRead
+      "
+    />
+  }
+
+  @for (section of angebot().sections; track section.id) {
+    <article class="section">
+      <header class="section__head">
+        <div>
+          <span class="rt-label">{{ t().angebotDetail.position }} {{ $index + 1 }}</span>
+          <h3 class="rt-subtitle">{{ section.title }}</h3>
+        </div>
+        <div class="section__aside">
+          <span class="rt-caption">{{ t().angebotDetail.subtotal }}</span>
+          <span class="section__subtotal">{{
+            section.subtotal | currency: 'EUR' : 'symbol' : '1.2-2' : locale()
+          }}</span>
+        </div>
+      </header>
+
+      @if (section.items.length) {
+        <div class="rt-table-wrap">
+          <table class="rt-table rt-table--cards">
+            <thead>
+              <tr>
+                <th>{{ t().angebotDetail.columns.description }}</th>
+                <th class="rt-numeric">{{ t().angebotDetail.columns.quantity }}</th>
+                <th>{{ t().angebotDetail.columns.unit }}</th>
+                <th class="rt-numeric">{{ t().angebotDetail.columns.unitPrice }}</th>
+                <th class="rt-numeric">{{ t().angebotDetail.columns.vat }}</th>
+                <th class="rt-numeric">{{ t().angebotDetail.columns.lineTotal }}</th>
+                @if (capabilities().canEdit || capabilities().canSaveCustomItemToCatalog) {
+                  <th><span class="rt-visually-hidden">{{ t().angebotDetail.columns.actions }}</span></th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of section.items; track item.id) {
+                <tr>
+                  <td>
+                    <span class="rt-table__primary">{{ item.description }}</span>
+                    @if (item.specification) {
+                      <span class="rt-table__secondary">{{ item.specification }}</span>
+                    }
+                    <!--
+                      Two independent facts, not one. `catalogItemId` means the line was
+                      created *from* the Catalog (BR-8); `savedToCatalog` means a Catalog
+                      entry was created *from this line* (FR-4.10). A line can carry either,
+                      both or neither, and conflating them is what left "save to Catalog" on
+                      offer after it had already been used.
+                    -->
+                    @if (item.catalogItemId) {
+                      <span class="tag">{{ t().angebotDetail.fromCatalog }}</span>
+                    }
+                    @if (item.savedToCatalog) {
+                      <span class="tag tag--saved">{{ t().angebotDetail.inCatalog }}</span>
+                    }
+                  </td>
+                  <td class="rt-numeric" [attr.data-label]="t().angebotDetail.columns.quantity">{{ item.quantity | number: '1.0-2' : locale() }}</td>
+                  <td [attr.data-label]="t().angebotDetail.columns.unit">{{ item.unit | unitLabel: t() }}</td>
+                  <td class="rt-numeric" [attr.data-label]="t().angebotDetail.columns.unitPrice">
+                    {{ item.unitPrice | currency: 'EUR' : 'symbol' : '1.2-2' : locale() }}
+                  </td>
+                  <td class="rt-numeric" [attr.data-label]="t().angebotDetail.columns.vat">{{ vatPercent(item.vatRate) }} %</td>
+                  <td class="rt-numeric strong" [attr.data-label]="t().angebotDetail.columns.lineTotal">
+                    {{ item.lineTotal | currency: 'EUR' : 'symbol' : '1.2-2' : locale() }}
+                  </td>
+                  @if (capabilities().canEdit || capabilities().canSaveCustomItemToCatalog) {
+                    <td class="row-actions">
+                      <!--
+                        Offered on a hand-written line that has not been contributed yet.
+                        `savedToCatalog` is the server's answer to "is this already in the
+                        library", so the button disappears after the first successful save
+                        rather than staying on offer forever.
+                      -->
+                      @if (
+                        capabilities().canSaveCustomItemToCatalog &&
+                        !item.catalogItemId &&
+                        !item.savedToCatalog
+                      ) {
+                        <button
+                          type="button"
+                          class="rt-button rt-button--small"
+                          [disabled]="busy()"
+                          (click)="saveToCatalog(item)"
+                        >
+                          {{ t().angebotDetail.saveToCatalog }}
+                        </button>
+                      }
+                      @if (capabilities().canEdit) {
+                        <button
+                          type="button"
+                          class="rt-button rt-button--small"
+                          [disabled]="busy()"
+                          (click)="openEditItem(section, item)"
+                        >
+                          {{ t().actions.edit }}
+                        </button>
+                      }
+                      @if (capabilities().canEdit) {
+                        <button
+                          type="button"
+                          class="rt-button rt-button--small rt-button--danger"
+                          [disabled]="busy()"
+                          (click)="removeItem(section, item)"
+                        >
+                          {{ t().actions.remove }}
+                        </button>
+                      }
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <p class="rt-caption section__empty">{{ t().angebotDetail.sectionEmpty }}</p>
+      }
+
+      @if (capabilities().canEdit) {
+        <footer class="section__foot">
+          <button
+            type="button"
+            class="rt-button rt-button--small"
+            [disabled]="busy()"
+            (click)="openItemDialog(section)"
+          >
+            {{ t().angebotDetail.addItem }}
+          </button>
+          <span class="section__order">
+            <button
+              type="button"
+              class="rt-button rt-button--small"
+              [disabled]="busy() || $first"
+              [attr.aria-label]="t().angebotDetail.moveUp"
+              [title]="t().angebotDetail.moveUp"
+              (click)="moveSection(section, -1)"
+            >
+              ↑
+            </button>
+            <button
+              type="button"
+              class="rt-button rt-button--small"
+              [disabled]="busy() || $last"
+              [attr.aria-label]="t().angebotDetail.moveDown"
+              [title]="t().angebotDetail.moveDown"
+              (click)="moveSection(section, 1)"
+            >
+              ↓
+            </button>
+          </span>
+          <button
+            type="button"
+            class="rt-button rt-button--small"
+            [disabled]="busy()"
+            (click)="openSectionDialog(section)"
+          >
+            {{ t().angebotDetail.renameSection }}
+          </button>
+          <button
+            type="button"
+            class="rt-button rt-button--small rt-button--danger"
+            [disabled]="busy()"
+            (click)="removeSection(section)"
+          >
+            {{ t().angebotDetail.removeSection }}
+          </button>
+        </footer>
+      }
+    </article>
+  }
+</section>
+
+<app-dialog
+  [open]="sectionDialogOpen()"
+  [heading]="renaming() ? t().angebotDetail.renameSection : t().angebotDetail.addSection"
+  [description]="renaming() ? '' : t().angebotDetail.addSectionHint"
+  (closed)="sectionDialogOpen.set(false)"
+>
+  <form [formGroup]="sectionForm">
+    <div class="rt-field">
+      <label class="rt-field__label" for="section-title">{{
+        t().angebotDetail.sectionTitle
+      }}</label>
+      <input
+        id="section-title"
+        class="rt-input"
+        [attr.maxlength]="limits.title"
+        formControlName="title"
+      />
+      @if (sectionForm.controls.title.touched && sectionForm.controls.title.invalid) {
+        <span class="rt-field__error">{{ t().angebotDetail.required }}</span>
+      }
+    </div>
+  </form>
+
+  <ng-container dialogActions>
+    <button type="button" class="rt-button" (click)="sectionDialogOpen.set(false)">
+      {{ t().actions.cancel }}
+    </button>
+    <button
+      type="button"
+      class="rt-button rt-button--primary"
+      [disabled]="busy()"
+      (click)="saveSection()"
+    >
+      {{ t().actions.save }}
+    </button>
+  </ng-container>
+</app-dialog>
+
+<!--
+  One dialog for adding and correcting a line: the fields are identical and only the target
+  differs. `editingItem()` is what distinguishes them.
+-->
+<app-dialog
+  [open]="itemDialogSection() !== null"
+  [heading]="editingItem() ? t().angebotDetail.editItem : t().angebotDetail.addItem"
+  [description]="editingItem() ? t().angebotDetail.editItemHint : t().angebotDetail.addItemHint"
+  (closed)="closeItemDialog()"
+>
+  <form [formGroup]="itemForm" class="item-form">
+    <!--
+      The Catalog picker fills a *new* line's values. It is hidden while editing, because
+      re-pointing an existing line at a different Catalog entry is not a correction — that is
+      a different line, and add+remove already expresses it.
+    -->
+    @if (!editingItem()) {
+      <div class="item-form__source">
+        <button type="button" class="rt-button" (click)="pickerOpen.set(true)">
+          {{ t().angebotDetail.fromCatalogAction }}
+        </button>
+        @if (itemForm.controls.catalogItemId.value) {
+          <span class="tag">{{ t().angebotDetail.linkedToCatalog }}</span>
+          <button type="button" class="rt-button rt-button--small" (click)="clearCatalogLink()">
+            {{ t().angebotDetail.makeCustom }}
+          </button>
+          <span class="rt-caption">{{ t().angebotDetail.linkedHint }}</span>
+        } @else {
+          <span class="rt-caption">{{ t().angebotDetail.customItemHint }}</span>
+        }
+      </div>
+    }
+
+    <div class="rt-field">
+      <label class="rt-field__label" for="item-description">{{
+        t().angebotDetail.columns.description
+      }}</label>
+      <input
+        id="item-description"
+        class="rt-input"
+        [attr.maxlength]="limits.description"
+        formControlName="description"
+      />
+      @if (invalid('description')) {
+        <span class="rt-field__error">{{ t().angebotDetail.required }}</span>
+      }
+    </div>
+
+    <div class="rt-field">
+      <label class="rt-field__label" for="item-specification">{{
+        t().angebotDetail.specification
+      }}</label>
+      <textarea
+        id="item-specification"
+        class="rt-textarea"
+        [attr.maxlength]="limits.specification"
+        formControlName="specification"
+      ></textarea>
+    </div>
+
+    <div class="item-form__grid">
+      <div class="rt-field">
+        <label class="rt-field__label" for="item-quantity">{{
+          t().angebotDetail.columns.quantity
+        }}</label>
+        <input
+          id="item-quantity"
+          class="rt-input"
+          type="number"
+          min="0"
+          step="0.01"
+          formControlName="quantity"
+        />
+        @if (invalid('quantity')) {
+          <span class="rt-field__error">{{ t().angebotDetail.quantityInvalid }}</span>
+        }
+      </div>
+
+      <div class="rt-field">
+        <label class="rt-field__label" for="item-unit">{{
+          t().angebotDetail.columns.unit
+        }}</label>
+        @if (customUnit()) {
+          <input
+            id="item-unit"
+            class="rt-input"
+            [attr.maxlength]="limits.unit"
+            formControlName="unitCode"
+          />
+        } @else {
+          <select id="item-unit" class="rt-select" formControlName="unitCode">
+            @for (unit of units; track unit) {
+              <option [value]="unit">{{ unit | unitLabel: t() }}</option>
+            }
+          </select>
+        }
+        @if (itemForm.controls.unitCode.enabled) {
+          <button
+            type="button"
+            class="rt-button rt-button--small unit-toggle"
+            (click)="toggleCustomUnit(!customUnit())"
+          >
+            {{ customUnit() ? t().angebotDetail.standardUnit : t().angebotDetail.customUnit }}
+          </button>
+        }
+        @if (invalid('unitCode')) {
+          <span class="rt-field__error">{{ t().angebotDetail.required }}</span>
+        }
+      </div>
+
+      <div class="rt-field">
+        <label class="rt-field__label" for="item-price">{{
+          t().angebotDetail.columns.unitPrice
+        }}</label>
+        <input
+          id="item-price"
+          class="rt-input"
+          type="number"
+          min="0"
+          step="0.01"
+          formControlName="unitPrice"
+        />
+        @if (invalid('unitPrice')) {
+          <span class="rt-field__error">{{ t().angebotDetail.priceInvalid }}</span>
+        }
+      </div>
+
+      <div class="rt-field">
+        <label class="rt-field__label" for="item-vat">{{
+          t().angebotDetail.columns.vat
+        }}</label>
+        <select id="item-vat" class="rt-select" formControlName="vatRate">
+          @for (rate of vatRates; track rate.value) {
+            <option [value]="rate.value">{{ rate.percent }} %</option>
+          }
+        </select>
+      </div>
+    </div>
+  </form>
+
+  <ng-container dialogActions>
+    <button type="button" class="rt-button" (click)="closeItemDialog()">
+      {{ t().actions.cancel }}
+    </button>
+    <button
+      type="button"
+      class="rt-button rt-button--primary"
+      [disabled]="busy()"
+      (click)="saveItem()"
+    >
+      {{ t().actions.save }}
+    </button>
+  </ng-container>
+</app-dialog>
+
+<app-catalog-picker
+  [open]="pickerOpen()"
+  (selected)="useCatalogItem($event)"
+  (cancelled)="pickerOpen.set(false)"
+/>
+
+<app-dialog
+  [open]="removing() !== null && (removing()?.item !== null || !!removing()?.section?.items?.length)"
+  [heading]="removing()?.item ? t().angebotDetail.removeItemTitle : t().angebotDetail.removeSectionTitle"
+  [description]="removalText()"
+  (closed)="removing.set(null)"
+>
+  <ng-container dialogActions>
+    <button type="button" class="rt-button" (click)="removing.set(null)">{{ t().actions.cancel }}</button>
+    <button type="button" class="rt-button rt-button--danger" [disabled]="busy()" (click)="confirmRemoval()">
+      {{ t().actions.remove }}
+    </button>
+  </ng-container>
+</app-dialog>

@@ -35,6 +35,37 @@ public sealed class BackupFolderTests : IDisposable
     }
 
     [Fact]
+    public void NoBackupOrAnOldNewestOneIsOverdue()
+    {
+        var now = new DateTimeOffset(2026, 12, 20, 12, 0, 0, TimeSpan.Zero);
+        BackupEntryDto At(int daysAgo) => new("x.bak", now.AddDays(-daysAgo), 1);
+
+        Assert.True(BackupFolder.IsOverdue([], now, 8));
+        Assert.True(BackupFolder.IsOverdue([At(9), At(10)], now, 8));
+        Assert.False(BackupFolder.IsOverdue([At(8), At(30)], now, 8));
+    }
+
+    /// <summary>A copy that broke off is not a backup: it must neither be listed nor replace the good one.</summary>
+    [Fact]
+    public async Task ACopyThatFailsLeavesTheOldFileAndNoPartialOne()
+    {
+        const string name = "RenoTrack_2026-12-11_2152.bak";
+        Touch(name);
+
+        await Assert.ThrowsAsync<IOException>(() => BackupFolder.PublishAsync(_folder, name, async partial =>
+        {
+            await File.WriteAllTextAsync(partial, "half");
+            throw new IOException("disk full");
+        }));
+
+        Assert.Equal([name], Directory.GetFiles(_folder).Select(Path.GetFileName));
+        Assert.Equal("x", File.ReadAllText(Path.Combine(_folder, name)));
+
+        await BackupFolder.PublishAsync(_folder, name, partial => File.WriteAllTextAsync(partial, "whole"));
+        Assert.Equal("whole", File.ReadAllText(Path.Combine(_folder, name)));
+    }
+
+    [Fact]
     public void AMissingFolderHasNoBackups()
     {
         Assert.Empty(BackupFolder.List(Path.Combine(_folder, "missing"), "RenoTrack"));

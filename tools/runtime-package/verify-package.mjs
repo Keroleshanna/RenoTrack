@@ -12,7 +12,7 @@ const files = readdirSync(root, { recursive: true, withFileTypes: true })
 const problems = [];
 
 const topLevel = readdirSync(root).sort().join(' ');
-if (topLevel !== 'RUNBOOK.md api migrations provisioning website') problems.push(`Unexpected top level: ${topLevel}`);
+if (topLevel !== 'RUNBOOK.md api email-check migrations operations provisioning website') problems.push(`Unexpected top level: ${topLevel}`);
 
 for (const required of [
   'RUNBOOK.md',
@@ -23,6 +23,10 @@ for (const required of [
   'website/RenoTrack.Website.dll',
   'website/appsettings.json',
   'provisioning/RenoTrack.AccountProvisioning.dll',
+  'email-check/RenoTrack.EmailCheck.dll',
+  'operations/Backup-RenoTrack.ps1',
+  'operations/Register-RenoTrackBackup.ps1',
+  'operations/Test-RenoTrackRestore.ps1',
   'migrations/efbundle-linux-x64',
   'migrations/efbundle-win-x64.exe',
 ]) {

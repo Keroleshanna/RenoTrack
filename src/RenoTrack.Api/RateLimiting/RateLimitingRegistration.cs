@@ -7,12 +7,12 @@ using RenoTrack.Api.Security;
 namespace RenoTrack.Api.RateLimiting;
 
 /// <summary>
-/// Registers the API's rate-limiting policies: the public token-link surface (D65) and the
-/// anonymous contact form (Phase 13 Slice 7).
+/// Registers the API's rate-limiting policies: the public token-link surface (D65), the anonymous
+/// contact form (Phase 13 Slice 7) and signing in (D128).
 /// </summary>
 /// <remarks>
-/// One registration point, two named policies, each with its own options type and its own bucket.
-/// Both are opt-in through <c>[EnableRateLimiting]</c>, so no route is covered by accident and none
+/// One registration point, three named policies, each with its own options type and its own bucket.
+/// They are opt-in through <c>[EnableRateLimiting]</c>, so no route is covered by accident and none
 /// of them shares an allowance with another.
 /// </remarks>
 public static class RateLimitingRegistration
@@ -31,6 +31,11 @@ public static class RateLimitingRegistration
             ?? new LeadIntakeRateLimitOptions();
         leadIntake.Validate();
         services.AddSingleton(leadIntake);
+
+        var login = configuration.GetSection(LoginRateLimitOptions.SectionName).Get<LoginRateLimitOptions>()
+            ?? new LoginRateLimitOptions();
+        login.Validate();
+        services.AddSingleton(login);
 
         // The website intake key (D118). Built here because the lead-intake partition depends on it,
         // and eagerly, so an unusable key fails startup rather than the first enquiry.
@@ -70,6 +75,17 @@ public static class RateLimitingRegistration
                         QueueLimit = 0,
                     }));
 
+            // Signing in: anonymous, and every attempt costs a password hash (D128).
+            limiter.AddPolicy(LoginRateLimitOptions.PolicyName, httpContext =>
+                RateLimitPartition.GetFixedWindowLimiter(
+                    PublicRateLimitPartition.KeyFor(httpContext),
+                    _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = login.PermitLimit,
+                        Window = login.Window,
+                        QueueLimit = 0,
+                    }));
+
             limiter.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
 
             limiter.OnRejected = async (context, cancellationToken) =>
@@ -81,10 +97,12 @@ public static class RateLimitingRegistration
                 // rejected this request — reading the public window here would understate a
                 // contact-form rejection by an order of magnitude.
                 var rejectedPolicyWindow =
-                    context.HttpContext.GetEndpoint()?.Metadata.GetMetadata<EnableRateLimitingAttribute>()?.PolicyName
-                        == LeadIntakeRateLimitOptions.PolicyName
-                        ? leadIntake.Window
-                        : options.Window;
+                    context.HttpContext.GetEndpoint()?.Metadata.GetMetadata<EnableRateLimitingAttribute>()?.PolicyName switch
+                    {
+                        LeadIntakeRateLimitOptions.PolicyName => leadIntake.Window,
+                        LoginRateLimitOptions.PolicyName => login.Window,
+                        _ => options.Window,
+                    };
 
                 var retryAfter = context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var metadata)
                     ? metadata

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { CurrencyPipe } from '@angular/common';
-import { Subject, debounceTime, switchMap } from 'rxjs';
+import { Subject, catchError, debounceTime, map, of, switchMap } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { CatalogItemDto } from '../../core/api/contracts';
@@ -31,6 +31,7 @@ import { UnitLabelPipe } from '../../shared/ui/unit-label';
       [open]="open()"
       [heading]="t().catalog.pickerTitle"
       [description]="t().catalog.pickerHint"
+      [confirmDiscard]="false"
       (closed)="cancelled.emit()"
     >
       <div class="rt-field">
@@ -47,6 +48,11 @@ import { UnitLabelPipe } from '../../shared/ui/unit-label';
 
       @if (loading()) {
         <p class="rt-caption">{{ t().states.loading }}</p>
+      } @else if (failed()) {
+        <p class="rt-body" role="alert">{{ t().states.errorTitle }}</p>
+        <button type="button" class="rt-button rt-button--small" (click)="search(term())">
+          {{ t().actions.retry }}
+        </button>
       } @else if (results().length === 0) {
         <p class="rt-caption">{{ term() ? t().catalog.noResults : t().catalog.searchPrompt }}</p>
       } @else {
@@ -129,6 +135,7 @@ export class CatalogPicker {
 
   protected readonly term = signal('');
   protected readonly loading = signal(false);
+  protected readonly failed = signal(false);
   private readonly items = signal<readonly CatalogItemDto[]>([]);
 
   protected readonly results = computed(() => this.items());
@@ -147,18 +154,19 @@ export class CatalogPicker {
     this.typed
       .pipe(
         debounceTime(250),
-        switchMap((term) => this.api.catalogItems(term)),
+        // Caught inside, so that one failed search does not end the stream for the next one.
+        switchMap((term) =>
+          this.api.catalogItems(term).pipe(
+            map((page) => page.items),
+            catchError(() => of(null)),
+          ),
+        ),
         takeUntilDestroyed(),
       )
-      .subscribe({
-        next: (page) => {
-          this.items.set(page.items);
-          this.loading.set(false);
-        },
-        error: () => {
-          this.items.set([]);
-          this.loading.set(false);
-        },
+      .subscribe((items) => {
+        this.items.set(items ?? []);
+        this.failed.set(items === null);
+        this.loading.set(false);
       });
   }
 

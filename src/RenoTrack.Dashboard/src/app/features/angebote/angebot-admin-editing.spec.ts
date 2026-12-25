@@ -198,7 +198,7 @@ describe('Angebot detail — Admin editing and expectedVersion (D115)', () => {
     fixture.detectChanges();
 
     expect(notifier.error).toHaveBeenCalledOnceWith(DE.angebotDetail.conflictReloaded);
-    expect(fixture.componentInstance['confirming']()).toBeNull();
+    expect(element().querySelector('dialog[open]')).toBeNull();
 
     // The re-read: the screen now shows the version someone else produced.
     flushDocument('Draft', VERSION + 3);
@@ -209,7 +209,12 @@ describe('Angebot detail — Admin editing and expectedVersion (D115)', () => {
   it('removes a line with the read version as a query parameter', () => {
     render('admin', 'Draft');
 
-    fixture.componentInstance['removeItem'](detail('Draft').sections[0].items[0]);
+    click(DE.actions.remove);
+    const dialog = element().querySelector('dialog[open]')!;
+    expect(dialog.textContent).toContain('Fliesen verlegen');
+    expect(dialog.textContent).toContain('100,00');
+    http.expectNone((r) => r.method === 'DELETE');
+    dialog.querySelector<HTMLButtonElement>('.rt-button--danger')!.click();
 
     const request = http.expectOne((r) => r.url === '/api/v1/angebote/1/items/21');
     expect(request.request.method).toBe('DELETE');

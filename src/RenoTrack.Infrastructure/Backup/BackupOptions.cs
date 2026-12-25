@@ -21,6 +21,11 @@ public sealed class BackupOptions
     /// <summary>How many backups of each kind (database, files) are kept; older ones are deleted.</summary>
     public int Keep { get; init; } = 8;
 
+    /// <summary>
+    /// After how many days without a backup the Dashboard warns. The default fits a weekly backup.
+    /// </summary>
+    public int WarnAfterDays { get; init; } = 8;
+
     public bool IsConfigured =>
         !string.IsNullOrWhiteSpace(TargetPath) && !string.IsNullOrWhiteSpace(StagingPath);
 }

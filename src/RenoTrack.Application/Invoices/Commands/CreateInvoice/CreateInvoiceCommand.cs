@@ -1,3 +1,4 @@
+using RenoTrack.Application.Common;
 using FluentValidation;
 using RenoTrack.Domain.Entities;
 
@@ -60,7 +61,7 @@ public sealed class CreateInvoiceCommandValidator : AbstractValidator<CreateInvo
     public CreateInvoiceCommandValidator()
     {
         RuleFor(c => c.ProjectId).GreaterThan(0);
-        RuleFor(c => c.GrossAmount).GreaterThanOrEqualTo(0);
+        RuleFor(c => c.GrossAmount).MustBeAnAmount();
         RuleFor(c => c.CreatedByAdminId).GreaterThan(0);
 
         // Measured after trimming, because the trimmed text is what will be stored.

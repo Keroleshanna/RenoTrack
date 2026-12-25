@@ -10,7 +10,12 @@ import { whatsAppNumber } from './contact-actions';
 describe('WhatsApp number', () => {
   it('strips punctuation from an international number', () => {
     expect(whatsAppNumber('+49 151 23456789')).toBe('4915123456789');
-    expect(whatsAppNumber('+49 (0)151 234-567')).toBe('490151234567');
+  });
+
+  it('drops the bracketed trunk zero, which is not dialled from abroad', () => {
+    expect(whatsAppNumber('+49 (0)151 2345-678')).toBe('491512345678');
+    expect(whatsAppNumber('0049 (0)151 2345678')).toBe('491512345678');
+    expect(whatsAppNumber('(0151) 2345678')).toBe('491512345678');
   });
 
   it('replaces a German trunk prefix with the country code', () => {

@@ -70,55 +70,7 @@
         <app-photo-gallery [inspectionId]="inspection.id" [photoCount]="inspection.photoCount" />
 
         @if (capabilities().canUploadPhoto) {
-          <div class="upload">
-            <!--
-              Two inputs, because they are two different actions on a phone. The library picker is
-              `multiple` and carries no `capture`, so the OS offers the gallery; the camera one
-              carries `capture="environment"`, which is what makes a tap open the rear camera
-              directly instead of a chooser. One input cannot be both — `capture` suppresses the
-              gallery, which is exactly what someone selecting five existing photos does not want.
-            -->
-            <label class="rt-button upload__pick">
-              {{ t().inspectionDetail.choosePhotos }}
-              <input
-                class="rt-visually-hidden"
-                type="file"
-                accept="image/*"
-                multiple
-                (change)="chooseFiles($event)"
-              />
-            </label>
-
-            <label class="rt-button upload__pick">
-              {{ t().inspectionDetail.takePhoto }}
-              <input
-                class="rt-visually-hidden"
-                type="file"
-                accept="image/*"
-                capture="environment"
-                (change)="chooseFiles($event)"
-              />
-            </label>
-
-            @if (pendingFiles().length) {
-              <p class="rt-caption upload__pending">
-                {{ pendingLabel() }}
-              </p>
-
-              <button
-                type="button"
-                class="rt-button rt-button--primary"
-                [disabled]="busy()"
-                (click)="uploadPhotos()"
-              >
-                {{ t().inspectionDetail.addPhoto }}
-              </button>
-            }
-
-            @if (uploadProgress(); as progress) {
-              <p class="rt-caption upload__pending" role="status">{{ progress }}</p>
-            }
-          </div>
+          <app-photo-upload [inspectionId]="inspection.id" [disabled]="busy()" (finished)="reload()" />
         }
       </section>
 
@@ -127,7 +79,22 @@
 
         @if (capabilities().canEditNotes) {
           <form [formGroup]="notesForm" class="notes-form">
-            <textarea class="rt-textarea" formControlName="notes"></textarea>
+            <textarea
+              class="rt-textarea"
+              formControlName="notes"
+              [attr.maxlength]="notesMax"
+              [attr.aria-label]="t().leadDetail.notes"
+            ></textarea>
+            @if (draftRestored()) {
+              <p class="rt-caption notes-form__draft" role="status">
+                {{ t().inspectionDetail.draftRestored }}
+                <button type="button" class="rt-button rt-button--small" (click)="discardDraft()">
+                  {{ t().unsaved.discard }}
+                </button>
+              </p>
+            } @else if (notesForm.dirty) {
+              <p class="rt-caption">{{ t().inspectionDetail.notesUnsaved }}</p>
+            }
             <button
               type="button"
               class="rt-button"
@@ -200,6 +167,9 @@
         [description]="t().inspectionDetail.confirmBody"
         (closed)="confirmingComplete.set(false)"
       >
+        @if (unsentPhotos()) {
+          <p class="rt-notice rt-notice--danger" role="alert">{{ t().inspectionDetail.unsentPhotos }}</p>
+        }
         <ng-container dialogActions>
           <button type="button" class="rt-button" (click)="confirmingComplete.set(false)">
             {{ t().actions.cancel }}
@@ -207,7 +177,7 @@
           <button
             type="button"
             class="rt-button rt-button--primary"
-            [disabled]="busy()"
+            [disabled]="busy() || unsentPhotos() > 0"
             (click)="complete()"
           >
             {{ t().actions.confirm }}
@@ -255,7 +225,11 @@
               class="rt-input"
               type="datetime-local"
               formControlName="scheduledAt"
+              (input)="pastConfirmed.set(false)"
             />
+            @if (pastConfirmed()) {
+              <span class="rt-field__error" role="alert">{{ t().leadDetail.dateInPast }}</span>
+            }
             @if (rescheduleForm.controls.scheduledAt.touched && rescheduleForm.invalid) {
               <span class="rt-field__error">{{ t().angebotDetail.required }}</span>
             } @else if (rescheduleUnchanged()) {
@@ -274,7 +248,7 @@
             [disabled]="busy()"
             (click)="reschedule()"
           >
-            {{ t().actions.save }}
+            {{ pastConfirmed() ? t().actions.saveAnyway : t().actions.save }}
           </button>
         </ng-container>
       </app-dialog>

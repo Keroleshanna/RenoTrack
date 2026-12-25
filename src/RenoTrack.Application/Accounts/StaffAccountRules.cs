@@ -61,7 +61,7 @@ public static class StaffAccountRules
     {
         if (result.DuplicateEmail)
         {
-            throw new ConflictException(DuplicateEmailMessage);
+            throw new ConflictException(DuplicateEmailMessage, ConflictReason.AccountEmailInUse);
         }
 
         if (result.Errors.Count > 0)

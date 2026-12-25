@@ -6,7 +6,8 @@ import { canDownloadInvoiceDocument, invoiceCapabilitiesFor } from './invoice-ca
  * capabilities get, and for the same reason: what matters is where the table says *no*.
  */
 describe('Invoice capabilities', () => {
-  const ALL: readonly InvoiceStatusDto[] = INVOICE_STATUSES;
+  // Overdue is not a filter, because the server derives it (D124), but the contract still names it.
+  const ALL: readonly InvoiceStatusDto[] = ['Draft', 'Sent', 'Overdue', ...INVOICE_STATUSES.slice(2)];
 
   describe('Verwaltung (Admin)', () => {
     it('sends a Draft and nothing else', () => {

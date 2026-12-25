@@ -23,6 +23,12 @@ public sealed class JwtOptions
     /// </summary>
     public const int MinimumSigningKeyLength = 32;
 
+    /// <summary>
+    /// A random key of the minimum length has far more different characters than this. "aaaa…" or "changeme" repeated
+    /// has fewer, is long enough to pass the length check, and lets anyone who guesses it sign their own Admin token.
+    /// </summary>
+    public const int MinimumDistinctCharacters = 10;
+
     public string Issuer { get; init; } = string.Empty;
     public string Audience { get; init; } = string.Empty;
     public string SigningKey { get; init; } = string.Empty;
@@ -55,6 +61,13 @@ public sealed class JwtOptions
         {
             throw new InvalidOperationException(
                 $"Configuration '{SectionName}:{nameof(SigningKey)}' must be at least {MinimumSigningKeyLength} characters.");
+        }
+
+        if (SigningKey.Distinct().Count() < MinimumDistinctCharacters)
+        {
+            throw new InvalidOperationException(
+                $"Configuration '{SectionName}:{nameof(SigningKey)}' repeats a few characters and can be guessed. " +
+                "Use a randomly generated key.");
         }
 
         if (AccessTokenMinutes <= 0)

@@ -56,7 +56,7 @@ public sealed class ProjectQueriesTests(RenoTrackDbContextFixture fixture)
         await using var context = fixture.CreateContext();
         var seeded = await SeedProjectAsync(context);
 
-        var result = await new ProjectQueries(context).GetByIdAsync(seeded.ProjectId, CancellationToken.None);
+        var result = await new ProjectQueries(context).GetByIdAsync(seeded.ProjectId, DateTime.UtcNow.Date, CancellationToken.None);
 
         Assert.NotNull(result);
         Assert.Equal(seeded.ProjectId, result.Id);
@@ -75,7 +75,7 @@ public sealed class ProjectQueriesTests(RenoTrackDbContextFixture fixture)
     {
         await using var context = fixture.CreateContext();
 
-        var result = await new ProjectQueries(context).GetByIdAsync(999_999_999, CancellationToken.None);
+        var result = await new ProjectQueries(context).GetByIdAsync(999_999_999, DateTime.UtcNow.Date, CancellationToken.None);
 
         Assert.Null(result);
     }
@@ -91,7 +91,7 @@ public sealed class ProjectQueriesTests(RenoTrackDbContextFixture fixture)
         await using var context = fixture.CreateContext();
         var seeded = await SeedProjectAsync(context, ProjectStatus.OnHold);
 
-        var result = await new ProjectQueries(context).GetByIdAsync(seeded.ProjectId, CancellationToken.None);
+        var result = await new ProjectQueries(context).GetByIdAsync(seeded.ProjectId, DateTime.UtcNow.Date, CancellationToken.None);
 
         Assert.NotNull(result);
         Assert.Equal(ProjectStatus.OnHold, result.Status);
@@ -134,7 +134,7 @@ public sealed class ProjectQueriesTests(RenoTrackDbContextFixture fixture)
         await using var context = fixture.CreateContext();
         var seeded = await SeedProjectAsync(context);
 
-        var result = await new ProjectQueries(context).GetByIdAsync(seeded.ProjectId, CancellationToken.None);
+        var result = await new ProjectQueries(context).GetByIdAsync(seeded.ProjectId, DateTime.UtcNow.Date, CancellationToken.None);
 
         Assert.NotNull(result);
         Assert.Empty(result.Invoices);
@@ -150,7 +150,7 @@ public sealed class ProjectQueriesTests(RenoTrackDbContextFixture fixture)
         var seeded = await SeedProjectAsync(context);
         var invoice = await AddInvoiceAsync(context, seeded.ProjectId, 8_000.00m, DateTime.UtcNow);
 
-        var result = await new ProjectQueries(context).GetByIdAsync(seeded.ProjectId, CancellationToken.None);
+        var result = await new ProjectQueries(context).GetByIdAsync(seeded.ProjectId, DateTime.UtcNow.Date, CancellationToken.None);
 
         Assert.NotNull(result);
         var row = Assert.Single(result.Invoices);
@@ -176,7 +176,7 @@ public sealed class ProjectQueriesTests(RenoTrackDbContextFixture fixture)
         await AddInvoiceAsync(context, seeded.ProjectId, 8_000.00m, DateTime.UtcNow);
         await AddInvoiceAsync(context, seeded.ProjectId, 5_000.00m, DateTime.UtcNow, InvoiceStatus.Void);
 
-        var result = await new ProjectQueries(context).GetByIdAsync(seeded.ProjectId, CancellationToken.None);
+        var result = await new ProjectQueries(context).GetByIdAsync(seeded.ProjectId, DateTime.UtcNow.Date, CancellationToken.None);
 
         Assert.NotNull(result);
         Assert.Equal(2, result.Invoices.Count);
@@ -200,7 +200,7 @@ public sealed class ProjectQueriesTests(RenoTrackDbContextFixture fixture)
         await AddInvoiceAsync(context, seeded.ProjectId, 5_000.00m, DateTime.UtcNow, InvoiceStatus.Void);
 
         var queries = new ProjectQueries(context);
-        var detail = await queries.GetByIdAsync(seeded.ProjectId, CancellationToken.None);
+        var detail = await queries.GetByIdAsync(seeded.ProjectId, DateTime.UtcNow.Date, CancellationToken.None);
         var balance = await queries.GetInvoiceBalanceAsync(seeded.ProjectId, CancellationToken.None);
 
         Assert.NotNull(detail);
@@ -221,7 +221,7 @@ public sealed class ProjectQueriesTests(RenoTrackDbContextFixture fixture)
         var seeded = await SeedProjectAsync(context);
         await AddInvoiceAsync(context, seeded.ProjectId, 30_000.00m, DateTime.UtcNow);
 
-        var result = await new ProjectQueries(context).GetByIdAsync(seeded.ProjectId, CancellationToken.None);
+        var result = await new ProjectQueries(context).GetByIdAsync(seeded.ProjectId, DateTime.UtcNow.Date, CancellationToken.None);
 
         Assert.NotNull(result);
         Assert.Equal(-4_326.64m, result.Remaining);
@@ -243,7 +243,7 @@ public sealed class ProjectQueriesTests(RenoTrackDbContextFixture fixture)
         var firstOfTheDay = await AddInvoiceAsync(context, seeded.ProjectId, 2_000m, sameDay);
         var secondOfTheDay = await AddInvoiceAsync(context, seeded.ProjectId, 3_000m, sameDay);
 
-        var result = await new ProjectQueries(context).GetByIdAsync(seeded.ProjectId, CancellationToken.None);
+        var result = await new ProjectQueries(context).GetByIdAsync(seeded.ProjectId, DateTime.UtcNow.Date, CancellationToken.None);
 
         Assert.NotNull(result);
         Assert.Equal(
@@ -261,7 +261,7 @@ public sealed class ProjectQueriesTests(RenoTrackDbContextFixture fixture)
         await AddInvoiceAsync(context, mine.ProjectId, 8_000.00m, DateTime.UtcNow);
         await AddInvoiceAsync(context, theirs.ProjectId, 999.00m, DateTime.UtcNow);
 
-        var result = await new ProjectQueries(context).GetByIdAsync(mine.ProjectId, CancellationToken.None);
+        var result = await new ProjectQueries(context).GetByIdAsync(mine.ProjectId, DateTime.UtcNow.Date, CancellationToken.None);
 
         Assert.NotNull(result);
         Assert.Equal(8_000.00m, Assert.Single(result.Invoices).GrossAmount);

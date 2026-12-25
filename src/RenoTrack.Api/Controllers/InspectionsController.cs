@@ -42,10 +42,16 @@ public sealed class InspectionsController(
     ICommandHandler<ReopenInspectionCommand, InspectionDto> reopenInspectionHandler,
     IQueryHandler<GetInspectionByIdQuery, InspectionDetailDto> getByIdHandler,
     IQueryHandler<GetInspectionScheduleQuery, IReadOnlyList<InspectionDetailDto>> getScheduleHandler,
+    IQueryHandler<GetOverdueInspectionsQuery, IReadOnlyList<InspectionDetailDto>> getOverdueHandler,
+    IQueryHandler<GetLeadInspectionsQuery, IReadOnlyList<InspectionDetailDto>> getForLeadHandler,
     IQueryHandler<GetInspectionPhotosQuery, IReadOnlyList<InspectionPhotoDto>> getPhotosHandler,
-    IQueryHandler<GetInspectionPhotoFileQuery, InspectionPhotoFile> getPhotoFileHandler)
+    IQueryHandler<GetInspectionPhotoFileQuery, InspectionPhotoFile> getPhotoFileHandler,
+    IQueryHandler<GetInspectionPhotoThumbnailQuery, InspectionPhotoFile> getPhotoThumbnailHandler)
     : ControllerBase
 {
+    /// <summary>What a multipart request adds around the file and its caption.</summary>
+    private const long MultipartOverheadBytes = 64 * 1024;
+
     /// <summary>
     /// One Inspection with its Lead's contact details. Admin "F"; an Inspector sees only their own.
     /// </summary>
@@ -95,10 +101,50 @@ public sealed class InspectionsController(
             new GetInspectionPhotoFileQuery(id, photoId, RequestingInspectorId()),
             cancellationToken);
 
-        // A photo never changes once uploaded, so the browser may keep it for this signed-in user.
-        Response.Headers.CacheControl = "private, max-age=86400";
+        return Picture(photo);
+    }
+
+    /// <summary>The same photo, small, for the gallery's grid (<b>D144</b>). Made on first view.</summary>
+    [HttpGet("{id:int}/photos/{photoId:int}/thumbnail")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetPhotoThumbnail(int id, int photoId, CancellationToken cancellationToken) =>
+        Picture(await getPhotoThumbnailHandler.HandleAsync(
+            new GetInspectionPhotoThumbnailQuery(id, photoId, RequestingInspectorId()),
+            cancellationToken));
+
+    // Never kept by the browser (D123): the pictures show customers' homes, and a cached copy stayed
+    // readable on a shared device after signing out. The gallery keeps what it has already loaded.
+    private FileStreamResult Picture(InspectionPhotoFile photo)
+    {
+        Response.Headers.CacheControl = "no-store";
+        Response.Headers.XContentTypeOptions = "nosniff";
         return File(photo.Content, photo.ContentType);
     }
+
+    /// <summary>
+    /// Visits whose day has passed and that nobody has completed, oldest first (<b>D127</b>). An Admin
+    /// may narrow it to one Inspector.
+    /// </summary>
+    [HttpGet("overdue")]
+    [ProducesResponseType<IReadOnlyList<InspectionDetailDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> GetOverdue(
+        [FromQuery] int? inspectorId = null,
+        CancellationToken cancellationToken = default) =>
+        Ok(await getOverdueHandler.HandleAsync(
+            new GetOverdueInspectionsQuery(RequestingInspectorId() ?? inspectorId),
+            cancellationToken));
+
+    /// <summary>The visits of one Lead, newest first. An Inspector sees only their own.</summary>
+    [HttpGet("/api/v1/leads/{leadId:int}/inspections")]
+    [ProducesResponseType<IReadOnlyList<InspectionDetailDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> GetForLead(int leadId, CancellationToken cancellationToken) =>
+        Ok(await getForLeadHandler.HandleAsync(
+            new GetLeadInspectionsQuery(leadId, RequestingInspectorId()),
+            cancellationToken));
 
     /// <summary>
     /// Site visits in a time window, earliest first — the operational schedule.
@@ -116,10 +162,13 @@ public sealed class InspectionsController(
         [FromQuery] DateTime from,
         [FromQuery] DateTime to,
         [FromQuery] bool includeCompleted = true,
+        [FromQuery] int? inspectorId = null,
         CancellationToken cancellationToken = default)
     {
+        // An Inspector's own id always wins, exactly as on the Lead list: the filter narrows an Admin's
+        // view and can never widen an Inspector's.
         var schedule = await getScheduleHandler.HandleAsync(
-            new GetInspectionScheduleQuery(from, to, RequestingInspectorId(), includeCompleted),
+            new GetInspectionScheduleQuery(from, to, RequestingInspectorId() ?? inspectorId, includeCompleted),
             cancellationToken);
 
         return Ok(schedule);
@@ -195,12 +244,14 @@ public sealed class InspectionsController(
     /// </para>
     /// </remarks>
     [HttpPost("{id:int}/photos")]
+    [RequestSizeLimit(PhotoContent.MaxBytes + MultipartOverheadBytes)]
     [Authorize(Roles = Roles.Inspector)]
     [ProducesResponseType<PhotoDto>(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status413PayloadTooLarge)]
     public async Task<IActionResult> UploadPhoto(
         int id,
         [FromForm] UploadInspectionPhotoRequest request,
@@ -214,7 +265,6 @@ public sealed class InspectionsController(
         var command = new UploadInspectionPhotoCommand(
             id,
             content,
-            request.File.FileName,
             request.Caption,
             UploadedByInspectorId: CurrentUserId());
 

@@ -1,4 +1,5 @@
-import { addDays, rangeBounds, startOfWeek } from './inspections-page';
+import { addDays } from '../../core/format/calendar';
+import { rangeBounds, startOfWeek } from './schedule-range';
 
 /**
  * The site-visit schedule's date filters.

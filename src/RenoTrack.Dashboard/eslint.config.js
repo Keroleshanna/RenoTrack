@@ -35,6 +35,13 @@ module.exports = tseslint.config(
       ],
     },
   },
+  // One screen or one job per file. Only flat lists may be longer: the dictionaries, and the API client
+  // with its contracts, which hold one entry per string or endpoint and no logic.
+  {
+    files: ['src/app/**/*.ts', 'src/app/**/*.html'],
+    ignores: ['**/*.spec.ts', 'src/app/core/i18n/*.ts', 'src/app/core/api/{contracts,renotrack-api}.ts'],
+    rules: { 'max-lines': ['error', { max: 410 }] },
+  },
   {
     files: ['**/*.html'],
     extends: [...angular.configs.templateRecommended, ...angular.configs.templateAccessibility],

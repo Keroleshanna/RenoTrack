@@ -51,6 +51,35 @@ public sealed class InspectionQueries(RenoTrackDbContext dbContext) : IInspectio
         return await Project(ordered, requestingInspectorId).ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<InspectionDetailDto>> GetOpenBeforeAsync(
+        DateTime before,
+        int? inspectorId,
+        CancellationToken cancellationToken)
+    {
+        var open = dbContext.Inspections
+            .AsNoTracking()
+            .Where(i => i.CompletedAt == null && i.ScheduledAt < before)
+            .Where(i => !dbContext.Leads.Any(l => l.Id == i.LeadId && l.Status == LeadStatus.Disqualified))
+            .OrderBy(i => i.ScheduledAt)
+            .ThenBy(i => i.Id);
+
+        return await Project(open, inspectorId).ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<InspectionDetailDto>> GetForLeadAsync(
+        int leadId,
+        int? requestingInspectorId,
+        CancellationToken cancellationToken)
+    {
+        var visits = dbContext.Inspections
+            .AsNoTracking()
+            .Where(i => i.LeadId == leadId)
+            .OrderByDescending(i => i.ScheduledAt)
+            .ThenByDescending(i => i.Id);
+
+        return await Project(visits, requestingInspectorId).ToListAsync(cancellationToken);
+    }
+
     /// <summary>
     /// The shared projection, so the single read and the schedule can never disagree about what an
     /// Inspection looks like.
@@ -118,6 +147,7 @@ public sealed class InspectionQueries(RenoTrackDbContext dbContext) : IInspectio
                 lead.Phone,
                 inspection.ScheduledAt,
                 inspection.InspectorId,
+                dbContext.Users.Where(u => u.Id == inspection.InspectorId).Select(u => u.Name).Single(),
                 inspection.Notes,
                 inspection.CompletedAt,
 

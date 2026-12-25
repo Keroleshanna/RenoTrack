@@ -28,6 +28,12 @@ public sealed record ExpectedVersionRequest([property: JsonRequired] int Expecte
 /// </param>
 public sealed record CreateAngebotRequest(int? InspectionId);
 
+/// <summary>Renames a section and moves it to a position; the first is 1 (D131).</summary>
+public sealed record UpdateSectionRequest(
+    string Title,
+    [property: JsonRequired] int Position,
+    [property: JsonRequired] int ExpectedVersion);
+
 /// <summary>Adds a section to an editable Angebot.</summary>
 public sealed record AddSectionRequest(
     string Title,

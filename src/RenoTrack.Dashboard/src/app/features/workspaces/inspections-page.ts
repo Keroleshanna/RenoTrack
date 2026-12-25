@@ -1,14 +1,27 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Params, Router, RouterLink } from '@angular/router';
+import { Subject, catchError, map, of, startWith, switchMap } from 'rxjs';
 
+import { ErrorMessages } from '../../core/api/error-messages';
+import { InspectionDetailDto, UserSummaryDto } from '../../core/api/contracts';
 import { RenoTrackApi } from '../../core/api/renotrack-api';
-import { InspectionDetailDto } from '../../core/api/contracts';
-import { ApiError } from '../../core/api/api-error';
+import { Auth } from '../../core/auth/auth';
+import { addDays, isoDate } from '../../core/format/calendar';
 import { I18n } from '../../core/i18n/i18n';
-import { EmptyState, ErrorState, Skeleton } from '../../shared/ui/state-panels';
+import { rangeBounds, startOfDay, startOfWeek } from './schedule-range';
+import { FilterOption, WorkspaceChrome } from './workspace-chrome';
 
-export type Range = 'week' | 'nextWeek' | 'month';
+/** What the plan shows. `null` in the address means the current week. */
+type View = 'week' | 'month' | 'overdue';
+
+interface Query {
+  readonly view: View;
+  /** The Monday of the week shown. Only meaningful for `week`. */
+  readonly monday: Date;
+  readonly inspectorId: number | undefined;
+}
 
 type State =
   | { readonly kind: 'loading' }
@@ -16,136 +29,140 @@ type State =
   | { readonly kind: 'error'; readonly message: string };
 
 /**
- * The Besichtigungen workspace — the operational schedule.
+ * The Besichtigungen workspace: the operational schedule.
  *
- * **Filtered by a time window rather than paged**, and that is the endpoint's own shape: the result
- * is bounded by the range the user picks, so paging a week of site visits would make "this week" a
- * multi-request operation. The server caps the window so it cannot become "every visit ever".
+ * **Filtered by a time window rather than paged**, which is the endpoint's own shape: the result is
+ * bounded by the range the user picks. Any week can be reached, past ones included, and visits whose
+ * day passed without being completed have a view of their own (D127), because no window that starts
+ * today can show them.
  *
- * Scoping is server-side: an Admin sees the whole company's schedule, an Inspector only their own
- * assignments (`PermissionMatrix.md` §2 marks them "S").
+ * Everything that narrows the plan is in the address, so a Cockpit tile can link to it and the back
+ * button works.
  *
- * Grouped by day, because that is how the work is actually done — a flat list of thirty
- * appointments is a report, a list under date headings is a plan.
+ * Scoping is server-side: an Admin sees the whole company's schedule and may narrow it to one person,
+ * an Inspector only ever gets their own assignments (`PermissionMatrix.md` §2 marks them "S").
  */
 @Component({
   selector: 'app-inspections-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, RouterLink, EmptyState, ErrorState, Skeleton],
+  imports: [DatePipe, RouterLink, WorkspaceChrome],
   template: `
-    <header class="head">
-      <div>
-        <h1 class="rt-display">{{ t().inspections.title }}</h1>
-        <p class="rt-body rt-muted head__subtitle">{{ t().inspections.subtitle }}</p>
-      </div>
-      <div class="rt-panel__aside">
-        <span class="rt-label">{{ t().inspections.count }}</span>
-        <span class="rt-panel__aside-value">{{ count() }}</span>
-      </div>
-    </header>
-
-    <section class="rt-panel">
-      <div class="filters" role="group" [attr.aria-label]="t().filters.legend">
-        @for (option of ranges; track option.value) {
-          <button
-            type="button"
-            class="filters__chip"
-            [class.filters__chip--active]="option.value === range()"
-            [attr.aria-pressed]="option.value === range()"
-            (click)="setRange(option.value)"
-          >
-            {{ label(option.value) }}
-          </button>
+    <app-workspace-chrome
+      [title]="t().inspections.title"
+      [subtitle]="t().inspections.subtitle"
+      [headlineLabel]="t().inspections.count"
+      [headlineValue]="count()"
+      [filters]="chips()"
+      [filterLegend]="t().filters.legend"
+      [active]="activeChip()"
+      [state]="chromeState()"
+      [errorMessage]="errorMessage()"
+      [emptyTitle]="query().view === 'overdue' ? t().inspections.noneOverdue : t().inspections.noneInRange"
+      [emptyBody]="query().view === 'overdue' ? t().inspections.noneOverdueBody : t().inspections.noneInRangeBody"
+      [paged]="false"
+      (filterChange)="choose($event)"
+      (reload)="load()"
+    >
+      <div chromeFilters class="controls">
+        @if (query().view === 'week') {
+          <div class="weeks" role="group" [attr.aria-label]="t().inspections.weekNavigation">
+            <button type="button" class="rt-button" (click)="moveWeek(-1)" [attr.aria-label]="t().inspections.previousWeek">
+              ‹
+            </button>
+            <span class="weeks__label" aria-live="polite">
+              {{ query().monday | date: t().formats.date : undefined : locale() }} –
+              {{ sunday() | date: t().formats.date : undefined : locale() }}
+            </span>
+            <button type="button" class="rt-button" (click)="moveWeek(1)" [attr.aria-label]="t().inspections.nextWeek">
+              ›
+            </button>
+          </div>
+        }
+        @if (isAdmin() && inspectors().length) {
+          <label class="who">
+            <span class="rt-visually-hidden">{{ t().inspections.columns.inspector }}</span>
+            <select class="rt-input" (change)="chooseInspector($event)">
+              <option value="" [selected]="!query().inspectorId">{{ t().inspections.everyone }}</option>
+              @for (person of inspectors(); track person.id) {
+                <option [value]="person.id" [selected]="person.id === query().inspectorId">{{ person.name }}</option>
+              }
+            </select>
+          </label>
         }
       </div>
 
-      @switch (state().kind) {
-        @case ('loading') {
-          <app-skeleton [lineCount]="8" />
-        }
-        @case ('error') {
-          <app-error-state [body]="errorMessage() ?? ''" (retry)="load()" />
-        }
-        @default {
-          @if (days().length) {
-            @for (day of days(); track day.key) {
-              <div class="day">
-                <p class="day__label">
-                  {{ day.date | date: t().formats.weekday : undefined : locale() }}
-                </p>
-                @for (item of day.items; track item.id) {
-                  <a
-                    class="visit"
-                    [class.visit--done]="item.completedAt"
-                    [routerLink]="['/besichtigungen', item.id]"
-                  >
-                    <span class="visit__time">
-                      {{ item.scheduledAt | date: t().formats.time : undefined : locale() }}
-                    </span>
-                    <span class="visit__body">
-                      <span class="visit__customer">{{ item.leadName }}</span>
-                      <span class="visit__address">{{ item.leadAddress ?? item.leadPhone }}</span>
-                    </span>
-                    <span class="visit__meta">
-                      @if (item.photoCount > 0) {
-                        <span class="visit__photos">{{ item.photoCount }} {{ t().inspections.photos }}</span>
-                      }
-                      <span class="visit__status">
-                        {{ item.completedAt ? t().inspections.done : t().inspections.open }}
-                      </span>
-                    </span>
-                  </a>
+      @for (day of days(); track day.key) {
+        <div class="day">
+          <h2 class="day__label">
+            {{ day.date | date: t().formats.weekday : undefined : locale() }}
+          </h2>
+          @for (item of day.items; track item.id) {
+            <a
+              class="visit"
+              [class.visit--done]="item.completedAt"
+              [routerLink]="['/besichtigungen', item.id]"
+            >
+              <span class="visit__time">
+                {{ item.scheduledAt | date: t().formats.time : undefined : locale() }}
+              </span>
+              <span class="visit__body">
+                <span class="visit__customer">{{ item.leadName }}</span>
+                <span class="visit__address">{{ item.leadAddress ?? item.leadPhone }}</span>
+                @if (isAdmin()) {
+                  <span class="visit__address">{{ item.inspectorName }}</span>
                 }
-              </div>
-            }
-          } @else {
-            <app-empty-state />
+              </span>
+              <span class="visit__meta">
+                @if (item.photoCount > 0) {
+                  <span>
+                    {{ item.photoCount }}
+                    {{ item.photoCount === 1 ? t().inspections.photo : t().inspections.photos }}
+                  </span>
+                }
+                @if (query().view === 'overdue') {
+                  <span class="visit__late">{{ i18n.format(t().inspections.overdueSince, daysLate(item)) }}</span>
+                } @else {
+                  <span class="visit__status">
+                    {{ item.completedAt ? t().inspections.done : t().inspections.open }}
+                  </span>
+                }
+              </span>
+            </a>
           }
-        }
+        </div>
       }
-    </section>
+    </app-workspace-chrome>
   `,
   styles: `
-    :host {
-      display: block;
-      max-width: var(--rt-content-max);
-      margin: 0 auto;
-      padding-bottom: var(--rt-space-16);
-    }
-    .head {
+    .controls {
       display: flex;
-      align-items: flex-start;
+      flex-wrap: wrap;
+      align-items: center;
       justify-content: space-between;
-      flex-wrap: wrap;
-      gap: var(--rt-space-4);
-      margin-bottom: var(--rt-space-6);
-    }
-    .head__subtitle {
-      margin-top: var(--rt-space-2);
-    }
-    .filters {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--rt-space-2);
+      gap: var(--rt-space-3);
       margin-bottom: var(--rt-space-5);
-      padding-bottom: var(--rt-space-5);
-      border-bottom: 1px solid var(--rt-border);
     }
-    .filters__chip {
-      padding: var(--rt-space-2) var(--rt-space-4);
-      background: var(--rt-surface-raised);
-      border: 1px solid var(--rt-border-strong);
-      border-radius: var(--rt-radius-pill);
-      font: inherit;
-      font-size: 12.5px;
-      font-weight: 600;
-      color: var(--rt-text-muted);
-      cursor: pointer;
+    .controls:empty {
+      display: none;
     }
-    .filters__chip--active {
-      background: var(--rt-brand);
-      border-color: var(--rt-brand);
-      color: #fff;
+    .weeks {
+      display: flex;
+      max-width: 100%;
+      align-items: center;
+      gap: var(--rt-space-3);
+    }
+    .weeks__label {
+      flex: 1 1 190px;
+      font-weight: 650;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+    .who {
+      margin-left: auto;
+    }
+    .visit__late {
+      color: var(--rt-danger);
+      font-weight: 650;
     }
     .day + .day {
       margin-top: var(--rt-space-5);
@@ -174,9 +191,11 @@ type State =
     .visit:hover {
       background: var(--rt-surface-sunken);
     }
-    /* A completed visit stays on the plan — it shows what has been done — but recedes. */
-    .visit--done {
-      opacity: 0.55;
+    /* A completed visit stays on the plan, and recedes through weight, not opacity: it must stay readable. */
+    .visit--done .visit__time,
+    .visit--done .visit__customer {
+      color: var(--rt-text-muted);
+      font-weight: 500;
     }
     .visit__time {
       font-size: 13.5px;
@@ -220,31 +239,64 @@ type State =
 })
 export class InspectionsPage {
   private readonly api = inject(RenoTrackApi);
-  private readonly i18n = inject(I18n);
+  private readonly auth = inject(Auth);
+  private readonly errors = inject(ErrorMessages);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  protected readonly i18n = inject(I18n);
 
   protected readonly t = this.i18n.t;
   protected readonly locale = this.i18n.locale;
+  protected readonly isAdmin = computed(() => this.auth.role() === 'admin');
 
-  protected readonly ranges = [
-    { value: 'week' as const },
-    { value: 'nextWeek' as const },
-    { value: 'month' as const },
-  ];
-
-  protected readonly range = signal<Range>('week');
+  protected readonly query = signal<Query>(readQuery(this.route.snapshot.queryParams));
   protected readonly state = signal<State>({ kind: 'loading' });
+  protected readonly inspectors = signal<readonly UserSummaryDto[]>([]);
+
+  private readonly requests = new Subject<Query>();
+
+  protected readonly sunday = computed(() => addDays(this.query().monday, 6));
+
+  protected readonly chips = computed<readonly FilterOption[]>(() => {
+    const t = this.t().inspections;
+    return [
+      { value: 'week', label: t.rangeThisWeek },
+      { value: 'nextWeek', label: t.rangeNextWeek },
+      { value: 'month', label: t.rangeMonth },
+      { value: 'overdue', label: t.rangeOverdue },
+    ];
+  });
+
+  /** The chip that names what is shown. A week further away has none, and its dates say which it is. */
+  protected readonly activeChip = computed(() => {
+    const { view, monday } = this.query();
+    if (view !== 'week') {
+      return view;
+    }
+    const thisWeek = startOfWeek(new Date());
+    return isoDate(monday) === isoDate(thisWeek)
+      ? 'week'
+      : isoDate(monday) === isoDate(addDays(thisWeek, 7))
+        ? 'nextWeek'
+        : '';
+  });
+
+  protected readonly chromeState = computed(() => {
+    const state = this.state();
+    return state.kind === 'ready' && !state.items.length ? 'empty' : state.kind;
+  });
 
   protected readonly count = computed(() => {
     const state = this.state();
-    return state.kind === 'ready' ? state.items.length : 0;
+    return state.kind === 'ready' ? state.items.length.toString() : '–';
   });
 
   protected readonly errorMessage = computed(() => {
     const state = this.state();
-    return state.kind === 'error' ? state.message : null;
+    return state.kind === 'error' ? state.message : '';
   });
 
-  /** Grouped by calendar day — a plan, not a report. */
+  /** Grouped by calendar day: a list under date headings is a plan, a flat list is a report. */
   protected readonly days = computed(() => {
     const state = this.state();
     if (state.kind !== 'ready') {
@@ -255,7 +307,7 @@ export class InspectionsPage {
 
     for (const item of state.items) {
       const date = new Date(item.scheduledAt);
-      const key = `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+      const key = isoDate(date);
       const existing = groups.get(key);
       if (existing) {
         existing.items.push(item);
@@ -268,86 +320,87 @@ export class InspectionsPage {
   });
 
   constructor() {
-    this.load();
-  }
+    this.requests
+      .pipe(
+        // A slower answer to an earlier choice must not replace the one on screen.
+        switchMap((query) =>
+          this.fetch(query).pipe(
+            map((items): State => ({ kind: 'ready', items })),
+            catchError((error: unknown) => of<State>({ kind: 'error', message: this.errors.for(error) })),
+            startWith<State>({ kind: 'loading' }),
+          ),
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe((state) => this.state.set(state));
 
-  protected label(range: Range): string {
-    const t = this.t().inspections;
-    return range === 'week' ? t.rangeThisWeek : range === 'nextWeek' ? t.rangeNextWeek : t.rangeMonth;
-  }
+    this.route.queryParams.pipe(takeUntilDestroyed()).subscribe((parameters) => {
+      this.query.set(readQuery(parameters));
+      this.load();
+    });
 
-  protected setRange(range: Range): void {
-    this.range.set(range);
-    this.load();
+    if (this.isAdmin()) {
+      // Without the names the filter is simply not offered; the plan itself does not depend on it.
+      this.api
+        .staff('Inspector')
+        .pipe(catchError(() => of([])))
+        .subscribe((staff) => this.inspectors.set(staff));
+    }
   }
 
   protected load(): void {
-    this.state.set({ kind: 'loading' });
+    this.requests.next(this.query());
+  }
 
-    const { from, to } = rangeBounds(this.range(), new Date());
+  protected choose(chip: string | null): void {
+    const thisWeek = startOfWeek(new Date());
+    switch (chip) {
+      case 'month':
+      case 'overdue':
+        return this.navigate({ view: chip, week: null });
+      case 'nextWeek':
+        return this.navigate({ view: null, week: isoDate(addDays(thisWeek, 7)) });
+      default:
+        return this.navigate({ view: null, week: null });
+    }
+  }
 
-    this.api.inspections(from, to).subscribe({
-      next: (items) => this.state.set({ kind: 'ready', items }),
-      error: (error: unknown) => {
-        const kind = error instanceof ApiError ? error.kind : 'server';
-        this.state.set({ kind: 'error', message: this.t().errors[kind] });
-      },
-    });
+  protected moveWeek(weeks: number): void {
+    this.navigate({ view: null, week: isoDate(addDays(this.query().monday, weeks * 7)) });
+  }
+
+  protected chooseInspector(event: Event): void {
+    this.navigate({ inspector: (event.target as HTMLSelectElement).value || null });
+  }
+
+  protected daysLate(item: InspectionDetailDto): number {
+    const day = startOfDay(new Date(item.scheduledAt));
+    return Math.round((startOfDay(new Date()).getTime() - day.getTime()) / 86_400_000);
+  }
+
+  private navigate(queryParams: Params): void {
+    void this.router.navigate([], { relativeTo: this.route, queryParams, queryParamsHandling: 'merge' });
+  }
+
+  private fetch({ view, monday, inspectorId }: Query) {
+    if (view === 'overdue') {
+      return this.api.overdueInspections(inspectorId);
+    }
+    const { from, to } =
+      view === 'month' ? rangeBounds('month', new Date()) : { from: monday, to: addDays(monday, 7) };
+    return this.api.inspections(from, to, inspectorId);
   }
 }
 
-export function startOfDay(date: Date): Date {
-  const copy = new Date(date);
-  copy.setHours(0, 0, 0, 0);
-  return copy;
-}
+/** The address, read leniently: an unusable value means the current week, never an error page. */
+function readQuery(parameters: Params): Query {
+  const view = parameters['view'];
+  const week = /^\d{4}-\d{2}-\d{2}$/.test(parameters['week'] ?? '') ? new Date(`${parameters['week']}T00:00:00`) : null;
+  const inspectorId = Number(parameters['inspector']);
 
-export function addDays(date: Date, days: number): Date {
-  const copy = new Date(date);
-  copy.setDate(copy.getDate() + days);
-  return copy;
-}
-
-/**
- * Midnight on the Monday of `date`'s own week.
- *
- * Monday, not Sunday: this is a German business calendar (ISO-8601), and "this week" has to mean
- * the week the office means. `getDay()` returns 0 for Sunday, which is the end of an ISO week, not
- * the start — the `|| 7` is what maps it to day 7 rather than day 0.
- */
-export function startOfWeek(date: Date): Date {
-  const start = startOfDay(date);
-  return addDays(start, -((start.getDay() || 7) - 1));
-}
-
-/**
- * The half-open `[from, to)` window each filter means.
- *
- * **These were rolling windows and that was the bug.** "This week" ran today→+7 and "next 30 days"
- * ran today→+30, so with a single upcoming visit both filters returned the same row and the three
- * chips looked broken. Rolling ranges are a defensible design, but they are not what the labels
- * say, and a filter that does not mean its label is worse than one that is merely coarse.
- *
- * Now: the two week filters are **calendar** weeks, mutually exclusive and adjacent, so a visit
- * falls in exactly one of them. "Next 30 days" stays a rolling window from today, because that is
- * precisely what its label claims — it legitimately overlaps both weeks, and that overlap is the
- * point rather than a defect.
- *
- * `to` is exclusive, matching the API (`ScheduledAt >= from && ScheduledAt < to`), so no visit is
- * double-counted at a boundary and none falls through the gap between two ranges.
- */
-export function rangeBounds(range: Range, now: Date): { from: Date; to: Date } {
-  const weekStart = startOfWeek(now);
-
-  switch (range) {
-    case 'week':
-      return { from: weekStart, to: addDays(weekStart, 7) };
-
-    case 'nextWeek':
-      return { from: addDays(weekStart, 7), to: addDays(weekStart, 14) };
-
-    case 'month':
-      // From today, not from the week start: nobody means "the last four days" by "next 30 days".
-      return { from: startOfDay(now), to: addDays(startOfDay(now), 30) };
-  }
+  return {
+    view: view === 'month' || view === 'overdue' ? view : 'week',
+    monday: startOfWeek(week && !Number.isNaN(week.getTime()) ? week : new Date()),
+    inspectorId: Number.isInteger(inspectorId) && inspectorId > 0 ? inspectorId : undefined,
+  };
 }

@@ -7,7 +7,19 @@ namespace RenoTrack.Infrastructure.Backup;
 public sealed record BackupEntryDto(string FileName, DateTimeOffset CreatedAt, long SizeBytes);
 
 /// <summary>What the Admin's backup page shows.</summary>
-public sealed record BackupStatusDto(bool Configured, IReadOnlyList<BackupEntryDto> Recent);
+/// <param name="IsOverdue">
+/// The newest backup is older than <c>Backup:WarnAfterDays</c>, or there is none (D136). A schedule that
+/// silently stopped looks exactly like one that works, until the day the backup is needed.
+/// </param>
+/// <param name="Verified">
+/// After a backup made just now: whether SQL Server read the file back and found it intact.
+/// <see langword="null"/> when nothing was made in this request.
+/// </param>
+public sealed record BackupStatusDto(
+    bool Configured,
+    IReadOnlyList<BackupEntryDto> Recent,
+    bool IsOverdue = false,
+    bool? Verified = null);
 
 /// <summary>
 /// The naming and housekeeping of the backup folder, kept apart from SQL Server so it can be tested
@@ -37,6 +49,28 @@ public static class BackupFolder
         return Matching(folder, DatabasePattern(database))
             .Select(file => new BackupEntryDto(file.Name, new DateTimeOffset(file.LastWriteTime), file.Length))
             .ToList();
+    }
+
+    /// <summary>Whether the newest backup is older than it should be; none at all counts too.</summary>
+    public static bool IsOverdue(IReadOnlyList<BackupEntryDto> backups, DateTimeOffset now, int warnAfterDays) =>
+        backups.Count == 0 || now - backups[0].CreatedAt > TimeSpan.FromDays(warnAfterDays);
+
+    /// <summary>
+    /// Puts a finished file in place under its final name, so a copy that broke off half-way is never
+    /// listed as a backup and never pushes a good one out of the retention.
+    /// </summary>
+    public static async Task PublishAsync(string folder, string fileName, Func<string, Task> write)
+    {
+        var partial = Path.Combine(folder, fileName + ".partial");
+        try
+        {
+            await write(partial);
+            File.Move(partial, Path.Combine(folder, fileName), overwrite: true);
+        }
+        finally
+        {
+            File.Delete(partial);
+        }
     }
 
     /// <summary>Keeps the newest <paramref name="keep"/> database backups and file archives, deletes the rest.</summary>

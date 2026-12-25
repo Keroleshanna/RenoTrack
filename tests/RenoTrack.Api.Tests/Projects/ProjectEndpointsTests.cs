@@ -190,24 +190,68 @@ public sealed class ProjectEndpointsTests(RenoTrackApiFactory factory)
     }
 
     /// <summary>
-    /// PermissionMatrix.md §5: "View Project detail — Admin F, Inspector R". <c>R</c> is read-only
-    /// but **unscoped**, so an Inspector reads a Project regardless of whether they worked its Lead
-    /// — here, one converted by an Admin from an Angebot they do not own. Wireframe E1 heads its
-    /// screen "Roles: Admin"; the matrix is the authority on permissions (CLAUDE.md §16), the same
-    /// way Phase 5 resolved D3's identical divergence.
+    /// PermissionMatrix.md §5, D150: a colleague's Project reaches an Inspector by no path, and
+    /// reassigning the Lead hands it over. One test drives every read, so a new gap in one of them
+    /// cannot hide behind the others.
     /// </summary>
     [Fact]
-    public async Task An_inspector_can_read_the_project_detail_and_is_not_scoped()
+    public async Task An_inspector_reads_only_the_projects_of_their_own_leads()
     {
         var projectId = await ConvertedProjectAsync();
-        using var inspector = await InspectorClientAsync();
+        using var admin = await AdminClientAsync();
+        using var assigned = await InspectorClientAsync();
+        using var colleague = await ClientAsync(
+            RenoTrackApiFactory.SecondInspectorEmail, RenoTrackApiFactory.SecondInspectorPassword);
 
-        var response = await inspector.GetAsync($"/api/v1/projects/{projectId}");
+        var detail = await (await admin.GetAsync($"/api/v1/projects/{projectId}")).Content.ReadFromJsonAsync<JsonElement>();
+        var leadId = detail.GetProperty("leadId").GetInt32();
+        var angebotId = detail.GetProperty("angebotId").GetInt32();
+        var number = detail.GetProperty("angebotNumber").GetString()!;
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.Equal(projectId, body.GetProperty("id").GetInt32());
+        async Task AssertVisibleAsync(HttpClient client, bool visible)
+        {
+            var single = visible ? HttpStatusCode.OK : HttpStatusCode.Forbidden;
+            Assert.Equal(single, (await client.GetAsync($"/api/v1/projects/{projectId}")).StatusCode);
+            Assert.Equal(single, (await client.GetAsync($"/api/v1/projects/{projectId}/invoice-balance")).StatusCode);
+
+            var hits = visible ? 1 : 0;
+            Assert.Equal(hits, await CountAsync(client, $"/api/v1/projects?searchTerm={number}"));
+            Assert.Equal(hits, await CountAsync(client, $"/api/v1/projects?leadId={leadId}"));
+            var search = await client.GetFromJsonAsync<JsonElement>($"/api/v1/search?searchTerm={number}");
+            Assert.Equal(hits, search.GetProperty("projects").GetProperty("totalCount").GetInt32());
+        }
+
+        await AssertVisibleAsync(admin, visible: true);
+        await AssertVisibleAsync(assigned, visible: true);
+        await AssertVisibleAsync(colleague, visible: false);
+
+        // The Cockpit's figure and the list it opens are the same set.
+        foreach (var client in new[] { admin, assigned, colleague })
+        {
+            var summary = await client.GetFromJsonAsync<JsonElement>("/api/v1/dashboard/summary");
+            Assert.Equal(
+                await CountAsync(client, "/api/v1/projects?status=Active"),
+                summary.GetProperty("activeProjects").GetInt32());
+        }
+
+        var secondId = await factory.GetUserIdAsync(RenoTrackApiFactory.SecondInspectorEmail);
+        using (var scope = factory.Services.CreateScope())
+        {
+            var context = scope.ServiceProvider.GetRequiredService<RenoTrackDbContext>();
+            (await context.Leads.SingleAsync(l => l.Id == leadId)).AssignInspector(secondId);
+            await context.SaveChangesAsync();
+        }
+
+        await AssertVisibleAsync(colleague, visible: true);
+        await AssertVisibleAsync(assigned, visible: false);
+
+        // The Angebot stays its author's, but it no longer points at a Project they cannot open.
+        var angebot = await assigned.GetFromJsonAsync<JsonElement>($"/api/v1/angebote/{angebotId}");
+        Assert.Equal(JsonValueKind.Null, angebot.GetProperty("projectId").ValueKind);
     }
+
+    private static async Task<int> CountAsync(HttpClient client, string path) =>
+        (await client.GetFromJsonAsync<JsonElement>(path)).GetProperty("totalCount").GetInt32();
 
     [Fact]
     public async Task Reading_an_unknown_project_is_a_not_found()
@@ -274,7 +318,7 @@ public sealed class ProjectEndpointsTests(RenoTrackApiFactory factory)
         var row = body.GetProperty("invoices").EnumerateArray().Single();
 
         Assert.Equal(
-            ["id", "invoiceNumber", "grossAmount", "status", "dueDate", "description", "hasDocument"],
+            ["id", "invoiceNumber", "grossAmount", "status", "dueDate", "description", "hasDocument", "isOverdue"],
             row.EnumerateObject().Select(p => p.Name).ToArray());
         Assert.Equal("Draft", row.GetProperty("status").GetString());
         Assert.False(row.GetProperty("hasDocument").GetBoolean());

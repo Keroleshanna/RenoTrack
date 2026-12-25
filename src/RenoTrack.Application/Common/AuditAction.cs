@@ -152,6 +152,12 @@ public enum AuditAction
     LeadContactDetailsUpdated,
 
     /// <summary>
+    /// An Admin replaced a Lead's notes (FR-2.7, <b>D143</b>). <c>details</c> carries neither text,
+    /// for the reason given on <see cref="LeadContactDetailsUpdated"/>.
+    /// </summary>
+    LeadNotesUpdated,
+
+    /// <summary>
     /// An Admin assigned or reassigned the Inspector responsible for a Lead
     /// (<c>PermissionMatrix.md</c> §1, Phase 10). Logged against the <c>Lead</c>, with the newly
     /// assigned Inspector's id in <c>details</c>.

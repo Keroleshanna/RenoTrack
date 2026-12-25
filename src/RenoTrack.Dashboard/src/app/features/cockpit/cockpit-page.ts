@@ -1,19 +1,20 @@
+import { DOCUMENT, DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
+import { Subject, exhaustMap, filter, fromEvent, interval, merge } from 'rxjs';
 
-import { I18n } from '../../core/i18n/i18n';
 import { Auth } from '../../core/auth/auth';
-import { ApiError } from '../../core/api/api-error';
-import { CockpitData, CockpitModel } from './cockpit-model';
-import { FunnelChart, SegmentedBar } from '../../shared/charts/charts';
+import { I18n } from '../../core/i18n/i18n';
+import { FunnelChart } from '../../shared/charts/charts';
+import { ReceivablesPanel } from '../../shared/ui/receivables-panel';
 import { EmptyState, ErrorState, Skeleton } from '../../shared/ui/state-panels';
 import { StatusChip } from '../../shared/ui/status-chip';
+import { CockpitData } from './cockpit';
+import { CockpitModel } from './cockpit-model';
 
-type State =
-  | { readonly kind: 'loading' }
-  | { readonly kind: 'ready'; readonly data: CockpitData }
-  | { readonly kind: 'error'; readonly message: string };
+/** How old the figures may get while the page is in view. */
+export const COCKPIT_REFRESH_MS = 5 * 60_000;
 
 /**
  * The Cockpit — the management view opened first after signing in.
@@ -24,9 +25,9 @@ type State =
  * 1. **KPIs** — the state of the business in one row, each tile a link to the work behind it.
  * 2. **What needs you now** — the only part of the page that is *work* rather than information, so
  *    it sits high and carries the single accent on the screen.
- * 3. **From enquiry to order** — the funnel, with per-stage conversion and the money at the stage
+ * 3. **From enquiry to order** — how many enquiries stand at each stage, with the money at the stage
  *    the API can actually attribute it to.
- * 4. **Invoices** — the invoiced total split paid / open / overdue.
+ * 4. **Receivables** — what customers owe, split into not yet due and overdue.
  * 5. **Schedule and projects** — what is happening on site.
  *
  * ## Not a Leads screen
@@ -37,13 +38,18 @@ type State =
  *
  * ## Real data only
  *
- * Every figure comes from the API. Nothing is mocked, and a panel with no data says so rather than
- * rendering a zero that would read as a fact.
+ * Every figure comes from the API. A panel that could not be loaded says so rather than rendering a
+ * zero that would read as a fact, and the others stay usable.
+ *
+ * ## Kept current
+ *
+ * The page is left open all day, so it reloads quietly every few minutes while somebody can see it, and
+ * when they come back to it. The time of the figures is always printed.
  */
 @Component({
   selector: 'app-cockpit-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, RouterLink, FunnelChart, SegmentedBar, StatusChip, EmptyState, ErrorState, Skeleton],
+  imports: [DatePipe, RouterLink, FunnelChart, ReceivablesPanel, StatusChip, EmptyState, ErrorState, Skeleton],
   templateUrl: './cockpit-page.html',
   styleUrl: './cockpit-page.scss',
 })
@@ -57,20 +63,18 @@ export class CockpitPage {
   protected readonly user = this.auth.user;
   protected readonly isAdmin = computed(() => this.auth.role() === 'admin');
 
-  protected readonly state = signal<State>({ kind: 'loading' });
-  protected readonly loadedAt = signal<Date | null>(null);
+  protected readonly data = signal<CockpitData | null>(null);
+  protected readonly refreshing = signal(false);
 
+  // Composed here, not when the data arrives: compose() reads the current language, so a switch
+  // between DE and EN redraws every label without loading the data again.
   protected readonly cockpit = computed(() => {
-    const state = this.state();
-    // Composed here, not when the data arrives: compose() reads the current language, so a switch
-    // between DE and EN redraws every label without loading the data again.
-    return state.kind === 'ready' ? this.model.compose(state.data) : null;
+    const data = this.data();
+    return data ? this.model.compose(data) : null;
   });
 
-  protected readonly errorMessage = computed(() => {
-    const state = this.state();
-    return state.kind === 'error' ? state.message : null;
-  });
+  /** A check that failed is not a check that found nothing, so the page says that one is missing. */
+  protected readonly backupUnknown = computed(() => this.data()?.backup?.error !== undefined);
 
   protected readonly subtitle = computed(() =>
     this.isAdmin() ? this.t().cockpit.subtitleAdmin : this.t().cockpit.subtitleInspector,
@@ -78,29 +82,46 @@ export class CockpitPage {
 
   /** A greeting that matches the clock — this screen is opened at 6am and at 7pm. */
   protected readonly greeting = computed(() => {
-    const hour = new Date().getHours();
+    const hour = (this.data()?.now ?? new Date()).getHours();
     const t = this.t().cockpit;
     return hour < 11 ? t.greetingMorning : hour < 18 ? t.greetingDay : t.greetingEvening;
   });
 
+  private readonly requests = new Subject<void>();
+
   constructor() {
+    const document = inject(DOCUMENT);
+
+    this.requests
+      .pipe(
+        exhaustMap(() => {
+          this.refreshing.set(true);
+          return this.model.fetch();
+        }),
+        takeUntilDestroyed(),
+      )
+      .subscribe((data) => {
+        this.refreshing.set(false);
+        this.data.set(data);
+      });
+
+    merge(interval(COCKPIT_REFRESH_MS), fromEvent(document, 'visibilitychange'))
+      .pipe(
+        filter(() => document.visibilityState === 'visible' && this.isStale()),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => this.load());
+
     this.load();
   }
 
   protected load(): void {
-    this.state.set({ kind: 'loading' });
+    this.requests.next();
+  }
 
-    this.model.fetch().subscribe({
-      next: (data) => {
-        this.state.set({ kind: 'ready', data });
-        this.loadedAt.set(new Date());
-      },
-      // The server's own message is never shown — it is English and phrased for an API caller.
-      // The status code is mapped onto the Dashboard's dictionary instead (CLAUDE.md §23).
-      error: (error: unknown) => {
-        const kind = error instanceof ApiError ? error.kind : 'server';
-        this.state.set({ kind: 'error', message: this.t().errors[kind] });
-      },
-    });
+  private isStale(): boolean {
+    const loadedAt = this.data()?.now.getTime() ?? 0;
+    // A second of tolerance: the timer and the loads it starts drift against each other.
+    return Date.now() - loadedAt >= COCKPIT_REFRESH_MS - 1_000;
   }
 }

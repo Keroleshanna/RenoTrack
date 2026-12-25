@@ -27,7 +27,8 @@ describe('Inspection detail — move the appointment (D121)', () => {
       leadAddress: null,
       leadPhone: '+49 000 1',
       leadStatus: 'InspectionScheduled',
-      scheduledAt: '2027-03-26T09:00:00',
+      scheduledAt: '2097-03-26T09:00:00',
+      inspectorName: 'Ines Bau',
       inspectorId: 3,
       notes: null,
       completedAt: null,
@@ -103,7 +104,7 @@ describe('Inspection detail — move the appointment (D121)', () => {
   it('starts from the current appointment and says that nobody is notified', () => {
     render('admin');
 
-    expect(open().value).toBe('2027-03-26T09:00');
+    expect(open().value).toBe('2097-03-26T09:00');
     expect(openDialog()!.textContent).toContain(DE.inspectionDetail.rescheduleHint);
   });
 
@@ -123,39 +124,67 @@ describe('Inspection detail — move the appointment (D121)', () => {
 
   it('sends the entered time and the appointment it read, both untouched, and re-reads the visit', () => {
     // Digits a Date cannot hold: anything but the original text would be refused as outdated.
-    render('admin', { scheduledAt: '2027-03-26T09:00:00.1234567' });
+    render('admin', { scheduledAt: '2097-03-26T09:00:00.1234567' });
 
-    enter(open(), '2027-03-29T09:00');
+    enter(open(), '2097-03-29T09:00');
     save();
 
     const request = http.expectOne(URL);
     expect(request.request.method).toBe('PUT');
     expect(request.request.body).toEqual({
-      scheduledAt: '2027-03-29T09:00',
-      expectedScheduledAt: '2027-03-26T09:00:00.1234567',
+      scheduledAt: '2097-03-29T09:00',
+      expectedScheduledAt: '2097-03-26T09:00:00.1234567',
     });
     request.flush({});
-    flushVisit({ scheduledAt: '2027-03-29T09:00:00' });
+    flushVisit({ scheduledAt: '2097-03-29T09:00:00' });
 
     expect(notifier.success).toHaveBeenCalledOnceWith(DE.inspectionDetail.rescheduled);
     expect(openDialog()).toBeNull();
-    expect(text()).toContain('29.03.2027 · 09:00');
+    expect(text()).toContain('29.03.2097 · 09:00');
   });
 
   it('answers a 409 by closing the dialog, one message and a fresh read', () => {
     render('admin');
 
-    enter(open(), '2027-03-29T09:00');
+    enter(open(), '2097-03-29T09:00');
     save();
     http.expectOne(URL).flush({ detail: 'SERVER-DETAIL' }, { status: 409, statusText: 'Conflict' });
-    flushVisit({ scheduledAt: '2027-04-01T14:00:00' });
+    flushVisit({ scheduledAt: '2097-04-01T14:00:00' });
 
     expect(notifier.error).toHaveBeenCalledOnceWith(DE.inspectionDetail.conflictReloaded);
     expect(openDialog()).toBeNull();
     expect(text()).not.toContain('SERVER-DETAIL');
-    expect(text()).toContain('01.04.2027 · 14:00');
+    expect(text()).toContain('01.04.2097 · 14:00');
 
     // The next attempt starts from what was just loaded.
-    expect(open().value).toBe('2027-04-01T14:00');
+    expect(open().value).toBe('2097-04-01T14:00');
+  });
+
+  it('asks once more before moving a visit into the past', () => {
+    render('admin');
+    enter(open(), '2025-03-29T09:00');
+    save();
+
+    expect(openDialog()!.textContent).toContain(DE.leadDetail.dateInPast);
+    http.expectNone(URL);
+
+    button(DE.actions.saveAnyway, openDialog()!)!.click();
+    http.expectOne(URL).flush({});
+    flushVisit();
+  });
+
+  it('does not complete a visit while chosen photos are not sent', () => {
+    render('inspector');
+    const picker = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>('input[type=file]')!;
+    const files = new DataTransfer();
+    files.items.add(new File(['x'], 'bad.jpg', { type: 'image/jpeg' }));
+    picker.files = files.files;
+    picker.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    button(DE.inspectionDetail.markComplete)!.click();
+    fixture.detectChanges();
+    expect(openDialog()!.textContent).toContain(DE.inspectionDetail.unsentPhotos);
+    expect(button(DE.actions.confirm, openDialog()!)!.disabled).toBeTrue();
   });
 });

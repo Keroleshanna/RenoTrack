@@ -142,7 +142,7 @@ public class CorrectCustomerAddressCommandHandlerTests
             servicePeriodStart: null,
             servicePeriodEnd: null);
 
-        var refusal = Assert.Throws<InvalidOperationException>(
+        var refusal = Assert.Throws<ConflictException>(
             () => InvoiceDocumentFactory.Create(invoice, customer, calendar));
         Assert.Contains("the customer's address", refusal.Message);
 

@@ -22,4 +22,7 @@ public static class Pagination
     /// first place.
     /// </summary>
     public const int MaxPageSize = 100;
+
+    /// <summary>The longest search text any list accepts.</summary>
+    public const int MaxSearchTermLength = 200;
 }

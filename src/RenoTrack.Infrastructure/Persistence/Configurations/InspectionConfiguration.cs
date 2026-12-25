@@ -25,7 +25,7 @@ public sealed class InspectionConfiguration : IEntityTypeConfiguration<Inspectio
         // so its migration, AddInspectionScheduledAtConcurrencyToken, is empty on purpose.
         builder.Property(i => i.ScheduledAt).IsRequired().IsConcurrencyToken();
 
-        builder.Property(i => i.Notes).HasMaxLength(2000);
+        builder.Property(i => i.Notes).HasMaxLength(Inspection.MaxNotesLength);
         builder.Property(i => i.CompletedAt);
 
         builder.HasOne<Lead>()

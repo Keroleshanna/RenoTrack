@@ -16,6 +16,9 @@ namespace RenoTrack.Domain.Entities;
 /// </summary>
 public sealed class AngebotReviewComment
 {
+    /// <summary>The longest comment. The validator, the guard here and the EF configuration read it (D109).</summary>
+    public const int MaxCommentLength = 4000;
+
     public int Id { get; private set; }
     public int AngebotId { get; private set; }
     public int AdminUserId { get; private set; }
@@ -29,7 +32,7 @@ public sealed class AngebotReviewComment
 
         AngebotId = angebotId;
         AdminUserId = adminUserId;
-        Comment = comment.Trim();
+        Comment = TextGuard.Fits(comment, MaxCommentLength, nameof(comment));
         CreatedAt = DateTime.UtcNow;
     }
 

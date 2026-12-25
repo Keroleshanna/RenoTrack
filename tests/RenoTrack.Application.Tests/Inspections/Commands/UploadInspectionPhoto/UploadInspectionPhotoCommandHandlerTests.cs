@@ -39,19 +39,20 @@ public class UploadInspectionPhotoCommandHandlerTests
         _inspectionRepository.Seed(Inspection.Schedule(leadId: 1, ScheduledAt, AssignedInspectorId));
 
     private static UploadInspectionPhotoCommand ValidCommand(int inspectionId, int uploadedByInspectorId = AssignedInspectorId, string? caption = "Bathroom floor") =>
-        new(inspectionId, new MemoryStream([1, 2, 3, 4]), "photo.jpg", caption, uploadedByInspectorId);
+        new(inspectionId, TestPhotos.Jpeg(), caption, uploadedByInspectorId);
 
     // ---- Happy path -------------------------------------------------------
 
     [Fact]
-    public async Task HandleAsync_ReturnsPhotoDtoWithAGeneratedFileUrl()
+    public async Task HandleAsync_StoresThePhotoUnderAGeneratedFileUrl()
     {
         var inspection = SeedInspection();
 
         var result = await _handler.HandleAsync(ValidCommand(inspection.Id), CancellationToken.None);
 
-        Assert.StartsWith($"inspections/{inspection.Id}/", result.FileUrl);
-        Assert.EndsWith(".jpg", result.FileUrl);
+        var fileUrl = Assert.Single(inspection.Photos).FileUrl;
+        Assert.StartsWith($"inspections/{inspection.Id}/", fileUrl);
+        Assert.EndsWith(".jpg", fileUrl);
         Assert.Equal("Bathroom floor", result.Caption);
     }
 
@@ -80,11 +81,12 @@ public class UploadInspectionPhotoCommandHandlerTests
     {
         var inspection = SeedInspection();
 
-        var result = await _handler.HandleAsync(ValidCommand(inspection.Id), CancellationToken.None);
+        await _handler.HandleAsync(ValidCommand(inspection.Id), CancellationToken.None);
 
+        // The whole file, although its first bytes were read before to recognise the format.
         var saved = Assert.Single(_fileStorage.SavedFiles);
-        Assert.Equal(result.FileUrl, saved.FileUrl);
-        Assert.Equal(4, saved.ContentLength);
+        Assert.Equal(Assert.Single(inspection.Photos).FileUrl, saved.FileUrl);
+        Assert.Equal(TestPhotos.Jpeg().Length, saved.ContentLength);
     }
 
     // No AuditLog assertion is needed: the handler doesn't even take an IAuditService
@@ -125,18 +127,6 @@ public class UploadInspectionPhotoCommandHandlerTests
 
     // ---- Validation ----------------------------------------------------
 
-    [Fact]
-    public async Task HandleAsync_EmptyFileName_ThrowsAndPerformsNoSideEffects()
-    {
-        var inspection = SeedInspection();
-        var command = ValidCommand(inspection.Id) with { FileName = "" };
-
-        await Assert.ThrowsAsync<ValidationException>(() => _handler.HandleAsync(command, CancellationToken.None));
-
-        Assert.Empty(_fileStorage.SavedFiles);
-        Assert.Equal(0, _unitOfWork.SaveChangesCallCount);
-    }
-
     [Theory]
     [InlineData(0, 5)]
     [InlineData(1, 0)]
@@ -147,75 +137,65 @@ public class UploadInspectionPhotoCommandHandlerTests
         await Assert.ThrowsAsync<ValidationException>(() => _handler.HandleAsync(command, CancellationToken.None));
     }
 
-    // ---- Extension validation (Slice 8) ---------------------------------
+    // ---- The content decides, not the name (D126) -------------------------
 
-    [Theory]
-    [InlineData("photo.jpg")]
-    [InlineData("photo.JPEG")]
-    [InlineData("photo.heic")]
-    [InlineData("photo.avif")]
-    [InlineData("photo.cr2")]
-    [InlineData("photo")]              // no extension at all is fine — the key simply has none
-    [InlineData("photo.")]             // a trailing dot yields "" from GetExtension, not "." — so also no extension
-    [InlineData("../../evil.jpg")]     // traversal is neutralised by GetExtension, so this is valid
-    public async Task HandleAsync_UsableExtension_IsAccepted(string fileName)
+    [Fact]
+    public async Task HandleAsync_TheExtensionFollowsTheContent()
     {
         var inspection = SeedInspection();
-        var command = ValidCommand(inspection.Id) with { FileName = fileName };
 
-        var result = await _handler.HandleAsync(command, CancellationToken.None);
+        await _handler.HandleAsync(ValidCommand(inspection.Id) with { FileContent = TestPhotos.Png() }, CancellationToken.None);
+        await _handler.HandleAsync(ValidCommand(inspection.Id) with { FileContent = TestPhotos.WebP() }, CancellationToken.None);
 
-        // Whatever the caller sent, the stored key is built from controlled components only.
-        Assert.StartsWith($"inspections/{inspection.Id}/", result.FileUrl);
-        Assert.DoesNotContain("..", result.FileUrl);
-        Assert.DoesNotContain("evil", result.FileUrl);
+        Assert.EndsWith(".png", inspection.Photos[0].FileUrl);
+        Assert.EndsWith(".webp", inspection.Photos[1].FileUrl);
     }
 
+    public static TheoryData<byte[]> NotAPhoto => new()
+    {
+        "<svg onload='alert(1)'/>"u8.ToArray(),
+        "%PDF-1.7 not a photo"u8.ToArray(),
+        "RIFF1234WAVEfmt "u8.ToArray(),
+        new byte[] { 0xFF, 0xD8 },
+        Array.Empty<byte>(),
+    };
+
     [Theory]
-    [InlineData("photo.jp g")]     // space
-    [InlineData("photo.jp*g")]     // Windows-invalid, but rejected on every platform
-    [InlineData("photo.jp?g")]
-    [InlineData("photo.jp|g")]
-    [InlineData("photo.jp:g")]
-    public async Task HandleAsync_UnusableExtension_IsRejectedBeforeAnyIo(string fileName)
+    [MemberData(nameof(NotAPhoto))]
+    public async Task HandleAsync_ContentThatIsNoPhoto_IsRejectedBeforeAnyIo(byte[] content)
     {
         var inspection = SeedInspection();
-        var command = ValidCommand(inspection.Id) with { FileName = fileName };
+        var command = ValidCommand(inspection.Id) with { FileContent = new MemoryStream(content) };
 
-        await Assert.ThrowsAsync<ValidationException>(() => _handler.HandleAsync(command, CancellationToken.None));
+        var thrown = await Assert.ThrowsAsync<ValidationException>(
+            () => _handler.HandleAsync(command, CancellationToken.None));
 
+        Assert.Equal("File", Assert.Single(thrown.Errors).PropertyName);
         Assert.Empty(_fileStorage.SavedFiles);
         Assert.Equal(0, _unitOfWork.SaveChangesCallCount);
     }
 
     [Fact]
-    public async Task HandleAsync_OverlongExtension_IsRejectedRatherThanReachingTheFilesystem()
+    public async Task HandleAsync_AnOversizedPhoto_IsRejected()
     {
         var inspection = SeedInspection();
-        var command = ValidCommand(inspection.Id) with
-        {
-            FileName = "photo." + new string('x', UploadInspectionPhotoCommandValidator.MaxFileExtensionLength),
-        };
+        using var content = new MemoryStream();
+        TestPhotos.Jpeg().CopyTo(content);
+        content.SetLength(PhotoContent.MaxBytes + 1);
 
-        // Measured, not hypothetical: unbounded, this composed a path long enough for File.Create
-        // to throw IOException — unmapped by the ProblemDetails middleware, so a 500.
-        await Assert.ThrowsAsync<ValidationException>(() => _handler.HandleAsync(command, CancellationToken.None));
-
-        Assert.Empty(_fileStorage.SavedFiles);
+        await Assert.ThrowsAsync<ValidationException>(
+            () => _handler.HandleAsync(ValidCommand(inspection.Id) with { FileContent = content }, CancellationToken.None));
     }
 
+    /// <summary>The column holds 500 characters; a longer caption used to surface as a 500 error.</summary>
     [Fact]
-    public async Task HandleAsync_ExtensionAtTheMaximumLength_IsAccepted()
+    public async Task HandleAsync_ACaptionLongerThanTheColumn_IsAValidationError()
     {
         var inspection = SeedInspection();
-        var command = ValidCommand(inspection.Id) with
-        {
-            FileName = "photo." + new string('x', UploadInspectionPhotoCommandValidator.MaxFileExtensionLength - 1),
-        };
+        var caption = new string('x', InspectionPhoto.MaxCaptionLength + 1);
 
-        await _handler.HandleAsync(command, CancellationToken.None);
-
-        Assert.Single(_fileStorage.SavedFiles);
+        await Assert.ThrowsAsync<ValidationException>(
+            () => _handler.HandleAsync(ValidCommand(inspection.Id, caption: caption), CancellationToken.None));
     }
 
     // ---- Consistency between storage and the database (Slice 8) ---------

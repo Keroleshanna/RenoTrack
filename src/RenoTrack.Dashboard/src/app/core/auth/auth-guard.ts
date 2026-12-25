@@ -1,8 +1,8 @@
 import { inject } from '@angular/core';
-import { CanActivateFn, Router, UrlTree } from '@angular/router';
+import { CanActivateFn, RedirectCommand, Router, UrlTree } from '@angular/router';
 import { map } from 'rxjs';
 
-import { Auth, Role } from './auth';
+import { Auth, RestoreResult, Role } from './auth';
 
 /**
  * Route guards mirroring `PermissionMatrix.md`.
@@ -21,6 +21,9 @@ import { Auth, Role } from './auth';
 /** Where an account that must change its password is sent, from every other route. */
 export const PASSWORD_CHANGE_ROUTE = '/konto/passwort';
 
+/** Shown when the server could not be asked whether the session is still good. */
+export const NO_CONNECTION_ROUTE = '/keine-verbindung';
+
 /**
  * Requires a session, restoring one from the stored refresh token first.
  *
@@ -33,9 +36,9 @@ export const authGuard: CanActivateFn = (_route, state) => {
   const router = inject(Router);
 
   return auth.restore().pipe(
-    map((restored) => {
-      if (!restored) {
-        return signIn(router, state.url);
+    map((result) => {
+      if (result !== 'restored') {
+        return withoutSession(router, state.url, result);
       }
       return forcedChange(auth, router) ?? true;
     }),
@@ -54,9 +57,9 @@ export function roleGuard(...roles: readonly Role[]): CanActivateFn {
     const router = inject(Router);
 
     return auth.restore().pipe(
-      map((restored) => {
-        if (!restored) {
-          return signIn(router, state.url);
+      map((result) => {
+        if (result !== 'restored') {
+          return withoutSession(router, state.url, result);
         }
         const forced = forcedChange(auth, router);
         if (forced) {
@@ -79,11 +82,30 @@ export const passwordChangeGuard: CanActivateFn = (_route, state) => {
   const auth = inject(Auth);
   const router = inject(Router);
 
-  return auth.restore().pipe(map((restored) => (restored ? true : signIn(router, state.url))));
+  return auth
+    .restore()
+    .pipe(
+      map((result) =>
+        result === 'restored' ? true : withoutSession(router, state.url, result),
+      ),
+    );
 };
 
-function signIn(router: Router, url: string): UrlTree {
-  return router.createUrlTree(['/anmelden'], { queryParams: { weiter: url } });
+/**
+ * To the sign-in screen when the session is over; to the "no connection" screen when that is simply
+ * not known. The latter keeps the address bar on the requested page, so a reload is also a retry.
+ */
+function withoutSession(
+  router: Router,
+  url: string,
+  result: Exclude<RestoreResult, 'restored'>,
+): UrlTree | RedirectCommand {
+  const queryParams = { weiter: url };
+  return result === 'none'
+    ? router.createUrlTree(['/anmelden'], { queryParams })
+    : new RedirectCommand(router.createUrlTree([NO_CONNECTION_ROUTE], { queryParams }), {
+        skipLocationChange: true,
+      });
 }
 
 function forcedChange(auth: Auth, router: Router): UrlTree | null {

@@ -166,7 +166,7 @@ public sealed class InvoiceDocumentPersistenceTests(RenoTrackDbContextFixture fi
         var issued = await SeedInvoiceAsync(projectId, sent: true);
 
         await using var context = fixture.CreateContext();
-        var detail = await new ProjectQueries(context).GetByIdAsync(projectId, CancellationToken.None);
+        var detail = await new ProjectQueries(context).GetByIdAsync(projectId, DateTime.UtcNow.Date, CancellationToken.None);
 
         Assert.NotNull(detail);
         Assert.False(detail.Invoices.Single(i => i.Id == draft.Id).HasDocument);

@@ -12,15 +12,14 @@ import {
 } from '../../core/api/contracts';
 import { StatusChip } from '../../shared/ui/status-chip';
 import { FilterOption, WorkspaceChrome } from './workspace-chrome';
-import { WorkspacePage } from './workspace-page';
+import { ListQuery, WorkspacePage } from './workspace-page';
 
 /**
  * The Projekte workspace — the jobs actually being built.
  *
- * **Readable by both roles and unscoped**, which is `PermissionMatrix.md` §5's own rule rather than
- * an oversight: an Inspector may see the outcome of a Lead they worked. That read confers no Invoice
- * permission — every money action stays Admin-only, which is why this screen shows the order value
- * and not the receivable.
+ * **An Inspector gets the Projects of Leads assigned to them** (`PermissionMatrix.md` §5, D150). The
+ * server decides that; nothing here filters. That read confers no Invoice permission — every money
+ * action stays Admin-only, which is why this screen shows the order value and not the receivable.
  *
  * **There is no project title.** `ERD.md` gives `Project` no title column, though Wireframe E1
  * renders one. That gap pre-dates Phase 10 and a title is not invented here — the customer plus the
@@ -37,21 +36,22 @@ import { WorkspacePage } from './workspace-page';
       [headlineLabel]="t().projects.count"
       [headlineValue]="total().toString()"
       [filters]="filters()"
-      [filterLegend]="t().filters.status"
-      [active]="statusFilter()"
+      [active]="activeFilter()"
       [state]="chromeState()"
       [errorMessage]="errorMessage() ?? ''"
       [showing]="showingLabel()"
       [hasPrevious]="hasPrevious()"
       [hasNext]="hasNext()"
-      [previousLabel]="t().paging.previous"
-      [nextLabel]="t().paging.next"
-      (statusChange)="applyStatus($event)"
+      [refreshing]="refreshing()"
+      [searchLabel]="t().projects.search"
+      [searchTerm]="query().searchTerm ?? ''"
+      (searchChange)="applySearch($event)"
+      (filterChange)="applyFilter($event)"
       (pageChange)="goToPage($event)"
       (reload)="load()"
     >
       <div class="rt-table-wrap">
-        <table class="rt-table">
+        <table class="rt-table rt-table--cards">
           <thead>
             <tr>
               <th>{{ t().projects.columns.customer }}</th>
@@ -69,16 +69,16 @@ import { WorkspacePage } from './workspace-page';
                     project.customerName
                   }}</a>
                 </td>
-                <td class="rt-numeric">
+                <td [attr.data-label]="t().projects.columns.angebot">
                   <a class="row-link" [routerLink]="['/angebote', project.angebotId]">{{
                     project.angebotNumber
                   }}</a>
                 </td>
-                <td><app-status-chip kind="project" [value]="project.status" /></td>
-                <td class="rt-numeric strong">
+                <td [attr.data-label]="t().projects.columns.status"><app-status-chip kind="project" [value]="project.status" /></td>
+                <td class="rt-numeric strong" [attr.data-label]="t().projects.columns.agreed">
                   {{ project.agreedTotal | currency: 'EUR' : 'symbol' : '1.2-2' : locale() }}
                 </td>
-                <td class="rt-numeric">
+                <td class="rt-numeric" [attr.data-label]="t().projects.columns.created">
                   {{ project.createdAt | date: t().formats.date : undefined : locale() }}
                 </td>
               </tr>
@@ -113,22 +113,15 @@ export class ProjectsPage extends WorkspacePage<ProjectListItemDto> {
     })),
   ]);
 
-  protected readonly chromeState = computed(() => {
-    const state = this.state();
-    if (state.kind !== 'ready') {
-      return state.kind;
-    }
-    return state.page.items.length ? ('ready' as const) : ('empty' as const);
-  });
-
   constructor() {
     super();
     this.initialise();
   }
 
-  protected fetch(status: string | null, page: number): Observable<PagedResult<ProjectListItemDto>> {
+  protected fetch({ status, searchTerm, page }: ListQuery): Observable<PagedResult<ProjectListItemDto>> {
     return this.api.projects({
       status: (status as ProjectStatusDto | null) ?? undefined,
+      searchTerm,
       page,
       pageSize: this.pageSize,
     });

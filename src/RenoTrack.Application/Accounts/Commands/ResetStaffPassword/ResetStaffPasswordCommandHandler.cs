@@ -24,7 +24,7 @@ public sealed class ResetStaffPasswordCommandHandler(
         // separate and both audited.
         if (!account.IsActive)
         {
-            throw new ConflictException(StaffAccountRules.ReactivateFirstMessage);
+            throw new ConflictException(StaffAccountRules.ReactivateFirstMessage, ConflictReason.AccountInactive);
         }
 
         var result = await accounts.ResetPasswordAsync(account.Id, command.TemporaryPassword, cancellationToken);

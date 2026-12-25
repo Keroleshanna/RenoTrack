@@ -2,10 +2,12 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 
 import { Auth, Role } from '../../core/auth/auth';
 import { LeadsPage } from './leads-page';
+import { NewLeadDialog } from './new-lead-dialog';
 
 /**
  * A Kleinanzeigen enquiry often comes with a name and an appointment only, so phone and email are
@@ -52,17 +54,18 @@ describe('Leads — optional contact details (Kleinanzeigen)', () => {
     const cards = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('a.card'));
     const missing = cards.map((card) => card.querySelector('.card__missing')?.textContent?.trim() ?? null);
 
-    expect(missing).toEqual(['Kontaktdaten fehlen', null]);
+    // Every column answers alike here, so the first column's two cards are the case.
+    expect(missing.slice(0, 2)).toEqual(['Kontaktdaten fehlen', null]);
   });
 
   it('creates a Kleinanzeigen Lead with a name only, sending null rather than invented data', () => {
     const { http, fixture } = setUp();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const page = fixture.componentInstance as any;
-    page.form.setValue({ name: 'Herr Weber', phone: '', email: '', source: 'Kleinanzeigen', address: '', notes: '' });
+    const dialog = fixture.debugElement.query(By.directive(NewLeadDialog)).componentInstance as any;
+    dialog.form.setValue({ name: 'Herr Weber', phone: '', email: '', source: 'Kleinanzeigen', address: '', notes: '' });
 
-    expect(page.form.valid).toBeTrue();
-    page.create();
+    expect(dialog.form.valid).toBeTrue();
+    dialog.create();
 
     const request = http.expectOne((r) => r.url === '/api/v1/leads/manual' && r.method === 'POST');
     expect(request.request.body).toEqual(
@@ -73,9 +76,9 @@ describe('Leads — optional contact details (Kleinanzeigen)', () => {
   it('still refuses an email address that is given but not valid', () => {
     const { fixture } = setUp();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const page = fixture.componentInstance as any;
-    page.form.setValue({ name: 'Herr Weber', phone: '', email: 'kein-mail', source: 'Kleinanzeigen', address: '', notes: '' });
+    const dialog = fixture.debugElement.query(By.directive(NewLeadDialog)).componentInstance as any;
+    dialog.form.setValue({ name: 'Herr Weber', phone: '', email: 'kein-mail', source: 'Kleinanzeigen', address: '', notes: '' });
 
-    expect(page.form.valid).toBeFalse();
+    expect(dialog.form.valid).toBeFalse();
   });
 });

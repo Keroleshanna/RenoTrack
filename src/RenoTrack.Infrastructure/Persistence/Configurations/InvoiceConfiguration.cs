@@ -77,7 +77,7 @@ public sealed class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
 
         // Nullable per ERD.md — only a voided Invoice carries one. Width 4000 follows
         // AngebotReviewComments.Comment, the schema's existing staff-authored free-text column.
-        builder.Property(i => i.VoidReason).HasMaxLength(4000);
+        builder.Property(i => i.VoidReason).HasMaxLength(Invoice.MaxVoidReasonLength);
 
         // Phase 14 Slice 2 (D111). Required, at the same Invoice.MaxDescriptionLength the validator
         // and Invoice.Create read. Rows created before this slice receive the migration's empty

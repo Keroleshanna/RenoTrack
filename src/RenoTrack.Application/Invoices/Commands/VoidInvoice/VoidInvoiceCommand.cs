@@ -1,3 +1,6 @@
+using RenoTrack.Domain.ValueObjects;
+using RenoTrack.Domain.Entities;
+using RenoTrack.Application.Common;
 using FluentValidation;
 
 namespace RenoTrack.Application.Invoices.Commands.VoidInvoice;
@@ -23,7 +26,7 @@ public sealed class VoidInvoiceCommandValidator : AbstractValidator<VoidInvoiceC
     public VoidInvoiceCommandValidator()
     {
         RuleFor(c => c.InvoiceId).GreaterThan(0);
-        RuleFor(c => c.Reason).NotEmpty();
+        RuleFor(c => c.Reason).NotEmpty().MaximumLength(Invoice.MaxVoidReasonLength);
         RuleFor(c => c.VoidedByAdminId).GreaterThan(0);
     }
 }

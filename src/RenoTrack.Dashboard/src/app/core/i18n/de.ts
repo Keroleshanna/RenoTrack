@@ -16,13 +16,14 @@
 export const DE = {
   app: {
     name: 'RenoTrack',
-    dashboard: 'RenoTrack Dashboard',
   },
 
   nav: {
     cockpit: 'Cockpit',
-    leads: 'Leads',
+    leads: 'Anfragen',
     inspections: 'Besichtigungen',
+    /** For the bar at the bottom of a phone, where a fifth of the width has to do. */
+    inspectionsShort: 'Termine',
     angebote: 'Angebote',
     invoices: 'Rechnungen',
     projects: 'Projekte',
@@ -31,10 +32,11 @@ export const DE = {
     logout: 'Abmelden',
     mainNavigation: 'Hauptnavigation',
     skipToContent: 'Zum Inhalt springen',
-    openMenu: 'Menü öffnen',
     users: 'Benutzer',
     backup: 'Datensicherung',
     changePassword: 'Passwort ändern',
+    more: 'Mehr',
+    moreNavigation: 'Weitere Bereiche',
   },
 
   roles: {
@@ -59,6 +61,10 @@ export const DE = {
     edit: 'Bearbeiten',
     /** Überschrift der Aktionsspalte — nur für Screenreader, sichtbar bleibt sie leer. */
     actionsColumn: 'Aktionen',
+    clearSearch: 'Suche löschen',
+    loadMore: 'Mehr laden',
+    search: 'Suchen',
+    saveAnyway: 'Trotzdem speichern',
   },
 
   /** Aktionen auf Kontaktdaten — überall gleich, egal auf welchem Bildschirm sie auftauchen. */
@@ -94,6 +100,30 @@ export const DE = {
     gone: 'Dieser Link ist abgelaufen.',
     offline: 'Keine Verbindung zum Server. Bitte die Netzwerkverbindung prüfen.',
     server: 'Auf dem Server ist ein Fehler aufgetreten.',
+    tooLarge: 'Die Datei ist zu groß.',
+    rateLimited:
+      'Zu viele Versuche in kurzer Zeit. Bitte einen Moment warten und erneut versuchen.',
+    reference: 'Referenz für die Administration: {0}',
+    conflicts: {
+      LeadHasActiveAngebot: 'Für diese Anfrage gibt es bereits ein offenes Angebot.',
+      LeadHasNoEmail: 'Der Kunde hat keine E-Mail-Adresse. Bitte zuerst in der Anfrage ergänzen.',
+      LeadContactMissing:
+        'Es fehlen Kontaktdaten des Kunden. Bitte zuerst Telefon und E-Mail in der Anfrage ergänzen.',
+      AngebotAlreadyConverted: 'Zu diesem Angebot gibt es bereits ein Projekt.',
+      ProjectNotReadyToComplete:
+        'Es sind noch Rechnungen offen, oder das Projekt ist noch nicht vollständig abgerechnet.',
+      ProjectCompleted: 'Das Projekt ist bereits abgeschlossen.',
+      CustomerAddressMissing:
+        'Die Rechnungsanschrift des Kunden fehlt. Bitte zuerst im Projekt ergänzen.',
+      InvoiceDataIncomplete:
+        'Der Rechnung fehlen Pflichtangaben. Bitte die Rechnung stornieren und vollständig neu anlegen.',
+      AccountEmailInUse: 'Diese E-Mail-Adresse gehört bereits zu einem Benutzerkonto.',
+      AccountHasOpenWork: 'Diesem Konto sind noch offene Vorgänge zugewiesen.',
+      AccountInactive: 'Dieses Konto ist deaktiviert.',
+      BackupNotConfigured: 'Auf diesem Rechner ist kein Sicherungsordner eingerichtet.',
+      BackupRunning: 'Es läuft bereits eine Datensicherung. Bitte einen Moment warten.',
+      EmailDisabled: 'Der E-Mail-Versand ist in dieser Installation ausgeschaltet.',
+    },
   },
 
   login: {
@@ -107,6 +137,9 @@ export const DE = {
       'Anmeldung fehlgeschlagen. Bitte E-Mail-Adresse und Passwort prüfen. Nach mehreren Fehlversuchen wird das Konto vorübergehend gesperrt.',
     emailRequired: 'Bitte eine gültige E-Mail-Adresse eingeben',
     passwordRequired: 'Bitte das Passwort eingeben',
+    unavailable:
+      'Der Server ist nicht erreichbar. Bitte die Verbindung prüfen und erneut versuchen.',
+    signedOutElsewhere: 'Sie wurden in einem anderen Tab abgemeldet.',
   },
 
   /** Das Cockpit — die Führungsansicht nach der Anmeldung. */
@@ -119,7 +152,7 @@ export const DE = {
     updatedAt: 'Stand',
 
     kpi: {
-      revenue: 'Bezahlt (Jahr)',
+      revenue: 'Bezahlt {0}',
       revenueHint: 'Tatsächlich eingegangene Zahlungen.',
       openQuotes: 'Angebotsvolumen offen',
       openQuotesHint: 'Beim Kunden, Entscheidung steht aus.',
@@ -129,42 +162,25 @@ export const DE = {
       overdueHint: 'Zahlungsziel überschritten.',
       projects: 'Aktive Projekte',
       projectsHint: 'Baustellen in Ausführung.',
-      decisions: 'Entscheidungen',
-      decisionsHint: 'Vorgänge warten auf Sie.',
-
       today: 'Termine heute',
       todayHint: 'Ihre Vor-Ort-Termine.',
       quotesToWrite: 'Angebote zu erstellen',
-      quotesToWriteHint: 'Besichtigung erledigt oder Entwurf offen.',
-      myQuotes: 'Meine Angebote',
-      myQuotesHint: 'In Arbeit oder in Prüfung.',
-      week: 'Termine diese Woche',
-      weekHint: 'Geplante Besichtigungen.',
+      quotesToWriteHint: 'Besichtigung erledigt, Angebot fehlt noch.',
+      week: 'Termine in 7 Tagen',
+      weekHint: 'Offene Besichtigungen ab heute.',
+      drafts: 'Angefangene Angebote',
+      draftsHint: 'Entwürfe, noch nicht eingereicht.',
     },
 
-    money: {
-      heading: 'Rechnungen',
-      subheading: 'Gesamtes Rechnungsvolumen des laufenden Jahres.',
-      total: 'Gestellt',
-      paid: 'Bezahlt',
-      open: 'Offen',
-      overdue: 'Überfällig',
-      voided: 'Storniert',
-      empty: 'Noch keine Rechnungen gestellt.',
-    },
 
     funnel: {
       heading: 'Vom Kontakt zum Auftrag',
-      subheading: 'Wo Vorgänge liegen bleiben — und wie viel Geld daran hängt.',
-      empty: 'Noch keine Anfragen erfasst.',
+      subheading: 'Wie viele Anfragen gerade in jeder Stufe stehen.',
       /**
        * Nennt ausdrücklich die Bezugsgröße: „50 % von Neue Anfragen“ statt nur „50 %“.
        * Die Zahl vergleicht den aktuellen Bestand dieser Stufe mit dem der vorherigen — es ist
        * keine Quote über den Zeitverlauf, und ohne den Bezug wird sie genau so missverstanden.
        */
-      ofPrevious: '{0} % von {1}',
-      snapshotHint:
-        'Momentaufnahme: Jede Anfrage steht in genau einer Stufe. Die Prozentwerte vergleichen den aktuellen Bestand mit der jeweils vorherigen Stufe.',
       stages: {
         New: 'Neue Anfragen',
         InspectionScheduled: 'Besichtigung geplant',
@@ -192,11 +208,20 @@ export const DE = {
       leadsToSchedule: 'Besichtigung planen',
       leadsToScheduleHint: 'Neue Anfragen ohne Termin',
       quotesToWrite: 'Angebote zu erstellen',
-      quotesToWriteHint: 'Besichtigung erledigt oder Entwurf noch offen',
+      quotesToWriteHint: 'Besichtigung erledigt, Angebot fehlt noch',
       quotesChangesRequested: 'Angebote überarbeiten',
       quotesChangesRequestedHint: 'Die Verwaltung hat Änderungen angefordert',
       inspectionsToday: 'Besichtigungen heute',
       inspectionsTodayHint: 'Vor-Ort-Termine im Tagesplan',
+      visitsOverdue: 'Besichtigungen überfällig',
+      visitsOverdueHint: 'Termin vorbei, nicht als erledigt markiert',
+      followUp: 'Bei Kunden nachfassen',
+      followUpHint: 'Angebot seit mindestens {0} Tagen ohne Antwort',
+      draftsToFinish: 'Entwürfe fertigstellen',
+      draftsToFinishHint: 'Angefangen, noch nicht eingereicht',
+      backupOverdue: 'Datensicherung überfällig',
+      backupOverdueHint: 'Die letzte Sicherung ist zu alt',
+      backupUnknown: 'Der Stand der Datensicherung konnte nicht geprüft werden.',
     },
 
     schedule: {
@@ -213,10 +238,11 @@ export const DE = {
       subheading: 'Auftragswert und Status der aktiven Baustellen.',
       empty: 'Keine aktiven Projekte.',
     },
+    overview: 'Kennzahlen',
   },
 
   leads: {
-    title: 'Leads',
+    title: 'Anfragen',
     subtitleAdmin: 'Alle Anfragen im Überblick.',
     subtitleInspector: 'Ihre zugewiesenen Anfragen.',
     count: 'Anfragen',
@@ -235,19 +261,22 @@ export const DE = {
     noVisit: 'Nicht geplant',
     visitDone: 'erledigt',
     contactMissing: 'Kontaktdaten fehlen',
-    newLead: 'Neuer Lead',
+    newLead: 'Neue Anfrage',
     view: 'Ansicht',
     viewBoard: 'Board',
     viewList: 'Liste',
     boardColumnEmpty: 'Keine Anfragen',
     waitingPrefix: 'Seit',
     waitingSuffix: 'Tagen ohne Termin',
-    boardPageHint: 'Das Board zeigt die Anfragen dieser Seite. Weitere über „Weiter“.',
+    search: 'Name, Telefon, E-Mail oder Adresse suchen',
+    visitsUnavailable: 'Termin nicht verfügbar',
+    boardColumnFailed: 'Konnte nicht geladen werden.',
+    boardMore: 'Mehr laden ({0} von {1})',
   },
 
   /** Das Formular für manuelle Anlage (FR-2.1) und für die Korrektur der Kontaktdaten. */
   leadForm: {
-    createTitle: 'Neuen Lead anlegen',
+    createTitle: 'Neue Anfrage anlegen',
     createHint:
       'Für Anfragen per Telefon, E-Mail oder Kleinanzeigen. Telefon und E-Mail können später ergänzt werden. Anfragen über das Kontaktformular der Website werden automatisch angelegt.',
     editTitle: 'Kontaktdaten korrigieren',
@@ -261,7 +290,7 @@ export const DE = {
     source: 'Quelle',
     optional: 'optional',
     invalidEmail: 'Bitte eine gültige E-Mail-Adresse eingeben.',
-    created: 'Lead wurde angelegt.',
+    created: 'Anfrage wurde angelegt.',
     updated: 'Kontaktdaten wurden aktualisiert.',
   },
 
@@ -289,6 +318,10 @@ export const DE = {
       CustomerRejected: 'Abgelehnt',
       Superseded: 'Ersetzt',
     },
+    search: 'Angebotsnummer oder Kunde suchen',
+    filterFollowUp: 'Nachfassen',
+    filterAwaitingProject: 'Zusage ohne Projekt',
+    waiting: 'seit {0} Tagen ohne Antwort',
   },
 
   /** Das Angebotsdokument — Wireframes D1 (Erstellung) und D3 (Prüfung). */
@@ -392,9 +425,9 @@ export const DE = {
     converted: 'Projekt wurde angelegt.',
     markSent: 'Als versendet markieren',
     sendNeedsEmail:
-      'Für diesen Lead ist keine E-Mail-Adresse hinterlegt. Bitte beim Lead ergänzen oder das PDF selbst schicken und „Als versendet markieren“ nutzen.',
+      'Für diese Anfrage ist keine E-Mail-Adresse hinterlegt. Bitte dort ergänzen oder das PDF selbst schicken und „Als versendet markieren“ nutzen.',
     convertNeedsContact:
-      'Telefon und E-Mail des Kunden fehlen noch. Bitte zuerst beim Lead ergänzen, dann in ein Projekt umwandeln.',
+      'Telefon und E-Mail des Kunden fehlen noch. Bitte zuerst in der Anfrage ergänzen, dann in ein Projekt umwandeln.',
     markedSent: 'Das Angebot ist als versendet markiert.',
     revise: 'Angebot überarbeiten',
     revised: 'Die Überarbeitung ist angelegt. Ändern Sie die Positionen und reichen Sie sie zur Prüfung ein.',
@@ -455,13 +488,31 @@ export const DE = {
       customerApprovedBody:
         'Das Angebot wird als angenommen gespeichert. Danach können Sie daraus ein Projekt anlegen. Das kann nicht rückgängig gemacht werden.',
     },
+    sentOn: 'gesendet am',
+    toProject: 'Zum Projekt',
+    renameSection: 'Umbenennen',
+    moveUp: 'Abschnitt nach oben',
+    moveDown: 'Abschnitt nach unten',
+    sectionUpdated: 'Abschnitt gespeichert.',
+    sectionMoved: 'Abschnitt verschoben.',
+    removeSectionTitle: 'Abschnitt entfernen?',
+    removeSectionBody:
+      '„{0}“ enthält {1} Leistung(en) im Wert von {2} netto. Alles darin wird entfernt und kann nicht wiederhergestellt werden.',
+    removeItemTitle: 'Leistung entfernen?',
+    removeItemBody:
+      '„{0}“ ({1} netto) wird aus dem Angebot entfernt und kann nicht wiederhergestellt werden.',
+    quantityInvalid: 'Bitte eine Menge ab 0,01 mit höchstens zwei Nachkommastellen eingeben.',
+    priceInvalid: 'Bitte einen Preis ab 0 € mit höchstens zwei Nachkommastellen eingeben.',
+    linkedHint:
+      'Bezeichnung, Beschreibung und Einheit kommen aus dem Katalog. Zum Ändern die Verknüpfung lösen.',
+    duplicateSearch: 'Anfrage suchen',
   },
 
   /** Der Katalog-Auswahldialog (Wireframe D2). */
   catalog: {
     pickerTitle: 'Katalog durchsuchen',
     pickerHint: 'Bezeichnung, Einheit und Beschreibung werden aus dem Katalogeintrag übernommen.',
-    search: 'Suchbegriff',
+    search: 'Bezeichnung oder Beschreibung suchen',
     searchPrompt: 'Geben Sie einen Suchbegriff ein.',
     noResults: 'Keine passenden Katalogeinträge gefunden.',
 
@@ -522,6 +573,10 @@ export const DE = {
     angebotCreated: 'Angebotsentwurf wurde angelegt.',
 
     editContact: 'Kontaktdaten bearbeiten',
+    addNotes: 'Notiz hinzufügen',
+    editNotes: 'Notizen bearbeiten',
+    notesHint: 'Der bisherige Text wird ersetzt und nicht aufbewahrt. Der Verlauf nennt nur, wer ihn geändert hat.',
+    notesSaved: 'Notizen wurden gespeichert.',
     assignInspector: 'Bauleitung zuweisen',
     changeInspector: 'Bauleitung ändern',
     assignTitle: 'Bauleitung zuweisen',
@@ -540,6 +595,12 @@ export const DE = {
     disqualifiedBanner: 'Diese Anfrage wird nicht weiterverfolgt.',
     conflictReloaded:
       'Die Anfrage wurde inzwischen geändert. Der aktuelle Stand wurde neu geladen — bitte prüfen und bei Bedarf erneut versuchen.',
+    visits: 'Besichtigungen',
+    noVisits: 'Für diese Anfrage gibt es noch keine Besichtigung.',
+    projects: 'Projekt',
+    noProjects: 'Das Angebot ist angenommen, das Projekt wurde noch nicht angelegt.',
+    partFailed: 'Dieser Teil konnte nicht geladen werden. Bitte laden Sie die Seite neu.',
+    dateInPast: 'Dieser Termin liegt in der Vergangenheit. Bitte prüfen, oder erneut speichern.',
   },
 
   /** Die Vor-Ort-Ansicht (Wireframe C3) — der einzige bewusst mobil-zuerst gebaute Bildschirm. */
@@ -567,16 +628,14 @@ export const DE = {
     completedHint:
       'Diese Besichtigung ist abgeschlossen und kann nicht mehr verändert werden.',
     notesSaved: 'Notizen wurden gespeichert.',
-    photoUploaded: 'Foto wurde hochgeladen.',
     completed: 'Besichtigung wurde abgeschlossen.',
 
     choosePhotos: 'Fotos auswählen',
     takePhoto: 'Foto aufnehmen',
-    photosSelected: '{0} Foto(s) ausgewählt',
+    photosSelected: 'Ausgewählte Fotos: {0}',
     uploading: 'Wird hochgeladen … {0} von {1}',
-    photosUploaded: '{0} Foto(s) hochgeladen.',
-    photosFailed: '{0} Foto(s) konnten nicht hochgeladen werden. Bitte erneut versuchen.',
-
+    photosUploaded: 'Hochgeladene Fotos: {0}.',
+    photosFailed: 'Nicht hochgeladen: {0}.',
     reopen: 'Besichtigung wieder öffnen',
     reopenTitle: 'Besichtigung wieder öffnen?',
     reopenBody:
@@ -599,6 +658,13 @@ export const DE = {
 
     leadDisqualifiedHint:
       'Die zugehörige Anfrage wird nicht weiterverfolgt. Diese Besichtigung kann nicht mehr bearbeitet werden.',
+    draftRestored: 'Ihre nicht gespeicherten Notizen wurden wiederhergestellt.',
+    notesUnsaved: 'Noch nicht gespeichert.',
+    photoFormat: 'Erlaubt sind Bilder im Format JPEG, PNG oder WebP bis 15 MB.',
+    caption: 'Bildunterschrift (optional)',
+    captionFor: 'Bildunterschrift für Foto {0}',
+    unsentPhotos:
+      'Es sind noch Fotos ausgewählt, die nicht hochgeladen wurden. Nach dem Abschluss geht das nicht mehr. Bitte zuerst hochladen oder entfernen.',
   },
 
   /** Die Projekt-Detailseite mit dem Rechnungsablauf (Wireframes E1–E3). */
@@ -691,6 +757,13 @@ export const DE = {
     resumedMessage: 'Projekt wurde fortgesetzt.',
     onHoldHint:
       'Dieses Projekt ruht. Ein Abschluss ist erst nach dem Fortsetzen möglich.',
+    statusActions: 'Projektstatus',
+    completeTitle: 'Projekt abschließen?',
+    completeBody:
+      'Ein abgeschlossenes Projekt kann nicht wieder geöffnet werden, und es sind keine weiteren Rechnungen möglich.',
+    amountInvalid: 'Bitte einen Betrag ab 0,01 € mit höchstens zwei Nachkommastellen eingeben.',
+    amountExceedsRemaining:
+      'Dieser Betrag liegt über dem, was noch zu berechnen ist. Bitte prüfen.',
   },
 
   paymentMethod: {
@@ -723,8 +796,13 @@ export const DE = {
       Void: 'Storniert',
     },
     overdueBadge: 'überfällig',
-    dueInDays: 'in {0} Tagen',
-    overdueByDays: 'seit {0} Tagen',
+    search: 'Rechnungsnummer oder Kunde suchen',
+    export: 'Exportieren (CSV)',
+    exportTitle: 'Rechnungen exportieren',
+    exportHint:
+      'Alle in diesem Zeitraum gestellten Rechnungen als CSV-Datei für Excel oder die Buchhaltung. Entwürfe sind nicht enthalten, stornierte Rechnungen schon.',
+    exportAction: 'Herunterladen',
+    exportRangeInvalid: 'Bitte Beginn und Ende angeben. Das Ende darf nicht vor dem Beginn liegen.',
   },
 
   projects: {
@@ -744,6 +822,7 @@ export const DE = {
       OnHold: 'Pausiert',
       Completed: 'Abgeschlossen',
     },
+    search: 'Kunde oder Angebotsnummer suchen',
   },
 
   inspections: {
@@ -763,6 +842,17 @@ export const DE = {
     rangeThisWeek: 'Diese Woche',
     rangeNextWeek: 'Nächste Woche',
     rangeMonth: 'Nächste 30 Tage',
+    photo: 'Foto',
+    rangeOverdue: 'Überfällig',
+    weekNavigation: 'Woche wählen',
+    previousWeek: 'Vorherige Woche',
+    nextWeek: 'Nächste Woche',
+    everyone: 'Alle Bauleitungen',
+    overdueSince: 'Seit {0} Tagen offen',
+    noneOverdue: 'Keine überfälligen Besichtigungen',
+    noneOverdueBody: 'Jeder vergangene Termin ist abgeschlossen.',
+    noneInRange: 'Keine Termine in diesem Zeitraum',
+    noneInRangeBody: 'Wählen Sie eine andere Woche oder prüfen Sie die überfälligen Termine.',
   },
 
   /** Die sieben Lead-Status (`StateMachine.md` §1.1) — vollständig, sonst Compile-Fehler. */
@@ -809,7 +899,17 @@ export const DE = {
     noRecipient: 'Nicht ermittelt',
     sendingHint:
       'Ein Vorgang kann in „Wird gesendet“ hängen bleiben, wenn ein Versuch abgebrochen wurde. Ein erneuter Versand ist dann der einzige Weg, ihn abzuschließen.',
-    failureDetails: 'Fehlermeldung',
+    failure: {
+      preparation:
+        'Die E-Mail konnte nicht vorbereitet werden. Prüfen Sie die Kontaktdaten des Kunden.',
+      transport: 'Der Mailserver war nicht erreichbar oder hat die Nachricht abgelehnt.',
+      unknown: 'Der Versand ist fehlgeschlagen.',
+    },
+    entity: {
+      Lead: 'Anfrage',
+      Angebot: 'Angebot',
+      Invoice: 'Rechnung',
+    },
   },
 
   /** Benutzerverwaltung (PermissionMatrix.md §8, D117) — nur Verwaltung. */
@@ -821,10 +921,12 @@ export const DE = {
     backUpNow: 'Jetzt sichern',
     running: 'Sicherung läuft …',
     done: 'Sicherung erstellt.',
-    failed: 'Die Sicherung ist fehlgeschlagen. Bitte erneut versuchen.',
     notConfigured: 'Auf diesem Rechner ist kein Sicherungsordner eingerichtet.',
     hint: 'Es werden die letzten 8 Sicherungen aufbewahrt. Eine Sicherung ändert keine Daten.',
     columns: { file: 'Datei', created: 'Erstellt', size: 'Größe' },
+    overdue: 'Die letzte Sicherung ist zu alt oder es gibt noch keine. Bitte jetzt sichern.',
+    notVerified:
+      'Die Sicherung wurde geschrieben, konnte aber nicht geprüft werden. Verlassen Sie sich nicht auf diese Datei und sichern Sie erneut.',
   },
 
   users: {
@@ -869,20 +971,20 @@ export const DE = {
     deactivateBody:
       'Die Person kann sich danach nicht mehr anmelden, und alle Sitzungen werden beendet. Bereits ausgestellte Zugangstoken bleiben bis zu ihrem Ablauf gültig (standardmäßig 15 Minuten). Zugewiesene Arbeit bleibt zugewiesen.',
     openWorkTitle: 'Noch offene Arbeit',
-    openLeads: 'Offene Leads',
+    openLeads: 'Offene Anfragen',
     openInspections: 'Offene Besichtigungen',
     activeAngebote: 'Aktive Angebote',
     openWorkLoading: 'Offene Arbeit wird geladen …',
     openWorkUnavailable: 'Die offene Arbeit konnte nicht geladen werden.',
     deactivated: 'Das Konto wurde gesperrt.',
     remove: 'Löschen',
-    removeTitle: 'Inspektor löschen?',
+    removeTitle: 'Bauleitung löschen?',
     removeBody:
       'Für Mitarbeiter, die das Unternehmen verlassen haben. Die Person kann sich nicht mehr anmelden und verschwindet aus dieser Liste. Ihre bisherigen Besichtigungen und Angebote bleiben mit ihrem Namen erhalten. Ihre E-Mail-Adresse wird wieder frei. Das kann nicht rückgängig gemacht werden.',
     removeBlocked:
-      'Noch nicht möglich: Weisen Sie die offenen Leads und Besichtigungen zuerst einem anderen Inspektor zu.',
-    removedDeleted: 'Der Inspektor wurde gelöscht.',
-    removedHidden: 'Der Inspektor wurde entfernt. Seine bisherigen Besichtigungen und Angebote bleiben erhalten.',
+      'Noch nicht möglich: Weisen Sie die offenen Anfragen und Besichtigungen zuerst einer anderen Bauleitung zu.',
+    removedDeleted: 'Das Konto wurde gelöscht.',
+    removedHidden: 'Das Konto wurde entfernt. Die bisherigen Besichtigungen und Angebote bleiben erhalten.',
     reactivateTitle: 'Konto entsperren?',
     reactivateBody: 'Die Person kann sich danach wieder mit ihrem bisherigen Passwort anmelden.',
     reactivated: 'Das Konto wurde entsperrt.',
@@ -949,7 +1051,6 @@ export const DE = {
     status: 'Status',
     allStatuses: 'Alle Status',
     inspector: 'Bauleitung',
-    allInspectors: 'Alle',
     from: 'Von',
     to: 'Bis',
   },
@@ -983,7 +1084,6 @@ export const DE = {
 
   formats: {
     date: 'dd.MM.yyyy',
-    dateShort: 'dd.MM.',
     dateTime: 'dd.MM.yyyy · HH:mm',
     time: 'HH:mm',
     weekday: 'EEEE, dd.MM.',
@@ -997,7 +1097,104 @@ export const DE = {
   },
 
   a11y: {
-    statusLabel: 'Status',
     loading: 'Inhalt wird geladen',
+  },
+
+  connection: {
+    title: 'Keine Verbindung',
+    body:
+      'Der Server ist gerade nicht erreichbar. Sie sind weiterhin angemeldet. Sobald die Verbindung steht, geht es hier weiter.',
+  },
+
+  unsaved: {
+    title: 'Ungespeicherte Eingaben',
+    body:
+      'Ihre Eingaben auf dieser Seite sind noch nicht gespeichert. Wenn Sie fortfahren, gehen sie verloren.',
+    inDialog: 'Eingaben verwerfen?',
+    keep: 'Weiter bearbeiten',
+    discard: 'Verwerfen',
+  },
+
+  titles: {
+    login: 'Anmelden',
+    cockpit: 'Cockpit',
+    leads: 'Anfragen',
+    inspections: 'Besichtigungen',
+    angebote: 'Angebote',
+    invoices: 'Rechnungen',
+    projects: 'Projekte',
+    catalog: 'Katalog',
+    notifications: 'Benachrichtigungen',
+    users: 'Benutzer',
+    backup: 'Datensicherung',
+    changePassword: 'Passwort ändern',
+    connection: 'Keine Verbindung',
+  },
+
+  receivables: {
+    heading: 'Forderungen',
+    subheading: 'Versendete Rechnungen, die noch nicht bezahlt sind. Entwürfe zählen nicht.',
+    open: 'Offen',
+    notDue: 'Noch nicht fällig',
+    overdue: 'Überfällig',
+    nothingOpen: 'Keine offenen Rechnungen.',
+    issued: '{0} gestellt',
+    paid: '{0} bezahlt',
+    voided: '{0} storniert',
+    drafts: 'Entwürfe ({0})',
+    failed: 'Die Übersicht der Forderungen konnte nicht geladen werden.',
+  },
+
+  timeline: {
+    heading: 'Verlauf',
+    hint: 'Was bisher geschehen ist, das Neueste zuerst.',
+    empty: 'Noch keine Einträge.',
+    showAll: 'Alle {0} Einträge anzeigen',
+    openProject: 'Projekt öffnen',
+    unknown: 'Vorgang geändert',
+    customer: 'Kunde',
+    system: 'Automatisch oder über die Website',
+    actions: {
+      LeadCreated: 'Anfrage eingegangen',
+      LeadContactDetailsUpdated: 'Kontaktdaten geändert',
+      LeadNotesUpdated: 'Notizen geändert',
+      LeadInspectorAssigned: 'Bauleitung zugewiesen',
+      LeadDisqualified: 'Nicht weiterverfolgt',
+      InspectionScheduled: 'Besichtigung geplant',
+      InspectionRescheduled: 'Besichtigung verschoben',
+      InspectionReassigned: 'Besichtigung neu zugewiesen',
+      InspectionDone: 'Besichtigung abgeschlossen',
+      InspectionReopened: 'Besichtigung wieder geöffnet',
+      AngebotCreated: 'Angebot begonnen',
+      AngebotEditedByAdmin: 'Angebot von der Verwaltung bearbeitet',
+      AngebotSubmittedForReview: 'Angebot zur Prüfung eingereicht',
+      AngebotReturnedForCorrection: 'Angebot zur Korrektur geöffnet',
+      AngebotChangesRequested: 'Änderungen angefordert für Angebot',
+      AngebotApproved: 'Angebot freigegeben',
+      AngebotSent: 'Angebot an den Kunden gesendet',
+      AngebotLinkReissued: 'Neuer Kundenlink für Angebot',
+      AngebotRevised: 'Neue Fassung erstellt für Angebot',
+      AngebotCustomerApproved: 'Angebot vom Kunden angenommen',
+      AngebotCustomerRejected: 'Angebot vom Kunden abgelehnt',
+      ProjectCreated: 'Projekt angelegt',
+      ProjectPutOnHold: 'Projekt pausiert',
+      ProjectResumed: 'Projekt fortgesetzt',
+      ProjectCompleted: 'Projekt abgeschlossen',
+      CustomerAddressCorrected: 'Rechnungsanschrift geändert',
+      InvoiceCreated: 'Rechnung angelegt:',
+      InvoiceSent: 'Rechnung gesendet:',
+      InvoicePaid: 'Rechnung bezahlt:',
+      InvoiceVoided: 'Rechnung storniert:',
+    },
+  },
+
+  search: {
+    title: 'Suche',
+    hint: 'Kunden, Angebote, Projekte und Rechnungen auf einmal durchsuchen.',
+    label: 'Name, Telefon, Adresse oder Nummer',
+    shortcut: 'Strg K',
+    tooShort: 'Bitte mindestens {0} Zeichen eingeben.',
+    nothing: 'Nichts gefunden zu „{0}“.',
+    showAll: 'Alle {0} anzeigen',
   },
 } as const;

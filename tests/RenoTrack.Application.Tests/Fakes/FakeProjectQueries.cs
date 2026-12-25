@@ -19,23 +19,44 @@ public sealed class FakeProjectQueries : IProjectQueries
 
     public void Seed(ProjectInvoiceBalanceDto balance) => _balances[balance.ProjectId] = balance;
 
-    public Task<ProjectDetailDto?> GetByIdAsync(int id, CancellationToken cancellationToken) =>
-        Task.FromResult(_projects.GetValueOrDefault(id));
+    public Task<ProjectDetailDto?> GetByIdAsync(int id, DateTime today, CancellationToken cancellationToken)
+    {
+        TodayCalls.Add(today);
+        return Task.FromResult(_projects.GetValueOrDefault(id));
+    }
+
+    public List<DateTime> TodayCalls { get; } = [];
+
+    public List<string?> SearchTerms { get; } = [];
 
     public Task<ProjectInvoiceBalanceDto?> GetInvoiceBalanceAsync(int projectId, CancellationToken cancellationToken) =>
         Task.FromResult(_balances.GetValueOrDefault(projectId));
-/// <summary>Records the list call's filter and paging, and returns a canned page.</summary>
+
+    /// <summary>Records the list call's filter and paging, and returns a canned page.</summary>
     public List<(ProjectStatus? Status, int Page, int PageSize)> PagedCalls { get; } = [];
+
+    public List<int?> PagedScopes { get; } = [];
+
+    /// <summary>The Lead behind each Project, by Project id.</summary>
+    public Dictionary<int, int> LeadIds { get; } = [];
+
+    public Task<int?> GetLeadIdAsync(int projectId, CancellationToken cancellationToken) =>
+        Task.FromResult<int?>(LeadIds.TryGetValue(projectId, out var leadId) ? leadId : null);
 
     public PagedResult<ProjectListItemDto> PagedResult { get; set; } = new([], 1, 25, 0);
 
     public Task<PagedResult<ProjectListItemDto>> GetPagedAsync(
         ProjectStatus? status,
+        string? searchTerm,
+        int? leadId,
+        int? requestingInspectorId,
         int page,
         int pageSize,
         CancellationToken cancellationToken)
     {
         PagedCalls.Add((status, page, pageSize));
+        SearchTerms.Add(searchTerm);
+        PagedScopes.Add(requestingInspectorId);
         return Task.FromResult(PagedResult);
     }
 }

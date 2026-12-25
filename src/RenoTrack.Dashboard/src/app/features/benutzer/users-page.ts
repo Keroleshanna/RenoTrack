@@ -7,16 +7,20 @@ import {
   signal,
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Observable } from 'rxjs';
 
-import { InspectorOpenWorkDto, StaffAccountDto } from '../../core/api/contracts';
+import { StaffAccountDto } from '../../core/api/contracts';
+import { ErrorMessages } from '../../core/api/error-messages';
 import { RenoTrackApi } from '../../core/api/renotrack-api';
 import { Auth } from '../../core/auth/auth';
 import { I18n } from '../../core/i18n/i18n';
 import { Dialog } from '../../shared/ui/dialog';
 import { Notifier } from '../../shared/ui/notifier';
 import { WorkspaceChrome } from '../workspaces/workspace-chrome';
-import { generateTemporaryPassword, staffAccountErrorKey } from './staff-passwords';
+import { CreateInspectorDialog } from './create-inspector-dialog';
+import { OpenWork, OpenWorkState } from './open-work';
+import { ResetPasswordDialog } from './reset-password-dialog';
+import { staffAccountErrorKey } from './staff-passwords';
 import {
   StaffAccountCapabilities,
   canManageStaffAccounts,
@@ -47,7 +51,7 @@ type LoadState = 'loading' | 'error' | 'ready';
 @Component({
   selector: 'app-users-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, ReactiveFormsModule, Dialog, WorkspaceChrome],
+  imports: [CreateInspectorDialog, DatePipe, Dialog, OpenWork, ResetPasswordDialog, WorkspaceChrome],
   template: `
     <app-workspace-chrome
       [title]="t().users.title"
@@ -55,7 +59,8 @@ type LoadState = 'loading' | 'error' | 'ready';
       [headlineLabel]="t().users.count"
       [headlineValue]="accounts().length.toString()"
       [state]="chromeState()"
-      [errorMessage]="t().errors.server"
+      [errorMessage]="loadError()"
+      [paged]="false"
       (reload)="load()"
     >
       @if (canManage()) {
@@ -63,14 +68,14 @@ type LoadState = 'loading' | 'error' | 'ready';
           chromeActions
           type="button"
           class="rt-button rt-button--primary"
-          (click)="openCreate()"
+          (click)="createDialog.open()"
         >
           {{ t().users.newInspector }}
         </button>
       }
 
       <div class="rt-table-wrap">
-        <table class="rt-table">
+        <table class="rt-table rt-table--cards">
           <thead>
             <tr>
               <th>{{ t().users.columns.name }}</th>
@@ -87,8 +92,8 @@ type LoadState = 'loading' | 'error' | 'ready';
                   <span class="rt-table__primary">{{ row.account.name }}</span>
                   <span class="rt-table__secondary">{{ row.account.email }}</span>
                 </td>
-                <td>{{ t().users.role[row.account.role] }}</td>
-                <td>
+                <td [attr.data-label]="t().users.columns.role">{{ t().users.role[row.account.role] }}</td>
+                <td [attr.data-label]="t().users.columns.status">
                   <span class="rt-table__primary">
                     {{ row.account.isActive ? t().users.active : t().users.inactive }}
                   </span>
@@ -96,13 +101,13 @@ type LoadState = 'loading' | 'error' | 'ready';
                     <span class="rt-table__secondary">{{ t().users.mustChange }}</span>
                   }
                 </td>
-                <td class="rt-numeric">
+                <td class="rt-numeric" [attr.data-label]="t().users.columns.created">
                   {{ row.account.createdAt | date: t().formats.date : undefined : locale() }}
                 </td>
                 <td>
                   <div class="actions">
                     @if (row.caps.canResetPassword) {
-                      <button type="button" class="rt-button rt-button--small" (click)="openReset(row.account)">
+                      <button type="button" class="rt-button rt-button--small" (click)="resetDialog.open(row.account)">
                         {{ t().users.resetPassword }}
                       </button>
                     }
@@ -133,59 +138,7 @@ type LoadState = 'loading' | 'error' | 'ready';
       </div>
     </app-workspace-chrome>
 
-    <!-- Create: the role is the endpoint's, so the form has no role field at all. -->
-    <app-dialog
-      [open]="createOpen()"
-      [heading]="t().users.createTitle"
-      [description]="t().users.createBody"
-      (closed)="closeCreate()"
-    >
-      <form [formGroup]="createForm" novalidate>
-        <div class="rt-field">
-          <label class="rt-field__label" for="user-name">{{ t().users.name }}</label>
-          <input id="user-name" type="text" class="rt-input" formControlName="name" autocomplete="off" />
-          @if (createForm.controls.name.touched && createForm.controls.name.invalid) {
-            <span class="rt-field__error">{{ t().users.required }}</span>
-          }
-        </div>
-        <div class="rt-field">
-          <label class="rt-field__label" for="user-email">{{ t().users.email }}</label>
-          <input id="user-email" type="email" class="rt-input" formControlName="email" autocomplete="off" />
-          @if (createForm.controls.email.touched && createForm.controls.email.invalid) {
-            <span class="rt-field__error">{{ t().users.required }}</span>
-          }
-        </div>
-        <div class="rt-field">
-          <label class="rt-field__label" for="user-password">{{ t().users.temporaryPassword }}</label>
-          <div class="password">
-            <input
-              id="user-password"
-              type="text"
-              class="rt-input password__value"
-              formControlName="temporaryPassword"
-              autocomplete="off"
-              spellcheck="false"
-              aria-describedby="user-password-hint"
-            />
-            <button type="button" class="rt-button rt-button--small" (click)="regenerate(createForm.controls.temporaryPassword)">
-              {{ t().users.generate }}
-            </button>
-          </div>
-          <span id="user-password-hint" class="rt-caption">{{ t().users.policy }} {{ t().users.passwordHandover }}</span>
-        </div>
-      </form>
-
-      @if (dialogError(); as key) {
-        <p class="dialog-error" role="alert">{{ t().users.errors[key] }}</p>
-      }
-
-      <ng-container dialogActions>
-        <button type="button" class="rt-button" (click)="closeCreate()">{{ t().actions.cancel }}</button>
-        <button type="button" class="rt-button rt-button--primary" [disabled]="busy()" (click)="create()">
-          {{ t().actions.create }}
-        </button>
-      </ng-container>
-    </app-dialog>
+    <app-create-inspector-dialog #createDialog (changed)="load()" />
 
     <!-- Deactivate: confirmed with the open work, because assigned work stays assigned (D83). -->
     <app-dialog
@@ -195,29 +148,7 @@ type LoadState = 'loading' | 'error' | 'ready';
       (closed)="deactivateOpen.set(false)"
     >
       <p class="rt-body">{{ target()?.name }} · {{ target()?.email }}</p>
-      <div class="open-work" aria-live="polite">
-        <p class="rt-label">{{ t().users.openWorkTitle }}</p>
-        @switch (openWorkState()) {
-          @case ('loading') {
-            <p class="rt-caption">{{ t().users.openWorkLoading }}</p>
-          }
-          @case ('error') {
-            <p class="rt-caption">{{ t().users.openWorkUnavailable }}</p>
-          }
-          @case ('ready') {
-            @if (openWork(); as work) {
-              <dl class="open-work__list">
-                <dt>{{ t().users.openLeads }}</dt>
-                <dd>{{ work.openLeads }}</dd>
-                <dt>{{ t().users.openInspections }}</dt>
-                <dd>{{ work.openInspections }}</dd>
-                <dt>{{ t().users.activeAngebote }}</dt>
-                <dd>{{ work.activeAngebote }}</dd>
-              </dl>
-            }
-          }
-        }
-      </div>
+      <app-open-work [work]="openWork()" [withAngebote]="true" />
 
       <ng-container dialogActions>
         <button type="button" class="rt-button" (click)="deactivateOpen.set(false)">{{ t().actions.cancel }}</button>
@@ -235,27 +166,7 @@ type LoadState = 'loading' | 'error' | 'ready';
       (closed)="removeOpen.set(false)"
     >
       <p class="rt-body">{{ target()?.name }} · {{ target()?.email }}</p>
-      <div class="open-work" aria-live="polite">
-        <p class="rt-label">{{ t().users.openWorkTitle }}</p>
-        @switch (openWorkState()) {
-          @case ('loading') {
-            <p class="rt-caption">{{ t().users.openWorkLoading }}</p>
-          }
-          @case ('error') {
-            <p class="rt-caption">{{ t().users.openWorkUnavailable }}</p>
-          }
-          @case ('ready') {
-            @if (openWork(); as work) {
-              <dl class="open-work__list">
-                <dt>{{ t().users.openLeads }}</dt>
-                <dd>{{ work.openLeads }}</dd>
-                <dt>{{ t().users.openInspections }}</dt>
-                <dd>{{ work.openInspections }}</dd>
-              </dl>
-            }
-          }
-        }
-      </div>
+      <app-open-work [work]="openWork()" />
       @if (removeBlocked()) {
         <p class="dialog-error" role="alert">{{ t().users.removeBlocked }}</p>
       }
@@ -289,45 +200,7 @@ type LoadState = 'loading' | 'error' | 'ready';
       </ng-container>
     </app-dialog>
 
-    <app-dialog
-      [open]="resetOpen()"
-      [heading]="t().users.resetTitle"
-      [description]="t().users.resetBody"
-      (closed)="closeReset()"
-    >
-      <p class="rt-body">{{ target()?.name }} · {{ target()?.email }}</p>
-      <form [formGroup]="resetForm" novalidate>
-        <div class="rt-field">
-          <label class="rt-field__label" for="reset-password">{{ t().users.temporaryPassword }}</label>
-          <div class="password">
-            <input
-              id="reset-password"
-              type="text"
-              class="rt-input password__value"
-              formControlName="temporaryPassword"
-              autocomplete="off"
-              spellcheck="false"
-              aria-describedby="reset-password-hint"
-            />
-            <button type="button" class="rt-button rt-button--small" (click)="regenerate(resetForm.controls.temporaryPassword)">
-              {{ t().users.generate }}
-            </button>
-          </div>
-          <span id="reset-password-hint" class="rt-caption">{{ t().users.policy }} {{ t().users.passwordHandover }}</span>
-        </div>
-      </form>
-
-      @if (dialogError(); as key) {
-        <p class="dialog-error" role="alert">{{ t().users.errors[key] }}</p>
-      }
-
-      <ng-container dialogActions>
-        <button type="button" class="rt-button" (click)="closeReset()">{{ t().actions.cancel }}</button>
-        <button type="button" class="rt-button rt-button--danger" [disabled]="busy()" (click)="reset()">
-          {{ t().users.resetPassword }}
-        </button>
-      </ng-container>
-    </app-dialog>
+    <app-reset-password-dialog #resetDialog (changed)="load()" />
   `,
   styles: `
     .actions {
@@ -336,29 +209,6 @@ type LoadState = 'loading' | 'error' | 'ready';
       gap: var(--rt-space-2);
       justify-content: flex-end;
       align-items: center;
-    }
-    .password {
-      display: flex;
-      gap: var(--rt-space-2);
-      align-items: center;
-    }
-    .password__value {
-      flex: 1;
-      min-width: 0;
-      font-family: var(--rt-font-mono, ui-monospace, monospace);
-      letter-spacing: 0.04em;
-    }
-    .open-work__list {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      gap: var(--rt-space-1) var(--rt-space-4);
-      margin: var(--rt-space-2) 0 0;
-    }
-    .open-work__list dd {
-      margin: 0;
-      text-align: right;
-      font-variant-numeric: tabular-nums;
-      font-weight: 600;
     }
     .dialog-error {
       margin: 0;
@@ -376,6 +226,9 @@ export class UsersPage {
   private readonly auth = inject(Auth);
   private readonly notifier = inject(Notifier);
   private readonly i18n = inject(I18n);
+  private readonly errors = inject(ErrorMessages);
+
+  protected readonly loadError = signal('');
 
   protected readonly t = this.i18n.t;
   protected readonly locale = this.i18n.locale;
@@ -384,22 +237,18 @@ export class UsersPage {
   protected readonly accounts = signal<readonly StaffAccountDto[]>([]);
 
   protected readonly busy = signal(false);
-  protected readonly dialogError = signal<ReturnType<typeof staffAccountErrorKey> | null>(null);
 
-  protected readonly createOpen = signal(false);
   protected readonly deactivateOpen = signal(false);
   protected readonly reactivateOpen = signal(false);
-  protected readonly resetOpen = signal(false);
   protected readonly removeOpen = signal(false);
 
   protected readonly target = signal<StaffAccountDto | null>(null);
-  protected readonly openWork = signal<InspectorOpenWorkDto | null>(null);
-  protected readonly openWorkState = signal<LoadState>('loading');
+  protected readonly openWork = signal<OpenWorkState>(null);
 
   /** Open Leads or site visits must be handed over first; the server refuses the same (409). */
   protected readonly removeBlocked = computed(() => {
     const work = this.openWork();
-    return this.openWorkState() === 'ready' && !!work && (work.openLeads > 0 || work.openInspections > 0);
+    return !!work && work !== 'unavailable' && (work.openLeads > 0 || work.openInspections > 0);
   });
 
   protected readonly canManage = computed(() => canManageStaffAccounts(this.auth.role()));
@@ -421,25 +270,6 @@ export class UsersPage {
     return this.accounts().length ? ('ready' as const) : ('empty' as const);
   });
 
-  protected readonly createForm = new FormGroup({
-    name: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
-    email: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.required, Validators.email],
-    }),
-    temporaryPassword: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.required],
-    }),
-  });
-
-  protected readonly resetForm = new FormGroup({
-    temporaryPassword: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.required],
-    }),
-  });
-
   constructor() {
     this.load();
   }
@@ -451,58 +281,9 @@ export class UsersPage {
         this.accounts.set(accounts);
         this.state.set('ready');
       },
-      error: () => this.state.set('error'),
-    });
-  }
-
-  protected regenerate(control: FormControl<string>): void {
-    control.setValue(generateTemporaryPassword());
-  }
-
-  // ---- Create ---------------------------------------------------------------------------------
-
-  protected openCreate(): void {
-    this.dialogError.set(null);
-    this.createForm.reset({ name: '', email: '', temporaryPassword: generateTemporaryPassword() });
-    this.createOpen.set(true);
-  }
-
-  protected closeCreate(): void {
-    this.createOpen.set(false);
-    // The temporary password is forgotten as soon as the dialog closes.
-    this.createForm.reset();
-    this.dialogError.set(null);
-  }
-
-  protected create(): void {
-    if (this.createForm.invalid || this.busy()) {
-      this.createForm.markAllAsTouched();
-      return;
-    }
-
-    this.busy.set(true);
-    this.dialogError.set(null);
-    const { name, email, temporaryPassword } = this.createForm.getRawValue();
-
-    this.api.createInspectorAccount({ name, email, temporaryPassword }).subscribe({
-      next: () => {
-        this.busy.set(false);
-        this.closeCreate();
-        this.notifier.success(this.t().users.created);
-        this.load();
-      },
-      // Stays open on a refusal the Admin can fix (a taken address, a refused password) — the
-      // fields are theirs to correct. Anything else closes, because a retry would meet it again.
       error: (error: unknown) => {
-        this.busy.set(false);
-        const key = staffAccountErrorKey(error, 'create');
-        if (key === 'duplicate' || key === 'policy' || key === 'email') {
-          this.dialogError.set(key);
-          return;
-        }
-        this.closeCreate();
-        this.notifier.error(this.t().users.errors[key]);
-        this.load();
+        this.loadError.set(this.errors.for(error));
+        this.state.set('error');
       },
     });
   }
@@ -510,63 +291,29 @@ export class UsersPage {
   // ---- Deactivate / reactivate ----------------------------------------------------------------
 
   protected openDeactivate(account: StaffAccountDto): void {
-    this.target.set(account);
-    this.openWork.set(null);
-    this.openWorkState.set('loading');
     this.deactivateOpen.set(true);
-
-    this.api.inspectorOpenWork(account.id).subscribe({
-      next: (work) => {
-        this.openWork.set(work);
-        this.openWorkState.set('ready');
-      },
-      // Not a reason to refuse the action: the counts inform the decision, they do not gate it.
-      error: () => this.openWorkState.set('error'),
-    });
+    this.readOpenWork(account);
   }
 
   protected deactivate(): void {
     const account = this.target();
-    if (!account || this.busy()) {
-      return;
+    if (account) {
+      this.run(this.deactivateOpen, this.api.deactivateStaffAccount(account.id), () => this.t().users.deactivated);
     }
-    this.busy.set(true);
-    this.api.deactivateStaffAccount(account.id).subscribe({
-      next: () => this.finish(this.deactivateOpen, this.t().users.deactivated),
-      error: (error: unknown) => this.refuse(this.deactivateOpen, error),
-    });
   }
 
   protected openRemove(account: StaffAccountDto): void {
-    this.target.set(account);
-    this.openWork.set(null);
-    this.openWorkState.set('loading');
     this.removeOpen.set(true);
-
-    this.api.inspectorOpenWork(account.id).subscribe({
-      next: (work) => {
-        this.openWork.set(work);
-        this.openWorkState.set('ready');
-      },
-      // The server checks again anyway; unknown counts do not block the attempt.
-      error: () => this.openWorkState.set('error'),
-    });
+    this.readOpenWork(account);
   }
 
   protected remove(): void {
     const account = this.target();
-    if (!account || this.busy() || this.removeBlocked()) {
-      return;
+    if (account && !this.removeBlocked()) {
+      this.run(this.removeOpen, this.api.removeStaffAccount(account.id), ({ deleted }) =>
+        deleted ? this.t().users.removedDeleted : this.t().users.removedHidden,
+      );
     }
-    this.busy.set(true);
-    this.api.removeStaffAccount(account.id).subscribe({
-      next: (result) =>
-        this.finish(
-          this.removeOpen,
-          result.deleted ? this.t().users.removedDeleted : this.t().users.removedHidden,
-        ),
-      error: (error: unknown) => this.refuse(this.removeOpen, error),
-    });
   }
 
   protected openReactivate(account: StaffAccountDto): void {
@@ -576,80 +323,46 @@ export class UsersPage {
 
   protected reactivate(): void {
     const account = this.target();
-    if (!account || this.busy()) {
-      return;
+    if (account) {
+      this.run(this.reactivateOpen, this.api.reactivateStaffAccount(account.id), () => this.t().users.reactivated);
     }
-    this.busy.set(true);
-    this.api.reactivateStaffAccount(account.id).subscribe({
-      next: () => this.finish(this.reactivateOpen, this.t().users.reactivated),
-      error: (error: unknown) => this.refuse(this.reactivateOpen, error),
-    });
-  }
-
-  // ---- Reset ----------------------------------------------------------------------------------
-
-  protected openReset(account: StaffAccountDto): void {
-    this.target.set(account);
-    this.dialogError.set(null);
-    this.resetForm.reset({ temporaryPassword: generateTemporaryPassword() });
-    this.resetOpen.set(true);
-  }
-
-  protected closeReset(): void {
-    this.resetOpen.set(false);
-    this.resetForm.reset();
-    this.dialogError.set(null);
-  }
-
-  protected reset(): void {
-    const account = this.target();
-    if (!account || this.busy()) {
-      return;
-    }
-    if (this.resetForm.invalid) {
-      this.resetForm.markAllAsTouched();
-      return;
-    }
-
-    this.busy.set(true);
-    this.dialogError.set(null);
-    const { temporaryPassword } = this.resetForm.getRawValue();
-
-    this.api.resetStaffPassword(account.id, { temporaryPassword }).subscribe({
-      next: () => {
-        this.busy.set(false);
-        this.closeReset();
-        this.notifier.success(this.t().users.resetDone);
-        this.load();
-      },
-      error: (error: unknown) => {
-        this.busy.set(false);
-        const key = staffAccountErrorKey(error, 'other');
-        if (key === 'policy') {
-          this.dialogError.set(key);
-          return;
-        }
-        this.closeReset();
-        this.notifier.error(this.t().users.errors[key]);
-        this.load();
-      },
-    });
   }
 
   // ---- Shared ---------------------------------------------------------------------------------
 
-  private finish(open: WritableSignal<boolean>, message: string): void {
-    this.busy.set(false);
-    open.set(false);
-    this.notifier.success(message);
-    this.load();
+  /** Failing to read it is no reason to refuse the action: the counts inform, and the server decides. */
+  private readOpenWork(account: StaffAccountDto): void {
+    this.target.set(account);
+    this.openWork.set(null);
+    this.api.inspectorOpenWork(account.id).subscribe({
+      next: (work) => this.openWork.set(work),
+      error: () => this.openWork.set('unavailable'),
+    });
   }
 
-  /** A refusal closes the dialog and re-reads: the account moved on since the list was read. */
-  private refuse(open: WritableSignal<boolean>, error: unknown): void {
-    this.busy.set(false);
-    open.set(false);
-    this.notifier.error(this.t().users.errors[staffAccountErrorKey(error, 'other')]);
-    this.load();
+  /**
+   * One confirmed action. The dialog closes and the list is read again either way: after a refusal the
+   * account has moved on since the list was read.
+   */
+  private run<T>(open: WritableSignal<boolean>, action: Observable<T>, done: (result: T) => string): void {
+    if (this.busy()) {
+      return;
+    }
+    this.busy.set(true);
+    const close = (): void => {
+      this.busy.set(false);
+      open.set(false);
+      this.load();
+    };
+    action.subscribe({
+      next: (result) => {
+        close();
+        this.notifier.success(done(result));
+      },
+      error: (error: unknown) => {
+        close();
+        this.notifier.error(this.t().users.errors[staffAccountErrorKey(error, 'other')]);
+      },
+    });
   }
 }

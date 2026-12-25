@@ -1,6 +1,11 @@
 import { LeadStatusDto } from '../../core/api/contracts';
 import { Role } from '../../core/auth/auth';
 
+/** `PermissionMatrix.md` §1: notes are the office's to edit (D143). An Inspector's belong to the visit. */
+export function canEditLeadNotes(role: Role | null): boolean {
+  return role === 'admin';
+}
+
 /** Before an Angebot exists. Afterwards the Angebot decides the Lead's outcome (BR-16). */
 const DISQUALIFIABLE: readonly LeadStatusDto[] = ['New', 'InspectionScheduled', 'InspectionDone'];
 

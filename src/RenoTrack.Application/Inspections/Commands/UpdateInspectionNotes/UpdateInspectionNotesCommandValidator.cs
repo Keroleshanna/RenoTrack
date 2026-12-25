@@ -1,3 +1,6 @@
+using RenoTrack.Domain.ValueObjects;
+using RenoTrack.Domain.Entities;
+using RenoTrack.Application.Common;
 using FluentValidation;
 
 namespace RenoTrack.Application.Inspections.Commands.UpdateInspectionNotes;
@@ -9,5 +12,6 @@ public sealed class UpdateInspectionNotesCommandValidator : AbstractValidator<Up
     {
         RuleFor(c => c.InspectionId).GreaterThan(0);
         RuleFor(c => c.UpdatedByInspectorId).GreaterThan(0);
+        RuleFor(c => c.Notes).MaximumLength(Inspection.MaxNotesLength);
     }
 }

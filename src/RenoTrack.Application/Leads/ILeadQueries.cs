@@ -40,6 +40,7 @@ public interface ILeadQueries
         int? assignedInspectorId,
         DateTime? createdFrom,
         DateTime? createdTo,
+        string? searchTerm,
         int page,
         int pageSize,
         CancellationToken cancellationToken);

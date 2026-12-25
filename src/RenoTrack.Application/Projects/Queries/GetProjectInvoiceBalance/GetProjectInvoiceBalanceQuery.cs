@@ -8,16 +8,11 @@ namespace RenoTrack.Application.Projects.Queries.GetProjectInvoiceBalance;
 /// <summary>
 /// BR-3's running total for one Project (Sequence Diagram §8, Wireframes E1/E2): what was agreed,
 /// what has been invoiced so far, and the difference.
-///
-/// <para>
-/// <b>No <c>RequestingInspectorId</c>.</b> `PermissionMatrix.md` §5 grants this Admin <c>F</c> /
-/// Inspector <c>R</c> — read-only but **unscoped**, the same grant as the Project detail read. A
-/// scope parameter would invent a per-Inspector restriction the matrix does not state, and a
-/// reflection test pins the single-parameter shape so reintroducing one would be a visible
-/// signature change reviewed against §5, not a predicate quietly added to a <c>WHERE</c> clause.
-/// </para>
 /// </summary>
-public sealed record GetProjectInvoiceBalanceQuery(int ProjectId);
+/// <param name="RequestingInspectorId">
+/// <c>null</c> for an Admin. An Inspector reads only Projects of Leads assigned to them (<b>D150</b>).
+/// </param>
+public sealed record GetProjectInvoiceBalanceQuery(int ProjectId, int? RequestingInspectorId);
 
 public sealed class GetProjectInvoiceBalanceQueryValidator : AbstractValidator<GetProjectInvoiceBalanceQuery>
 {
@@ -41,13 +36,20 @@ public sealed class GetProjectInvoiceBalanceQueryValidator : AbstractValidator<G
 /// </summary>
 public sealed class GetProjectInvoiceBalanceQueryHandler(
     IValidator<GetProjectInvoiceBalanceQuery> validator,
-    IProjectQueries projectQueries) : IQueryHandler<GetProjectInvoiceBalanceQuery, ProjectInvoiceBalanceDto>
+    IProjectQueries projectQueries,
+    ProjectAccess projectAccess) : IQueryHandler<GetProjectInvoiceBalanceQuery, ProjectInvoiceBalanceDto>
 {
     public async Task<ProjectInvoiceBalanceDto> HandleAsync(
         GetProjectInvoiceBalanceQuery query,
         CancellationToken cancellationToken)
     {
         await validator.ValidateAndThrowAsync(query, cancellationToken);
+
+        // Null means Admin, who may read every Project (D150).
+        if (query.RequestingInspectorId is { } inspectorId)
+        {
+            await projectAccess.EnsureReadableByAsync(query.ProjectId, inspectorId, cancellationToken);
+        }
 
         return await projectQueries.GetInvoiceBalanceAsync(query.ProjectId, cancellationToken)
             ?? throw new NotFoundException(nameof(Domain.Entities.Project), query.ProjectId);

@@ -132,6 +132,8 @@ export class Notifier {
     }
     .notice__close {
       flex: none;
+      min-width: 28px;
+      min-height: 28px;
       background: transparent;
       border: 0;
       color: inherit;
@@ -144,11 +146,16 @@ export class Notifier {
     .notice__close:hover {
       opacity: 1;
     }
+    /* Above the navigation at the foot of the screen, which must stay usable. */
+    @media (max-width: 899px) {
+      .notices {
+        bottom: calc(var(--rt-tabbar-height) + env(safe-area-inset-bottom) + var(--rt-space-3));
+      }
+    }
     @media (max-width: 599px) {
       .notices {
         right: var(--rt-space-4);
         left: var(--rt-space-4);
-        bottom: var(--rt-space-4);
         max-width: none;
       }
     }

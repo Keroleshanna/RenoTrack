@@ -29,8 +29,6 @@ export interface FunnelRow {
   readonly value: string | null;
   /** 0–1, relative to the widest stage. */
   readonly share: number;
-  /** Carried over from the previous stage, already formatted, or null for the first. */
-  readonly conversion: string | null;
 }
 
 /**
@@ -39,8 +37,9 @@ export interface FunnelRow {
  * **This is what replaces a Kanban on the Dashboard**, and the swap is the point rather than a style
  * preference. A Kanban is an *inventory* view — it answers "which item is where", a working question
  * that belongs in the Leads workspace. A funnel answers "where does the business lose momentum",
- * which is the management question, and it can carry money and conversion per stage, which a column
- * of cards cannot.
+ * which is the management question, and it can carry the money waiting at a stage, which a column of
+ * cards cannot. It shows where enquiries stand now, so it prints no rate between two stages: those are
+ * different enquiries.
  *
  * Bars scale to the widest stage, so the narrowing is visible even when every stage is small.
  */
@@ -63,9 +62,6 @@ export interface FunnelRow {
           <div class="stage__bar" aria-hidden="true">
             <div class="stage__fill" [style.width.%]="row.share * 100"></div>
           </div>
-          @if (row.conversion) {
-            <span class="stage__conversion">{{ row.conversion }}</span>
-          }
         </li>
       }
     </ol>
@@ -114,14 +110,6 @@ export interface FunnelRow {
       height: 100%;
       border-radius: var(--rt-radius-pill);
       background: linear-gradient(90deg, var(--rt-chart-1) 0%, var(--rt-chart-1-soft) 100%);
-    }
-    .stage__conversion {
-      display: block;
-      margin-top: 4px;
-      font-size: 11.5px;
-      font-weight: 650;
-      color: var(--rt-text-muted);
-      font-variant-numeric: tabular-nums;
     }
   `,
 })

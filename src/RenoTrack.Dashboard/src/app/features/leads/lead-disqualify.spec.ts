@@ -37,8 +37,11 @@ describe('Lead detail — stop pursuing an enquiry (D120)', () => {
     };
     http.expectOne('/api/v1/leads/1').flush(lead);
     http.expectOne('/api/v1/leads/1/angebote').flush([]);
-    http.expectOne((request) => request.url === '/api/v1/users').flush([]);
+    http.expectOne('/api/v1/leads/1/inspections').flush([]);
+    // Read once: names do not change with the enquiry.
+    http.match((request) => request.url === '/api/v1/users').forEach((request) => request.flush([]));
     fixture.detectChanges();
+    http.expectOne('/api/v1/leads/1/timeline').flush([]);
   }
 
   function render(role: Role, status: LeadStatusDto): void {

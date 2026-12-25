@@ -1,27 +1,32 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { CurrencyPipe, DatePipe } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { forkJoin, of } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { catchError, forkJoin, of, switchMap } from 'rxjs';
 
-import { ApiError } from '../../core/api/api-error';
 import {
   AngebotHeaderDto,
+  InspectionDetailDto,
   LEAD_DISQUALIFICATION_REASONS,
   LeadDisqualificationReasonDto,
   LeadDto,
   UserSummaryDto,
 } from '../../core/api/contracts';
+import { ErrorMessages } from '../../core/api/error-messages';
 import { RenoTrackApi } from '../../core/api/renotrack-api';
 import { Auth } from '../../core/auth/auth';
+import { isPast } from '../../core/format/calendar';
 import { I18n } from '../../core/i18n/i18n';
+import { ActionRunner } from '../../shared/ui/action-runner';
 import { ContactActions } from '../../shared/ui/contact-actions';
 import { Dialog } from '../../shared/ui/dialog';
-import { Notifier } from '../../shared/ui/notifier';
 import { ErrorState, Skeleton } from '../../shared/ui/state-panels';
 import { StatusChip } from '../../shared/ui/status-chip';
-import { canDisqualifyLead } from './lead-capabilities';
+import { canDisqualifyLead, canEditLeadNotes } from './lead-capabilities';
+import { LeadAngebote } from './lead-angebote';
+import { LeadProjects } from './lead-projects';
+import { LeadTimeline } from './lead-timeline';
+import { LeadVisits } from './lead-visits';
 
 /**
  * Wireframe **C1** — one enquiry, the two actions that move it forward, and the one that ends it.
@@ -37,33 +42,36 @@ import { canDisqualifyLead } from './lead-capabilities';
  *   refusal is reported rather than pre-empted.
  * - **Stop pursuing it** (Admin, BR-16, D120). Final, so it is confirmed first and needs a reason.
  *
- * **The Activity Timeline C1 also draws is deliberately absent.** `GET /api/v1/audit-logs` does not
- * exist — `PermissionMatrix.md` §8 assigns the Audit Log screen to Admin and `PROJECT_ROADMAP.md`
- * puts it in Phase 15. Rendering a timeline would mean inventing a read endpoint, and faking one from
- * the Lead's own fields would be a fabricated history. The Angebot history below is real data.
+ * **This is the customer's file.** Visits, quotes, the project and the history of all of them are on this
+ * page, each loaded on its own, so one that fails costs its own panel (D139).
  */
 @Component({
   selector: 'app-lead-detail-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    CurrencyPipe,
     DatePipe,
     ReactiveFormsModule,
     RouterLink,
     ContactActions,
     Dialog,
     ErrorState,
+    LeadAngebote,
+    LeadProjects,
+    LeadTimeline,
+    LeadVisits,
     Skeleton,
     StatusChip,
   ],
+  providers: [ActionRunner],
   templateUrl: './lead-detail-page.html',
   styleUrl: './lead-detail-page.scss',
 })
 export class LeadDetailPage {
   private readonly api = inject(RenoTrackApi);
+  private readonly actions = inject(ActionRunner);
+  private readonly errors = inject(ErrorMessages);
   private readonly auth = inject(Auth);
   private readonly i18n = inject(I18n);
-  private readonly notifier = inject(Notifier);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
@@ -73,14 +81,19 @@ export class LeadDetailPage {
   protected readonly id = Number(this.route.snapshot.paramMap.get('id'));
 
   protected readonly lead = signal<LeadDto | null>(null);
-  protected readonly angebote = signal<readonly AngebotHeaderDto[]>([]);
+  /** Null when they could not be read: "no quotes" and "no visits" are claims. */
+  protected readonly angebote = signal<readonly AngebotHeaderDto[] | null>([]);
+  protected readonly visits = signal<readonly InspectionDetailDto[] | null>([]);
   protected readonly inspectors = signal<readonly UserSummaryDto[]>([]);
   protected readonly loadState = signal<'loading' | 'ready' | 'error'>('loading');
   protected readonly loadError = signal('');
-  protected readonly busy = signal(false);
+  protected readonly busy = this.actions.busy;
 
   protected readonly scheduleOpen = signal(false);
+  /** Set once a visit in the past has been pointed out, so the next press means it. */
+  protected readonly pastConfirmed = signal(false);
   protected readonly editContactOpen = signal(false);
+  protected readonly notesOpen = signal(false);
   protected readonly assignOpen = signal(false);
   protected readonly disqualifyOpen = signal(false);
   protected readonly disqualificationReasons = LEAD_DISQUALIFICATION_REASONS;
@@ -113,6 +126,8 @@ export class LeadDetailPage {
     () => this.auth.role() === 'inspector' && this.lead()?.status === 'InspectionDone',
   );
 
+  protected readonly canEditNotes = computed(() => canEditLeadNotes(this.auth.role()));
+
   protected readonly canDisqualify = computed(() => {
     const lead = this.lead();
     return lead !== null && canDisqualifyLead(this.auth.role(), lead.status);
@@ -140,12 +155,21 @@ export class LeadDetailPage {
     address: new FormControl('', { nonNullable: true }),
   });
 
+  protected readonly notesForm = new FormGroup({ notes: new FormControl('', { nonNullable: true }) });
+
   protected readonly assignForm = new FormGroup({
     inspectorId: new FormControl<number | null>(null, { validators: [Validators.required] }),
   });
 
   constructor() {
     this.load();
+
+    // For both roles: it turns "#7" into a colleague's name. Changing an assignment stays Admin-only,
+    // enforced by the endpoint and not by whether this list was loaded.
+    this.api
+      .staff('Inspector')
+      .pipe(catchError(() => of([])))
+      .subscribe((staff) => this.inspectors.set(staff.filter((user) => user.isActive)));
   }
 
   protected load(): void {
@@ -153,33 +177,26 @@ export class LeadDetailPage {
 
     forkJoin({
       lead: this.api.lead(this.id),
-      // Supplementary: an Inspector scoped away from a quote, or an unreadable history, must not
-      // take the whole screen into an error state.
-      angebote: this.api.leadAngebote(this.id).pipe(catchError(() => of([]))),
+      // Supplementary: neither may take the whole screen into an error state.
+      angebote: this.api.leadAngebote(this.id).pipe(catchError(() => of(null))),
+      visits: this.api.leadInspections(this.id).pipe(catchError(() => of(null))),
     }).subscribe({
-      next: ({ lead, angebote }) => {
+      next: ({ lead, angebote, visits }) => {
         this.lead.set(lead);
         this.angebote.set(angebote);
+        this.visits.set(visits);
         this.loadState.set('ready');
-
-        // Fetched for both roles, not just Admin: it is what turns "#7" into a colleague's name in
-        // the contact panel. `GET /api/v1/users` is readable by Admin and Inspector alike, and
-        // reading the staff directory confers no permission to change an assignment — that stays
-        // Admin-only and is enforced by the endpoint, not by whether this list was loaded.
-        this.api
-          .staff('Inspector')
-          .pipe(catchError(() => of([])))
-          .subscribe((staff) => this.inspectors.set(staff.filter((user) => user.isActive)));
       },
       error: (error: unknown) => {
-        this.loadError.set(this.messageFor(error));
+        this.loadError.set(this.errors.for(error));
         this.loadState.set('error');
       },
     });
   }
 
   protected openSchedule(): void {
-    this.scheduleForm.reset({ scheduledAt: '', inspectorId: null });
+    this.scheduleForm.reset({ scheduledAt: '', inspectorId: this.lead()?.assignedInspectorId ?? null });
+    this.pastConfirmed.set(false);
     this.scheduleOpen.set(true);
   }
 
@@ -197,44 +214,38 @@ export class LeadDetailPage {
       return;
     }
 
-    const value = this.scheduleForm.getRawValue();
-    this.busy.set(true);
+    const { scheduledAt, inspectorId } = this.scheduleForm.getRawValue();
 
-    this.api.scheduleInspection(this.id, value.scheduledAt, value.inspectorId!).subscribe({
-      next: () => {
-        this.busy.set(false);
-        this.scheduleOpen.set(false);
-        this.notifier.success(this.t().leadDetail.scheduled);
-        this.load();
-      },
-      error: (error: unknown) => {
-        this.busy.set(false);
-        this.notifier.error(this.messageFor(error));
-      },
+    // Entering a visit that already took place is legitimate; a slipped year is the likelier cause.
+    if (isPast(scheduledAt) && !this.pastConfirmed()) {
+      this.pastConfirmed.set(true);
+      return;
+    }
+
+    this.actions.run(this.api.scheduleInspection(this.id, scheduledAt, inspectorId!), {
+      success: this.t().leadDetail.scheduled,
+      close: () => this.scheduleOpen.set(false),
+      reload: () => this.load(),
     });
   }
 
   /**
-   * Starts the quote and goes straight to it.
+   * Starts the quote from the visit it is based on, and goes straight to it.
    *
-   * `inspectionId` is sent as `null`. The field is optional in both the request and the aggregate,
-   * and **no endpoint returns a Lead's Inspections** — the schedule read is a date window, not a
-   * per-Lead history. Guessing the Inspection by scanning a window would attach the wrong visit as
-   * easily as the right one, and inventing a read endpoint is scope this work did not agree.
+   * The visits are read again here rather than taken from the page: the quote records which one it came
+   * from, and that must be the one that is true now.
    */
   protected createAngebot(): void {
-    this.busy.set(true);
+    const request = this.api.leadInspections(this.id).pipe(
+      switchMap((visits) =>
+        // Newest first, so this is the last one that was completed.
+        this.api.createAngebot(this.id, visits.find((visit) => visit.completedAt)?.id ?? null),
+      ),
+    );
 
-    this.api.createAngebot(this.id, null).subscribe({
-      next: (angebot) => {
-        this.busy.set(false);
-        this.notifier.success(this.t().leadDetail.angebotCreated);
-        void this.router.navigate(['/angebote', angebot.id]);
-      },
-      error: (error: unknown) => {
-        this.busy.set(false);
-        this.notifier.error(this.messageFor(error));
-      },
+    this.actions.run(request, {
+      success: this.t().leadDetail.angebotCreated,
+      done: (angebot) => void this.router.navigate(['/angebote', angebot.id]),
     });
   }
 
@@ -266,28 +277,32 @@ export class LeadDetailPage {
     }
 
     const value = this.contactForm.getRawValue();
-    this.busy.set(true);
-
-    this.api
-      .updateLeadContactDetails(this.id, {
+    this.actions.run(
+      this.api.updateLeadContactDetails(this.id, {
         name: value.name,
         phone: value.phone.trim() || null,
         email: value.email.trim() || null,
         address: value.address.trim() || null,
-      })
-      .subscribe({
-        next: () => {
-          this.busy.set(false);
-          this.editContactOpen.set(false);
-          this.notifier.success(this.t().leadForm.updated);
-          // Re-read rather than trusting the response shape (D81).
-          this.load();
-        },
-        error: (error: unknown) => {
-          this.busy.set(false);
-          this.notifier.error(this.messageFor(error));
-        },
-      });
+      }),
+      {
+        success: this.t().leadForm.updated,
+        close: () => this.editContactOpen.set(false),
+        reload: () => this.load(),
+      },
+    );
+  }
+
+  protected openNotes(): void {
+    this.notesForm.reset({ notes: this.lead()?.notes ?? '' });
+    this.notesOpen.set(true);
+  }
+
+  protected saveNotes(): void {
+    this.actions.run(this.api.updateLeadNotes(this.id, this.notesForm.getRawValue().notes.trim() || null), {
+      success: this.t().leadDetail.notesSaved,
+      close: () => this.notesOpen.set(false),
+      reload: () => this.load(),
+    });
   }
 
   protected openAssign(): void {
@@ -302,19 +317,10 @@ export class LeadDetailPage {
       return;
     }
 
-    this.busy.set(true);
-
-    this.api.assignLeadInspector(this.id, this.assignForm.getRawValue().inspectorId!).subscribe({
-      next: () => {
-        this.busy.set(false);
-        this.assignOpen.set(false);
-        this.notifier.success(this.t().leadDetail.assigned);
-        this.load();
-      },
-      error: (error: unknown) => {
-        this.busy.set(false);
-        this.notifier.error(this.messageFor(error));
-      },
+    this.actions.run(this.api.assignLeadInspector(this.id, this.assignForm.getRawValue().inspectorId!), {
+      success: this.t().leadDetail.assigned,
+      close: () => this.assignOpen.set(false),
+      reload: () => this.load(),
     });
   }
 
@@ -334,33 +340,14 @@ export class LeadDetailPage {
       return;
     }
 
-    this.busy.set(true);
-
-    this.api
-      .disqualifyLead(this.id, this.disqualifyForm.getRawValue().reason!, lead.status)
-      .subscribe({
-        next: () => {
-          this.busy.set(false);
-          this.disqualifyOpen.set(false);
-          this.notifier.success(this.t().leadDetail.disqualified);
-          this.load();
-        },
-        error: (error: unknown) => {
-          this.busy.set(false);
-          this.disqualifyOpen.set(false);
-
-          if (error instanceof ApiError && error.kind === 'conflict') {
-            this.notifier.error(this.t().leadDetail.conflictReloaded);
-            this.load();
-            return;
-          }
-          this.notifier.error(this.messageFor(error));
-        },
-      });
-  }
-
-  private messageFor(error: unknown): string {
-    const kind = error instanceof ApiError ? error.kind : 'server';
-    return this.t().errors[kind];
+    this.actions.run(
+      this.api.disqualifyLead(this.id, this.disqualifyForm.getRawValue().reason!, lead.status),
+      {
+        success: this.t().leadDetail.disqualified,
+        conflict: this.t().leadDetail.conflictReloaded,
+        close: () => this.disqualifyOpen.set(false),
+        reload: () => this.load(),
+      },
+    );
   }
 }

@@ -2,7 +2,11 @@ import { HttpClient, HttpParams, HttpResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
+import { isoDate } from '../format/calendar';
 import {
+  DashboardSummaryDto,
+  GlobalSearchResultDto,
+  LeadTimelineEntryDto,
   InspectionPhotoDto,
   BackupStatusDto,
   AddAngebotItemResult,
@@ -67,6 +71,18 @@ import {
 export class RenoTrackApi {
   private readonly http = inject(HttpClient);
 
+  // ---- Across the whole workflow -----------------------------------------------------------------
+
+  /** Every figure of the Cockpit. An Inspector's covers their own work and carries no money. */
+  dashboardSummary(): Observable<DashboardSummaryDto> {
+    return this.http.get<DashboardSummaryDto>('/api/v1/dashboard/summary');
+  }
+
+  /** Leads, quotes, projects and (Admin) invoices in one search. Scoped by the server. */
+  search(searchTerm: string): Observable<GlobalSearchResultDto> {
+    return this.http.get<GlobalSearchResultDto>('/api/v1/search', { params: params({ searchTerm }) });
+  }
+
   // ---- Leads -----------------------------------------------------------------------------------
 
   leads(query: {
@@ -74,6 +90,7 @@ export class RenoTrackApi {
     assignedInspectorId?: number;
     createdFrom?: string;
     createdTo?: string;
+    searchTerm?: string;
     page?: number;
     pageSize?: number;
   } = {}): Observable<PagedResult<LeadDto>> {
@@ -82,6 +99,16 @@ export class RenoTrackApi {
 
   lead(id: number): Observable<LeadDto> {
     return this.http.get<LeadDto>(`/api/v1/leads/${id}`);
+  }
+
+  /** What happened around this enquiry, newest first. */
+  leadTimeline(id: number): Observable<LeadTimelineEntryDto[]> {
+    return this.http.get<LeadTimelineEntryDto[]>(`/api/v1/leads/${id}/timeline`);
+  }
+
+  /** The visits of one enquiry, newest first. An Inspector gets only the ones they make themselves. */
+  leadInspections(leadId: number): Observable<InspectionDetailDto[]> {
+    return this.http.get<InspectionDetailDto[]>(`/api/v1/leads/${leadId}/inspections`);
   }
 
   /**
@@ -107,13 +134,18 @@ export class RenoTrackApi {
    * Corrects a Lead's contact details (§1 — Admin any Lead, Inspector their own).
    *
    * `PUT`, so all four fields are replaced: omitting the address clears it. `notes` is deliberately
-   * not editable — §1 grants "contact details" and no document grants an edit of the enquiry text.
+   * not among them: they have their own permission, see `updateLeadNotes`.
    */
   updateLeadContactDetails(
     id: number,
     contact: { name: string; phone: string | null; email: string | null; address: string | null },
   ): Observable<LeadDto> {
     return this.http.put<LeadDto>(`/api/v1/leads/${id}`, contact);
+  }
+
+  /** Replaces the enquiry's notes; `null` clears them (§1, Admin only, D143). */
+  updateLeadNotes(id: number, notes: string | null): Observable<LeadDto> {
+    return this.http.put<LeadDto>(`/api/v1/leads/${id}/notes`, { notes });
   }
 
   /**
@@ -148,6 +180,9 @@ export class RenoTrackApi {
     status?: AngebotStatusDto;
     /** Accepted Angebote not yet turned into a Project ("Angenommen – Projekt anlegen"). */
     awaitingProject?: boolean;
+    /** Sent quotes the customer has left unanswered for too long; how long is the server's rule (D130). */
+    followUpDue?: boolean;
+    searchTerm?: string;
     page?: number;
     pageSize?: number;
   } = {}): Observable<PagedResult<AngebotListItemDto>> {
@@ -230,6 +265,19 @@ export class RenoTrackApi {
   ): Observable<AddAngebotItemResult> {
     return this.http.post<AddAngebotItemResult>(`/api/v1/angebote/${angebotId}/items`, {
       ...item,
+      expectedVersion,
+    });
+  }
+
+  /** Renames a section and puts it at a position; the others move up or down (D131). */
+  updateSection(
+    angebotId: number,
+    expectedVersion: number,
+    sectionId: number,
+    section: { title: string; position: number },
+  ): Observable<AngebotSummaryDto> {
+    return this.http.put<AngebotSummaryDto>(`/api/v1/angebote/${angebotId}/sections/${sectionId}`, {
+      ...section,
       expectedVersion,
     });
   }
@@ -436,7 +484,9 @@ export class RenoTrackApi {
   invoices(query: {
     status?: InvoiceStatusDto;
     projectId?: number;
-    dueBefore?: string;
+    /** Sent and past due, judged by the server on Germany's calendar day (D124). */
+    overdue?: boolean;
+    searchTerm?: string;
     page?: number;
     pageSize?: number;
   } = {}): Observable<PagedResult<InvoiceListItemDto>> {
@@ -445,13 +495,17 @@ export class RenoTrackApi {
     });
   }
 
-  /**
-   * @param asOf The date "overdue" is judged against. Sent explicitly so the client's own notion of
-   * today decides, rather than the server's timezone.
-   */
-  receivables(asOf: Date): Observable<ReceivablesSummaryDto> {
-    return this.http.get<ReceivablesSummaryDto>('/api/v1/invoices/receivables', {
-      params: params({ asOf: isoDate(asOf) }),
+  /** The money position. Which day is "today" is decided by the server (D124, D125). */
+  receivables(): Observable<ReceivablesSummaryDto> {
+    return this.http.get<ReceivablesSummaryDto>('/api/v1/invoices/receivables');
+  }
+
+  /** The invoices issued between two calendar days, both included, as a CSV file (D135). */
+  invoiceExport(from: string, to: string): Observable<HttpResponse<Blob>> {
+    return this.http.get('/api/v1/invoices/export', {
+      params: params({ from, to }),
+      observe: 'response',
+      responseType: 'blob',
     });
   }
 
@@ -513,6 +567,9 @@ export class RenoTrackApi {
 
   projects(query: {
     status?: ProjectStatusDto;
+    searchTerm?: string;
+    /** Only what this enquiry became (D139). */
+    leadId?: number;
     page?: number;
     pageSize?: number;
   } = {}): Observable<PagedResult<ProjectListItemDto>> {
@@ -522,8 +579,8 @@ export class RenoTrackApi {
   }
 
   /**
-   * The Project detail (Wireframe E1). Readable by both roles and unscoped — `PermissionMatrix.md`
-   * §5's own rule — which confers **no** Invoice permission.
+   * The Project detail (Wireframe E1). The server gives an Inspector only the Projects of
+   * Leads assigned to them (D150), which confers **no** Invoice permission.
    */
   project(id: number): Observable<ProjectDetailDto> {
     return this.http.get<ProjectDetailDto>(`/api/v1/projects/${id}`);
@@ -606,6 +663,11 @@ export class RenoTrackApi {
     return this.http.get(`/api/v1/inspections/${id}/photos/${photoId}/file`, { responseType: 'blob' });
   }
 
+  /** The same photo, small, for the grid (D144). */
+  inspectionPhotoThumbnail(id: number, photoId: number): Observable<Blob> {
+    return this.http.get(`/api/v1/inspections/${id}/photos/${photoId}/thumbnail`, { responseType: 'blob' });
+  }
+
   /**
    * Records the Inspector's on-site notes (FR-3.3). Assigned Inspector only, and only while the
    * Inspection is open — BR-10 makes a completed Inspection immutable, and the aggregate enforces it.
@@ -675,10 +737,17 @@ export class RenoTrackApi {
     });
   }
 
+  /** Open visits whose day has passed: they were missed, or never marked as done (D127). */
+  overdueInspections(inspectorId?: number): Observable<InspectionDetailDto[]> {
+    return this.http.get<InspectionDetailDto[]>('/api/v1/inspections/overdue', {
+      params: params({ inspectorId }),
+    });
+  }
+
   /** `to` is exclusive server-side, so `[day, day+1)` is exactly one day. */
-  inspections(from: Date, to: Date, includeCompleted = true): Observable<InspectionDetailDto[]> {
+  inspections(from: Date, to: Date, inspectorId?: number): Observable<InspectionDetailDto[]> {
     return this.http.get<InspectionDetailDto[]>('/api/v1/inspections', {
-      params: params({ from: isoDate(from), to: isoDate(to), includeCompleted }),
+      params: params({ from: isoDate(from), to: isoDate(to), includeCompleted: true, inspectorId }),
     });
   }
 
@@ -815,16 +884,4 @@ export function clampPageSize(value: unknown): number {
   }
 
   return Math.min(Math.max(Math.trunc(requested), 1), PAGE_SIZE_MAX);
-}
-
-/**
- * A local calendar date as `yyyy-MM-dd`.
- *
- * **Not `toISOString()`**, which converts to UTC first and can shift the date across midnight —
- * a schedule request for "today" made at 01:00 in Berlin would otherwise ask for yesterday.
- */
-function isoDate(value: Date): string {
-  const month = `${value.getMonth() + 1}`.padStart(2, '0');
-  const day = `${value.getDate()}`.padStart(2, '0');
-  return `${value.getFullYear()}-${month}-${day}`;
 }

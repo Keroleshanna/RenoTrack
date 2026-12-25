@@ -2,8 +2,10 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 
+import { ApiError } from '../../core/api/api-error';
 import { I18n } from '../../core/i18n/i18n';
 import { Auth } from '../../core/auth/auth';
+import { Brand } from '../../shared/ui/brand';
 
 /**
  * Sign-in.
@@ -20,14 +22,11 @@ import { Auth } from '../../core/auth/auth';
 @Component({
   selector: 'app-login-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, Brand],
   template: `
     <div class="login">
       <form class="card" [formGroup]="form" (ngSubmit)="submit()">
-        <div class="card__brand">
-          <span class="card__mark" aria-hidden="true">H</span>
-          <span class="card__wordmark">{{ t().app.name }}</span>
-        </div>
+        <app-brand class="card__brand" />
 
         <h1 class="rt-title">{{ t().login.title }}</h1>
         <p class="rt-body rt-muted card__subtitle">{{ t().login.subtitle }}</p>
@@ -48,8 +47,8 @@ import { Auth } from '../../core/auth/auth';
           }
         </label>
 
-        @if (failed()) {
-          <p class="card__error" role="alert">{{ t().login.failed }}</p>
+        @if (failure(); as message) {
+          <p class="card__error" role="alert">{{ message }}</p>
         }
 
         <button type="submit" class="card__submit" [disabled]="pending()">
@@ -82,27 +81,8 @@ import { Auth } from '../../core/auth/auth';
       box-shadow: 0 30px 60px rgb(0 0 0 / 30%);
     }
     .card__brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
       margin-bottom: var(--rt-space-6);
-    }
-    .card__mark {
-      display: grid;
-      place-items: center;
-      width: 40px;
-      height: 40px;
-      border-radius: 13px;
-      background: linear-gradient(135deg, var(--rt-accent), #f5a04a);
-      color: #fff;
-      font-size: 18px;
-      font-weight: 800;
-      box-shadow: 0 6px 14px rgb(239 125 26 / 30%);
-    }
-    .card__wordmark {
       font-size: 17px;
-      font-weight: 800;
-      letter-spacing: -0.01em;
     }
     .card__subtitle {
       margin: var(--rt-space-2) 0 var(--rt-space-6);
@@ -115,7 +95,7 @@ import { Auth } from '../../core/auth/auth';
     }
     .field input {
       padding: 11px var(--rt-space-3);
-      border: 1px solid var(--rt-border-strong);
+      border: 1px solid var(--rt-border-field);
       border-radius: var(--rt-radius-md);
       font: inherit;
     }
@@ -142,7 +122,7 @@ import { Auth } from '../../core/auth/auth';
       border: 0;
       border-radius: var(--rt-radius-md);
       box-shadow: 0 8px 18px rgb(239 125 26 / 32%);
-      color: #fff;
+      color: var(--rt-on-accent);
       font: inherit;
       font-weight: 700;
       cursor: pointer;
@@ -164,7 +144,7 @@ export class LoginPage {
   protected readonly t = inject(I18n).t;
 
   protected readonly pending = signal(false);
-  protected readonly failed = signal(false);
+  protected readonly failure = signal<string | null>(null);
 
   protected readonly form = new FormGroup({
     email: new FormControl('', {
@@ -181,7 +161,7 @@ export class LoginPage {
     }
 
     this.pending.set(true);
-    this.failed.set(false);
+    this.failure.set(null);
 
     const { email, password } = this.form.getRawValue();
 
@@ -193,10 +173,23 @@ export class LoginPage {
         const target = this.route.snapshot.queryParamMap.get('weiter') ?? '/cockpit';
         void this.router.navigateByUrl(target);
       },
-      error: () => {
+      error: (error: unknown) => {
         this.pending.set(false);
-        this.failed.set(true);
+        this.failure.set(this.messageFor(error));
       },
     });
+  }
+
+  /**
+   * Every 401 reads the same, on purpose (see above). A server that cannot be reached and a limit on
+   * attempts say nothing about the account, so naming them gives nothing away, and calling either a
+   * wrong password sends people off to reset one that was right.
+   */
+  private messageFor(error: unknown): string {
+    const kind = error instanceof ApiError ? error.kind : 'server';
+    if (kind === 'offline' || kind === 'server') {
+      return this.t().login.unavailable;
+    }
+    return kind === 'rateLimited' ? this.t().errors.rateLimited : this.t().login.failed;
   }
 }

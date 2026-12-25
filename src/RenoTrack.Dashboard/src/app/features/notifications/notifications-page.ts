@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 
-import { ApiError } from '../../core/api/api-error';
 import {
+  DELIVERY_FAILURES,
   NOTIFICATION_DELIVERY_STATUSES,
   NotificationDeliveryDto,
   NotificationDeliveryStatusDto,
@@ -14,7 +15,7 @@ import { Dialog } from '../../shared/ui/dialog';
 import { Notifier } from '../../shared/ui/notifier';
 import { StatusChip } from '../../shared/ui/status-chip';
 import { FilterOption, WorkspaceChrome } from '../workspaces/workspace-chrome';
-import { WorkspacePage } from '../workspaces/workspace-page';
+import { ListQuery, WorkspacePage } from '../workspaces/workspace-page';
 
 /**
  * The operational view of outgoing email (`PermissionMatrix.md` §9, D69). Admin only.
@@ -39,7 +40,7 @@ import { WorkspacePage } from '../workspaces/workspace-page';
 @Component({
   selector: 'app-notifications-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, Dialog, StatusChip, WorkspaceChrome],
+  imports: [DatePipe, RouterLink, Dialog, StatusChip, WorkspaceChrome],
   template: `
     <app-workspace-chrome
       [title]="t().notifications.title"
@@ -47,21 +48,19 @@ import { WorkspacePage } from '../workspaces/workspace-page';
       [headlineLabel]="t().notifications.count"
       [headlineValue]="total().toString()"
       [filters]="filters()"
-      [filterLegend]="t().filters.status"
-      [active]="statusFilter()"
+      [active]="activeFilter()"
       [state]="chromeState()"
       [errorMessage]="errorMessage() ?? ''"
       [showing]="showingLabel()"
       [hasPrevious]="hasPrevious()"
       [hasNext]="hasNext()"
-      [previousLabel]="t().paging.previous"
-      [nextLabel]="t().paging.next"
-      (statusChange)="applyStatus($event)"
+      [refreshing]="refreshing()"
+      (filterChange)="applyFilter($event)"
       (pageChange)="goToPage($event)"
       (reload)="load()"
     >
       <div class="rt-table-wrap">
-        <table class="rt-table">
+        <table class="rt-table rt-table--cards">
           <thead>
             <tr>
               <th>{{ t().notifications.columns.type }}</th>
@@ -79,24 +78,29 @@ import { WorkspacePage } from '../workspaces/workspace-page';
                 <td>
                   <span class="rt-table__primary">{{ t().notifications.type[row.notificationType] }}</span>
                   @if (row.failureMessage) {
-                    <span class="rt-table__secondary">{{ row.failureMessage }}</span>
+                    <span class="rt-table__alert">{{ failureText(row) }}</span>
                   }
                 </td>
-                <!--
-                  entityType/entityId are shown raw and are not linked: the reference is
-                  polymorphic with no foreign key, so there is nothing to resolve a title from.
-                -->
-                <td>{{ row.entityType }} #{{ row.entityId }}</td>
-                <td>
+                <td [attr.data-label]="t().notifications.columns.reference">
+                  @if (row.customerName) {
+                    <span class="rt-table__primary">{{ row.customerName }}</span>
+                  }
+                  @if (linkFor(row); as link) {
+                    <a [routerLink]="link">{{ referenceText(row) }}</a>
+                  } @else {
+                    <span class="rt-muted">{{ referenceText(row) }}</span>
+                  }
+                </td>
+                <td [attr.data-label]="t().notifications.columns.recipient">
                   @if (row.recipient) {
                     {{ row.recipient }}
                   } @else {
                     <span class="rt-muted">{{ t().notifications.noRecipient }}</span>
                   }
                 </td>
-                <td><app-status-chip kind="notification" [value]="row.status" /></td>
-                <td class="rt-numeric">{{ row.attemptCount }}</td>
-                <td class="rt-numeric">
+                <td [attr.data-label]="t().notifications.columns.status"><app-status-chip kind="notification" [value]="row.status" /></td>
+                <td class="rt-numeric" [attr.data-label]="t().notifications.columns.attempts">{{ row.attemptCount }}</td>
+                <td class="rt-numeric" [attr.data-label]="t().notifications.columns.lastAttempt">
                   @if (row.lastAttemptAt) {
                     {{ row.lastAttemptAt | date: t().formats.dateTime : undefined : locale() }}
                   } @else {
@@ -136,7 +140,7 @@ import { WorkspacePage } from '../workspaces/workspace-page';
     >
       @if (retrying(); as row) {
         <p class="rt-body">{{ t().notifications.type[row.notificationType] }}</p>
-        <p class="rt-caption">{{ row.entityType }} #{{ row.entityId }}</p>
+        <p class="rt-caption">{{ row.customerName }} · {{ referenceText(row) }}</p>
       }
 
       <ng-container dialogActions>
@@ -178,23 +182,12 @@ export class NotificationsPage extends WorkspacePage<NotificationDeliveryDto> {
     })),
   ]);
 
-  protected readonly chromeState = computed(() => {
-    const state = this.state();
-    if (state.kind !== 'ready') {
-      return state.kind;
-    }
-    return state.page.items.length ? ('ready' as const) : ('empty' as const);
-  });
-
   constructor() {
     super();
     this.initialise();
   }
 
-  protected fetch(
-    status: string | null,
-    page: number,
-  ): Observable<PagedResult<NotificationDeliveryDto>> {
+  protected fetch({ status, page }: ListQuery): Observable<PagedResult<NotificationDeliveryDto>> {
     return this.api.notificationDeliveries({
       status: (status as NotificationDeliveryStatusDto | null) ?? undefined,
       page,
@@ -240,7 +233,7 @@ export class NotificationsPage extends WorkspacePage<NotificationDeliveryDto> {
         // open would sit on top of the message explaining why and invite a second, identical
         // refusal. Found by clicking retry against a deployment with email disabled.
         this.retryOpen.set(false);
-        this.notifier.error(this.messageFor(error));
+        this.notifier.error(this.errors.for(error));
 
         // Re-read regardless: a lost claim race means someone else moved the row, and the screen
         // should show what actually happened rather than the state it assumed.
@@ -249,8 +242,28 @@ export class NotificationsPage extends WorkspacePage<NotificationDeliveryDto> {
     });
   }
 
-  private messageFor(error: unknown): string {
-    const kind = error instanceof ApiError ? error.kind : 'server';
-    return this.t().errors[kind];
+  /** The stored reason in the user's language; the server's own sentence is English (CLAUDE.md §23). */
+  protected failureText(row: NotificationDeliveryDto): string {
+    const known = DELIVERY_FAILURES[row.failureMessage as keyof typeof DELIVERY_FAILURES];
+    return this.t().notifications.failure[known ?? 'unknown'];
+  }
+
+  /** The screen the email was about, where the customer's details are. */
+  protected linkFor(row: NotificationDeliveryDto): readonly unknown[] | null {
+    switch (row.entityType) {
+      case 'Lead':
+        return row.customerName ? ['/leads', row.entityId] : null;
+      case 'Angebot':
+        return row.customerName ? ['/angebote', row.entityId] : null;
+      case 'Invoice':
+        return row.projectId ? ['/projekte', row.projectId] : null;
+      default:
+        return null;
+    }
+  }
+
+  protected referenceText(row: NotificationDeliveryDto): string {
+    const kind = this.t().notifications.entity[row.entityType as 'Lead' | 'Angebot' | 'Invoice'] ?? row.entityType;
+    return `${kind} ${row.reference ?? `#${row.entityId}`}`;
   }
 }

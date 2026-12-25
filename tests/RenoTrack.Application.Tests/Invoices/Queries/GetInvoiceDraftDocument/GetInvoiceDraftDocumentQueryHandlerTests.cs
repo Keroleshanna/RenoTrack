@@ -76,7 +76,7 @@ public class GetInvoiceDraftDocumentQueryHandlerTests
         SeedDraft(address: null);
 
         // The factory's refusal type, which the API maps to 409 (D59) — the same as on send.
-        await Assert.ThrowsAsync<InvalidOperationException>(Preview);
+        await Assert.ThrowsAsync<ConflictException>(Preview);
 
         Assert.Empty(_pdfGenerator.RenderedInvoiceDrafts);
     }
