@@ -129,6 +129,7 @@ export interface FilterOption {
       margin-bottom: var(--rt-space-6);
     }
     .head__subtitle {
+      max-width: 72ch;
       margin-top: var(--rt-space-2);
     }
     .head__end {
