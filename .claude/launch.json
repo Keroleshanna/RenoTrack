@@ -4,8 +4,8 @@
     {
       "name": "api",
       "runtimeExecutable": "dotnet",
-      "runtimeArgs": ["run", "--project", "src/RenoTrack.Api", "--launch-profile", "http"],
-      "port": 5294
+      "runtimeArgs": ["run", "--project", "src/RenoTrack.Api", "--launch-profile", "https"],
+      "port": 7060
     },
     {
       "name": "dashboard",

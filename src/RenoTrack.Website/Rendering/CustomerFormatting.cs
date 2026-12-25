@@ -93,7 +93,7 @@ public static class CustomerFormatting
     /// <b>For calendar dates only, never instants.</b> An Invoice's due date is a day the Admin chose,
     /// and its date part is the value, so writing it needs no time zone. An instant such as
     /// <c>decisionAt</c> would need the time-zone policy that is still undecided
-    /// (<c>NEXT_STEPS.md</c> §8e), and must not be passed here to dodge that question.
+    /// (<c>NEXT_STEPS.md</c>), and must not be passed here to dodge that question.
     /// </remarks>
     public static string Date(DateTime calendarDate) => calendarDate.ToString("dd.MM.yyyy", German);
 }

@@ -66,8 +66,8 @@ public enum PublicInvoiceStatus
 /// the customer reads the full document in the PDF. Extending this contract is its own decision.
 /// </para>
 /// <para>
-/// 2. <b>Bank details for the transfer.</b> No document defines where the company's IBAN/BIC live —
-/// not ERD.md, not configuration — so none is invented (approved decision G-5).
+/// 2. <b>Bank details for the transfer.</b> They are on the PDF when the company configured them (D151);
+/// this read was not widened for them (G-5).
 /// </para>
 /// <para>
 /// <b><see cref="DocumentAvailable"/> is A4's "[ Download PDF ]" (Phase 14 Slice 3b, D114).</b> It

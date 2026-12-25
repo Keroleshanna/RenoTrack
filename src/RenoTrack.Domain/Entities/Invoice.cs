@@ -331,7 +331,7 @@ public sealed class Invoice
     /// forgotten.</b> The transition itself is real business capability and lives here where it
     /// belongs; what does not yet exist is a job-hosting strategy to run it. Inventing one — a
     /// background service, or an endpoint no document names — to make a roadmap line look complete
-    /// was explicitly rejected. See <c>NEXT_STEPS.md</c>.
+    /// was explicitly rejected; overdue is derived when it is read (D124).
     /// </para>
     /// <para>
     /// <paramref name="asOf"/> is supplied by the caller rather than read from

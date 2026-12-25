@@ -13,12 +13,11 @@ namespace RenoTrack.Infrastructure.Email;
 ///
 /// <para><b>Separate from the transport on purpose.</b> Every template can then be verified against
 /// the frozen copy with no socket, no server and no network, which is what makes
-/// <c>PHASE9_PROGRESS.md</c>'s copy freeze enforceable by a test rather than by review attention.
+/// the copy freeze enforceable by a test rather than by review attention.
 /// It is not a speculative abstraction: its only consumer, <see cref="SmtpEmailSender"/>, ships in
 /// the same slice.</para>
 ///
-/// <para><b>The copy below is FROZEN</b> (S1-2, <c>PHASE9_PROGRESS.md</c> "Slice 1 — approved email
-/// copy"). It must not be reworded, shortened, "improved" or re-translated. If an implementation
+/// <para><b>The copy below is FROZEN</b> (approved in Phase 9 Slice 1). It must not be reworded, shortened, "improved" or re-translated. If an implementation
 /// detail ever genuinely requires a change, stop and raise it — do not edit it here.</para>
 /// </summary>
 public sealed class EmailMessageFactory(EmailOptions options, TokenLinkOptions tokenLinkOptions)
@@ -132,9 +131,8 @@ public sealed class EmailMessageFactory(EmailOptions options, TokenLinkOptions t
                 """);
 
     /// <summary>
-    /// Customer-facing. Carries no bank details, no payment instruction and no VAT rate (G-5): none
-    /// of them exists in this system, and Wireframe A4's versions of them are recorded gaps rather
-    /// than data. "Fällig am" states the notification's own <c>DueDate</c> as data — it is not an
+    /// Customer-facing. Carries no bank details, no payment instruction and no VAT rate (G-5): the
+    /// attached PDF carries all three. "Fällig am" states the notification's own <c>DueDate</c> as data — it is not an
     /// instruction about how to pay.
     ///
     /// <para>

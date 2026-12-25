@@ -70,7 +70,7 @@ public sealed class GetPublicInvoiceDocumentByTokenQueryHandler(
         }
 
         // DateTime.UtcNow, exactly as the read checks it. Changing this clock belongs to the separate
-        // time-policy slice (NEXT_STEPS.md §8e), and a page and its download must never disagree
+        // time-policy slice (NEXT_STEPS.md), and a page and its download must never disagree
         // about whether one link has expired.
         if (tokenLink.IsExpired(DateTime.UtcNow))
         {

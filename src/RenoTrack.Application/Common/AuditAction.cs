@@ -55,8 +55,7 @@ public enum AuditAction
     /// like <see cref="AngebotSent"/> and <see cref="AngebotCreated"/>, because the transition the
     /// business cares about is the Lead reaching <c>Won</c> (StateMachine.md §5).
     ///
-    /// <c>NEXT_STEPS.md</c> anticipated these as <c>LeadWon</c>/<c>LeadLost</c>. They are named for
-    /// the Angebot event instead, following the <see cref="AngebotSent"/> precedent set one slice
+    /// They are named for the Angebot event rather than <c>LeadWon</c>/<c>LeadLost</c>, following the <see cref="AngebotSent"/> precedent set one slice
     /// earlier: the value names *what happened*, the <c>entityType</c> argument names what it
     /// happened to, and "the customer approved the Angebot" is the event — the Lead's move to
     /// <c>Won</c> is its consequence.
@@ -93,8 +92,7 @@ public enum AuditAction
     /// <b>The AuditLog row is the override reason's only home</b> (Phase 8 Slice 6, decision K-7):
     /// <c>ERD.md</c>'s <c>PROJECT</c> defines no column for it and none was invented. That inherits
     /// D50's best-effort semantics — a failed audit write is swallowed — so the reason is not a
-    /// guaranteed business record. Recorded as a known limitation in <c>NEXT_STEPS.md</c> rather
-    /// than papered over.
+    /// guaranteed business record. A known, accepted limitation (StateMachine.md §4).
     /// </para>
     /// </summary>
     ProjectCompleted,

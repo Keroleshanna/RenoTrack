@@ -235,7 +235,7 @@ document; none of them changes a decision made elsewhere.*
   record.
 - **The override reason has no column of its own.** `ERD.md`'s `PROJECT` defines none and none was
   added, so the AuditLog entry is its only home — which inherits D50's best-effort semantics.
-  Recorded as a known limitation in `NEXT_STEPS.md`, deliberately not solved by inventing schema.
+  A known limitation, deliberately not solved by inventing schema.
 
 ---
 

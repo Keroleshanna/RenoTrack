@@ -18,7 +18,6 @@
   --rt-space-6: 24px;
   --rt-space-8: 32px;
   --rt-space-10: 40px;
-  --rt-space-12: 48px;
   --rt-space-16: 64px;
 
   // Soft, generous corners (redesign A): cards read as objects on a page rather than as boxes in a
@@ -77,10 +76,6 @@
   // ---------------------------------------------------------------------------------------------
   --rt-chart-1: #1b2f4e;
   --rt-chart-1-soft: #6f86aa;
-  --rt-chart-2: #ef7d1a;
-  --rt-chart-grid: #eceff4;
-
-  --rt-money-paid: #1f9d63;
   --rt-money-open: #8a97ad;
   --rt-money-overdue: #d13b2a;
 
@@ -126,7 +121,6 @@
 
   // Motion — short and unfussy. Nothing on this screen should animate while it is being read.
   --rt-motion-fast: 120ms;
-  --rt-motion-medium: 200ms;
   --rt-ease: cubic-bezier(0.2, 0, 0.2, 1);
 
   --rt-header-height: 56px;

@@ -4,6 +4,8 @@
 
 Numbering is chronological across the whole project, not per-phase.
 
+**Files that older entries name and that no longer exist** (D151): `PROJECT_STATE.md`, `HANDOFF_PROMPT.md` and every `PHASE*_PROGRESS.md` except Phase 13's. They were work logs. So were most sections of the old `NEXT_STEPS.md`, whose section numbers older entries cite. All of it is in the git history at commit `2c78be2`.
+
 ---
 
 ## D1 — Clean Architecture Dependency Rule Enforced by Real Project References
@@ -4065,3 +4067,16 @@ They run in CI against LocalDB under Windows PowerShell, and again from the fini
 - Still read-only, and no Invoice permission. No migration.
 
 Rejected: showing every Project but hiding the amounts. It is a second rule beside the one for Leads and Angebote, and customer names would stay visible.
+
+---
+
+## D151 — What the First Release Added and Removed
+
+**Date:** 2026-12-25. **Status:** Accepted. The Product Owner asked for the smallest safe first release and for the removal of what has no purpose any more.
+
+- **An invoice without a bank account was issued silently.** `CompanyLegalIdentity:Iban` existed and was printed, but no deployment document named it, so a careful operator would have sent invoices that ask for a transfer and name no account. D110 also promised a startup warning for an incomplete identity, and none was ever written. The API now warns at startup about an incomplete identity, a missing IBAN and a logo file that does not exist. **It still starts, and an invoice without an IBAN is still issued**: § 14 UStG does not ask for one, and refusing would be a new business rule. This replaces D110's "bank details are deliberately absent".
+- **The package carries settings templates** (`configuration/`), and the settings live in one `appsettings.Production.json` per application, readable only by administrators and the application's account. An empty value counts as not set, so a template nobody filled in refuses to start.
+- **IIS is the documented way to run it on Windows**, with in-process hosting and without a separate reverse proxy. Nothing in the code depends on it. `RUNBOOK.md` §2.7 has the commands.
+- **Removed:** the work logs named at the top of this file, a package reference no build step used (`Microsoft.EntityFrameworkCore.Design` in the API; migrations use Infrastructure's), `coverlet.collector` in nine test projects that never collected coverage, and unused styles in the Dashboard. No production code was found that nothing calls.
+
+**Rejected:** a Windows service of our own, a container image, a health endpoint and an installer. None is needed to run one copy on one server.

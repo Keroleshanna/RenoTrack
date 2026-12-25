@@ -10,7 +10,7 @@ namespace RenoTrack.Application.Projects.Queries.GetProjects;
 /// </summary>
 /// <remarks>
 /// Before Phase 10 a Project was reachable only by id, so the list was unreachable without already
-/// knowing every id — a gap `PHASE10_PROGRESS.md` recorded before any of this was built.
+/// knowing every id.
 /// <para>
 /// <c>LeadId</c> narrows the list to what one enquiry became, for the customer's file on the Lead screen
 /// (<b>D139</b>). It narrows and never widens: the Inspector's scope applies as well.

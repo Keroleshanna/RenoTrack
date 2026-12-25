@@ -1,0 +1,69 @@
+// Settings of the API and the Dashboard. Copy to <package>/api/appsettings.Production.json and fill in.
+// Every key is explained in DEPLOYMENT_CONFIGURATION.md. An empty value counts as not set.
+// The filled-in file holds secrets: only administrators and the application's account may read it.
+{
+  // The runtime login: it reads and writes data and needs no right to change the schema.
+  "ConnectionStrings": {
+    "RenoTrackDb": ""
+  },
+  // The staff host name, without https://. "*" accepts every host.
+  "AllowedHosts": "",
+  "Jwt": {
+    "Issuer": "RenoTrack",
+    "Audience": "RenoTrack",
+    // 48 random bytes as text. RUNBOOK.md §2.6 has the command. Changing it signs everybody out.
+    "SigningKey": ""
+  },
+  // Photos and issued invoices. Outside the package, and backed up.
+  "FileStorage": {
+    "RootPath": ""
+  },
+  // The customer host with https://. Every link in an email to a customer starts with it.
+  "TokenLink": {
+    "PublicBaseUrl": ""
+  },
+  // Test it first: RUNBOOK.md §9.
+  "Email": {
+    "Enabled": true,
+    "Host": "",
+    "Port": 587,
+    "SecurityMode": "StartTls",
+    "FromAddress": "",
+    "FromDisplayName": "",
+    "Username": "",
+    "Password": "",
+    // Who in the company gets the operational messages.
+    "AdminRecipients": []
+  },
+  // Printed on every invoice. Without all four and one of the two numbers, no invoice can be sent.
+  "CompanyLegalIdentity": {
+    "LegalName": "",
+    "StreetAddress": "",
+    "PostalCode": "",
+    "Locality": "",
+    "TaxNumber": "",
+    "VatId": "",
+    // The account customers pay into. Without an IBAN the invoice shows none.
+    "Iban": "",
+    "Bic": "",
+    "BankName": ""
+  },
+  // Optional: name and logo in the Dashboard.
+  "Branding": {
+    "CompanyName": "",
+    "LogoPath": ""
+  },
+  // SQL Server writes into StagingPath, the API into TargetPath, which belongs on another machine.
+  "Backup": {
+    "TargetPath": "",
+    "StagingPath": "",
+    "Keep": 14,
+    "WarnAfterDays": 2
+  },
+  // The address the Website's calls arrive from, and a reverse proxy if there is one. Nothing wider.
+  "TrustedForwarders": {
+    "KnownProxies": []
+  }
+  // Before the company's own website sends enquiries, add (LEAD_INTAKE_INTEGRATION.md):
+  // "LeadIntake": { "WebsiteKey": "" }
+}

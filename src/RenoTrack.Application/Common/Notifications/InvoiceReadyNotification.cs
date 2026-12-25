@@ -19,9 +19,8 @@ namespace RenoTrack.Application.Common.Notifications;
 /// is retried — it has no archived document and keeps the link-only email it always had.
 /// </para>
 /// <para>
-/// <b>No bank details either</b>, which Wireframe A4 renders next to the payment instructions: no
-/// document defines where the company's IBAN/BIC live, and inventing a configuration surface for
-/// them is not this slice's to do (G-5).
+/// <b>No bank details either</b>, which Wireframe A4 renders next to the payment instructions: they
+/// are on the attached PDF when the company configured them (G-5, D151).
 /// </para>
 /// </summary>
 /// <param name="RecipientEmail">

@@ -107,7 +107,8 @@ Legend: `[ Button ]` = action button, `( )` = input field, `[v]` = dropdown, `â˜
 > - **Due date:** "FÃ¤llig am" is shown **only while the invoice is open**.
 > - **Status:** a banner for Paid ("Diese Rechnung ist bezahlt.") and for Void ("Diese Rechnung wurde
 >   storniert und ist nicht mehr zu zahlen.").
-> - **Bank details:** none, as no document defines them (G-5).
+> - **Bank details:** not on the page. The PDF prints them when `CompanyLegalIdentity:Iban` is configured
+>   (D151).
 > - **[ Download PDF ]:** "Rechnung als PDF herunterladen", linking `/invoice/{token}/pdf`, which
 >   serves the PDF archived at send, for any status. On a voided invoice it is accompanied by "Das PDF
 >   zeigt die Rechnung so, wie sie ausgestellt wurde." An invoice sent before archiving existed shows

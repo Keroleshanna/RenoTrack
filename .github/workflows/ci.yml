@@ -117,7 +117,7 @@ jobs:
         run: dotnet test tests/RenoTrack.AccountProvisioning.Tests/RenoTrack.AccountProvisioning.Tests.csproj --no-build --configuration Release
 
   # The Production runtime package (D119): the published API with the Dashboard inside it, the Website,
-  # the provisioning and email-check tools, the backup scripts, one migration bundle per operating system and the runbook. Built from a clean
+  # the provisioning and email-check tools, the backup scripts, the settings templates, one migration bundle per operating system and the runbook. Built from a clean
   # checkout, so no developer file can reach it. It holds no secret and no company value, and needs no
   # database to build. The apps are portable (`dotnet X.dll`); UseAppHost=false leaves out the launcher
   # that would only run on this job's operating system.
@@ -169,6 +169,8 @@ jobs:
         run: |
           cp RUNBOOK.md "package/$RUNTIME_PACKAGE/"
           cp -r tools/operations "package/$RUNTIME_PACKAGE/operations"
+          cp -r tools/runtime-package/configuration "package/$RUNTIME_PACKAGE/configuration"
+          cp DEPLOYMENT_CONFIGURATION.md CONTENT_PACK.md "package/$RUNTIME_PACKAGE/configuration/"
           node tools/runtime-package/verify-package.mjs "package/$RUNTIME_PACKAGE"
           mkdir rehearsal
           cp tools/runtime-package/rehearsal.mjs rehearsal/

@@ -449,10 +449,6 @@ body {
   color: var(--rt-brand);
 }
 
-.rt-danger-action {
-  --mdc-text-button-label-text-color: var(--rt-danger);
-}
-
 // Visible to screen readers only. Needed wherever an icon carries the whole meaning of a control.
 .rt-visually-hidden {
   position: absolute;

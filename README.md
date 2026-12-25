@@ -16,10 +16,13 @@ The following documents are the single source of truth for this project. Code mu
 - `BusinessRules.md` — Numbered business rules (BR-n)
 - `PermissionMatrix.md` — Role-based access control matrix
 - `Wireframes.md` — Structural UI wireframes
-- `PROJECT_ROADMAP.md` — Phased build plan (start here for "what's next")
-- `CLAUDE.md` — Permanent engineering rules/conventions this codebase has committed to
-- `PROJECT_STATE.md` — Precise, current snapshot of what exists (start here for "what's actually built")
 - `ARCHITECTURE_DECISIONS.md` — Chronological log of every significant decision, with alternatives considered and why
+- `CLAUDE.md` — Permanent engineering rules this codebase has committed to
+- `NEXT_STEPS.md` — What is open: decisions the company owes, and the post-launch backlog
+- `INVOICING_OPEN_QUESTIONS.md` — Questions for the tax adviser
+- `PROJECT_ROADMAP.md` — The original phase plan
+
+To install and run it: `RUNBOOK.md` and `DEPLOYMENT_CONFIGURATION.md`. The customer website's content: `CONTENT_PACK.md`, `MEDIA_PREPARATION.md`, and `PHASE13_PROGRESS.md` for the parked marketing site. Connecting another website: `LEAD_INTAKE_INTEGRATION.md`.
 
 ## Getting Started
 
@@ -28,9 +31,9 @@ dotnet build RenoTrack.slnx
 dotnet test RenoTrack.slnx
 ```
 
-Building and testing need no configuration — both test projects that touch a database supply their own settings and manage their own LocalDB databases. **Running the API does need configuration**; see below.
+Building and testing need no configuration — the test projects that touch a database supply their own settings and manage their own LocalDB databases. **Running the API does need configuration**; see below.
 
-> `RenoTrack.Infrastructure.Tests` and `RenoTrack.Api.Tests` require real SQL Server **LocalDB** (`sqllocaldb info` should list `MSSQLLocalDB`). This is deliberate — they exist to verify real constraints, precision, and Identity behaviour, so they never substitute a weaker provider.
+> `RenoTrack.Infrastructure.Tests`, `RenoTrack.Api.Tests` and `RenoTrack.AccountProvisioning.Tests` require real SQL Server **LocalDB** (`sqllocaldb info` should list `MSSQLLocalDB`). This is deliberate — they exist to verify real constraints, precision, and Identity behaviour, so they never substitute a weaker provider.
 
 ## Configuration
 
@@ -60,9 +63,9 @@ Every required setting is validated at startup and fails immediately, naming the
 
 **Local development against a fresh database:** set `Database:Mode` to `Migrate` (in your `appsettings.Development.json` or as `Database__Mode=Migrate`). With the tracked `Verify` default, an empty database correctly refuses to start, listing the migrations that have not been applied.
 
-**Production:** leave `Database:Mode` at `Verify` and apply migrations as an explicit deployment step *before* starting the application — an EF migration bundle (`dotnet ef migrations bundle`, recommended) or an idempotent SQL script (`dotnet ef migrations script --idempotent`) where a DBA reviews changes. Role reference data is seeded by the same explicit initialization step. See `Architecture.md` §13.1 and `ARCHITECTURE_DECISIONS.md` D63.
+**Production:** leave `Database:Mode` at `Verify` and apply migrations as an explicit deployment step *before* starting the application — with the package's migration bundle, then `initialize-roles` (`RUNBOOK.md` §2). See `Architecture.md` §13.1 and `ARCHITECTURE_DECISIONS.md` D63.
 
-> **No user account is created by any of this.** A freshly initialized database has the schema and the two roles and **nobody who can log in**. In Production that is final. For Development, see the next section. How real Inspector/Admin accounts are provisioned is SRS open question **OQ-1** and is still unresolved — see `NEXT_STEPS.md`.
+> **No user account is created by any of this.** In Production the first Admin comes from the provisioning tool, and that Admin creates the Inspectors in the Dashboard (`RUNBOOK.md` §2, D117). For Development, see the next section.
 
 ### Getting a login on a fresh Development database (`DevelopmentBootstrap`)
 
@@ -99,34 +102,29 @@ Existing accounts are still *inspected*, which is not the same as modified. If o
 
 The two accounts must have **different** addresses. Configuring the same address for both fails startup naming both keys, because create-only would otherwise leave you with a single account holding only the Admin role. Addresses are compared case-insensitively, matching how Identity normalizes them.
 
-This is a development convenience and **does not resolve OQ-1**. See `Architecture.md` §13.2 and `ARCHITECTURE_DECISIONS.md` D64.
+This is a development convenience only. See `Architecture.md` §13.2 and `ARCHITECTURE_DECISIONS.md` D64.
 
 ## Solution Structure
-
-Clean Architecture, built incrementally per `PROJECT_ROADMAP.md`:
 
 ```
 src/
 ├── RenoTrack.Domain/            # Entities, enums, domain rules — no dependencies
-├── RenoTrack.Application/       # Commands/Queries, DTOs, validators, interfaces
-├── RenoTrack.Infrastructure/    # EF Core, repositories, email, file storage
-├── RenoTrack.Api/               # ASP.NET Core Web API
-├── RenoTrack.Dashboard/         # Angular SPA (Admin/Inspector) — added in a later phase
-└── RenoTrack.Website/           # Public site + token-link pages — added in a later phase
+├── RenoTrack.Application/       # Commands/queries, DTOs, validators, interfaces
+├── RenoTrack.Infrastructure/    # EF Core, repositories, email, PDF, file storage, Identity
+├── RenoTrack.Api/               # ASP.NET Core Web API; serves the Dashboard when packaged
+├── RenoTrack.Dashboard/         # Angular app for Admins and Inspectors
+└── RenoTrack.Website/           # Customer pages (Angebot, invoice, legal) and the marketing site
 
-tests/
-├── RenoTrack.Domain.Tests/
-├── RenoTrack.Application.Tests/
-├── RenoTrack.Infrastructure.Tests/   # Real SQL Server LocalDB integration tests
-└── RenoTrack.Api.Tests/
+tools/
+├── RenoTrack.AccountProvisioning/   # Roles and Admin accounts in Production
+├── RenoTrack.EmailCheck/            # One test message to the company's own mailbox
+├── RenoTrack.MediaPrep/             # Prepares photos for the marketing site
+├── operations/                      # Scheduled backup and restore test (Windows)
+└── runtime-package/                 # Verifies and rehearses the package CI builds
+
+tests/                               # One project per layer and tool, plus the Dashboard's end-to-end tests
 ```
 
 ## Status
 
-Phases 0–4 (solution bootstrap, Domain core, Domain CatalogItem, Application layer, Infrastructure/EF Core, API layer) are complete and merged to `main`.
-
-**Phase 4 (API layer) merged via PR #8** — all eleven slices: JWT authentication with rotating refresh tokens, public Lead creation, Lead reads with role-scoped access, the Inspection endpoints (schedule, notes, photos, complete), RFC 7807 error handling, real disk-backed file storage, and the database bootstrap policy.
-
-**Phase 5 (Angebot builder + internal review workflow) is next**, and opens with a Development bootstrap / seed-data slice — because a freshly initialized database currently has schema and roles and nobody able to log in (see the note above).
-
-See `PROJECT_STATE.md` for the current, precise snapshot, `PHASE4_PROGRESS.md` for the slice-by-slice record, `NEXT_STEPS.md` for open items, and `PROJECT_ROADMAP.md` for the full build plan.
+Prepared for its first deployment (2026-12-25). CI builds and tests everything on each push to `main` and publishes the package to install, `renotrack-<commit>`. What is still open is in `NEXT_STEPS.md`.

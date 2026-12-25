@@ -14,10 +14,6 @@
   <ItemGroup>
     <PackageReference Include="FluentValidation" Version="12.1.1" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16">
-      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-      <PrivateAssets>all</PrivateAssets>
-    </PackageReference>
     <!-- Pinned above the transitive default (2.0.0) to close GHSA-v5pm-xwqc-g5wc (high severity). -->
     <PackageReference Include="Microsoft.OpenApi" Version="2.13.0" />
     <PackageReference Include="Scalar.AspNetCore" Version="2.16.17" />
@@ -33,8 +29,11 @@
       dotnet publish src/RenoTrack.Api -c Release -p:DashboardDist=<absolute path to the browser folder>
     Unset, this project builds and publishes exactly as it does without a Dashboard.
   -->
+  <PropertyGroup Condition="'$(DashboardDist)' != ''">
+    <DashboardFiles>$(DashboardDist)/**</DashboardFiles>
+  </PropertyGroup>
   <ItemGroup Condition="'$(DashboardDist)' != ''">
-    <Content Include="$(DashboardDist)/**" Link="wwwroot/%(RecursiveDir)%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="$(DashboardFiles)" Link="wwwroot/%(RecursiveDir)%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
   <!-- A wrong path would otherwise include nothing and publish an API with no Dashboard, silently. -->

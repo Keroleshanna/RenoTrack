@@ -383,7 +383,7 @@ Passwords have **no default and are never compiled in**. The recommended source 
 
 ### 13.3 Runtime package (D119)
 
-CI builds one artifact per commit, `renotrack-<commit>`, from a clean checkout: `api/`, `website/`, `provisioning/`, `migrations/` and `RUNBOOK.md`. It contains no secret, no company value and no Development settings. Nothing in it depends on a hosting provider.
+CI builds one artifact per commit, `renotrack-<commit>`, from a clean checkout: `api/`, `website/`, `provisioning/`, `email-check/`, `operations/`, `migrations/`, `configuration/` and `RUNBOOK.md`. It contains no secret, no company value and no Development settings. Nothing in it depends on a hosting provider.
 
 - **The API serves the Dashboard from its own origin**, which is what the Dashboard's relative API paths assume (D74). The built files are added at publish time (`-p:DashboardDist=...`); without them the API is exactly the API.
 - **Deep links:** a GET or HEAD request that routing matched to nothing, is not under `/api` and names no file answers with `index.html`. Unknown API addresses stay 404 and wrong methods stay 405.
