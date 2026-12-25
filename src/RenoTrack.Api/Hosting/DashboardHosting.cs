@@ -39,6 +39,13 @@ public static class DashboardHosting
         "base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
 
     /// <summary>
+    /// Nothing here uses the camera, the position or the like. Choosing or taking a photo in a file field needs no
+    /// such permission.
+    /// </summary>
+    private const string PermissionsPolicy =
+        "camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()";
+
+    /// <summary>
     /// The headers a signed-in staff interface needs: the content policy above, no framing by another
     /// site (clickjacking), no sniffing into another content type, and no address handed to a site a
     /// link leads to, because Dashboard addresses name customers' records. Set in <c>OnStarting</c>,
@@ -53,6 +60,7 @@ public static class DashboardHosting
                 context.Response.Headers.XContentTypeOptions = "nosniff";
                 context.Response.Headers.ContentSecurityPolicy = ContentSecurityPolicy;
                 context.Response.Headers["Referrer-Policy"] = "same-origin";
+                context.Response.Headers["Permissions-Policy"] = PermissionsPolicy;
                 return Task.CompletedTask;
             });
 

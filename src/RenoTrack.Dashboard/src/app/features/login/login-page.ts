@@ -5,6 +5,7 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { ApiError } from '../../core/api/api-error';
 import { I18n } from '../../core/i18n/i18n';
 import { Auth } from '../../core/auth/auth';
+import { Brand } from '../../shared/ui/brand';
 
 /**
  * Sign-in.
@@ -21,14 +22,11 @@ import { Auth } from '../../core/auth/auth';
 @Component({
   selector: 'app-login-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, Brand],
   template: `
     <div class="login">
       <form class="card" [formGroup]="form" (ngSubmit)="submit()">
-        <div class="card__brand">
-          <span class="card__mark" aria-hidden="true">R</span>
-          <span class="card__wordmark">{{ t().app.name }}</span>
-        </div>
+        <app-brand class="card__brand" />
 
         <h1 class="rt-title">{{ t().login.title }}</h1>
         <p class="rt-body rt-muted card__subtitle">{{ t().login.subtitle }}</p>
@@ -83,27 +81,8 @@ import { Auth } from '../../core/auth/auth';
       box-shadow: 0 30px 60px rgb(0 0 0 / 30%);
     }
     .card__brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
       margin-bottom: var(--rt-space-6);
-    }
-    .card__mark {
-      display: grid;
-      place-items: center;
-      width: 40px;
-      height: 40px;
-      border-radius: 13px;
-      background: linear-gradient(135deg, var(--rt-accent), #f5a04a);
-      color: var(--rt-on-accent);
-      font-size: 18px;
-      font-weight: 800;
-      box-shadow: 0 6px 14px rgb(239 125 26 / 30%);
-    }
-    .card__wordmark {
       font-size: 17px;
-      font-weight: 800;
-      letter-spacing: -0.01em;
     }
     .card__subtitle {
       margin: var(--rt-space-2) 0 var(--rt-space-6);

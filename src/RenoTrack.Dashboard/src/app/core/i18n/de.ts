@@ -16,7 +16,6 @@
 export const DE = {
   app: {
     name: 'RenoTrack',
-    dashboard: 'RenoTrack Dashboard',
   },
 
   nav: {
@@ -629,7 +628,6 @@ export const DE = {
     completedHint:
       'Diese Besichtigung ist abgeschlossen und kann nicht mehr verändert werden.',
     notesSaved: 'Notizen wurden gespeichert.',
-    photoUploaded: 'Foto wurde hochgeladen.',
     completed: 'Besichtigung wurde abgeschlossen.',
 
     choosePhotos: 'Fotos auswählen',
@@ -798,8 +796,6 @@ export const DE = {
       Void: 'Storniert',
     },
     overdueBadge: 'überfällig',
-    dueInDays: 'in {0} Tagen',
-    overdueByDays: 'seit {0} Tagen',
     search: 'Rechnungsnummer oder Kunde suchen',
     export: 'Exportieren (CSV)',
     exportTitle: 'Rechnungen exportieren',
@@ -903,7 +899,6 @@ export const DE = {
     noRecipient: 'Nicht ermittelt',
     sendingHint:
       'Ein Vorgang kann in „Wird gesendet“ hängen bleiben, wenn ein Versuch abgebrochen wurde. Ein erneuter Versand ist dann der einzige Weg, ihn abzuschließen.',
-    failureDetails: 'Fehlermeldung',
     failure: {
       preparation:
         'Die E-Mail konnte nicht vorbereitet werden. Prüfen Sie die Kontaktdaten des Kunden.',
@@ -1056,7 +1051,6 @@ export const DE = {
     status: 'Status',
     allStatuses: 'Alle Status',
     inspector: 'Bauleitung',
-    allInspectors: 'Alle',
     from: 'Von',
     to: 'Bis',
   },
@@ -1090,7 +1084,6 @@ export const DE = {
 
   formats: {
     date: 'dd.MM.yyyy',
-    dateShort: 'dd.MM.',
     dateTime: 'dd.MM.yyyy · HH:mm',
     time: 'HH:mm',
     weekday: 'EEEE, dd.MM.',
@@ -1104,7 +1097,6 @@ export const DE = {
   },
 
   a11y: {
-    statusLabel: 'Status',
     loading: 'Inhalt wird geladen',
   },
 

@@ -45,7 +45,6 @@ describe('i18n', () => {
   it('leaves no English value identical to its German counterpart, except where that is correct', () => {
     const legitimatelyIdentical = new Set([
       'app.name',
-      'app.dashboard',
       'nav.cockpit',
       'nav.leads',
       'leads.title',
@@ -55,7 +54,6 @@ describe('i18n', () => {
       'language.de',
       'language.en',
       'filters.status',
-      'a11y.statusLabel',
       'angebote.status.Draft',
       'invoices.status.Draft',
       'invoices.status.Sent',

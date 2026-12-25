@@ -1,6 +1,7 @@
 import { DOCUMENT, Injectable, effect, inject, signal } from '@angular/core';
 import { RouterStateSnapshot, TitleStrategy } from '@angular/router';
 
+import { Branding } from '../branding/branding';
 import { I18n } from '../i18n/i18n';
 
 /**
@@ -13,6 +14,7 @@ import { I18n } from '../i18n/i18n';
 @Injectable({ providedIn: 'root' })
 export class LocalizedTitle extends TitleStrategy {
   private readonly i18n = inject(I18n);
+  private readonly branding = inject(Branding);
   private readonly document = inject(DOCUMENT);
   private readonly key = signal<string | undefined>(undefined);
 
@@ -21,9 +23,9 @@ export class LocalizedTitle extends TitleStrategy {
     effect(() => {
       const titles: Readonly<Record<string, string>> = this.i18n.t().titles;
       const screen = titles[this.key() ?? ''];
-      const product = this.i18n.t().app.name;
+      const company = this.branding.name();
 
-      this.document.title = screen ? `${screen} · ${product}` : product;
+      this.document.title = screen ? `${screen} · ${company}` : company;
       this.document.documentElement.lang = this.i18n.lang();
     });
   }

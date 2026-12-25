@@ -18,7 +18,6 @@ import { Strings } from './strings';
 export const EN: Strings = {
   app: {
     name: 'RenoTrack',
-    dashboard: 'RenoTrack Dashboard',
   },
 
   nav: {
@@ -614,7 +613,6 @@ export const EN: Strings = {
       'No further photos or notes can be added afterwards. The enquiry is then ready for a quote.',
     completedHint: 'This site visit is complete and can no longer be changed.',
     notesSaved: 'Notes saved.',
-    photoUploaded: 'Photo uploaded.',
     completed: 'Site visit completed.',
 
     choosePhotos: 'Choose photos',
@@ -778,8 +776,6 @@ export const EN: Strings = {
       Void: 'Voided',
     },
     overdueBadge: 'overdue',
-    dueInDays: 'in {0} days',
-    overdueByDays: '{0} days late',
     search: 'Search invoice number or customer',
     export: 'Export (CSV)',
     exportTitle: 'Export invoices',
@@ -886,7 +882,6 @@ export const EN: Strings = {
     noRecipient: 'Not resolved',
     sendingHint:
       'A record can be left in “Sending” if an attempt was interrupted. Sending again is then the only way to finish it.',
-    failureDetails: 'Error message',
     failure: {
       preparation: 'The email could not be prepared. Check the customer\'s contact details.',
       transport: 'The mail server could not be reached or refused the message.',
@@ -1035,7 +1030,6 @@ export const EN: Strings = {
     status: 'Status',
     allStatuses: 'All statuses',
     inspector: 'Site management',
-    allInspectors: 'All',
     from: 'From',
     to: 'To',
   },
@@ -1058,7 +1052,6 @@ export const EN: Strings = {
 
   formats: {
     date: 'd MMM yyyy',
-    dateShort: 'd MMM',
     dateTime: 'd MMM yyyy · HH:mm',
     time: 'HH:mm',
     weekday: 'EEEE, d MMM',
@@ -1072,7 +1065,6 @@ export const EN: Strings = {
   },
 
   a11y: {
-    statusLabel: 'Status',
     loading: 'Loading content',
   },
 

@@ -85,7 +85,8 @@ public sealed class ProductionHostTests(ProductionHostTests.Hosts hosts) : IClas
         static string[] Headers(HttpResponseMessage response) =>
             [.. response.Headers.Concat(response.Content.Headers)
                 .Where(header => header.Key is not
-                    ("X-Frame-Options" or "X-Content-Type-Options" or "Content-Security-Policy" or "Referrer-Policy"))
+                    ("X-Frame-Options" or "X-Content-Type-Options" or "Content-Security-Policy" or "Referrer-Policy"
+                        or "Permissions-Policy"))
                 .Select(header => $"{header.Key}: {string.Join(", ", header.Value)}")
                 .Order(StringComparer.Ordinal)];
     }
@@ -119,6 +120,19 @@ public sealed class ProductionHostTests(ProductionHostTests.Hosts hosts) : IClas
         Assert.Contains("default-src 'self'", policy);
         Assert.Contains("script-src 'self'", policy);
         Assert.Contains("frame-ancestors 'none'", policy);
+
+        Assert.Contains("camera=()", Assert.Single(response.Headers.GetValues("Permissions-Policy")), StringComparison.Ordinal);
+    }
+
+    /// <summary>D146: an answer with tokens or customer data in it is kept by no cache, refusals included.</summary>
+    [Theory]
+    [InlineData("/api/v1/leads")]
+    [InlineData("/api/v1/nothing-here")]
+    public async Task Api_answers_are_never_cached(string path)
+    {
+        var response = await hosts.PackagedClient.GetAsync(path);
+
+        Assert.True(response.Headers.CacheControl?.NoStore);
     }
 
     [Fact]

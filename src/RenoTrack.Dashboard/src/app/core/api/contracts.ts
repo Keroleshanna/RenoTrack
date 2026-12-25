@@ -713,6 +713,12 @@ export interface BackupEntryDto {
 }
 
 /** The Admin's backup page: whether backups are set up here, and the newest ones first. */
+/** Whose Dashboard this is (D145). No name means the product's own is shown. */
+export interface BrandingDto {
+  readonly companyName: string | null;
+  readonly hasLogo: boolean;
+}
+
 export interface BackupStatusDto {
   readonly configured: boolean;
   readonly recent: readonly BackupEntryDto[];

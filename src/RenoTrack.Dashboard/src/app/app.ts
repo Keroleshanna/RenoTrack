@@ -6,6 +6,7 @@ import { filter, map, startWith } from 'rxjs';
 import { AppShell } from './layout/app-shell';
 import { I18n } from './core/i18n/i18n';
 import { Auth } from './core/auth/auth';
+import { Branding } from './core/branding/branding';
 import { NO_CONNECTION_ROUTE } from './core/auth/auth-guard';
 import { UnsavedChanges } from './core/forms/unsaved-changes';
 import { Dialog } from './shared/ui/dialog';
@@ -145,6 +146,7 @@ export class App {
 
   constructor() {
     const notifier = inject(Notifier);
+    inject(Branding).load();
 
     // Signing out in one tab signs out of all of them (D122). A tab left showing data would only
     // fail on its next click, without saying why.

@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Text.Json.Serialization;
 using Microsoft.Extensions.Options;
 using RenoTrack.Api.Auth;
+using RenoTrack.Api.Branding;
 using RenoTrack.Api.ErrorHandling;
 using RenoTrack.Api.Hosting;
 using RenoTrack.Api.OpenApi;
@@ -62,6 +63,11 @@ var trustedForwarders = builder.Configuration.GetSection(TrustedForwardersOption
     .Get<TrustedForwardersOptions>() ?? new TrustedForwardersOptions();
 var forwardedHeadersOptions = trustedForwarders.Build();
 
+// The company's name and logo on the sign-in page and in the navigation (D145). Read once, here.
+var branding = CompanyBranding.Load(
+    builder.Configuration.GetSection(BrandingOptions.SectionName).Get<BrandingOptions>() ?? new BrandingOptions());
+builder.Services.AddSingleton(branding);
+
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
     {
@@ -86,6 +92,11 @@ var app = builder.Build();
 // the activity source only and changes no logging rule, so the token-bearing RequestPath scope stays
 // gone. See RequestActivityTracing.
 RequestActivityTracing.Enable(app);
+
+if (branding.LogoProblem is { } logoProblem)
+{
+    app.Logger.LogWarning("The configured logo is not shown. {Problem}", logoProblem);
+}
 
 // Email readiness (Phase 9 Slice 1, S1-3). A no-op outside Production; in Production it refuses to
 // start unless Email:Enabled is explicitly true, so a host cannot serve normally while silently
@@ -126,6 +137,8 @@ using (var scope = app.Services.CreateScope())
 
 // First in the pipeline, so it catches exceptions thrown by everything after it.
 app.UseExceptionHandler();
+
+app.UseNoStoreForApi();
 
 // The Dashboard is part of the API's runtime package, not of every build (D119). Decided once, here:
 // without it, none of the Dashboard middleware below is registered.

@@ -63,9 +63,12 @@ public sealed class MarketingSecurityHeadersTests(MarketingSiteFixture site) : I
         using var response = await client.GetAsync(path);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.False(response.Headers.Contains("Content-Security-Policy"));
+        Assert.DoesNotContain(MarketingSecurityHeaders.ContentSecurityPolicy, PolicyOf(response));
         Assert.False(response.Headers.Contains("Permissions-Policy"));
     }
+
+    private static IEnumerable<string> PolicyOf(HttpResponseMessage response) =>
+        response.Headers.TryGetValues("Content-Security-Policy", out var values) ? values : [];
 
     [Fact]
     public async Task With_the_site_disabled_the_legal_page_keeps_the_customer_layout_and_no_marketing_headers()

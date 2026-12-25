@@ -1,9 +1,6 @@
 <header class="bar">
   <div class="bar__inner">
-    <span class="bar__brand">
-      <span class="bar__mark" aria-hidden="true">R</span>
-      <span class="bar__brand-name">{{ t().app.name }}</span>
-    </span>
+    <app-brand class="bar__brand" />
 
     @if (!auth.mustChangePassword()) {
       <app-global-search />

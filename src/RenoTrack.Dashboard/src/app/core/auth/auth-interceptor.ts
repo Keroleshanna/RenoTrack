@@ -6,8 +6,13 @@ import { catchError, switchMap, throwError } from 'rxjs';
 import { Auth, isRefused } from './auth';
 import { ApiError, toApiError } from '../api/api-error';
 
-/** The anonymous auth routes. Attaching a bearer token to any of them is meaningless. */
-const ANONYMOUS_PATHS = ['/api/v1/auth/login', '/api/v1/auth/refresh', '/api/v1/auth/logout'];
+/** The anonymous routes. Attaching a bearer token to any of them is meaningless. */
+const ANONYMOUS_PATHS = [
+  '/api/v1/auth/login',
+  '/api/v1/auth/refresh',
+  '/api/v1/auth/logout',
+  '/api/v1/branding',
+];
 
 /**
  * Attaches the bearer token, and turns one 401 into a refresh-and-replay.

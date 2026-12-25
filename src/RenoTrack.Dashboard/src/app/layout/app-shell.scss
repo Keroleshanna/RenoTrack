@@ -13,27 +13,7 @@
   padding: var(--rt-space-5) var(--rt-space-4);
 }
 .bar__brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
   padding: 0 var(--rt-space-2) var(--rt-space-5);
-  font-size: 15px;
-  font-weight: 800;
-  letter-spacing: -0.01em;
-  white-space: nowrap;
-}
-.bar__mark {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 36px;
-  height: 36px;
-  border-radius: 12px;
-  background: linear-gradient(135deg, var(--rt-accent), #f5a04a);
-  color: var(--rt-on-accent);
-  font-size: 16px;
-  font-weight: 800;
-  box-shadow: 0 6px 14px rgb(239 125 26 / 30%);
 }
 .bar__nav {
   display: flex;
@@ -198,12 +178,6 @@
   .bar__brand {
     padding: 0;
   }
-  .bar__mark {
-    width: 32px;
-    height: 32px;
-    border-radius: 10px;
-  }
-
   .bar__nav:not(.bar__nav--more) {
     position: fixed;
     right: 0;

@@ -142,7 +142,6 @@ RequestActivityTracing.Enable(app);
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error");
-    app.UseHsts();
 }
 
 // Before everything that reads the client's address or the request scheme. Trusts only the
@@ -151,6 +150,13 @@ if (!app.Environment.IsDevelopment())
 if (trustedForwarders.IsConfigured)
 {
     app.UseForwardedHeaders(forwardedHeadersOptions);
+}
+
+// After the forwarded scheme is known (D119, as in the API). Before it, every request behind a proxy that ends TLS
+// looks like plain HTTP and the header is never sent.
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHsts();
 }
 
 app.UseHttpsRedirection();

@@ -6,6 +6,7 @@ import { I18n } from '../core/i18n/i18n';
 import { LANGUAGES } from '../core/i18n/strings';
 import { Auth } from '../core/auth/auth';
 import { UnsavedChanges } from '../core/forms/unsaved-changes';
+import { Brand } from '../shared/ui/brand';
 import { initials } from '../shared/ui/initials';
 import { GlobalSearch } from './global-search';
 import { ICON_PATHS, MAIN_ITEMS, NavItem, navigationFor } from './navigation';
@@ -27,7 +28,7 @@ import { ICON_PATHS, MAIN_ITEMS, NavItem, navigationFor } from './navigation';
 @Component({
   selector: 'app-shell',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgTemplateOutlet, RouterLink, RouterLinkActive, GlobalSearch],
+  imports: [NgTemplateOutlet, RouterLink, RouterLinkActive, Brand, GlobalSearch],
   host: { '(document:keydown.escape)': 'moreOpen.set(false)' },
   templateUrl: './app-shell.html',
   styleUrl: './app-shell.scss',

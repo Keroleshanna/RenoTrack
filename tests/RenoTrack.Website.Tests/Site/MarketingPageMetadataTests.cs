@@ -120,7 +120,7 @@ public sealed class MarketingPageMetadataTests(MarketingSiteFixture site) : ICla
         var html = await response.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.False(response.Headers.Contains("Content-Security-Policy"));
+        Assert.Equal(CustomerSecurityHeaders.TokenPageContentSecurityPolicy, response.Headers.GetValues("Content-Security-Policy").Single());
         Assert.False(response.Headers.Contains("Permissions-Policy"));
         Assert.Equal("no-referrer", response.Headers.GetValues("Referrer-Policy").Single());
         Assert.Contains("noindex", response.Headers.GetValues("X-Robots-Tag").Single(), StringComparison.Ordinal);
@@ -144,7 +144,10 @@ public sealed class MarketingPageMetadataTests(MarketingSiteFixture site) : ICla
         using var response = await client.GetAsync(url);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.False(response.Headers.Contains("Content-Security-Policy"));
+        // The page has the token pages' own policy; a downloaded file needs none.
+        Assert.Equal(
+            url.EndsWith("/pdf", StringComparison.Ordinal) ? [] : [CustomerSecurityHeaders.TokenPageContentSecurityPolicy],
+            response.Headers.TryGetValues("Content-Security-Policy", out var policy) ? policy : []);
         Assert.False(response.Headers.Contains("Permissions-Policy"));
         Assert.Equal("no-referrer", response.Headers.GetValues("Referrer-Policy").Single());
         Assert.Contains("noindex", response.Headers.GetValues("X-Robots-Tag").Single(), StringComparison.Ordinal);
