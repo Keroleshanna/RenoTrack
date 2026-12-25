@@ -477,6 +477,22 @@ export const EN: Strings = {
       customerApprovedBody:
         'The quote will be saved as accepted. You can then create a project from it. This cannot be undone.',
     },
+    sentOn: 'sent on',
+    toProject: 'Go to project',
+    renameSection: 'Rename',
+    moveUp: 'Move section up',
+    moveDown: 'Move section down',
+    sectionUpdated: 'Section saved.',
+    sectionMoved: 'Section moved.',
+    removeSectionTitle: 'Remove section?',
+    removeSectionBody:
+      '“{0}” contains {1} item(s) worth {2} net. Everything in it is removed and cannot be restored.',
+    removeItemTitle: 'Remove item?',
+    removeItemBody: '“{0}” ({1} net) is removed from the quote and cannot be restored.',
+    quantityInvalid: 'Enter a quantity of at least 0.01 with at most two decimals.',
+    priceInvalid: 'Enter a price of at least €0 with at most two decimals.',
+    linkedHint: 'Title, description and unit come from the catalog. Unlink to change them.',
+    duplicateSearch: 'Search enquiries',
   },
 
   /** The Catalog picker dialog (Wireframe D2). */
@@ -628,6 +644,8 @@ export const EN: Strings = {
     photoFormat: 'Allowed are JPEG, PNG or WebP pictures up to 15 MB.',
     caption: 'Caption (optional)',
     captionFor: 'Caption for photo {0}',
+    unsentPhotos:
+      'Some selected photos have not been uploaded yet. That is no longer possible once the visit is complete. Upload or remove them first.',
   },
 
   /** The Project detail page and its invoice workflow (Wireframes E1–E3). */

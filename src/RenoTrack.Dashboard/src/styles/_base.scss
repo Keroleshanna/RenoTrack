@@ -232,6 +232,44 @@ body {
   font-weight: 650;
 }
 
+// On a phone each row becomes a card, so that no figure hides behind a sideways scroll. The cells name
+// their column themselves, because the header row is not shown.
+@media (max-width: 599px) {
+  .rt-table--cards thead {
+    display: none;
+  }
+  .rt-table--cards,
+  .rt-table--cards tbody,
+  .rt-table--cards tr,
+  .rt-table--cards td {
+    display: block;
+  }
+  .rt-table--cards tbody tr {
+    padding: var(--rt-space-3) 0;
+    border-bottom: 1px solid var(--rt-border);
+  }
+  .rt-table--cards tbody tr:last-child {
+    border-bottom: 0;
+  }
+  .rt-table.rt-table--cards td {
+    padding: 3px 0;
+    border: 0;
+    text-align: left;
+  }
+  .rt-table.rt-table--cards td[data-label] {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--rt-space-4);
+    text-align: right;
+  }
+  .rt-table--cards td[data-label]::before {
+    content: attr(data-label);
+    color: var(--rt-text-muted);
+    font-weight: 500;
+  }
+}
+
 // A whole row that navigates. Kept as a link inside the first cell for accessibility; the row only
 // carries the hover affordance.
 .rt-table tbody tr {

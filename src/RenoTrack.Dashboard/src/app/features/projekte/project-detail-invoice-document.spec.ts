@@ -1,11 +1,9 @@
-import { HttpErrorResponse, HttpHeaders, provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpHeaders, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
-import { catchError, throwError } from 'rxjs';
 
-import { toApiError } from '../../core/api/api-error';
 import { ProjectDetailDto, ProjectInvoiceDto } from '../../core/api/contracts';
 import { Auth, Role } from '../../core/auth/auth';
 import { DE } from '../../core/i18n/de';

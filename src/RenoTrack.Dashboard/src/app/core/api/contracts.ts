@@ -770,6 +770,17 @@ export const SEARCH_TERM_MIN = 2;
 /** The longest term every list accepts. */
 export const SEARCH_TERM_MAX = 100;
 
+/** The server's own limits for a quote's texts and numbers, mirrored so a field can say so itself. */
+export const SECTION_TITLE_MAX = 200;
+export const ITEM_DESCRIPTION_MAX = 500;
+export const ITEM_SPECIFICATION_MAX = 4000;
+export const UNIT_MAX = 50;
+export const INSPECTION_NOTES_MAX = 2000;
+export const PHOTO_CAPTION_MAX = 500;
+export const REVIEW_COMMENT_MAX = 4000;
+export const QUANTITY_MAX = 999_999.99;
+export const AMOUNT_MAX = 99_999_999.99;
+
 /** One event in a Lead's history, newest first (`GET /api/v1/leads/{id}/timeline`, D133). */
 export interface LeadTimelineEntryDto {
   readonly id: number;

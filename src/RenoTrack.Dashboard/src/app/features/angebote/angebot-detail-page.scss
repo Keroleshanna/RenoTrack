@@ -222,87 +222,6 @@
   margin-top: var(--rt-space-2);
 }
 
-/* Distinguishes "already contributed to the Catalog" from "came from the Catalog" — two different
-   facts that previously shared one visual treatment because only one of them was rendered. */
-.tag--saved {
-  background: var(--rt-surface-sunken);
-}
-
-.document {
-  display: flex;
-  flex-direction: column;
-}
-
-.document > .rt-panel__head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--rt-space-4);
-  margin-bottom: var(--rt-space-5);
-}
-
-.section {
-  padding-top: var(--rt-space-5);
-  border-top: 1px solid var(--rt-border);
-}
-
-.section:first-of-type {
-  padding-top: 0;
-  border-top: 0;
-}
-
-.section__head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--rt-space-4);
-  margin-bottom: var(--rt-space-3);
-}
-
-.section__aside {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  white-space: nowrap;
-}
-
-.section__subtotal {
-  font-size: 15px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.section__empty {
-  padding: var(--rt-space-4) 0;
-}
-
-.section__foot {
-  display: flex;
-  gap: var(--rt-space-2);
-  margin: var(--rt-space-3) 0 var(--rt-space-5);
-}
-
-.row-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--rt-space-2);
-}
-
-.strong {
-  font-weight: 650;
-}
-
-.tag {
-  display: inline-block;
-  margin-top: 3px;
-  padding: 1px var(--rt-space-2);
-  background: var(--rt-status-done-bg);
-  border-radius: var(--rt-radius-pill);
-  color: var(--rt-status-done-fg);
-  font-size: 10.5px;
-  font-weight: 650;
-}
-
 // ---- Summary --------------------------------------------------------------------------------
 
 // The totals at the foot of the sheet, right-aligned like the printed quote.
@@ -380,46 +299,6 @@
   white-space: pre-wrap;
 }
 
-// ---- Actions --------------------------------------------------------------------------------
-
-// In the side panel the actions stack: the primary (orange) one first, full width, the rest below.
-.actions {
-  display: flex;
-  flex-direction: column-reverse;
-  gap: var(--rt-space-2);
-}
-
-.actions .rt-button {
-  width: 100%;
-}
-
-// ---- Item form ------------------------------------------------------------------------------
-
-.item-form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--rt-space-4);
-}
-
-.item-form__source {
-  display: flex;
-  align-items: center;
-  gap: var(--rt-space-3);
-  flex-wrap: wrap;
-  padding-bottom: var(--rt-space-4);
-  border-bottom: 1px solid var(--rt-border);
-}
-
-.item-form__grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--rt-space-4);
-}
-
-.unit-toggle {
-  align-self: flex-start;
-}
-
 @media (max-width: 1099px) {
   .workspace {
     grid-template-columns: minmax(0, 1fr);
@@ -442,9 +321,6 @@
   .paper__recipient {
     align-items: flex-start;
     text-align: left;
-  }
-  .item-form__grid {
-    grid-template-columns: minmax(0, 1fr);
   }
   .summary__list {
     min-width: 100%;

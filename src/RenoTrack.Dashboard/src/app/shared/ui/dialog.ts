@@ -50,8 +50,8 @@ import { I18n } from '../../core/i18n/i18n';
       class="dialog"
       (close)="onNativeClose()"
       (cancel)="onCancel($event)"
-      (input)="touched.set(true)"
-      (change)="touched.set(true)"
+      (input)="touched.set(confirmDiscard())"
+      (change)="touched.set(confirmDiscard())"
     >
       <div class="dialog__inner" cdkTrapFocus [cdkTrapFocusAutoCapture]="true">
         <header class="dialog__head">
@@ -149,6 +149,9 @@ export class Dialog {
   readonly heading = input.required<string>();
   readonly description = input('');
 
+  /** Off for a dialog whose only input is a search: nothing typed there is worth a question. */
+  readonly confirmDiscard = input(true);
+
   /** Raised by `Escape`, the backdrop, and by `close()` — the owner decides what closing means. */
   readonly closed = output<void>();
 
@@ -224,7 +227,7 @@ export class Dialog {
     if (!(field instanceof HTMLInputElement) || field.form?.querySelector('[type=submit]')) {
       return;
     }
-    if (field.type === 'checkbox' || field.type === 'radio' || field.type === 'file') {
+    if (field.type === 'search' || field.type === 'checkbox' || field.type === 'radio' || field.type === 'file') {
       return;
     }
 

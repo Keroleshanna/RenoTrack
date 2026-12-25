@@ -486,6 +486,24 @@ export const DE = {
       customerApprovedBody:
         'Das Angebot wird als angenommen gespeichert. Danach können Sie daraus ein Projekt anlegen. Das kann nicht rückgängig gemacht werden.',
     },
+    sentOn: 'gesendet am',
+    toProject: 'Zum Projekt',
+    renameSection: 'Umbenennen',
+    moveUp: 'Abschnitt nach oben',
+    moveDown: 'Abschnitt nach unten',
+    sectionUpdated: 'Abschnitt gespeichert.',
+    sectionMoved: 'Abschnitt verschoben.',
+    removeSectionTitle: 'Abschnitt entfernen?',
+    removeSectionBody:
+      '„{0}“ enthält {1} Leistung(en) im Wert von {2} netto. Alles darin wird entfernt und kann nicht wiederhergestellt werden.',
+    removeItemTitle: 'Leistung entfernen?',
+    removeItemBody:
+      '„{0}“ ({1} netto) wird aus dem Angebot entfernt und kann nicht wiederhergestellt werden.',
+    quantityInvalid: 'Bitte eine Menge ab 0,01 mit höchstens zwei Nachkommastellen eingeben.',
+    priceInvalid: 'Bitte einen Preis ab 0 € mit höchstens zwei Nachkommastellen eingeben.',
+    linkedHint:
+      'Bezeichnung, Beschreibung und Einheit kommen aus dem Katalog. Zum Ändern die Verknüpfung lösen.',
+    duplicateSearch: 'Anfrage suchen',
   },
 
   /** Der Katalog-Auswahldialog (Wireframe D2). */
@@ -640,6 +658,8 @@ export const DE = {
     photoFormat: 'Erlaubt sind Bilder im Format JPEG, PNG oder WebP bis 15 MB.',
     caption: 'Bildunterschrift (optional)',
     captionFor: 'Bildunterschrift für Foto {0}',
+    unsentPhotos:
+      'Es sind noch Fotos ausgewählt, die nicht hochgeladen wurden. Nach dem Abschluss geht das nicht mehr. Bitte zuerst hochladen oder entfernen.',
   },
 
   /** Die Projekt-Detailseite mit dem Rechnungsablauf (Wireframes E1–E3). */

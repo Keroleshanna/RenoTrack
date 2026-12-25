@@ -1,0 +1,278 @@
+import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+import { Observable } from 'rxjs';
+
+import { ApiError } from '../../core/api/api-error';
+import { AngebotDetailDto, REVIEW_COMMENT_MAX } from '../../core/api/contracts';
+import { ErrorMessages } from '../../core/api/error-messages';
+import { RenoTrackApi } from '../../core/api/renotrack-api';
+import { Auth } from '../../core/auth/auth';
+import { I18n } from '../../core/i18n/i18n';
+import { ActionRunner } from '../../shared/ui/action-runner';
+import { Dialog } from '../../shared/ui/dialog';
+import { DocumentDownload, fileNameFromContentDisposition } from '../../shared/ui/document-download';
+import { Notifier } from '../../shared/ui/notifier';
+import { capabilitiesFor } from './angebot-capabilities';
+import { DuplicateDialog } from './duplicate-dialog';
+
+/** Actions with a consequence outside this screen. Each is confirmed first (D83). */
+type Confirmable =
+  | 'submit'
+  | 'approve'
+  | 'returnForCorrection'
+  | 'send'
+  | 'resend'
+  | 'markSent'
+  | 'revise'
+  | 'customerApproved'
+  | 'convert';
+
+/** Which contact details the enquiry has. Unknown leaves the decision to the server. */
+export interface LeadContact {
+  readonly hasEmail: boolean;
+  readonly hasPhone: boolean;
+}
+
+/**
+ * What this role may do with this quote now, in the order the workflow runs.
+ *
+ * Nothing here decides whether an action is allowed: `angebot-capabilities.ts` hides what a role cannot
+ * reach, and the server refuses the rest (CLAUDE.md §23).
+ */
+@Component({
+  selector: 'app-angebot-actions',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [ReactiveFormsModule, RouterLink, Dialog, DuplicateDialog],
+  templateUrl: './angebot-actions.html',
+  styles: `
+    // The primary action comes last in the document and is shown first, at full width.
+    .actions {
+      display: flex;
+      flex-direction: column-reverse;
+      gap: var(--rt-space-2);
+    }
+    .actions .rt-button {
+      width: 100%;
+    }
+  `,
+})
+export class AngebotActions {
+  readonly angebot = input.required<AngebotDetailDto>();
+  readonly leadContact = input<LeadContact | null>(null);
+
+  /**
+   * Whose quote it is, for the Admin's confirmations (D115). `null` when the author is not in the staff
+   * list, e.g. a deactivated account: then a generic phrase is used, never an internal id.
+   */
+  readonly authorName = input<string | null>(null);
+
+  /** The quote was changed, or an action was refused because it had moved on: read it again. */
+  readonly changed = output<void>();
+
+  private readonly actions = inject(ActionRunner);
+  private readonly api = inject(RenoTrackApi);
+  private readonly auth = inject(Auth);
+  private readonly documentDownload = inject(DocumentDownload);
+  private readonly errors = inject(ErrorMessages);
+  private readonly i18n = inject(I18n);
+  private readonly notifier = inject(Notifier);
+  private readonly router = inject(Router);
+
+  protected readonly t = this.i18n.t;
+  protected readonly busy = this.actions.busy;
+  protected readonly commentMax = REVIEW_COMMENT_MAX;
+  protected readonly capabilities = computed(() => capabilitiesFor(this.auth.role(), this.angebot().status));
+
+  protected readonly confirming = signal<Confirmable | null>(null);
+  protected readonly changesDialogOpen = signal(false);
+  protected readonly rejectDialogOpen = signal(false);
+  protected readonly duplicateOpen = signal(false);
+  protected readonly downloadingPdf = signal(false);
+
+  /** Until the quote is approved internally, its PDF carries the ENTWURF mark. */
+  protected readonly pdfIsDraft = computed(() =>
+    ['Draft', 'InReview', 'ChangesRequested'].includes(this.angebot().status),
+  );
+
+  protected readonly changesForm = new FormGroup({
+    comment: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+  });
+
+  protected readonly rejectForm = new FormGroup({
+    reason: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(1000)] }),
+  });
+
+  // ---- Confirmed actions -------------------------------------------------------------------------
+
+  protected confirm(action: Confirmable): void {
+    this.confirming.set(action);
+  }
+
+  protected confirmationHeading(): string {
+    const action = this.confirming();
+    return action ? this.t().angebotDetail.confirm[`${action}Title`] : '';
+  }
+
+  protected confirmationBody(): string {
+    const action = this.confirming();
+    if (!action) {
+      return '';
+    }
+
+    const t = this.t().angebotDetail;
+    const author = this.authorName() ?? t.authorFallback;
+    // An Admin submitting someone else's quote is told whose it is, and that no email goes out: only an
+    // Inspector's submission triggers one (SRS FR-9.2).
+    return action === 'submit' && this.auth.role() === 'admin'
+      ? this.i18n.format(t.confirm.submitByAdminBody, author)
+      : this.i18n.format(t.confirm[`${action}Body`], author);
+  }
+
+  protected runConfirmed(): void {
+    const { id, version } = this.angebot();
+    const t = this.t().angebotDetail;
+    const contact = this.leadContact();
+
+    switch (this.confirming()) {
+      case 'submit':
+        return this.write(this.api.submitAngebotForReview(id, version), t.submitted);
+      case 'approve':
+        // The version this Admin looked at: a quote changed in the meantime is refused, not approved
+        // unseen (D115).
+        return this.write(this.api.approveAngebot(id, version), t.approved);
+      case 'returnForCorrection':
+        return this.write(this.api.returnAngebotForCorrection(id, version), t.returnedForCorrection);
+      case 'send':
+        return contact && !contact.hasEmail
+          ? this.refuse(t.sendNeedsEmail)
+          : this.write(this.api.sendAngebot(id), t.sent);
+      case 'resend':
+        return this.write(this.api.resendAngebot(id), t.resent);
+      case 'markSent':
+        return this.write(this.api.markAngebotSent(id), t.markedSent);
+      case 'customerApproved':
+        return this.write(this.api.recordAngebotDecision(id, 'Approve'), t.decisionRecorded);
+      case 'revise':
+        return this.open(this.api.reviseAngebot(id), t.revised, '/angebote');
+      case 'convert':
+        return contact && !(contact.hasEmail && contact.hasPhone)
+          ? this.refuse(t.convertNeedsContact)
+          : this.open(this.api.convertAngebotToProject(id), t.converted, '/projekte');
+    }
+  }
+
+  // ---- Actions with input ------------------------------------------------------------------------
+
+  protected openRejectDialog(): void {
+    this.rejectForm.reset({ reason: '' });
+    this.rejectDialogOpen.set(true);
+  }
+
+  protected recordRejection(): void {
+    if (this.rejectForm.invalid) {
+      this.rejectForm.markAllAsTouched();
+      return;
+    }
+    this.write(
+      this.api.recordAngebotDecision(this.angebot().id, 'Reject', this.rejectForm.getRawValue().reason.trim()),
+      this.t().angebotDetail.decisionRecorded,
+    );
+  }
+
+  protected openChangesDialog(): void {
+    this.changesForm.reset({ comment: '' });
+    this.changesDialogOpen.set(true);
+  }
+
+  protected requestChanges(): void {
+    const comment = this.changesForm.getRawValue().comment.trim();
+    if (!comment) {
+      this.changesForm.reset({ comment: '' });
+      this.changesForm.markAllAsTouched();
+      return;
+    }
+    this.write(
+      this.api.requestAngebotChanges(this.angebot().id, this.angebot().version, comment),
+      this.t().angebotDetail.changesRequested,
+    );
+  }
+
+  /** The copy is what the user wants to work on next, so the screen moves to it (FR-4.11). */
+  protected duplicate(targetLeadId: number): void {
+    this.open(
+      this.api.duplicateAngebot(this.angebot().id, targetLeadId),
+      this.t().angebotDetail.duplicated,
+      '/angebote',
+    );
+  }
+
+  /** The offer as a PDF, to send from the company's own mailbox. Changes nothing. */
+  protected downloadPdf(): void {
+    const { id, angebotNumber } = this.angebot();
+    const failed = this.t().angebotDetail.downloadPdfFailed;
+    this.downloadingPdf.set(true);
+
+    this.api.angebotDocument(id).subscribe({
+      next: (response) => {
+        this.downloadingPdf.set(false);
+        if (!response.body) {
+          this.notifier.error(failed);
+          return;
+        }
+        this.documentDownload.save(
+          response.body,
+          fileNameFromContentDisposition(
+            response.headers.get('Content-Disposition'),
+            `Angebot-${angebotNumber}.pdf`,
+          ),
+        );
+      },
+      error: (error: unknown) => {
+        this.downloadingPdf.set(false);
+        const kind = error instanceof ApiError ? error.kind : 'server';
+        this.notifier.error(kind === 'server' || kind === 'notFound' ? failed : this.errors.for(error));
+      },
+    });
+  }
+
+  // ---- Plumbing ----------------------------------------------------------------------------------
+
+  private write(request: Observable<unknown>, success: string): void {
+    this.actions.run(request, {
+      success,
+      close: () => this.closeDialogs(),
+      reload: () => this.changed.emit(),
+      conflict: this.t().angebotDetail.conflictReloaded,
+    });
+  }
+
+  /** For an action whose result is another record: the screen goes there. */
+  private open(request: Observable<{ readonly id: number }>, success: string, route: string): void {
+    this.actions.run(request, {
+      success,
+      close: () => this.closeDialogs(),
+      done: ({ id }) => void this.router.navigate([route, id]),
+      conflict: this.t().angebotDetail.conflictReloaded,
+      refused: (error) => {
+        // Only a refusal can mean that this quote has moved on; after success the screen is left.
+        if (error.kind === 'conflict') {
+          this.changed.emit();
+        }
+        return false;
+      },
+    });
+  }
+
+  private refuse(message: string): void {
+    this.closeDialogs();
+    this.notifier.error(message);
+  }
+
+  private closeDialogs(): void {
+    this.confirming.set(null);
+    this.changesDialogOpen.set(false);
+    this.rejectDialogOpen.set(false);
+    this.duplicateOpen.set(false);
+  }
+}
