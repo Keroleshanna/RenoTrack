@@ -26,7 +26,7 @@ import { Auth } from '../../core/auth/auth';
     <div class="login">
       <form class="card" [formGroup]="form" (ngSubmit)="submit()">
         <div class="card__brand">
-          <span class="card__mark" aria-hidden="true">H</span>
+          <span class="card__mark" aria-hidden="true">R</span>
           <span class="card__wordmark">{{ t().app.name }}</span>
         </div>
 
@@ -95,7 +95,7 @@ import { Auth } from '../../core/auth/auth';
       height: 40px;
       border-radius: 13px;
       background: linear-gradient(135deg, var(--rt-accent), #f5a04a);
-      color: #fff;
+      color: var(--rt-on-accent);
       font-size: 18px;
       font-weight: 800;
       box-shadow: 0 6px 14px rgb(239 125 26 / 30%);
@@ -116,7 +116,7 @@ import { Auth } from '../../core/auth/auth';
     }
     .field input {
       padding: 11px var(--rt-space-3);
-      border: 1px solid var(--rt-border-strong);
+      border: 1px solid var(--rt-border-field);
       border-radius: var(--rt-radius-md);
       font: inherit;
     }
@@ -143,7 +143,7 @@ import { Auth } from '../../core/auth/auth';
       border: 0;
       border-radius: var(--rt-radius-md);
       box-shadow: 0 8px 18px rgb(239 125 26 / 32%);
-      color: #fff;
+      color: var(--rt-on-accent);
       font: inherit;
       font-weight: 700;
       cursor: pointer;

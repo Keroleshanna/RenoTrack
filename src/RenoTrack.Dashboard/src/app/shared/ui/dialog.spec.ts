@@ -76,6 +76,18 @@ describe('Dialog', () => {
     expect(fixture.componentInstance.unsaved.any()).toBeFalse();
   });
 
+  it('does not ask about input that was saved right before leaving', async () => {
+    type();
+    fixture.autoDetectChanges();
+    // As a screen does after a successful create: close the dialog, then open what was created.
+    fixture.componentInstance.open.set(false);
+    const leaving = fixture.componentInstance.unsaved.confirmLeave();
+
+    await fixture.whenStable();
+    expect(fixture.componentInstance.unsaved.asking()).toBeFalse();
+    expect(await leaving).toBeTrue();
+  });
+
   it('presses the primary button on Enter in a field, but not in a multi-line text', () => {
     const enter = () => new KeyboardEvent('keydown', { key: 'Enter', bubbles: true });
 

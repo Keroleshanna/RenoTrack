@@ -23,8 +23,9 @@ export const EN: Strings = {
 
   nav: {
     cockpit: 'Cockpit',
-    leads: 'Leads',
+    leads: 'Enquiries',
     inspections: 'Site visits',
+    inspectionsShort: 'Visits',
     angebote: 'Quotes',
     invoices: 'Invoices',
     projects: 'Projects',
@@ -33,10 +34,11 @@ export const EN: Strings = {
     logout: 'Sign out',
     mainNavigation: 'Main navigation',
     skipToContent: 'Skip to content',
-    openMenu: 'Open menu',
     users: 'Users',
     backup: 'Backup',
     changePassword: 'Change password',
+    more: 'More',
+    moreNavigation: 'More areas',
   },
 
   roles: {
@@ -233,7 +235,7 @@ export const EN: Strings = {
   },
 
   leads: {
-    title: 'Leads',
+    title: 'Enquiries',
     subtitleAdmin: 'Every enquiry at a glance.',
     subtitleInspector: 'Your assigned enquiries.',
     count: 'enquiries',
@@ -251,7 +253,7 @@ export const EN: Strings = {
     noVisit: 'Not scheduled',
     visitDone: 'done',
     contactMissing: 'Contact details missing',
-    newLead: 'New lead',
+    newLead: 'New enquiry',
     view: 'View',
     viewBoard: 'Board',
     viewList: 'List',
@@ -266,7 +268,7 @@ export const EN: Strings = {
 
   /** The form for manual entry (FR-2.1) and for correcting contact details. */
   leadForm: {
-    createTitle: 'Add a lead',
+    createTitle: 'Add an enquiry',
     createHint:
       'For enquiries by phone, email or Kleinanzeigen. Phone and email can be added later. Enquiries through the website contact form are created automatically.',
     editTitle: 'Correct contact details',
@@ -280,7 +282,7 @@ export const EN: Strings = {
     source: 'Source',
     optional: 'optional',
     invalidEmail: 'Please enter a valid email address.',
-    created: 'Lead created.',
+    created: 'Enquiry created.',
     updated: 'Contact details updated.',
   },
 
@@ -415,9 +417,9 @@ export const EN: Strings = {
     converted: 'Project created.',
     markSent: 'Mark as sent',
     sendNeedsEmail:
-      'This Lead has no email address. Add it to the Lead, or send the PDF yourself and use “Mark as sent”.',
+      'This enquiry has no email address. Add it there, or send the PDF yourself and use “Mark as sent”.',
     convertNeedsContact:
-      "The customer's phone and email are still missing. Add them to the Lead first, then convert to a project.",
+      "The customer's phone and email are still missing. Add them to the enquiry first, then convert to a project.",
     markedSent: 'The quote is marked as sent.',
     revise: 'Revise quote',
     revised: 'The revision is ready. Change the positions and submit it for review.',
@@ -887,7 +889,7 @@ export const EN: Strings = {
       unknown: 'Sending failed.',
     },
     entity: {
-      Lead: 'Lead',
+      Lead: 'Enquiry',
       Angebot: 'Quote',
       Invoice: 'Invoice',
     },
@@ -950,20 +952,20 @@ export const EN: Strings = {
     deactivateBody:
       'The person can no longer sign in, and every session is ended. Access tokens already issued stay valid until they expire (15 minutes by default). Assigned work stays assigned.',
     openWorkTitle: 'Work still open',
-    openLeads: 'Open leads',
-    openInspections: 'Open inspections',
+    openLeads: 'Open enquiries',
+    openInspections: 'Open site visits',
     activeAngebote: 'Active quotes',
     openWorkLoading: 'Loading open work …',
     openWorkUnavailable: 'The open work could not be loaded.',
     deactivated: 'The account was deactivated.',
     remove: 'Delete',
-    removeTitle: 'Delete inspector?',
+    removeTitle: 'Delete site manager?',
     removeBody:
       'For staff who have left the company. The person can no longer sign in and disappears from this list. Their past site visits and quotes keep their name. Their email address becomes free again. This cannot be undone.',
     removeBlocked:
-      'Not possible yet: assign the open leads and site visits to another inspector first.',
-    removedDeleted: 'The inspector was deleted.',
-    removedHidden: 'The inspector was removed. Their past site visits and quotes are kept.',
+      'Not possible yet: assign the open enquiries and site visits to another site manager first.',
+    removedDeleted: 'The account was deleted.',
+    removedHidden: 'The account was removed. The past site visits and quotes are kept.',
     reactivateTitle: 'Reactivate account?',
     reactivateBody: 'The person can sign in again with their existing password.',
     reactivated: 'The account was reactivated.',
@@ -1087,12 +1089,12 @@ export const EN: Strings = {
   titles: {
     login: 'Sign in',
     cockpit: 'Cockpit',
-    leads: 'Leads',
-    inspections: 'Inspections',
+    leads: 'Enquiries',
+    inspections: 'Site visits',
     angebote: 'Quotes',
     invoices: 'Invoices',
     projects: 'Projects',
-    catalog: 'Catalogue',
+    catalog: 'Catalog',
     notifications: 'Notifications',
     users: 'Users',
     backup: 'Backup',
@@ -1154,5 +1156,15 @@ export const EN: Strings = {
       InvoicePaid: 'Invoice paid:',
       InvoiceVoided: 'Invoice voided:',
     },
+  },
+
+  search: {
+    title: 'Search',
+    hint: 'Search customers, quotes, projects and invoices at once.',
+    label: 'Name, phone, address or number',
+    shortcut: 'Ctrl K',
+    tooShort: 'Enter at least {0} characters.',
+    nothing: 'Nothing found for “{0}”.',
+    showAll: 'Show all {0}',
   },
 };

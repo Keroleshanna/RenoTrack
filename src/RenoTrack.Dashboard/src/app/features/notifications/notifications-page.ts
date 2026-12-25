@@ -60,7 +60,7 @@ import { ListQuery, WorkspacePage } from '../workspaces/workspace-page';
       (reload)="load()"
     >
       <div class="rt-table-wrap">
-        <table class="rt-table">
+        <table class="rt-table rt-table--cards">
           <thead>
             <tr>
               <th>{{ t().notifications.columns.type }}</th>
@@ -81,7 +81,7 @@ import { ListQuery, WorkspacePage } from '../workspaces/workspace-page';
                     <span class="rt-table__alert">{{ failureText(row) }}</span>
                   }
                 </td>
-                <td>
+                <td [attr.data-label]="t().notifications.columns.reference">
                   @if (row.customerName) {
                     <span class="rt-table__primary">{{ row.customerName }}</span>
                   }
@@ -91,16 +91,16 @@ import { ListQuery, WorkspacePage } from '../workspaces/workspace-page';
                     <span class="rt-muted">{{ referenceText(row) }}</span>
                   }
                 </td>
-                <td>
+                <td [attr.data-label]="t().notifications.columns.recipient">
                   @if (row.recipient) {
                     {{ row.recipient }}
                   } @else {
                     <span class="rt-muted">{{ t().notifications.noRecipient }}</span>
                   }
                 </td>
-                <td><app-status-chip kind="notification" [value]="row.status" /></td>
-                <td class="rt-numeric">{{ row.attemptCount }}</td>
-                <td class="rt-numeric">
+                <td [attr.data-label]="t().notifications.columns.status"><app-status-chip kind="notification" [value]="row.status" /></td>
+                <td class="rt-numeric" [attr.data-label]="t().notifications.columns.attempts">{{ row.attemptCount }}</td>
+                <td class="rt-numeric" [attr.data-label]="t().notifications.columns.lastAttempt">
                   @if (row.lastAttemptAt) {
                     {{ row.lastAttemptAt | date: t().formats.dateTime : undefined : locale() }}
                   } @else {

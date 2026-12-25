@@ -172,7 +172,7 @@ describe('UsersPage', () => {
     fixture.detectChanges();
 
     const confirm = dialog('Konto sperren?');
-    expect(confirm.textContent).toContain('Offene Leads');
+    expect(confirm.textContent).toContain('Offene Anfragen');
     expect(confirm.querySelectorAll('dd')[0].textContent).toBe('3');
 
     click(confirm, 'Sperren');
@@ -213,7 +213,7 @@ describe('UsersPage', () => {
     http.expectOne('/api/v1/users/3/open-work').flush({ openLeads: 0, openInspections: 0, activeAngebote: 1 });
     fixture.detectChanges();
 
-    const confirm = dialog('Inspektor löschen?');
+    const confirm = dialog('Bauleitung löschen?');
     expect(confirm.textContent).not.toContain('Noch nicht möglich');
     click(confirm, 'Löschen');
     const request = http.expectOne('/api/v1/users/3');
@@ -221,7 +221,7 @@ describe('UsersPage', () => {
     request.flush({ deleted: false });
     http.expectOne('/api/v1/users/accounts').flush(accounts);
     fixture.detectChanges();
-    expect(dialog('Inspektor löschen?').hasAttribute('open')).toBeFalse();
+    expect(dialog('Bauleitung löschen?').hasAttribute('open')).toBeFalse();
   });
 
   it('blocks deleting while open leads or site visits would be left behind', () => {
@@ -229,7 +229,7 @@ describe('UsersPage', () => {
     http.expectOne('/api/v1/users/2/open-work').flush({ openLeads: 2, openInspections: 0, activeAngebote: 0 });
     fixture.detectChanges();
 
-    const confirm = dialog('Inspektor löschen?');
+    const confirm = dialog('Bauleitung löschen?');
     expect(confirm.textContent).toContain('Noch nicht möglich');
     const button = Array.from(confirm.querySelectorAll<HTMLButtonElement>('button')).find(
       (b) => b.textContent!.trim() === 'Löschen',

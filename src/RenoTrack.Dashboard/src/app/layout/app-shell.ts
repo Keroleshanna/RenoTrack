@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 
 import { I18n } from '../core/i18n/i18n';
@@ -7,6 +8,7 @@ import { Auth } from '../core/auth/auth';
 import { UnsavedChanges } from '../core/forms/unsaved-changes';
 import { initials } from '../shared/ui/initials';
 import { canManageStaffAccounts } from '../features/benutzer/user-capabilities';
+import { GlobalSearch } from './global-search';
 
 /** A navigation icon, drawn as stroked SVG paths on a 24 px grid. */
 type Icon =
@@ -20,6 +22,17 @@ type Icon =
   | 'notifications'
   | 'users'
   | 'backup';
+
+interface NavItem {
+  readonly label: string;
+  /** Shown in the bar of a phone, where the full word does not fit. */
+  readonly short?: string;
+  readonly route: string;
+  readonly icon: Icon;
+}
+
+/** How many workspaces fit beside each other at the foot of a phone, next to "Mehr". */
+const MAIN_ITEMS = 4;
 
 /** The paths of each icon. Kept here, not in an icon font: nine glyphs do not justify a dependency. */
 const ICON_PATHS: Record<Icon, string[]> = {
@@ -39,41 +52,72 @@ const ICON_PATHS: Record<Icon, string[]> = {
 /**
  * The application's navigation (redesign A).
  *
- * **A sidebar on a desktop, a bar on a phone.** From 900 px the navigation is a fixed white column on
- * the left — workspaces as icon-and-label rows, the account at the foot — so the content keeps the
- * full height and the current workspace is always in view. Below 900 px the same markup becomes a
- * bar: brand and account controls in one row, the workspaces wrapping beneath it, every one visible
- * without a horizontal scroll (D117 browser QA, NEXT_STEPS §8j).
+ * **A sidebar on a desktop, a bar within reach of the thumb on a phone and a tablet.** From 900 px the
+ * navigation is a fixed white column. Below that, the four workspaces used all day sit at the foot of the
+ * screen, and "Mehr" opens the rest together with the account. The wrapping bar this replaces took up to
+ * four rows above every page.
  *
- * **Navigation lists only what a role may actually use.** `Rechnungen` is absent for Bauleitung —
- * `PermissionMatrix.md` §5 gives them no Invoice permission at all, so the link would lead to a 403.
- * That is presentation, not security: the endpoint refuses them regardless (CLAUDE.md §23).
+ * The same links serve both layouts, in the same order, so nothing is announced twice.
+ *
+ * **Navigation lists only what a role may actually use.** `Rechnungen` is absent for Bauleitung, because
+ * `PermissionMatrix.md` §5 gives them no Invoice permission: the link would lead to a 403. That is
+ * presentation, not security: the endpoint refuses them regardless (CLAUDE.md §23).
  */
 @Component({
   selector: 'app-shell',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, RouterLinkActive],
+  imports: [NgTemplateOutlet, RouterLink, RouterLinkActive, GlobalSearch],
+  host: { '(document:keydown.escape)': 'moreOpen.set(false)' },
   template: `
     <header class="bar">
       <div class="bar__inner">
         <span class="bar__brand">
-          <span class="bar__mark" aria-hidden="true">H</span>
+          <span class="bar__mark" aria-hidden="true">R</span>
           <span class="bar__brand-name">{{ t().app.name }}</span>
         </span>
 
+        @if (!auth.mustChangePassword()) {
+          <app-global-search />
+        }
+
         <nav class="bar__nav" [attr.aria-label]="t().nav.mainNavigation">
           <!-- A forced account can reach nothing but its password screen, so it is offered nothing. -->
-          @for (item of navItems(); track item.route) {
-            <a class="bar__link" [routerLink]="item.route" routerLinkActive="bar__link--active">
-              <svg class="bar__icon" viewBox="0 0 24 24" aria-hidden="true">
-                @for (d of icons[item.icon]; track $index) {
-                  <path [attr.d]="d" />
-                }
-              </svg>
-              <span class="bar__label">{{ item.label }}</span>
-            </a>
+          @for (item of mainItems(); track item.route) {
+            <ng-container [ngTemplateOutlet]="link" [ngTemplateOutletContext]="{ $implicit: item }" />
           }
+          <button
+            type="button"
+            class="bar__link bar__more-button"
+            [class.bar__link--active]="inMore()"
+            [attr.aria-expanded]="moreOpen()"
+            aria-controls="more"
+            (click)="moreOpen.set(!moreOpen())"
+          >
+            <svg class="bar__icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 7h16M4 12h16M4 17h16" />
+            </svg>
+            <span class="bar__label">{{ t().nav.more }}</span>
+          </button>
         </nav>
+
+        @if (moreOpen()) {
+          <div class="bar__backdrop" aria-hidden="true" (click)="moreOpen.set(false)"></div>
+        }
+
+        <div
+          id="more"
+          class="bar__more"
+          [class.bar__more--open]="moreOpen()"
+          routerLinkActive
+          (isActiveChange)="inMore.set($event)"
+        >
+          @if (moreItems().length) {
+            <nav class="bar__nav bar__nav--more" [attr.aria-label]="t().nav.moreNavigation">
+              @for (item of moreItems(); track item.route) {
+                <ng-container [ngTemplateOutlet]="link" [ngTemplateOutletContext]="{ $implicit: item }" />
+              }
+            </nav>
+          }
 
         <div class="bar__account-area">
           <!--
@@ -103,15 +147,36 @@ const ICON_PATHS: Record<Icon, string[]> = {
                 <span class="bar__user-role">{{ roleLabel() }}</span>
               </span>
             </span>
-            <a class="bar__account" routerLink="/konto/passwort" routerLinkActive="bar__account--active">
+            <a class="bar__account" routerLink="/konto/passwort" routerLinkActive="bar__account--active" (click)="moreOpen.set(false)">
               {{ t().nav.changePassword }}
             </a>
           }
 
           <button type="button" class="bar__logout" (click)="logout()">{{ t().nav.logout }}</button>
         </div>
+        </div>
       </div>
     </header>
+
+    <ng-template #link let-item>
+      <a
+        class="bar__link"
+        [routerLink]="item.route"
+        routerLinkActive="bar__link--active"
+        ariaCurrentWhenActive="page"
+        (click)="moreOpen.set(false)"
+      >
+        <svg class="bar__icon" viewBox="0 0 24 24" aria-hidden="true">
+          @for (d of iconOf(item); track $index) {
+            <path [attr.d]="d" />
+          }
+        </svg>
+        <span class="bar__label" [class.bar__label--long]="item.short">{{ item.label }}</span>
+        @if (item.short) {
+          <span class="bar__label bar__label--short">{{ item.short }}</span>
+        }
+      </a>
+    </ng-template>
   `,
   styles: `
     :host {
@@ -146,7 +211,7 @@ const ICON_PATHS: Record<Icon, string[]> = {
       height: 36px;
       border-radius: 12px;
       background: linear-gradient(135deg, var(--rt-accent), #f5a04a);
-      color: #fff;
+      color: var(--rt-on-accent);
       font-size: 16px;
       font-weight: 800;
       box-shadow: 0 6px 14px rgb(239 125 26 / 30%);
@@ -286,25 +351,32 @@ const ICON_PATHS: Record<Icon, string[]> = {
       text-decoration: underline;
     }
 
-    /*
-     * Below 900 px the column becomes a bar: brand and account controls in the first row, the
-     * workspaces beneath, wrapping onto as many lines as they need — never scrolling sideways.
-     */
+    /* The sidebar shows everything, so the button and the sheet it opens do not exist there. */
+    .bar__more-button {
+      display: none;
+    }
+    .bar__more {
+      display: contents;
+    }
+    .bar__nav--more {
+      margin-top: calc(var(--rt-space-1) - var(--rt-space-2));
+    }
+
+    .bar__label--short {
+      display: none;
+    }
     @media (max-width: 899px) {
       .bar {
         box-shadow: var(--rt-shadow-1);
       }
       .bar__inner {
         flex-direction: row;
-        flex-wrap: wrap;
         align-items: center;
-        gap: 0 var(--rt-space-3);
-        height: auto;
+        justify-content: space-between;
+        height: var(--rt-header-height);
         padding: 0 var(--rt-space-4);
       }
       .bar__brand {
-        height: var(--rt-header-height);
-        margin-right: auto;
         padding: 0;
       }
       .bar__mark {
@@ -312,62 +384,102 @@ const ICON_PATHS: Record<Icon, string[]> = {
         height: 32px;
         border-radius: 10px;
       }
-      .bar__account-area {
-        flex-direction: row;
-        flex-wrap: wrap;
-        justify-content: flex-end;
-        align-items: center;
-        min-width: 0;
-        margin-top: 0;
-        padding-top: 0;
-        border-top: 0;
+
+      .bar__nav:not(.bar__nav--more) {
+        position: fixed;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 15;
+        display: grid;
+        grid-auto-columns: minmax(0, 1fr);
+        grid-auto-flow: column;
+        gap: 0;
+        padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
+        background: var(--rt-surface-raised);
+        border-top: 1px solid var(--rt-border);
+        box-shadow: 0 -4px 16px rgb(20 24 33 / 6%);
       }
-      .bar__lang {
-        padding: 0;
+      .bar__nav:not(.bar__nav--more) .bar__link {
+        flex-direction: column;
+        justify-content: center;
+        gap: 2px;
+        min-height: calc(var(--rt-tabbar-height) - 9px);
+        padding: 4px 2px;
+        background: transparent;
+        border: 0;
+        font: inherit;
+        font-size: 11px;
+        font-weight: 650;
+        cursor: pointer;
       }
-      .bar__user {
+      .bar__nav:not(.bar__nav--more) .bar__label {
+        max-width: 100%;
+      }
+      .bar__nav:not(.bar__nav--more) .bar__label--long {
         display: none;
       }
+      .bar__nav:not(.bar__nav--more) .bar__label--short {
+        display: inline;
+      }
+      .bar__nav:not(.bar__nav--more) .bar__link--active {
+        background: var(--rt-surface-sunken);
+        color: var(--rt-brand);
+        box-shadow: none;
+      }
+      .bar__more-button {
+        display: flex;
+      }
+
+      .bar__backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 13;
+        background: rgb(23 26 28 / 45%);
+      }
+      .bar__more {
+        position: fixed;
+        right: 0;
+        bottom: calc(var(--rt-tabbar-height) + env(safe-area-inset-bottom));
+        left: 0;
+        z-index: 14;
+        display: none;
+        max-height: calc(100dvh - var(--rt-tabbar-height) - var(--rt-header-height));
+        padding: var(--rt-space-4);
+        overflow-y: auto;
+        background: var(--rt-surface-raised);
+        border-radius: var(--rt-radius-lg) var(--rt-radius-lg) 0 0;
+      }
+      .bar__more--open {
+        display: block;
+      }
+      .bar__nav--more {
+        margin-top: 0;
+      }
+      .bar__more .bar__link,
       .bar__account,
       .bar__logout {
-        padding: 0;
+        min-height: 44px;
       }
-      .bar__nav {
-        order: 1;
-        flex: 1 0 100%;
-        flex-direction: row;
-        flex-wrap: wrap;
-        padding-bottom: var(--rt-space-3);
+      .bar__account,
+      .bar__lang-option {
+        display: flex;
+        align-items: center;
+        min-height: 44px;
       }
-      .bar__link {
-        gap: 6px;
-        padding: 6px 10px;
-        font-size: 13px;
+      .bar__lang-option {
+        padding: 0 16px;
       }
-      .bar__icon {
-        width: 16px;
-        height: 16px;
-      }
-    }
-    /*
-     * On a phone the wordmark is the one thing that gives way: hidden visually, still read by a
-     * screen reader, and the mark still identifies the product.
-     */
-    @media (max-width: 599px) {
-      .bar__brand-name {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-        white-space: nowrap;
+      .bar__account-area {
+        gap: var(--rt-space-2);
+        margin-top: var(--rt-space-3);
       }
     }
   `,
 })
 export class AppShell {
   protected readonly i18n = inject(I18n);
-  private readonly auth = inject(Auth);
+  protected readonly auth = inject(Auth);
   private readonly router = inject(Router);
   private readonly unsaved = inject(UnsavedChanges);
 
@@ -375,7 +487,10 @@ export class AppShell {
   protected readonly lang = this.i18n.lang;
   protected readonly languages = LANGUAGES;
   protected readonly user = this.auth.user;
-  protected readonly icons = ICON_PATHS;
+
+  protected readonly moreOpen = signal(false);
+  /** The current page is one of those behind "Mehr". */
+  protected readonly inMore = signal(false);
 
   protected readonly roleLabel = computed(() =>
     this.auth.role() === 'admin' ? this.t().roles.admin : this.t().roles.inspector,
@@ -397,10 +512,10 @@ export class AppShell {
       return [];
     }
 
-    const items: { label: string; route: string; icon: Icon }[] = [
+    const items: NavItem[] = [
       { label: t.nav.cockpit, route: '/cockpit', icon: 'cockpit' },
       { label: t.nav.leads, route: '/leads', icon: 'leads' },
-      { label: t.nav.inspections, route: '/besichtigungen', icon: 'inspections' },
+      { label: t.nav.inspections, short: t.nav.inspectionsShort, route: '/besichtigungen', icon: 'inspections' },
       { label: t.nav.angebote, route: '/angebote', icon: 'angebote' },
     ];
 
@@ -431,8 +546,16 @@ export class AppShell {
     return items;
   });
 
+  protected readonly mainItems = computed(() => this.navItems().slice(0, MAIN_ITEMS));
+  protected readonly moreItems = computed(() => this.navItems().slice(MAIN_ITEMS));
+
+  protected iconOf(item: NavItem): readonly string[] {
+    return ICON_PATHS[item.icon];
+  }
+
   /** Ends the session in every tab and on the server (D122, D123), once nothing unsaved is lost. */
   protected async logout(): Promise<void> {
+    this.moreOpen.set(false);
     if (!(await this.unsaved.confirmLeave())) {
       return;
     }

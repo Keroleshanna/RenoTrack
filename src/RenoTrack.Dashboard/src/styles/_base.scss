@@ -23,10 +23,20 @@ body {
     'Helvetica Neue', Arial, sans-serif;
   font-size: 14px;
   line-height: 1.5;
+  // One word may be longer than a phone is wide: German company names are.
+  overflow-wrap: break-word;
   -webkit-font-smoothing: antialiased;
 }
 
 // ---- Typography ---------------------------------------------------------------------------------
+
+// `anywhere`, unlike `break-word`, also lets a flex item get narrower than its longest word. Not for
+// table cells, where the browser would squeeze a column down to single letters.
+.rt-display,
+.rt-title,
+.rt-subtitle {
+  overflow-wrap: anywhere;
+}
 
 .rt-display {
   margin: 0;
@@ -81,6 +91,8 @@ body {
 // Any figure that appears in a column: amounts, quantities, counts, dates.
 .rt-numeric {
   font-variant-numeric: tabular-nums;
+  // "19 %" and "1.008,45 €" are one value each.
+  white-space: nowrap;
 }
 
 // ---- Surfaces -----------------------------------------------------------------------------------
@@ -99,6 +111,7 @@ body {
 
 .rt-panel__head {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--rt-space-4);
@@ -119,6 +132,13 @@ body {
   flex-direction: column;
   align-items: flex-end;
   white-space: nowrap;
+}
+
+// Below the heading instead of beside it, so it starts where the heading does.
+@media (max-width: 599px) {
+  .rt-panel__aside {
+    align-items: flex-start;
+  }
 }
 
 .rt-panel__aside-value {
@@ -245,7 +265,7 @@ body {
     display: block;
   }
   .rt-table--cards tbody tr {
-    padding: var(--rt-space-3) 0;
+    padding: var(--rt-space-4) 0;
     border-bottom: 1px solid var(--rt-border);
   }
   .rt-table--cards tbody tr:last-child {
@@ -257,14 +277,16 @@ body {
     text-align: left;
   }
   .rt-table.rt-table--cards td[data-label] {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--rt-space-4);
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0 var(--rt-space-4);
+    justify-items: end;
     text-align: right;
   }
   .rt-table--cards td[data-label]::before {
     content: attr(data-label);
+    grid-row: 1 / span 9;
+    justify-self: start;
     color: var(--rt-text-muted);
     font-weight: 500;
   }
@@ -337,14 +359,14 @@ body {
 .rt-button--primary {
   background: var(--rt-accent);
   border-color: var(--rt-accent);
-  color: #fff;
+  color: var(--rt-on-accent);
   box-shadow: 0 6px 16px rgb(239 125 26 / 28%);
 }
 
 .rt-button--primary:not(:disabled):hover {
   background: var(--rt-accent-strong);
   border-color: var(--rt-accent-strong);
-  color: #fff;
+  color: var(--rt-on-accent);
 }
 
 .rt-button--danger {
@@ -382,11 +404,17 @@ body {
   width: 100%;
   padding: var(--rt-space-2) var(--rt-space-3);
   background: var(--rt-surface-raised);
-  border: 1px solid var(--rt-border-strong);
+  border: 1px solid var(--rt-border-field);
   border-radius: var(--rt-radius-md);
   color: var(--rt-text);
   font: inherit;
   font-size: 13.5px;
+}
+
+.rt-input::placeholder,
+.rt-textarea::placeholder {
+  color: var(--rt-text-muted);
+  opacity: 1;
 }
 
 .rt-input:focus-visible,
@@ -436,4 +464,29 @@ body {
   clip-path: inset(50%);
   white-space: nowrap;
   border: 0;
+}
+
+// ---- Touch --------------------------------------------------------------------------------------
+//
+// A finger needs 44 px where a pointer is happy with 30. iOS also zooms the page into any field whose
+// text is smaller than 16 px, and does not zoom back out.
+@media (pointer: coarse) {
+  .rt-button,
+  .rt-button--small,
+  .rt-input,
+  .rt-select {
+    min-height: 44px;
+  }
+  .rt-input,
+  .rt-select,
+  .rt-textarea {
+    font-size: 16px;
+  }
+}
+
+// Focus that moves down the page must not end up behind the navigation at its foot.
+@media (max-width: 899px) {
+  html {
+    scroll-padding-bottom: calc(var(--rt-tabbar-height) + var(--rt-space-4));
+  }
 }

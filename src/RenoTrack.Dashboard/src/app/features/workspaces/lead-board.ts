@@ -208,7 +208,7 @@ const BOARD_STATUSES = LEAD_STATUSES.filter(
       padding: 2px 8px;
       border-radius: 999px;
       background: #fff4e5;
-      color: #9a4b00;
+      color: var(--rt-accent-text);
       font-size: 12px;
       font-weight: 600;
     }
@@ -222,6 +222,8 @@ const BOARD_STATUSES = LEAD_STATUSES.filter(
       font-weight: 700;
     }
     .card__name {
+      min-width: 0;
+      overflow-wrap: anywhere;
       font-size: 14px;
       font-weight: 700;
     }
@@ -238,7 +240,7 @@ const BOARD_STATUSES = LEAD_STATUSES.filter(
       padding: 3px 8px;
       background: var(--rt-accent-soft);
       border-radius: var(--rt-radius-sm);
-      color: var(--rt-accent-strong);
+      color: var(--rt-accent-text);
       font-size: 11.5px;
       font-weight: 700;
     }

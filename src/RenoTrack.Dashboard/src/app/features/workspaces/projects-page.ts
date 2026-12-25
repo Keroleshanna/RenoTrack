@@ -52,7 +52,7 @@ import { ListQuery, WorkspacePage } from './workspace-page';
       (reload)="load()"
     >
       <div class="rt-table-wrap">
-        <table class="rt-table">
+        <table class="rt-table rt-table--cards">
           <thead>
             <tr>
               <th>{{ t().projects.columns.customer }}</th>
@@ -70,16 +70,16 @@ import { ListQuery, WorkspacePage } from './workspace-page';
                     project.customerName
                   }}</a>
                 </td>
-                <td class="rt-numeric">
+                <td [attr.data-label]="t().projects.columns.angebot">
                   <a class="row-link" [routerLink]="['/angebote', project.angebotId]">{{
                     project.angebotNumber
                   }}</a>
                 </td>
-                <td><app-status-chip kind="project" [value]="project.status" /></td>
-                <td class="rt-numeric strong">
+                <td [attr.data-label]="t().projects.columns.status"><app-status-chip kind="project" [value]="project.status" /></td>
+                <td class="rt-numeric strong" [attr.data-label]="t().projects.columns.agreed">
                   {{ project.agreedTotal | currency: 'EUR' : 'symbol' : '1.2-2' : locale() }}
                 </td>
-                <td class="rt-numeric">
+                <td class="rt-numeric" [attr.data-label]="t().projects.columns.created">
                   {{ project.createdAt | date: t().formats.date : undefined : locale() }}
                 </td>
               </tr>

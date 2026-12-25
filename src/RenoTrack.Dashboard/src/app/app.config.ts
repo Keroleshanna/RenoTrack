@@ -13,7 +13,6 @@ import {
   withRouterConfig,
 } from '@angular/router';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
-import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 
 import { routes } from './app.routes';
 import { authInterceptor } from './core/auth/auth-interceptor';
@@ -43,7 +42,6 @@ export const appConfig: ApplicationConfig = {
     // refresh-and-replay.
     provideHttpClient(withInterceptors([authInterceptor])),
 
-    provideAnimationsAsync(),
 
     // The default for anything that does not pass a locale explicitly. Pipes that must follow the
     // runtime language switch take `I18n.locale()` as their locale argument instead — `LOCALE_ID`

@@ -72,7 +72,7 @@ type LoadState = 'loading' | 'error' | 'ready';
       }
 
       <div class="rt-table-wrap">
-        <table class="rt-table">
+        <table class="rt-table rt-table--cards">
           <thead>
             <tr>
               <th>{{ t().users.columns.name }}</th>
@@ -89,8 +89,8 @@ type LoadState = 'loading' | 'error' | 'ready';
                   <span class="rt-table__primary">{{ row.account.name }}</span>
                   <span class="rt-table__secondary">{{ row.account.email }}</span>
                 </td>
-                <td>{{ t().users.role[row.account.role] }}</td>
-                <td>
+                <td [attr.data-label]="t().users.columns.role">{{ t().users.role[row.account.role] }}</td>
+                <td [attr.data-label]="t().users.columns.status">
                   <span class="rt-table__primary">
                     {{ row.account.isActive ? t().users.active : t().users.inactive }}
                   </span>
@@ -98,7 +98,7 @@ type LoadState = 'loading' | 'error' | 'ready';
                     <span class="rt-table__secondary">{{ t().users.mustChange }}</span>
                   }
                 </td>
-                <td class="rt-numeric">
+                <td class="rt-numeric" [attr.data-label]="t().users.columns.created">
                   {{ row.account.createdAt | date: t().formats.date : undefined : locale() }}
                 </td>
                 <td>

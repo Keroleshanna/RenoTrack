@@ -20,7 +20,7 @@
     <p class="rt-caption">{{ t().projectDetail.noInvoices }}</p>
   } @else {
     <div class="rt-table-wrap">
-      <table class="rt-table">
+      <table class="rt-table rt-table--cards">
         <thead>
           <tr>
             <th>{{ t().invoices.columns.number }}</th>
@@ -38,15 +38,15 @@
             <tr>
               <td class="invoice-number">{{ invoice.invoiceNumber }}</td>
               <!-- Empty only on an invoice created before Phase 14 Slice 2; nothing is invented for it. -->
-              <td class="invoice-description">{{ invoice.description }}</td>
-              <td><app-status-chip kind="invoice" [value]="invoice.status" /></td>
-              <td class="rt-numeric">
+              <td class="invoice-description" [attr.data-label]="t().invoices.columns.description">{{ invoice.description }}</td>
+              <td [attr.data-label]="t().invoices.columns.status"><app-status-chip kind="invoice" [value]="invoice.status" /></td>
+              <td class="rt-numeric" [attr.data-label]="t().invoices.columns.due">
                 @if (invoice.isOverdue) {
                   <span class="rt-table__alert">{{ t().receivables.overdue }}</span>
                 }
                 {{ invoice.dueDate | date: t().formats.date : undefined : locale() }}
               </td>
-              <td class="rt-numeric strong">
+              <td class="rt-numeric strong" [attr.data-label]="t().invoices.columns.gross">
                 {{ invoice.grossAmount | currency: 'EUR' : 'symbol' : '1.2-2' : locale() }}
               </td>
               @if (isAdmin()) {

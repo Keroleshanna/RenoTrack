@@ -12,7 +12,7 @@ import { Dialog } from './shared/ui/dialog';
 import { Notices, Notifier } from './shared/ui/notifier';
 
 /**
- * The application shell: top app bar, then the routed workspace.
+ * The application shell: the navigation, then the routed workspace.
  *
  * The chrome is hidden on the login screen — it is a standalone card, and a signed-out user has
  * nothing to navigate to.
@@ -113,7 +113,11 @@ import { Notices, Notifier } from './shared/ui/notifier';
         border-right: 0;
       }
       .main__content {
-        padding: var(--rt-space-5) var(--rt-space-4);
+        padding: var(--rt-space-5) var(--rt-space-4)
+          calc(var(--rt-tabbar-height) + env(safe-area-inset-bottom) + var(--rt-space-8));
+      }
+      .main__content--bare {
+        padding: 0;
       }
     }
   `,

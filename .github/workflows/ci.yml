@@ -44,9 +44,9 @@ jobs:
           dotnet test tests/RenoTrack.Documents.Tests/RenoTrack.Documents.Tests.csproj --no-build --configuration Release
 
   # The Angular Dashboard (D117). It references no backend project, so it needs neither .NET nor a
-  # database and runs beside build-and-test rather than after it. --legacy-peer-deps: a plain
-  # `npm ci` fails on an existing Angular peer-dependency conflict. The lint script allows no
-  # warnings, and `npm run build` is the production build.
+  # database and runs beside build-and-test rather than after it. The lint script allows no warnings,
+  # and `npm run build` is the production build. The audit covers what ships to the browser; a known
+  # vulnerability there fails the job (D141).
   dashboard:
     runs-on: ubuntu-latest
     defaults:
@@ -60,7 +60,10 @@ jobs:
           node-version: "24"
 
       - name: Install
-        run: npm ci --legacy-peer-deps --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
+
+      - name: Audit what ships
+        run: npm audit --omit=dev
 
       - name: Lint
         run: npm run lint
@@ -138,7 +141,7 @@ jobs:
       - name: Build the Dashboard
         working-directory: src/RenoTrack.Dashboard
         run: |
-          npm ci --legacy-peer-deps --no-audit --no-fund
+          npm ci --no-audit --no-fund
           npm run build
 
       - name: Publish the API with the Dashboard, the Website and the provisioning tool
@@ -211,3 +214,58 @@ jobs:
 
       - name: Rehearse the Production installation
         run: node rehearsal/rehearsal.mjs "package/renotrack-${{ github.sha }}" rehearsal/migrations.txt
+
+  # The Dashboard in a real browser against the packaged API and a real SQL Server (D142). Linux, because
+  # SQL Server runs there as a service container. The database is created by the run and dies with it.
+  dashboard-e2e:
+    needs: runtime-package
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      sql:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: "Y"
+          # Guards nothing: the container exists only for this job and is reachable only from it.
+          MSSQL_SA_PASSWORD: Throwaway-Ci-Only-1
+        ports:
+          - 1433:1433
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P Throwaway-Ci-Only-1 -Q 'SELECT 1'"
+          --health-interval 5s --health-timeout 5s --health-retries 30
+    defaults:
+      run:
+        working-directory: tests/RenoTrack.Dashboard.E2E
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: renotrack-${{ github.sha }}
+          path: package
+
+      - name: Install
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+
+      - name: Test
+        env:
+          E2E_API: ${{ github.workspace }}/package/renotrack-${{ github.sha }}/api
+          E2E_SQL: Server=localhost,1433;User Id=sa;Password=Throwaway-Ci-Only-1;TrustServerCertificate=True
+        run: npm test
+
+      # What the browser showed when a test failed.
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: dashboard-e2e-report
+          path: tests/RenoTrack.Dashboard.E2E/playwright-report

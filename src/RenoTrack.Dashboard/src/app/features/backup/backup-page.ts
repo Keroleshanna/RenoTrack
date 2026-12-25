@@ -60,7 +60,7 @@ type LoadState = 'loading' | 'error' | 'ready';
       }
 
       <div class="rt-table-wrap">
-        <table class="rt-table">
+        <table class="rt-table rt-table--cards">
           <thead>
             <tr>
               <th>{{ t().backup.columns.file }}</th>
@@ -72,8 +72,8 @@ type LoadState = 'loading' | 'error' | 'ready';
             @for (entry of status()?.recent ?? []; track entry.fileName) {
               <tr>
                 <td>{{ entry.fileName }}</td>
-                <td class="rt-numeric">{{ entry.createdAt | date: t().formats.dateTime : undefined : locale() }}</td>
-                <td class="rt-numeric">{{ megabytes(entry.sizeBytes) }}</td>
+                <td class="rt-numeric" [attr.data-label]="t().backup.columns.created">{{ entry.createdAt | date: t().formats.dateTime : undefined : locale() }}</td>
+                <td class="rt-numeric" [attr.data-label]="t().backup.columns.size">{{ megabytes(entry.sizeBytes) }}</td>
               </tr>
             }
           </tbody>

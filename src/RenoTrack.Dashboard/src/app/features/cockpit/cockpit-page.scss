@@ -156,7 +156,7 @@
   padding: 3px 10px;
   border-radius: var(--rt-radius-pill);
   background: var(--rt-accent-soft);
-  color: var(--rt-accent-strong);
+  color: var(--rt-accent-text);
   font-size: 12px;
   font-weight: 700;
 }
@@ -209,7 +209,7 @@
 }
 .decision--medium .decision__count {
   background: var(--rt-accent-soft);
-  color: var(--rt-accent-strong);
+  color: var(--rt-accent-text);
 }
 .decision--info .decision__count {
   background: var(--rt-status-scheduled-bg);
@@ -309,7 +309,7 @@
 .slot {
   position: relative;
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto minmax(0, 1fr);
   column-gap: var(--rt-space-3);
   margin: 0 0 var(--rt-space-2) -8px;
   padding: 8px;

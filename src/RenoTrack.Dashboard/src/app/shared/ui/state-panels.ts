@@ -50,7 +50,9 @@ export class EmptyState {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="panel" role="alert">
-      <p class="rt-subtitle">{{ resolvedTitle() }}</p>
+      <p class="rt-subtitle" [attr.role]="page() ? 'heading' : null" [attr.aria-level]="page() ? 1 : null">
+        {{ resolvedTitle() }}
+      </p>
       <p class="rt-body rt-muted panel__body">{{ resolvedBody() }}</p>
       <button type="button" class="panel__action" (click)="retry.emit()">
         {{ t().actions.retry }}
@@ -88,6 +90,9 @@ export class EmptyState {
 export class ErrorState {
   readonly title = input<string>();
   readonly body = input<string>();
+
+  /** True when this panel is the whole page, so its title is the page's heading. */
+  readonly page = input(false);
 
   /** The surface owning this panel decides what retrying means; the panel only asks. */
   readonly retry = output<void>();

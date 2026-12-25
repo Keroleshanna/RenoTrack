@@ -120,7 +120,7 @@ function readStoredView(): 'board' | 'list' | null {
         />
       } @else {
       <div class="rt-table-wrap">
-        <table class="rt-table">
+        <table class="rt-table rt-table--cards">
           <thead>
             <tr>
               <th>{{ t().leads.columns.customer }}</th>
@@ -140,7 +140,7 @@ function readStoredView(): 'board' | 'list' | null {
                     <span class="rt-table__secondary">{{ lead.address }}</span>
                   }
                 </td>
-                <td>
+                <td [attr.data-label]="t().leads.columns.contact">
                   @if (lead.phone || lead.email) {
                     <span class="rt-table__primary">{{ lead.phone ?? '—' }}</span>
                     <span class="rt-table__secondary">{{ lead.email ?? '—' }}</span>
@@ -153,9 +153,9 @@ function readStoredView(): 'board' | 'list' | null {
                     [address]="lead.address"
                   />
                 </td>
-                <td>{{ t().leadSource[lead.source] }}</td>
-                <td><app-status-chip kind="lead" [value]="lead.status" /></td>
-                <td>
+                <td [attr.data-label]="t().leads.columns.source">{{ t().leadSource[lead.source] }}</td>
+                <td [attr.data-label]="t().leads.columns.status"><app-status-chip kind="lead" [value]="lead.status" /></td>
+                <td [attr.data-label]="t().leads.columns.visit">
                   <!--
                     Real appointment data from the schedule read, not inferred from the Lead's
                     status: "InspectionScheduled" says a visit exists, never when it is. An
@@ -178,7 +178,7 @@ function readStoredView(): 'board' | 'list' | null {
                     <span class="rt-muted">{{ lead.status === 'New' ? t().leads.noVisit : '—' }}</span>
                   }
                 </td>
-                <td class="rt-numeric">
+                <td class="rt-numeric" [attr.data-label]="t().leads.columns.created">
                   {{ lead.createdAt | date: t().formats.date : undefined : locale() }}
                 </td>
               </tr>
@@ -301,7 +301,7 @@ function readStoredView(): 'board' | 'list' | null {
     }
 
     .missing {
-      color: #9a4b00;
+      color: var(--rt-accent-text);
       font-size: 12px;
       font-weight: 600;
     }

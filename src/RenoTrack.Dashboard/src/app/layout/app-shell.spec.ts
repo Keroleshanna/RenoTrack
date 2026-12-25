@@ -1,5 +1,7 @@
 import { computed, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 
 import { Auth, Role } from '../core/auth/auth';
@@ -8,12 +10,11 @@ import { Lang } from '../core/i18n/strings';
 import { AppShell } from './app-shell';
 
 /**
- * The main navigation (redesign A): a sidebar on a desktop, a wrapping bar on a phone.
+ * The main navigation (redesign A): a sidebar on a desktop, a bar at the foot of the screen below 900 px.
  *
- * Every workspace a role may use must be reachable without a horizontal scroll at any width: at
- * 375 px the old top bar's navigation was 31 px wide, showing part of "Cockpit" with the rest
- * behind a scroll nobody would guess at (pre-live blocker, NEXT_STEPS §8j). Which of the two
- * layouts renders depends on the window, so these tests size the host and assert what holds in both.
+ * Which of the two is drawn depends on the window, so what is asserted here holds in both: which links a
+ * role gets, in which order, and what "Mehr" opens. That everything fits at each width is measured in a
+ * real window by the end-to-end tests.
  */
 describe('AppShell — main navigation', () => {
   // A language switch is remembered in localStorage; it must not leak into the next test.
@@ -50,6 +51,8 @@ describe('AppShell — main navigation', () => {
     TestBed.configureTestingModule({
       imports: [AppShell],
       providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
         provideRouter([]),
         {
           provide: Auth,
@@ -75,68 +78,43 @@ describe('AppShell — main navigation', () => {
   }
 
   const host = () => fixture.nativeElement as HTMLElement;
-  const nav = () => host().querySelector<HTMLElement>('nav.bar__nav')!;
-  const links = () => Array.from(nav().querySelectorAll<HTMLAnchorElement>('a.bar__link'));
+  const links = () => Array.from(host().querySelectorAll<HTMLAnchorElement>('nav a.bar__link'));
+  const more = () => host().querySelector<HTMLButtonElement>('.bar__more-button')!;
 
-  function expectEveryLinkVisible(width: number): void {
-    const hostBox = host().getBoundingClientRect();
-    const navBox = nav().getBoundingClientRect();
+  it('puts the four daily workspaces in the bar and the rest behind "Mehr"', () => {
+    render('admin', 375);
+    const bar = Array.from(host().querySelectorAll('nav.bar__nav:not(.bar__nav--more) a'));
+    expect(bar.map((link) => link.getAttribute('href'))).toEqual(ADMIN_ROUTES.slice(0, 4));
 
-    expect(nav().scrollWidth).withContext('navigation scrolls horizontally').toBeLessThanOrEqual(nav().clientWidth);
-    for (const link of links()) {
-      const box = link.getBoundingClientRect();
-      const name = link.textContent?.trim();
-      expect(box.width).withContext(`${name} has no width`).toBeGreaterThan(0);
-      expect(box.left).withContext(`${name} starts outside the navigation`).toBeGreaterThanOrEqual(navBox.left);
-      expect(box.right).withContext(`${name} ends outside the navigation`).toBeLessThanOrEqual(navBox.right + 0.5);
-      expect(box.right).withContext(`${name} ends outside ${width} px`).toBeLessThanOrEqual(hostBox.left + width + 0.5);
-    }
-  }
+    const sheet = host().querySelector('#more')!;
+    expect(more().getAttribute('aria-expanded')).toBe('false');
+    more().click();
+    fixture.detectChanges();
+    expect(more().getAttribute('aria-expanded')).toBe('true');
+    expect(more().getAttribute('aria-controls')).toBe('more');
+    expect(sheet.classList).toContain('bar__more--open');
+    expect(sheet.querySelector('.bar__logout')).not.toBeNull();
 
-  for (const width of [320, 375, 768, 1366]) {
-    for (const lang of ['de', 'en'] as const) {
-      it(`shows every Admin workspace at ${width} px (${lang}) without horizontal scrolling`, () => {
-        render('admin', width, { lang });
-
-        expect(links().length).toBe(ADMIN_ROUTES.length);
-        expectEveryLinkVisible(width);
-      });
-
-      it(`shows every Bauleitung workspace at ${width} px (${lang}) without horizontal scrolling`, () => {
-        render('inspector', width, { lang });
-
-        expect(links().length).toBe(INSPECTOR_ROUTES.length);
-        expectEveryLinkVisible(width);
-      });
-    }
-  }
-
-  it('keeps the account controls inside the host with a long name', () => {
-    for (const width of [320, 375]) {
-      TestBed.resetTestingModule();
-      render('admin', width, { name: 'Maximiliane Schwarzenberg-Hohenstein' });
-
-      const right = host().getBoundingClientRect().left + width + 0.5;
-      for (const selector of ['.bar__mark', '.bar__lang', '.bar__account', '.bar__logout']) {
-        const box = host().querySelector<HTMLElement>(selector)!.getBoundingClientRect();
-        expect(box.width).withContext(`${selector} is not rendered`).toBeGreaterThan(0);
-        expect(box.right).withContext(`${selector} is off screen at ${width} px`).toBeLessThanOrEqual(right);
-      }
-    }
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    fixture.detectChanges();
+    expect(more().getAttribute('aria-expanded')).toBe('false');
   });
 
-  it('keeps the tab order: workspaces, then language, password and logout', () => {
+  it('keeps the tab order: search, workspaces, then language, password and logout', () => {
     render('admin', 1024);
 
-    const focusable = Array.from(host().querySelectorAll<HTMLElement>('a[href], button'));
+    const focusable = Array.from(
+      host().querySelectorAll<HTMLElement>('header a[href], header button:not(.bar__more-button)'),
+    ).filter((element) => !element.closest('dialog'));
     expect(focusable.map((element) => element.getAttribute('href') ?? element.textContent?.trim())).toEqual([
+      'SuchenStrg K',
       ...ADMIN_ROUTES,
       'DE',
       'EN',
       '/konto/passwort',
       'Abmelden',
     ]);
-    expect(host().querySelectorAll('[tabindex]').length).withContext('a tabindex reorders focus').toBe(0);
+    expect(host().querySelectorAll('.bar__nav [tabindex], .bar__more [tabindex]').length).withContext('a tabindex reorders focus').toBe(0);
   });
 
   it('links each role to exactly its workspaces, in order', () => {
@@ -169,12 +147,14 @@ describe('AppShell — main navigation', () => {
     render('admin', 375, { mustChangePassword: true });
 
     expect(links().length).toBe(0);
+    expect(host().querySelector('app-global-search')).toBeNull();
     expect(host().querySelector('.bar__logout')).not.toBeNull();
   });
 
-  it('names the navigation landmark', () => {
+  it('names both navigation landmarks', () => {
     render('admin', 375);
 
-    expect(nav().getAttribute('aria-label')).toBe('Hauptnavigation');
+    const names = Array.from(host().querySelectorAll('nav')).map((nav) => nav.getAttribute('aria-label'));
+    expect(names).toEqual(['Hauptnavigation', 'Weitere Bereiche']);
   });
 });

@@ -64,7 +64,7 @@
 
 .paper__label {
   display: block;
-  color: var(--rt-accent-strong);
+  color: var(--rt-accent-text);
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.12em;
@@ -72,6 +72,7 @@
 }
 
 .paper__number {
+  white-space: nowrap;
   display: block;
   font-size: 22px;
   font-weight: 800;
@@ -177,7 +178,7 @@
 
 .step--current .step__dot {
   background: var(--rt-accent);
-  color: #fff;
+  color: var(--rt-on-accent);
   box-shadow: 0 0 0 5px var(--rt-accent-soft);
 }
 

@@ -20,6 +20,7 @@ import { ErrorState } from '../../shared/ui/state-panels';
       <app-error-state
         [title]="t().connection.title"
         [body]="t().connection.body"
+        [page]="true"
         (retry)="retry()"
       />
     </div>

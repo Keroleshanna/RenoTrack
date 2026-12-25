@@ -146,11 +146,12 @@ type State =
     }
     .weeks {
       display: flex;
+      max-width: 100%;
       align-items: center;
       gap: var(--rt-space-3);
     }
     .weeks__label {
-      min-width: 190px;
+      flex: 1 1 190px;
       font-weight: 650;
       text-align: center;
       font-variant-numeric: tabular-nums;

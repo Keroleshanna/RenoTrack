@@ -21,8 +21,10 @@ export const DE = {
 
   nav: {
     cockpit: 'Cockpit',
-    leads: 'Leads',
+    leads: 'Anfragen',
     inspections: 'Besichtigungen',
+    /** For the bar at the bottom of a phone, where a fifth of the width has to do. */
+    inspectionsShort: 'Termine',
     angebote: 'Angebote',
     invoices: 'Rechnungen',
     projects: 'Projekte',
@@ -31,10 +33,11 @@ export const DE = {
     logout: 'Abmelden',
     mainNavigation: 'Hauptnavigation',
     skipToContent: 'Zum Inhalt springen',
-    openMenu: 'Menü öffnen',
     users: 'Benutzer',
     backup: 'Datensicherung',
     changePassword: 'Passwort ändern',
+    more: 'Mehr',
+    moreNavigation: 'Weitere Bereiche',
   },
 
   roles: {
@@ -240,7 +243,7 @@ export const DE = {
   },
 
   leads: {
-    title: 'Leads',
+    title: 'Anfragen',
     subtitleAdmin: 'Alle Anfragen im Überblick.',
     subtitleInspector: 'Ihre zugewiesenen Anfragen.',
     count: 'Anfragen',
@@ -259,7 +262,7 @@ export const DE = {
     noVisit: 'Nicht geplant',
     visitDone: 'erledigt',
     contactMissing: 'Kontaktdaten fehlen',
-    newLead: 'Neuer Lead',
+    newLead: 'Neue Anfrage',
     view: 'Ansicht',
     viewBoard: 'Board',
     viewList: 'Liste',
@@ -274,7 +277,7 @@ export const DE = {
 
   /** Das Formular für manuelle Anlage (FR-2.1) und für die Korrektur der Kontaktdaten. */
   leadForm: {
-    createTitle: 'Neuen Lead anlegen',
+    createTitle: 'Neue Anfrage anlegen',
     createHint:
       'Für Anfragen per Telefon, E-Mail oder Kleinanzeigen. Telefon und E-Mail können später ergänzt werden. Anfragen über das Kontaktformular der Website werden automatisch angelegt.',
     editTitle: 'Kontaktdaten korrigieren',
@@ -288,7 +291,7 @@ export const DE = {
     source: 'Quelle',
     optional: 'optional',
     invalidEmail: 'Bitte eine gültige E-Mail-Adresse eingeben.',
-    created: 'Lead wurde angelegt.',
+    created: 'Anfrage wurde angelegt.',
     updated: 'Kontaktdaten wurden aktualisiert.',
   },
 
@@ -423,9 +426,9 @@ export const DE = {
     converted: 'Projekt wurde angelegt.',
     markSent: 'Als versendet markieren',
     sendNeedsEmail:
-      'Für diesen Lead ist keine E-Mail-Adresse hinterlegt. Bitte beim Lead ergänzen oder das PDF selbst schicken und „Als versendet markieren“ nutzen.',
+      'Für diese Anfrage ist keine E-Mail-Adresse hinterlegt. Bitte dort ergänzen oder das PDF selbst schicken und „Als versendet markieren“ nutzen.',
     convertNeedsContact:
-      'Telefon und E-Mail des Kunden fehlen noch. Bitte zuerst beim Lead ergänzen, dann in ein Projekt umwandeln.',
+      'Telefon und E-Mail des Kunden fehlen noch. Bitte zuerst in der Anfrage ergänzen, dann in ein Projekt umwandeln.',
     markedSent: 'Das Angebot ist als versendet markiert.',
     revise: 'Angebot überarbeiten',
     revised: 'Die Überarbeitung ist angelegt. Ändern Sie die Positionen und reichen Sie sie zur Prüfung ein.',
@@ -969,20 +972,20 @@ export const DE = {
     deactivateBody:
       'Die Person kann sich danach nicht mehr anmelden, und alle Sitzungen werden beendet. Bereits ausgestellte Zugangstoken bleiben bis zu ihrem Ablauf gültig (standardmäßig 15 Minuten). Zugewiesene Arbeit bleibt zugewiesen.',
     openWorkTitle: 'Noch offene Arbeit',
-    openLeads: 'Offene Leads',
+    openLeads: 'Offene Anfragen',
     openInspections: 'Offene Besichtigungen',
     activeAngebote: 'Aktive Angebote',
     openWorkLoading: 'Offene Arbeit wird geladen …',
     openWorkUnavailable: 'Die offene Arbeit konnte nicht geladen werden.',
     deactivated: 'Das Konto wurde gesperrt.',
     remove: 'Löschen',
-    removeTitle: 'Inspektor löschen?',
+    removeTitle: 'Bauleitung löschen?',
     removeBody:
       'Für Mitarbeiter, die das Unternehmen verlassen haben. Die Person kann sich nicht mehr anmelden und verschwindet aus dieser Liste. Ihre bisherigen Besichtigungen und Angebote bleiben mit ihrem Namen erhalten. Ihre E-Mail-Adresse wird wieder frei. Das kann nicht rückgängig gemacht werden.',
     removeBlocked:
-      'Noch nicht möglich: Weisen Sie die offenen Leads und Besichtigungen zuerst einem anderen Inspektor zu.',
-    removedDeleted: 'Der Inspektor wurde gelöscht.',
-    removedHidden: 'Der Inspektor wurde entfernt. Seine bisherigen Besichtigungen und Angebote bleiben erhalten.',
+      'Noch nicht möglich: Weisen Sie die offenen Anfragen und Besichtigungen zuerst einer anderen Bauleitung zu.',
+    removedDeleted: 'Das Konto wurde gelöscht.',
+    removedHidden: 'Das Konto wurde entfernt. Die bisherigen Besichtigungen und Angebote bleiben erhalten.',
     reactivateTitle: 'Konto entsperren?',
     reactivateBody: 'Die Person kann sich danach wieder mit ihrem bisherigen Passwort anmelden.',
     reactivated: 'Das Konto wurde entsperrt.',
@@ -1119,7 +1122,7 @@ export const DE = {
   titles: {
     login: 'Anmelden',
     cockpit: 'Cockpit',
-    leads: 'Leads',
+    leads: 'Anfragen',
     inspections: 'Besichtigungen',
     angebote: 'Angebote',
     invoices: 'Rechnungen',
@@ -1186,5 +1189,15 @@ export const DE = {
       InvoicePaid: 'Rechnung bezahlt:',
       InvoiceVoided: 'Rechnung storniert:',
     },
+  },
+
+  search: {
+    title: 'Suche',
+    hint: 'Kunden, Angebote, Projekte und Rechnungen auf einmal durchsuchen.',
+    label: 'Name, Telefon, Adresse oder Nummer',
+    shortcut: 'Strg K',
+    tooShort: 'Bitte mindestens {0} Zeichen eingeben.',
+    nothing: 'Nichts gefunden zu „{0}“.',
+    showAll: 'Alle {0} anzeigen',
   },
 } as const;

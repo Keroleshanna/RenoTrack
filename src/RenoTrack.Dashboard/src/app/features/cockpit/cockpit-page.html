@@ -184,7 +184,7 @@
           <app-error-state [body]="message" (retry)="load()" />
         } @else if (c.projects?.length) {
           <div class="rt-table-wrap">
-            <table class="rt-table">
+            <table class="rt-table rt-table--cards">
               <thead>
                 <tr>
                   <th>{{ t().projects.columns.customer }}</th>
@@ -201,9 +201,9 @@
                         project.customer
                       }}</a>
                     </td>
-                    <td>{{ project.angebotNumber }}</td>
-                    <td><app-status-chip kind="project" [value]="project.status" /></td>
-                    <td class="rt-numeric">{{ project.agreed }}</td>
+                    <td [attr.data-label]="t().projects.columns.angebot">{{ project.angebotNumber }}</td>
+                    <td [attr.data-label]="t().projects.columns.status"><app-status-chip kind="project" [value]="project.status" /></td>
+                    <td class="rt-numeric" [attr.data-label]="t().projects.columns.agreed">{{ project.agreed }}</td>
                   </tr>
                 }
               </tbody>

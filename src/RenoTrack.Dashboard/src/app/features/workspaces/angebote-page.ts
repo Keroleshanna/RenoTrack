@@ -54,7 +54,7 @@ import { ListQuery, WorkspacePage } from './workspace-page';
       (reload)="load()"
     >
       <div class="rt-table-wrap">
-        <table class="rt-table">
+        <table class="rt-table rt-table--cards">
           <thead>
             <tr>
               <th>{{ t().angebote.columns.number }}</th>
@@ -73,20 +73,20 @@ import { ListQuery, WorkspacePage } from './workspace-page';
                     angebot.angebotNumber
                   }}</a>
                 </td>
-                <td>{{ angebot.leadName }}</td>
-                <td>
+                <td [attr.data-label]="t().angebote.columns.customer">{{ angebot.leadName }}</td>
+                <td [attr.data-label]="t().angebote.columns.status">
                   <app-status-chip kind="angebot" [value]="angebot.status" />
                   @if (waitingDays(angebot); as days) {
                     <span class="rt-table__alert">{{ i18n.format(t().angebote.waiting, days) }}</span>
                   }
                 </td>
-                <td class="rt-numeric">
+                <td class="rt-numeric" [attr.data-label]="t().angebote.columns.net">
                   {{ angebot.netTotal | currency: 'EUR' : 'symbol' : '1.2-2' : locale() }}
                 </td>
-                <td class="rt-numeric strong">
+                <td class="rt-numeric strong" [attr.data-label]="t().angebote.columns.gross">
                   {{ angebot.grossTotal | currency: 'EUR' : 'symbol' : '1.2-2' : locale() }}
                 </td>
-                <td class="rt-numeric">
+                <td class="rt-numeric" [attr.data-label]="t().angebote.columns.created">
                   {{ angebot.createdAt | date: t().formats.date : undefined : locale() }}
                 </td>
               </tr>

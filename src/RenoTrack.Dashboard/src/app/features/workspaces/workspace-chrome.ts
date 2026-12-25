@@ -133,6 +133,7 @@ export interface FilterOption {
     }
     .head__end {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: var(--rt-space-5);
     }
@@ -154,6 +155,19 @@ export interface FilterOption {
       margin-bottom: var(--rt-space-5);
       padding-bottom: var(--rt-space-5);
       border-bottom: 1px solid var(--rt-border);
+    }
+    /* On a phone the filters are one row to swipe through, not half a screen above the first entry. */
+    @media (max-width: 599px) {
+      .filters {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        margin-inline: calc(-1 * var(--rt-space-4));
+        padding-inline: var(--rt-space-4);
+        scrollbar-width: none;
+      }
+      .filters__chip {
+        flex: none;
+      }
     }
     .filters__chip {
       padding: var(--rt-space-2) var(--rt-space-4);

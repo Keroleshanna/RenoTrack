@@ -34,9 +34,16 @@ export class UnsavedChanges {
   }
 
   /** Resolves to whether the user may leave; asks only when something would be lost. */
-  confirmLeave(): Promise<boolean> {
+  async confirmLeave(): Promise<boolean> {
     if (!this.any()) {
-      return Promise.resolve(true);
+      return true;
+    }
+
+    // A screen that has just saved closes its dialog and navigates in the same breath. The dialog
+    // learns that it is closed when the screen is next rendered, so ask it again after that.
+    await new Promise((rendered) => setTimeout(rendered));
+    if (!this.any()) {
+      return true;
     }
 
     // A second attempt while the question is open replaces the first, which then did not happen.

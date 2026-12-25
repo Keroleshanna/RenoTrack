@@ -57,7 +57,7 @@ import { UnitLabelPipe } from '../../shared/ui/unit-label';
       }
 
       <div class="rt-table-wrap">
-        <table class="rt-table">
+        <table class="rt-table rt-table--cards">
           <thead>
             <tr>
               <th>{{ t().catalog.columns.title }}</th>
@@ -78,11 +78,11 @@ import { UnitLabelPipe } from '../../shared/ui/unit-label';
                     <span class="rt-table__secondary">{{ item.defaultSpecification }}</span>
                   }
                 </td>
-                <td>{{ item.defaultUnit | unitLabel: t() }}</td>
-                <td class="rt-numeric">
+                <td [attr.data-label]="t().catalog.columns.unit">{{ item.defaultUnit | unitLabel: t() }}</td>
+                <td class="rt-numeric" [attr.data-label]="t().catalog.columns.price">
                   {{ item.suggestedUnitPrice | currency: 'EUR' : 'symbol' : '1.2-2' : locale() }}
                 </td>
-                <td class="rt-numeric">
+                <td class="rt-numeric" [attr.data-label]="t().catalog.columns.created">
                   {{ item.createdAt | date: t().formats.date : undefined : locale() }}
                 </td>
                 @if (isAdmin()) {
