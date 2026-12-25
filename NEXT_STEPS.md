@@ -401,8 +401,8 @@ The two hazards this design was concerned with (stored totals drifting from the 
 ### 8i. Recorded during Slice 3 (Production Runtime Package) — not built, and not fixed in passing
 
 - **The Website sends no HSTS behind a TLS-terminating proxy.** It calls `UseHsts` before `UseForwardedHeaders`, so every proxied request looks like plain HTTP. Confirmed on the published Website. The API has the correct order (D119). A small slice of its own, with the Website suite re-run.
-- **No full Content Security Policy for the Dashboard.** Angular's build loads its style sheet with an inline `onload` handler, which a strict policy blocks.
-- **Login has no rate limit per client**, only Identity's lockout per account.
+- ~~**No full Content Security Policy for the Dashboard.**~~ **Done (D137).**
+- ~~**Login has no rate limit per client.**~~ **Done (D128).**
 - **No health endpoint, no service installation, no automatic deployment, no code signing.** They depend on the hosting decision, which has not been made.
 - **A full staging rehearsal of the business workflow** (Lead to accepted Angebot, with real email) has not been done. The CI rehearsal proves the deployment only.
 
@@ -412,12 +412,24 @@ The two hazards this design was concerned with (stored totals drifting from the 
 - **External / conditional MUST: E-Rechnung.** RenoTrack issues PDF invoices. It has no E-Rechnung requirement, format or implementation. The company and its tax adviser must decide whether the PDF is sufficient for its actual customers, and from when. If structured e-invoicing is required before real invoicing, it becomes its own slice before those invoices are issued. Neither resolved nor ruled out.
 - **A Lead with an Angebot still cannot be closed by staff.** A customer who cancels during drafting, declines by phone or never answers leaves the Lead open. It belongs with finding B (§8c).
 - **No procedure for deleting personal data is written down.** `Architecture.md` allows a manual one. It matters before a website is connected, because disqualified spam keeps the sender's details.
-- **FR-2.5's activity timeline is still not on the Lead page** (Phase 15). Reason and date of a disqualification are shown from the Lead itself.
+- ~~**FR-2.5's activity timeline is still not on the Lead page** (Phase 15).~~ **Done (D133).** Reason and date of a disqualification are shown from the Lead itself.
 - **`dotnet run --project src/RenoTrack.Api` fails on `main` since Slice 3** (MSB5029: the unset `DashboardDist` is expanded to `/**`). The deployed package is not affected; starting the built DLL works.
-- **MUST before going live: the Dashboard's main navigation at 375 px.** It is 31 px wide, so only part of "Cockpit" is visible and the rest must be scrolled to. Slice 4 does not touch the header.
+- ~~**MUST before going live: the Dashboard's main navigation at 375 px.**~~ **Done (D140)**, and checked at five widths by the end-to-end tests (D142).
 
 ### 8k. Recorded during Slice 5 (Move an Inspection Appointment) — not built, and not fixed in passing
 
 - **A second visit for the same Lead is deferred.** Scheduling requires a `New` Lead, so there is exactly one visit per Lead. It needs business decisions first: at which Lead statuses a second visit is allowed, which visit an Angebot refers to, what completing the second one does to the Lead, and whether a second Inspector may do it.
 - **Not part of Slice 5 by decision:** cancelling a visit, postponing it without a new date, notifying anyone, and detecting calendar conflicts.
-- **A visit missed more than 90 days ago is not linked from the Leads list**, because that list reads appointments from the last 90 days. Its own address still opens it.
+- ~~**A visit missed more than 90 days ago is not linked from the Leads list.**~~ **Done (D127):** missed visits have a view of their own, without a limit.
+
+### 8l. Recorded during the Dashboard review fixes (D122–D142) — not built
+
+- **Every Inspector can read every Project and its amounts.** `PermissionMatrix.md` §5 grants it, unscoped. The review questioned it; it is the Product Owner's decision.
+- **A Lead's notes cannot be corrected after creation** (D87). Also the Product Owner's decision.
+- **The overdue date is now the server's day in Germany (D124). The Angebot number year is still UTC.**
+- **DATEV export.** The CSV (D135) is a list. DATEV needs account numbers and tax keys from the company's tax adviser.
+- **Payment reminders (Mahnungen) and partial payments.** No requirement documents either; Phase 8 records full payment only.
+- **Server-side thumbnails.** Photos are scaled in the browser before upload. Older ones are served in full size.
+- **Advisories in the Dashboard's build tools** remain until the move to Angular's next major version. They reach no browser (D141).
+- **Working offline.** A form survives a lost connection and can be sent again; there is no queue that sends it later.
+- **Features merged between D121 and D122 have no decision entry** (list at the head of that block in `ARCHITECTURE_DECISIONS.md`), and §8c still describes revising an Angebot as impossible although it is built.

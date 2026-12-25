@@ -963,7 +963,7 @@ The mechanism by which the fixture creates its schema was considered for a decis
 
 `RefreshToken` is **Infrastructure-only, not a Domain entity** — same reasoning as `AuditLog` (D49) and `NumberSequence` (D51): no business invariant references it, and authentication is a mechanism rather than a business concept.
 
-**Deliberately not built:** a logout endpoint. Revocation is a *capability* this model enables, but no requirement documents logout, and building it now would be speculative (`CLAUDE.md` §4). The storage supports it the moment a real requirement appears.
+**Deliberately not built:** a logout endpoint. *(Revised by D123, which built it.)* Revocation is a *capability* this model enables, but no requirement documents logout, and building it now would be speculative (`CLAUDE.md` §4). The storage supports it the moment a real requirement appears.
 
 ### Part 3 — Retention: chosen consciously, not left to accumulate
 
@@ -3806,3 +3806,173 @@ A duplicate email is 409 "An account with this email already exists.", compared 
 **Consequences:**
 - Every update of an Inspection row now compares the appointment. Saving notes, reassigning, completing or reopening in the same instant as a move can get 409 and works on retry. Adding a photo does not update the row and is unaffected.
 - The Leads list links each appointment to its visit. Besichtigungen starts at the current week, so a visit missed earlier was otherwise unreachable. The list looks back 90 days.
+
+---
+
+## Dashboard Review, December 2026 — D122 to D142
+
+**What this block is.** An independent review of the Dashboard found 3 critical, 16 high, 24 medium and 21 low issues (C1–C3, H1–H16, M1–M24, L1–L21). The Product Owner ordered all of them fixed. The decisions taken on the way are recorded here, one entry each. **None of them needs a migration.**
+
+**What this block is not.** Between D121 and this work, several features were merged without a decision entry: revising a sent Angebot (`Superseded`), marking an Angebot as sent by hand and entering the customer's answer, the Angebot PDF, the photo gallery, database backups, deleting an Inspector, and the receivables panel. They are listed so that nobody mistakes the gap for a missing file. Their reasons are in their pull requests and doc comments.
+
+---
+
+## D122 — The Open Tabs of One Browser Share One Session
+
+**Date:** 2026-12-25. **Status:** Accepted. Extends D73, which stands: the refresh token stays in `sessionStorage` and is never written to disk.
+
+**Context (H3).** `sessionStorage` is per tab. A second tab asked for the password again. A *duplicated* tab carried a copy of the token, so the second of the two to refresh presented a spent one, which D60 treats as theft: every session of the user was revoked.
+
+**Decision.** A tab asks its siblings for the session over a `BroadcastChannel` before it spends a token, and a refresh runs under a browser-wide lock (`navigator.locks`). Signing out in one tab signs out all of them. Where either API is missing, tabs behave as they did before.
+
+**Rejected:** `localStorage` (D73's reasons still hold); a cookie (CSRF surface, a different contract).
+
+---
+
+## D123 — Signing Out Ends the Session on the Server; Photos Are Never Cached
+
+**Date:** 2026-12-25. **Status:** Accepted by the Product Owner's order to fix the review's findings. **Revises D60's "deliberately no logout endpoint".**
+
+**Context.** D60 left logout to the client because no requirement asked for it. The review showed the cost: on a shared office PC, a copied refresh token stayed valid for seven days after "Abmelden", and photos of customers' homes stayed in the browser cache for a day.
+
+**Decision.**
+1. `POST /api/v1/auth/logout` revokes the presented refresh token, without a successor, so D117's rule applies: it is not reuse and ends no other session.
+2. It is anonymous and always answers 204. The access token has often expired by then, and whether a token was known is nobody's business.
+3. The access token already issued stays valid until it expires. D117's accepted tail is unchanged.
+4. Photos are served with `Cache-Control: no-store`. The gallery keeps what it has loaded in memory.
+
+---
+
+## D124 — Stored Instants Are Marked as UTC, and "Today" for Money Is the Server's Day in Germany
+
+**Date:** 2026-12-25. **Status:** Accepted. Extends D111 Part 6 to the overdue date. **The Angebot number year is still UTC.**
+
+**Context.** `datetime2` keeps no kind, so instants were serialised without `Z` and shown one or two hours early. "Overdue" was judged against a date the browser sent, so two people could be told different sums.
+
+**Decision.**
+1. `UtcDateTimeConvention` marks every `DateTime` read from the database as UTC. **It is opt-out:** calendar and wall-clock values (`ScheduledAt`, due dates, payment dates, service periods) are listed as exceptions, because a forgotten entry then shows a visibly wrong date instead of a silently wrong hour. Only the .NET value changes: no migration.
+2. `IsOverdue` is derived when read: `Sent` and `DueDate` before today in Europe/Berlin. Nothing ever set `InvoiceStatus.Overdue`, and no scheduled job exists to do so. The value stays in the enum and is not offered as a filter.
+
+---
+
+## D125 — A Draft Is Not a Claim
+
+**Date:** 2026-12-25. **Status:** Accepted. **Context (C3).** The receivables panel counted drafts as open money and mixed years. **Decision.** Open and overdue cover sent, unpaid invoices of any year. Issued and paid cover one calendar year, paid by the date of the payment. Drafts are a separate figure. All of it is summed in SQL from the stored gross amounts.
+
+---
+
+## D126 — The Content of a File Decides Whether It Is a Picture
+
+**Date:** 2026-12-25. **Status:** Accepted. **Replaces the "no document restricts formats" reading of CLAUDE.md §22.**
+
+**Context (H11).** Any file with any extension was stored as a photo and served to the browser under a type guessed from its name.
+
+**Decision.** JPEG, PNG and WebP, up to 15 MB, recognised by their first bytes. The storage extension comes from the recognised format and never from the file name. The Dashboard scales large pictures down and converts what the browser can decode before uploading. Photos stored earlier stay readable.
+
+**Not built:** server-side thumbnails. They need an image library in the API, and scaling before the upload removes most of the weight.
+
+---
+
+## D127 — Missed Visits Have Their Own View
+
+**Date:** 2026-12-25. **Status:** Accepted. The schedule only looked forward, so a visit whose day passed without being completed disappeared from every screen. `GET /api/v1/inspections/overdue` returns them, oldest first, scoped like the schedule. The day is judged in Europe/Berlin and a visit of today is never overdue. Closes the "missed more than 90 days ago" item of `NEXT_STEPS.md` §8k.
+
+---
+
+## D128 — Signing In Is Rate-Limited per Address, and an Unknown Address Takes as Long as a Known One
+
+**Date:** 2026-12-25. **Status:** Accepted. **Context (H2).** Account lockout does nothing against one password tried on many accounts. And the identical 401 (D60) was undone by the clock: an unknown address was answered without a password hash, so visibly faster.
+
+**Decision.** `RateLimiting:Login`, 20 attempts in five minutes per address, a bucket of its own (D109's rule). A refusal that never reached a password check spends the time of one. `refresh` has no such limit: its credential is 256 random bits.
+
+**Consequence.** Behind a proxy the limit is per person only where `TrustedForwarders` names that proxy. Otherwise the whole company shares twenty attempts.
+
+---
+
+## D129 — The Cockpit Is One Read
+
+**Date:** 2026-12-25. **Status:** Accepted. **Context (C1, H4).** The Cockpit made up to a dozen requests, added up one page of rows and called it a total, and one failure blanked the page. **Decision.** `GET /api/v1/dashboard/summary` counts and sums whole tables in SQL. An Inspector gets their own work; money and conversions are `null` for them, so the permission stays the server's. D78 stands: every figure is still the server's.
+
+---
+
+## D130 — A Sent Quote Without an Answer Is Due for a Follow-Up After Seven Days
+
+**Date:** 2026-12-25. **Status:** Accepted. `AngebotFollowUp.WaitingDays` is the one place for the number. The list filters by it (`followUpDue=true`), the Cockpit counts by it and each row says so. **Nobody is emailed**, neither staff nor customer: SRS FR-9.2 names no such notification.
+
+---
+
+## D131 — A Section Can Be Renamed and Moved, and Every Text Has a Limit Before It Reaches the Database
+
+**Date:** 2026-12-25. **Status:** Accepted. Renaming a section meant deleting it with all its lines and typing them again (M21). `Angebot.UpdateSection` renames and moves it, under the same edit lock, version and Admin audit as every other builder write (D115). D109's rule now covers the remaining texts: section titles, descriptions, specifications, notes, captions, comments, reasons and unit codes answered an over-long value with 500. Quantities take two decimals, as the column does; a third used to be rounded away in silence. The limits equal the existing column widths, so there is no migration.
+
+---
+
+## D132 — A Conflict the Person Can Resolve Says Which One It Is
+
+**Date:** 2026-12-25. **Status:** Accepted. The Dashboard may not show `detail` (CLAUDE.md §23), so every 409 read "not possible at the moment". `ConflictException` may carry a `ConflictReason`, published as the ProblemDetails member `code`, and the Dashboard has a sentence for each. A code names a rule, never an id or a state. **An endpoint marked `[GenericConflictResponse]` publishes no code** (D115): there the causes must stay indistinguishable. Missing invoice data an Admin can supply is therefore a `ConflictException` now, still 409.
+
+---
+
+## D133 — The Lead's Activity Timeline (FR-2.5)
+
+**Date:** 2026-12-25. **Status:** Accepted. `GET /api/v1/leads/{id}/timeline` reads the audit rows of the Lead and of everything that grew out of it. An audit row names only its own entity (CLAUDE.md §10), so the related ids are resolved first and the rows found through the existing `(EntityType, EntityId)` index. Scoped like the Lead. An Inspector gets no invoice or address events and nothing about a colleague's Angebot. It returns the action, never the raw `Details`. Audit writes are best effort (D50), so it is a history for people and not evidence.
+
+---
+
+## D134 — One Search Over Leads, Angebote, Projects and Invoices
+
+**Date:** 2026-12-25. **Status:** Accepted. `GET /api/v1/search` returns the first hits of each kind and how many there are. **It has no query of its own:** it asks each list's existing query with that list's scope, so it can never show a record its list would hide. Invoices are `null` for an Inspector. It searches with `LIKE` over whole tables, which is right for a company with thousands of records and not for one with millions.
+
+---
+
+## D135 — The Invoice List as CSV
+
+**Date:** 2026-12-25. **Status:** Accepted. Admin only. One period by invoice date, at most two years, issued invoices only. Voided ones are included because their numbers must be accounted for. Written for German Excel. Cells that would be read as a formula are defused. **It is not a DATEV export.** That needs account numbers and tax keys only the company's tax adviser can name.
+
+---
+
+## D136 — A Backup Is Read Back Before It Is Called a Backup
+
+**Date:** 2026-12-25. **Status:** Accepted. **Context (H12).** A backup was reported as done although nobody had read it, a broken-off copy was listed like a finished one, and nothing said that the last one was months old.
+
+**Decision.** The file gets its final name only when it is complete. SQL Server reads it back (`RESTORE VERIFYONLY` with checksums). That needs a permission the runtime login deliberately lacks (D63), so a refusal is reported as "not checked" and not as a failure. The Dashboard warns after `Backup:WarnAfterDays` (8). The files are archived after the database, so every file the database names is in it.
+
+**Restoring stays a manual step** (`RUNBOOK.md` §4). A restore button would put replacing the whole database one click away from every Admin session. **There is no timer in the application** (D69's rule); the operating system's scheduler does it.
+
+---
+
+## D137 — A Content Security Policy for the Dashboard
+
+**Date:** 2026-12-25. **Status:** Accepted. Closes the item in `NEXT_STEPS.md` §8i. The page may load and run its own files only, and may not be framed. `'unsafe-inline'` applies to styles only, because Angular adds component styles as elements. Critical-CSS inlining is off in `angular.json`: it was the inline `onload` handler that blocked a policy. The headers are set on the Dashboard's own responses; no API answer changes.
+
+---
+
+## D138 — A Failed Notification Says Whom It Concerns
+
+**Date:** 2026-12-25. **Status:** Accepted. The list showed a type and an id. The read now looks up the customer's name and the document's number. Both are `null` when the record does not resolve, and never an error. Nothing is stored twice.
+
+---
+
+## D139 — The Enquiry Page Is the Customer's File
+
+**Date:** 2026-12-25. **Status:** Accepted. **D91 stands: there is no Customers workspace.** A customer exists only after a conversion and has exactly one Lead, so a second page would show the same person twice. The Lead's page shows visits, quotes, the project and the history, each loaded on its own. `GET /api/v1/projects?leadId=` narrows the existing list and widens nothing.
+
+---
+
+## D140 — On a Phone the Navigation Is at the Bottom, and Tables Are Cards
+
+**Date:** 2026-12-25. **Status:** Accepted. Closes the "MUST before going live" item in `NEXT_STEPS.md` §8j. Below 900 px a fixed bar holds four workspaces and "Mehr", which opens the rest. Below 600 px a table row is a card with its column names. Colours are tokens that meet WCAG AA against the surfaces they are used on. Fields and buttons are at least 44 px high on touch screens. One word per thing in the interface: *Anfragen*, *Bauleitung*, *Besichtigungen*. The domain keeps its own names (`Lead`, `Inspector`).
+
+---
+
+## D141 — The Dashboard's Dependencies: Two Fewer, and a Plain `npm ci`
+
+**Date:** 2026-12-25. **Status:** Accepted. `--legacy-peer-deps` hid two real mismatches: `@angular/animations`, which nothing used, and an `@eslint/js` one major ahead of `eslint`. The first is removed, the second aligned. CI runs `npm audit --omit=dev`; it found 8 advisories before and none now. **What remains is in build tools only**, reaches no browser, and is fixed only in Angular's next major versions. Angular Material stays for its theme (D75); replacing it would be a redesign and not a fix.
+
+---
+
+## D142 — End-to-End Tests in a Real Browser, Against the Package That Is Deployed
+
+**Date:** 2026-12-25. **Status:** Accepted. `tests/RenoTrack.Dashboard.E2E` (Playwright) drives the packaged API with the Dashboard inside it and a real SQL Server, in its own Linux CI job. It holds only what a component test cannot prove: the way from enquiry to paid invoice, what each role reaches, lost connections, and whether every page fits five screen sizes. **Its first run justified it:** saving a new enquiry asked whether to discard it, and a long customer name widened four pages on a phone. 346 component tests were green at the time.
+
+D40's rule holds: a real SQL Server, not a substitute. The LocalDB suites stay on Windows (D56). Playwright is a development dependency of that folder alone.

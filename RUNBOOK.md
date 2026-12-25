@@ -116,6 +116,41 @@ The API starts only on a database whose migrations match its version exactly. So
 
 **Back up together:** the database, and the `FileStorage:RootPath` directory. Also keep the configuration and secrets, the content pack, the Data Protection keys and the deployed packages. Back up the database first and the files second: an extra file is harmless, a missing one is a lost invoice.
 
+**From the Dashboard** (Verwaltung, "Datensicherung"), once `Backup:TargetPath` and `Backup:StagingPath` are set. It writes a `.bak` and a `.zip` of the files, in the right order, and says whether SQL Server could read the backup back. "Not checked" means that the runtime login may not do that; check it with the deployment login as in the script below. The page warns when the newest backup in that folder is older than `Backup:WarnAfterDays`.
+
+**On a schedule.** The application has no timer, on purpose (D136). Use the operating system's. On Windows, save this as `backup.ps1` outside the package, adapt the first four lines, and run it daily with the Task Scheduler under an account that may back up the database and read the files:
+
+```powershell
+$server = "localhost"; $database = "RenoTrack"
+$files  = "D:\RenoTrack\files"
+$staging = "D:\RenoTrack\staging"    # SQL Server's service account must be able to write here
+$target = "\\nas\renotrack"          # another machine
+$ErrorActionPreference = "Stop"
+$stamp = Get-Date -Format "yyyyMMdd-HHmmss"
+$bak = Join-Path $staging "scheduled-$database-$stamp.bak"
+
+sqlcmd -S $server -E -b -Q "BACKUP DATABASE [$database] TO DISK = N'$bak' WITH INIT, CHECKSUM"
+if ($LASTEXITCODE -ne 0) { throw "The backup failed." }
+sqlcmd -S $server -E -b -Q "RESTORE VERIFYONLY FROM DISK = N'$bak' WITH CHECKSUM"
+if ($LASTEXITCODE -ne 0) { throw "The backup cannot be read back." }
+Copy-Item $bak $target; Remove-Item $bak
+
+# The files after the database, never before it.
+robocopy $files (Join-Path $target "files") /E /R:2 /W:5
+if ($LASTEXITCODE -ge 8) { throw "Copying the files failed." }
+exit 0
+```
+
+`robocopy /E` adds and never deletes, so an invoice removed by mistake is still in the copy. The script does not delete old `.bak` files; decide how long to keep them. **It has not been run on a production machine.** Run it once by hand and restore the result before relying on it.
+
+**To restore** (with the applications stopped, using the deployment login):
+
+```powershell
+sqlcmd -S <server> -E -b -Q "RESTORE DATABASE [RenoTrack] FROM DISK = N'<file>.bak' WITH REPLACE, CHECKSUM"
+```
+
+Then put the files back into `FileStorage:RootPath` without deleting what is there, and start the package that belongs to that database. `WITH REPLACE` overwrites the database: **back up the current one first**, even if it is damaged. Read §5 before restoring a database that customers have worked with.
+
 **A backup nobody has restored is not a backup.** Before going live, and regularly afterwards:
 
 1. Restore the database under another name, and the files into another directory.

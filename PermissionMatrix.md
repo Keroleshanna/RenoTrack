@@ -21,7 +21,7 @@ There are two internal roles (Admin, Inspector). Public Visitors and Leads/Custo
 | Assign/reassign Inspector to a Lead | F | — | Admin decision. Happens automatically whenever an Inspection is scheduled (BR-13) — this row covers standing this assignment up or changing it independently of scheduling a new Inspection. *Built in Phase 10 as `PUT /api/v1/leads/{id}/inspector`*; `Lead.AssignInspector` had existed since Phase 1 and was simply unreachable. Never changes the Lead's status. A target that is not an active Inspector returns 404, which covers missing, deactivated and wrong-role alike (D62) |
 | Disqualify a Lead ("Nicht weiterverfolgen") | F | — | FR-2.6, BR-16, **D120**. `POST /api/v1/leads/{id}/disqualify`. Only while `New`, `InspectionScheduled` or `InspectionDone`, with one fixed reason, and final. This is a named transition, not the direct status edit the row above rules out |
 | Delete a Lead | — | — | Not supported in v1 — Leads are never hard-deleted (matches BR-9's spirit for Invoices; nothing legal requires it for Leads, but it keeps the audit trail intact) |
-| View Lead activity/audit timeline | F | S | Same scoping as the Lead itself |
+| View Lead activity/audit timeline | F | S | Same scoping as the Lead itself *Built as `GET /api/v1/leads/{id}/timeline`* (**D133**). An Inspector gets no invoice or address events, and nothing about a colleague's Angebot |
 
 ---
 
@@ -31,6 +31,8 @@ There are two internal roles (Admin, Inspector). Public Visitors and Leads/Custo
 |---|---|---|---|
 | Schedule an Inspection | F | — | FR-2.3 |
 | View an Inspection | F | S | Inspector only if it's their own assignment |
+| View an Inspection's photos | F | S | Same scope as the Inspection. Never cached by the browser (**D123**) |
+| View missed visits | F | S | `GET /api/v1/inspections/overdue` (**D127**) |
 | Upload photos to an Inspection | — | S | Only the assigned Inspector; Admin can view but not add photos (keeps evidence chain-of-custody clear to "who was actually on site") |
 | Edit Inspection notes | — | S | Assigned Inspector only |
 | Mark Inspection complete | — | S | Assigned Inspector only |
@@ -49,6 +51,7 @@ There are two internal roles (Admin, Inspector). Public Visitors and Leads/Custo
 | Create Angebot draft | — | S | Only for a Lead assigned to that Inspector, and only once `InspectionDone` (FR-4.1 guard). **Admin stays `—` — a D115 non-goal**: an Admin creating a draft would put an Admin into `CreatedByInspectorId` and change who owns the quote and who is told about review comments; authorship on someone else's behalf is not designed |
 | Edit Angebot while `Draft` or `ChangesRequested` | F | S | **Admin `F` since D115** (previously `R`, "to keep authorship/accountability clean"). The Product Owner gave the Admin the Inspector's full operational capability on an editable Angebot, resolving SRS §3.4's "Admin (reviews/edits)" in its favour. **Authorship never moves** — `CreatedByInspectorId` stays the creating Inspector — and **every Admin builder mutation is audited** (`AngebotEditedByAdmin`), which is what replaced the old accountability reason. Same edit lock for both roles: never in `InReview` or later (StateMachine.md §2.4). Every write carries the caller's `expectedVersion`; a stale one is refused with 409 |
 | Add/remove Sections & Items | F | S | The owning Inspector, or any Admin (D115), only while editable (StateMachine.md §2.4). Role-based for the Admin, so no ownership check |
+| Rename and reorder Sections | F | S | Owning Inspector or any Admin (D115), while editable. `PUT /api/v1/angebote/{id}/sections/{sectionId}` (**D131**). The same grant as the row above, which already allowed reaching the same result by deleting and retyping |
 | Edit an existing Item | F | S | Owning Inspector or any Admin (D115), while editable. *Built in Phase 10 QA as `PUT /api/v1/angebote/{id}/items/{itemId}`.* **This row is new, and it corrects a mistake in reasoning rather than a change of policy.** `CLAUDE.md` §2 had recorded that no item update existed because "add+remove already covers correction" — which did not survive real use: recreating a line loses its identity, and with it any Catalog entry contributed from it (FR-4.10). Added on an explicit Product-Owner requirement. Catalog-sourced lines are editable too and keep their `CatalogItemId`, because BR-8 makes the copy independent of its source the instant it exists |
 | Use Catalog picker | F | S | Both roles browse the Catalog. **Admin `F` while editing since D115** (previously `R`): adding a Catalog line requires the picker. Inspector isn't "scoped" here in the per-Lead sense, since the Catalog is shared |
 | Save item as new Catalog entry | — | F | Any Inspector can contribute (FR-4.10); not Lead-scoped since the Catalog is shared company-wide. Unchanged by D115 — the Admin curates the Catalog directly (§6) |
@@ -83,6 +86,7 @@ There are two internal roles (Admin, Inspector). Public Visitors and Leads/Custo
 | Create Invoice | F | — | Admin-only (FR-8.1) |
 | Send Invoice | F | — | Admin-only. *Since Phase 14 Slice 3a* sending also renders the invoice's PDF once, archives it as the issued document and attaches it to the customer's email (BR-15, **D113**) |
 | Download an issued invoice's PDF | F | — | Admin-only. *Built in Phase 14 Slice 3a as `GET /api/v1/invoices/{id}/document`* (**D113**). Serves the document archived at send, byte for byte, for any status that has one — Paid and Void included — and never renders. **Inspector `—` even though the Project's invoice list is `R`:** the document prints the customer's address, which the "View customer address" row keeps Admin-only (D112). Role-based only, so no ownership check; the role gate's 403 has an empty body. Not audited. The customer's token-based download of the same archive is §7's (Phase 14 Slice 3b, **D114**) |
+| View the invoice list, the receivables and the CSV export | F | — | Admin-only (**D125**, **D135**). `GET /api/v1/invoices`, `/receivables`, `/export`. Company-wide money is not part of the per-Project reads an Inspector has |
 | Mark Invoice Paid | F | — | Admin-only (FR-8.4) |
 | Void an Invoice | F | — | Admin-only, requires a reason (StateMachine.md §3) |
 | Mark Project Completed (incl. override) | F | — | Admin-only, override requires a reason (FR-8.6). *Built in Phase 8 Slice 6 as `POST /api/v1/projects/{id}/complete`.* The override bypasses the Invoice precondition only — never the Project's own `Active`-only state guard (StateMachine.md §4.4) |
@@ -135,6 +139,11 @@ All rows here are `F` or `—`, so no `IOwnershipValidator` call applies (`Archi
 > **Forced password change:** while an account must change its password, every endpoint that requires authorization refuses it with 403, except `PUT /api/v1/account/password`. Anonymous endpoints, including login and `POST /api/v1/auth/refresh`, are unaffected.
 >
 > **Access-token tail (accepted by decision):** a reset, an own change and a deactivation revoke refresh tokens immediately. **Access tokens already issued stay valid until they expire** (`Jwt:AccessTokenMinutes`, 15 by default). A deactivated or reset user can therefore keep acting for at most that long. This is tested, not assumed.
+
+
+**Reads that span several sections (D129, D134).** The Cockpit summary (`GET /api/v1/dashboard/summary`) and the search (`GET /api/v1/search`) grant nothing of their own. Each part is scoped by the section it belongs to: an Inspector's Leads, visits and Angebote are their own, Projects follow §5, and every invoice figure is absent for them.
+
+**Backups:** creating one and seeing its state is Admin `F`, Inspector `—` (`/api/v1/backup`, **D136**). Nobody can restore from the Dashboard.
 
 ---
 

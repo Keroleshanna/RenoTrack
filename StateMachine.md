@@ -134,7 +134,7 @@ stateDiagram-v2
 | `Draft` | Created by Admin, not yet sent |
 | `Sent` | Emailed/delivered to the customer with payment instructions |
 | `Paid` | Payment manually confirmed by Admin |
-| `Overdue` | Past its due date and still not paid (derived/scheduled state, not user-triggered) |
+| `Overdue` | Past its due date and still not paid. **Derived when read, never stored (D124):** `Sent` and `DueDate` before today in Europe/Berlin. No scheduled check exists; where this document says "scheduled check", read "derived" |
 | `Void` | Cancelled — never deleted, to preserve the numbering sequence (BR-9) |
 
 ### 3.2 Diagram
