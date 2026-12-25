@@ -1,0 +1,16 @@
+import fs from 'fs'; import {randomBytes} from 'crypto';
+const S=process.argv[2].replace(/\\/g,'/')+'/';
+const rd=f=>JSON.parse(fs.readFileSync(S+f,'utf8').replace(/^\s*\/\/.*$/gm,''));
+const a=rd('api/appsettings.Production.json');
+a.ConnectionStrings.RenoTrackDb='Server=localhost\\SQLEXPRESS;Database=RenoTrack;Trusted_Connection=True;TrustServerCertificate=True';
+a.AllowedHosts='intern.renotrack.test'; a.Jwt.SigningKey=randomBytes(48).toString('base64'); a.FileStorage.RootPath='C:\\RenoTrack\\files';
+a.TokenLink.PublicBaseUrl='https://kunde.renotrack.test';
+Object.assign(a.Email,{Host:'localhost',Port:2525,SecurityMode:'None',FromAddress:'angebote@example.test',FromDisplayName:'Beispielbetrieb',AdminRecipients:['buero@example.test']});
+Object.assign(a.CompanyLegalIdentity,{LegalName:'Beispielbetrieb GmbH (Testdaten)',StreetAddress:'Teststraße 1',PostalCode:'10115',Locality:'Berlin',TaxNumber:'00/000/00000'});
+a.Backup.TargetPath='C:\\RenoTrack\\target'; a.Backup.StagingPath='C:\\RenoTrack\\staging'; a.TrustedForwarders.KnownProxies=['127.0.0.1'];
+fs.writeFileSync(S+'api/appsettings.Production.json',JSON.stringify(a,null,1));
+const w=rd('website/appsettings.Production.json'); w.AllowedHosts='kunde.renotrack.test'; w.PublicApi.BaseUrl='https://intern.renotrack.test'; w.ContentPack.RootPath='C:\\RenoTrack\\content';
+fs.writeFileSync(S+'website/appsettings.Production.json',JSON.stringify(w,null,1));
+const C='C:/RenoTrack/content/';
+fs.writeFileSync(C+'site.json',JSON.stringify({CompanyIdentity:{DisplayName:'Beispielbetrieb',ContactPhone:'+49 000 1234567',ContactEmail:'kontakt@example.test'}}));
+fs.writeFileSync(C+'legal.json',JSON.stringify({Legal:{Impressum:{Sections:[{Heading:'Angaben',Paragraphs:[{Text:'Testdaten'}]}]},Datenschutz:{Sections:[{Heading:'Hinweise',Paragraphs:[{Text:'Testdaten'}]}]}}}));
