@@ -244,7 +244,11 @@ ln -sfn ../sites-available/renotrack /etc/nginx/sites-enabled/renotrack
 rm -f /etc/nginx/sites-enabled/default
 nginx -t
 systemctl enable nginx
-systemctl restart nginx
+if ! systemctl restart nginx; then
+  journalctl -u nginx -n 20 --no-pager >&2 || true
+  ss -ltnp '( sport = :80 or sport = :443 or sport = :8443 )' >&2 || true
+  fail 'nginx does not start. The lines above say why; afterwards run this script again.'
+fi
 
 if [ -n "$certificate_email" ]; then
   step 'Certificate'
