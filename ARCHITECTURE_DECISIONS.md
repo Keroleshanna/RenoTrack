@@ -4096,3 +4096,15 @@ Rejected: showing every Project but hiding the amounts. It is a second rule besi
 - **CI's `linux-rehearsal` job runs all of it from the package on a clean Ubuntu**: installation, sign-in, both kinds of backup, the restore test, an update, a failed update and starting empty again. It cannot prove the order of a Let's Encrypt certificate, which needs a real domain.
 
 **Rejected:** a container image (a second way to run and update everything, for one server), and a second server for the database.
+
+---
+
+## D153 — A Website Enquiry Needs a Phone Number, Not an Email Address
+
+**Date:** 2026-12-26. **Status:** Accepted. Found while preparing the first company website for the connection of D118: its form requires the phone number only, and visitors leave the email address out. The API refused such an enquiry with 400, so it would never have reached the Dashboard.
+
+- **`POST /api/v1/leads` requires a name and a phone number.** An email address that is given must still be valid. The Dashboard already shows a Lead without one and asks for it before an Angebot is sent.
+- **The Admin's notification says "nicht angegeben"** in place of the address.
+- **The Ubuntu installation creates the website key itself**, so the endpoint is never open to everyone on a new server. The company's website gets the same key when it is connected.
+
+**Rejected:** inventing an address on the website's side, which would later receive a customer's Angebot, and making the field compulsory on the website, which costs enquiries.

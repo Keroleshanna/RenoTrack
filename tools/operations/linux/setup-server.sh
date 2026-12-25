@@ -125,6 +125,9 @@ SQL
   fill "$draft" TargetPath "\"$data/backups\""
   fill "$draft" StagingPath "\"$data/staging\""
   fill "$draft" KnownProxies '["127.0.0.1"]'
+  # Without a key, anyone on the internet could enter enquiries (D118). The company's website needs the same one.
+  sed -i -E "s|^  // (\"LeadIntake\": \{ \"WebsiteKey\": )\"\"|  , \1\"$(openssl rand -hex 32)\"|" "$draft"
+  grep -q '^  , "LeadIntake": { "WebsiteKey": "[0-9a-f]' "$draft" || fail 'the template has no place for the website key.'
   chown root:renotrack-api "$draft"; chmod 640 "$draft"
   mv "$draft" "$api"
 fi

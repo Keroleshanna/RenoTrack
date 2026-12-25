@@ -122,14 +122,26 @@ public class CreateLeadCommandHandlerTests
         Assert.Equal(LeadSource.Kleinanzeigen, result.Source);
     }
 
-    [Theory]
-    [InlineData(null, "jane@example.com")]
-    [InlineData("0176 1234567", null)]
-    public async Task AWebsiteLeadStillNeedsBoth(string? phone, string? email)
+    [Fact]
+    public async Task AWebsiteLeadNeedsAPhoneNumber()
     {
         await Assert.ThrowsAsync<ValidationException>(() => _handler.HandleAsync(
-            ValidCommand(LeadSource.Website) with { Phone = phone, Email = email },
+            ValidCommand(LeadSource.Website) with { Phone = null },
             CancellationToken.None));
+    }
+
+    /// <summary>The company's form asks for the phone number only (D153).</summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public async Task AWebsiteLeadMayHaveNoEmail_AndTheAdminIsStillNotified(string? email)
+    {
+        var result = await _handler.HandleAsync(
+            ValidCommand(LeadSource.Website) with { Email = email },
+            CancellationToken.None);
+
+        Assert.Null(result.Email);
+        Assert.Null(Assert.Single(_emailSender.NewWebsiteLeadNotifications).LeadEmail);
     }
 
     [Fact]
