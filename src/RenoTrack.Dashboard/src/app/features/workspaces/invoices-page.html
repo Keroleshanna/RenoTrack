@@ -1,39 +1,33 @@
-<!-- The receivables band. A list says what exists; the split says what it means. -->
-@if (receivables(); as r) {
-  <section class="rt-panel money">
-    <header class="rt-panel__head">
-      <div>
-        <h2 class="rt-subtitle">{{ t().cockpit.money.heading }}</h2>
-        <p class="rt-panel__sub">{{ t().cockpit.money.subheading }}</p>
-      </div>
-      <div class="rt-panel__aside">
-        <span class="rt-label">{{ t().cockpit.money.total }}</span>
-        <span class="rt-panel__aside-value">{{ money(r.invoicedGross) }}</span>
-      </div>
-    </header>
-    <app-segmented-bar [segments]="segments()" [caption]="t().cockpit.money.heading" />
-  </section>
-}
-
 <app-workspace-chrome
   [title]="t().invoices.title"
   [subtitle]="t().invoices.subtitle"
   [headlineLabel]="t().invoices.count"
   [headlineValue]="total().toString()"
   [filters]="filters()"
-  [filterLegend]="t().filters.status"
-  [active]="statusFilter()"
+  [active]="activeFilter()"
   [state]="chromeState()"
   [errorMessage]="errorMessage() ?? ''"
   [showing]="showingLabel()"
   [hasPrevious]="hasPrevious()"
   [hasNext]="hasNext()"
-  [previousLabel]="t().paging.previous"
-  [nextLabel]="t().paging.next"
-  (statusChange)="applyStatus($event)"
+  [refreshing]="refreshing()"
+  [searchLabel]="t().invoices.search"
+  [searchTerm]="query().searchTerm ?? ''"
+  (searchChange)="applySearch($event)"
+  (filterChange)="applyFilter($event)"
   (pageChange)="goToPage($event)"
   (reload)="load()"
 >
+  <button chromeActions type="button" class="rt-button" (click)="exportOpen.set(true)">
+    {{ t().invoices.export }}
+  </button>
+
+  @if (receivables(); as summary) {
+    <app-receivables-panel chromeBand class="rt-panel money" [summary]="summary" />
+  } @else if (receivablesFailed()) {
+    <p chromeBand class="rt-notice money">{{ t().receivables.failed }}</p>
+  }
+
   <div class="rt-table-wrap">
     <table class="rt-table">
       <thead>
@@ -50,12 +44,12 @@
       <tbody>
         @for (invoice of rows(); track invoice.id) {
           <tr>
-            <td class="rt-numeric">{{ invoice.invoiceNumber }}</td>
+            <td>{{ invoice.invoiceNumber }}</td>
             <td>{{ invoice.customerName }}</td>
             <td>
               <app-status-chip kind="invoice" [value]="invoice.status" />
-              @if (isOverdue(invoice)) {
-                <span class="overdue">{{ t().invoices.overdueBadge }}</span>
+              @if (invoice.isOverdue) {
+                <span class="rt-table__alert">{{ t().invoices.overdueBadge }}</span>
               }
             </td>
             <td class="rt-numeric">
@@ -87,3 +81,31 @@
     </table>
   </div>
 </app-workspace-chrome>
+
+<app-dialog
+  [open]="exportOpen()"
+  [heading]="t().invoices.exportTitle"
+  [description]="t().invoices.exportHint"
+  (closed)="exportOpen.set(false)"
+>
+  <div class="range" [formGroup]="exportRange">
+    <div class="rt-field">
+      <label class="rt-field__label" for="export-from">{{ t().filters.from }}</label>
+      <input id="export-from" type="date" class="rt-input" formControlName="from" />
+    </div>
+    <div class="rt-field">
+      <label class="rt-field__label" for="export-to">{{ t().filters.to }}</label>
+      <input id="export-to" type="date" class="rt-input" formControlName="to" />
+    </div>
+  </div>
+  @if (exportRange.touched && !exportRangeValid()) {
+    <span class="rt-field__error" role="alert">{{ t().invoices.exportRangeInvalid }}</span>
+  }
+
+  <ng-container dialogActions>
+    <button type="button" class="rt-button" (click)="exportOpen.set(false)">{{ t().actions.cancel }}</button>
+    <button type="button" class="rt-button rt-button--primary" [disabled]="exporting()" (click)="export()">
+      {{ t().invoices.exportAction }}
+    </button>
+  </ng-container>
+</app-dialog>

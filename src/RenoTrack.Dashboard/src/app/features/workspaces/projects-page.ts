@@ -12,7 +12,7 @@ import {
 } from '../../core/api/contracts';
 import { StatusChip } from '../../shared/ui/status-chip';
 import { FilterOption, WorkspaceChrome } from './workspace-chrome';
-import { WorkspacePage } from './workspace-page';
+import { ListQuery, WorkspacePage } from './workspace-page';
 
 /**
  * The Projekte workspace — the jobs actually being built.
@@ -37,16 +37,17 @@ import { WorkspacePage } from './workspace-page';
       [headlineLabel]="t().projects.count"
       [headlineValue]="total().toString()"
       [filters]="filters()"
-      [filterLegend]="t().filters.status"
-      [active]="statusFilter()"
+      [active]="activeFilter()"
       [state]="chromeState()"
       [errorMessage]="errorMessage() ?? ''"
       [showing]="showingLabel()"
       [hasPrevious]="hasPrevious()"
       [hasNext]="hasNext()"
-      [previousLabel]="t().paging.previous"
-      [nextLabel]="t().paging.next"
-      (statusChange)="applyStatus($event)"
+      [refreshing]="refreshing()"
+      [searchLabel]="t().projects.search"
+      [searchTerm]="query().searchTerm ?? ''"
+      (searchChange)="applySearch($event)"
+      (filterChange)="applyFilter($event)"
       (pageChange)="goToPage($event)"
       (reload)="load()"
     >
@@ -113,22 +114,15 @@ export class ProjectsPage extends WorkspacePage<ProjectListItemDto> {
     })),
   ]);
 
-  protected readonly chromeState = computed(() => {
-    const state = this.state();
-    if (state.kind !== 'ready') {
-      return state.kind;
-    }
-    return state.page.items.length ? ('ready' as const) : ('empty' as const);
-  });
-
   constructor() {
     super();
     this.initialise();
   }
 
-  protected fetch(status: string | null, page: number): Observable<PagedResult<ProjectListItemDto>> {
+  protected fetch({ status, searchTerm, page }: ListQuery): Observable<PagedResult<ProjectListItemDto>> {
     return this.api.projects({
       status: (status as ProjectStatusDto | null) ?? undefined,
+      searchTerm,
       page,
       pageSize: this.pageSize,
     });

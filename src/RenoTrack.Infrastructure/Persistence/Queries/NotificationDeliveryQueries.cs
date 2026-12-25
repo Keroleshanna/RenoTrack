@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using RenoTrack.Application.Common;
+using RenoTrack.Domain.Entities;
 using RenoTrack.Infrastructure.Persistence.Entities;
 
 namespace RenoTrack.Infrastructure.Persistence.Queries;
@@ -54,6 +55,61 @@ public sealed class NotificationDeliveryQueries(RenoTrackDbContext dbContext) : 
                 delivery.FailureMessage))
             .ToListAsync(cancellationToken);
 
-        return new PagedResult<NotificationDeliveryDto>(items, page, pageSize, totalCount);
+        return new PagedResult<NotificationDeliveryDto>(
+            await WithReferencesAsync(items, cancellationToken), page, pageSize, totalCount);
+    }
+
+    /// <summary>
+    /// Names what each delivery on this page was about. One query per kind and never one per row: the
+    /// reference is polymorphic, so there is no foreign key to join through.
+    /// </summary>
+    private async Task<IReadOnlyList<NotificationDeliveryDto>> WithReferencesAsync(
+        List<NotificationDeliveryDto> page,
+        CancellationToken cancellationToken)
+    {
+        int[] Ids(string entityType) => [.. page.Where(d => d.EntityType == entityType).Select(d => d.EntityId).Distinct()];
+
+        var leadIds = Ids(nameof(Lead));
+        var leads = leadIds.Length == 0
+            ? []
+            : await dbContext.Leads.AsNoTracking()
+                .Where(l => leadIds.Contains(l.Id))
+                .ToDictionaryAsync(l => l.Id, l => l.Name, cancellationToken);
+
+        var angebotIds = Ids(nameof(Angebot));
+        var angebote = angebotIds.Length == 0
+            ? []
+            : await dbContext.Angebote.AsNoTracking()
+                .Where(a => angebotIds.Contains(a.Id))
+                .Join(dbContext.Leads, a => a.LeadId, l => l.Id, (a, l) => new { a.Id, a.AngebotNumber, l.Name })
+                .ToDictionaryAsync(a => a.Id, cancellationToken);
+
+        var invoiceIds = Ids(nameof(Invoice));
+        var invoices = invoiceIds.Length == 0
+            ? []
+            : await dbContext.Invoices.AsNoTracking()
+                .Where(i => invoiceIds.Contains(i.Id))
+                .Join(dbContext.Projects, i => i.ProjectId, p => p.Id, (i, p) => new { i.Id, i.InvoiceNumber, i.ProjectId, p.CustomerId })
+                .Join(dbContext.Customers, i => i.CustomerId, c => c.Id, (i, c) => new { i.Id, i.InvoiceNumber, i.ProjectId, c.Name })
+                .ToDictionaryAsync(i => i.Id, cancellationToken);
+
+        return
+        [
+            .. page.Select(delivery => delivery.EntityType switch
+            {
+                nameof(Lead) when leads.TryGetValue(delivery.EntityId, out var name) =>
+                    delivery with { CustomerName = name },
+                nameof(Angebot) when angebote.TryGetValue(delivery.EntityId, out var angebot) =>
+                    delivery with { Reference = angebot.AngebotNumber, CustomerName = angebot.Name },
+                nameof(Invoice) when invoices.TryGetValue(delivery.EntityId, out var invoice) =>
+                    delivery with
+                    {
+                        Reference = invoice.InvoiceNumber,
+                        CustomerName = invoice.Name,
+                        ProjectId = invoice.ProjectId,
+                    },
+                _ => delivery,
+            }),
+        ];
     }
 }

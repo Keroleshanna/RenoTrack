@@ -8,11 +8,14 @@ import {
   ANGEBOT_STATUSES,
   AngebotListItemDto,
   AngebotStatusDto,
+  FOLLOW_UP_DAYS,
   PagedResult,
 } from '../../core/api/contracts';
+import { Auth } from '../../core/auth/auth';
+import { daysSince } from '../../core/format/calendar';
 import { StatusChip } from '../../shared/ui/status-chip';
 import { FilterOption, WorkspaceChrome } from './workspace-chrome';
-import { WorkspacePage } from './workspace-page';
+import { ListQuery, WorkspacePage } from './workspace-page';
 
 /**
  * The Angebote workspace — every quote, its state and its value.
@@ -36,16 +39,17 @@ import { WorkspacePage } from './workspace-page';
       [headlineLabel]="t().angebote.totalValue"
       [headlineValue]="pageValue()"
       [filters]="filters()"
-      [filterLegend]="t().filters.status"
-      [active]="statusFilter()"
+      [active]="activeFilter()"
       [state]="chromeState()"
       [errorMessage]="errorMessage() ?? ''"
       [showing]="showingLabel()"
       [hasPrevious]="hasPrevious()"
       [hasNext]="hasNext()"
-      [previousLabel]="t().paging.previous"
-      [nextLabel]="t().paging.next"
-      (statusChange)="applyStatus($event)"
+      [refreshing]="refreshing()"
+      [searchLabel]="t().angebote.search"
+      [searchTerm]="query().searchTerm ?? ''"
+      (searchChange)="applySearch($event)"
+      (filterChange)="applyFilter($event)"
       (pageChange)="goToPage($event)"
       (reload)="load()"
     >
@@ -64,13 +68,18 @@ import { WorkspacePage } from './workspace-page';
           <tbody>
             @for (angebot of rows(); track angebot.id) {
               <tr>
-                <td class="rt-numeric">
+                <td>
                   <a class="row-link" [routerLink]="['/angebote', angebot.id]">{{
                     angebot.angebotNumber
                   }}</a>
                 </td>
                 <td>{{ angebot.leadName }}</td>
-                <td><app-status-chip kind="angebot" [value]="angebot.status" /></td>
+                <td>
+                  <app-status-chip kind="angebot" [value]="angebot.status" />
+                  @if (waitingDays(angebot); as days) {
+                    <span class="rt-table__alert">{{ i18n.format(t().angebote.waiting, days) }}</span>
+                  }
+                </td>
                 <td class="rt-numeric">
                   {{ angebot.netTotal | currency: 'EUR' : 'symbol' : '1.2-2' : locale() }}
                 </td>
@@ -105,22 +114,32 @@ import { WorkspacePage } from './workspace-page';
 })
 export class AngebotePage extends WorkspacePage<AngebotListItemDto> {
   private readonly api = inject(RenoTrackApi);
+  private readonly auth = inject(Auth);
 
+  protected override readonly flags = ['followUpDue', 'awaitingProject'];
+
+  private readonly isAdmin = computed(() => this.auth.role() === 'admin');
+
+  /** The two flags come right after "all": they are the lists somebody has to act on. */
   protected readonly filters = computed<readonly FilterOption[]>(() => [
     { value: null, label: this.t().filters.allStatuses },
+    { value: 'followUpDue', label: this.t().angebote.filterFollowUp },
+    // Only the office turns a quote into a project (§5).
+    ...(this.isAdmin() ? [{ value: 'awaitingProject', label: this.t().angebote.filterAwaitingProject }] : []),
     ...ANGEBOT_STATUSES.map((status) => ({
       value: status,
       label: this.t().angebote.status[status],
     })),
   ]);
 
-  protected readonly chromeState = computed(() => {
-    const state = this.state();
-    if (state.kind !== 'ready') {
-      return state.kind;
+  /** Days a sent quote has gone unanswered, from the point where somebody should ask. */
+  protected waitingDays(angebot: AngebotListItemDto): number | null {
+    if (angebot.status !== 'Sent' || !angebot.sentAt) {
+      return null;
     }
-    return state.page.items.length ? ('ready' as const) : ('empty' as const);
-  });
+    const days = daysSince(angebot.sentAt);
+    return days >= FOLLOW_UP_DAYS ? days : null;
+  }
 
   /**
    * The gross value of **this page**, not of the whole filtered set.
@@ -143,14 +162,12 @@ export class AngebotePage extends WorkspacePage<AngebotListItemDto> {
     this.initialise();
   }
 
-  protected fetch(status: string | null, page: number): Observable<PagedResult<AngebotListItemDto>> {
-    // The Cockpit links here with ?awaitingProject=true: accepted, but not yet a Project. Choosing
-    // another status filter drops it, like the invoice list's ?overdue=true.
-    const awaitingProject = this.route.snapshot.queryParamMap.get('awaitingProject') === 'true';
-
+  protected fetch({ status, flag, searchTerm, page }: ListQuery): Observable<PagedResult<AngebotListItemDto>> {
     return this.api.angebote({
       status: (status as AngebotStatusDto | null) ?? undefined,
-      awaitingProject: awaitingProject || undefined,
+      followUpDue: flag === 'followUpDue' || undefined,
+      awaitingProject: flag === 'awaitingProject' || undefined,
+      searchTerm,
       page,
       pageSize: this.pageSize,
     });

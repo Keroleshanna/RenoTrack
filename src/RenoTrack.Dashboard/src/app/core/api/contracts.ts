@@ -180,6 +180,12 @@ export interface AngebotListItemDto {
 }
 
 /**
+ * How long a sent quote waits before somebody should ask, mirrored from `AngebotFollowUp.WaitingDays`
+ * (D130). Only for wording: which quotes are due is the server's answer (`followUpDue`).
+ */
+export const FOLLOW_UP_DAYS = 7;
+
+/**
  * The header-only shape every Angebot *command* returns (`AngebotDto`).
  *
  * Deliberately not the same type as the detail read: the backend keeps them apart because a
@@ -311,6 +317,8 @@ export interface AngebotDetailDto {
   /** The revision that replaced this Angebot, once it is `Superseded`. */
   readonly supersededByAngebotId?: number | null;
   readonly supersededByAngebotNumber?: string | null;
+  /** The Project this quote became, once it was converted. */
+  readonly projectId?: number | null;
 }
 
 /** What a section/item removal returns — the refreshed header totals, not the tree. */
@@ -380,9 +388,13 @@ export interface CatalogItemDto {
 
 // ---- Invoices -----------------------------------------------------------------------------------
 
-export const INVOICE_STATUSES = ['Draft', 'Sent', 'Paid', 'Overdue', 'Void'] as const;
+/**
+ * The statuses an invoice can really be in, for the filter. The server's enum also has `Overdue`, which
+ * nothing ever sets: being overdue is derived from the due date ({@link InvoiceListItemDto.isOverdue}).
+ */
+export const INVOICE_STATUSES = ['Draft', 'Sent', 'Paid', 'Void'] as const;
 
-export type InvoiceStatusDto = (typeof INVOICE_STATUSES)[number];
+export type InvoiceStatusDto = (typeof INVOICE_STATUSES)[number] | 'Overdue';
 
 export interface InvoiceListItemDto {
   readonly id: number;
@@ -398,6 +410,8 @@ export interface InvoiceListItemDto {
   readonly grossAmount: number;
   readonly paidAt: string | null;
   readonly voidReason: string | null;
+  /** Sent and past its due date on today's date in Germany, as the server judges it. */
+  readonly isOverdue: boolean;
 }
 
 /**
@@ -464,20 +478,22 @@ export const PAYMENT_METHODS = ['BankTransfer', 'Cash', 'Other'] as const;
 export type PaymentMethodDto = (typeof PAYMENT_METHODS)[number];
 
 /**
- * The receivables position.
- *
- * `overdueGross` is derived server-side as `Sent && dueDate < asOf` — **not** read from
- * `InvoiceStatus.Overdue`, which nothing ever sets (there is no scheduler, by decision).
+ * The receivables position (D125). A draft is not a claim, so it is never part of open, overdue or
+ * issued. Open and overdue look at every issued invoice; issued, paid and voided at the invoices issued
+ * in {@link year}.
  */
 export interface ReceivablesSummaryDto {
-  readonly invoicedGross: number;
-  readonly paidGross: number;
+  readonly year: number;
+  readonly draftGross: number;
+  readonly draftCount: number;
   readonly openGross: number;
-  readonly overdueGross: number;
-  readonly voidedGross: number;
-  readonly invoiceCount: number;
   readonly openCount: number;
+  readonly overdueGross: number;
   readonly overdueCount: number;
+  readonly issuedGross: number;
+  readonly issuedCount: number;
+  readonly paidGross: number;
+  readonly voidedGross: number;
 }
 
 // ---- Projects -----------------------------------------------------------------------------------
@@ -523,6 +539,7 @@ export interface ProjectInvoiceDto {
    * sent before Phase 14 Slice 3a, which has no archived document and is never given one.
    */
   readonly hasDocument: boolean;
+  readonly isOverdue: boolean;
 }
 
 /**
@@ -604,6 +621,7 @@ export interface InspectionDetailDto {
   readonly leadPhone: string | null;
   readonly scheduledAt: string;
   readonly inspectorId: number;
+  readonly inspectorName: string;
   readonly notes: string | null;
   readonly completedAt: string | null;
   readonly photoCount: number;
@@ -645,12 +663,9 @@ export type NotificationTypeDto =
   | 'AngebotDecision';
 
 /**
- * The twelve persisted columns, flat.
- *
- * `entityType`/`entityId` are **not** resolved to a title or a link: the reference is polymorphic
- * with no foreign key, so there is nothing to join against. A null `recipient` is meaningful — it
- * is precisely the case where recipient resolution itself failed, which is what retry most needs
- * to serve.
+ * The persisted columns, plus the names the server looks up for the list (D138). `reference`,
+ * `customerName` and `projectId` are null when the record no longer resolves, and on the answer to a
+ * retry. A null `recipient` is meaningful: resolving the recipient itself failed.
  */
 export interface NotificationDeliveryDto {
   readonly id: number;
@@ -665,7 +680,19 @@ export interface NotificationDeliveryDto {
   readonly sentAt: string | null;
   readonly failureType: string | null;
   readonly failureMessage: string | null;
+  readonly reference: string | null;
+  readonly customerName: string | null;
+  readonly projectId: number | null;
 }
+
+/**
+ * The two sentences the server stores for a failed delivery (`SmtpEmailSender.SanitizedFailureMessage`).
+ * They are English and written for the log, so the screen maps them onto its own wording.
+ */
+export const DELIVERY_FAILURES = {
+  'The notification could not be prepared.': 'preparation',
+  'The mail server could not be reached or rejected the message.': 'transport',
+} as const;
 
 /**
  * The widest schedule window `GET /api/v1/inspections` accepts, mirrored from
@@ -689,6 +716,10 @@ export interface BackupEntryDto {
 export interface BackupStatusDto {
   readonly configured: boolean;
   readonly recent: readonly BackupEntryDto[];
+  /** The newest backup is older than it should be, or there is none (D136). */
+  readonly isOverdue: boolean;
+  /** After a backup made just now: whether SQL Server read it back intact. Null otherwise. */
+  readonly verified: boolean | null;
 }
 
 /** One photo in an Inspection's gallery (`GET /api/v1/inspections/{id}/photos`). */
@@ -696,4 +727,63 @@ export interface InspectionPhotoDto {
   readonly id: number;
   readonly caption: string | null;
   readonly uploadedAt: string;
+}
+
+// ---- Cockpit, search and timeline ---------------------------------------------------------------
+
+/** How many quotes, and their gross total. */
+export interface AngebotTotalDto {
+  readonly count: number;
+  readonly gross: number;
+}
+
+/**
+ * Every figure of the Cockpit in one read (`GET /api/v1/dashboard/summary`, D129). `awaitingProject` and
+ * `receivables` are null for an Inspector, for whom the server never even counts them (§5).
+ */
+export interface DashboardSummaryDto {
+  /** Every status but `Disqualified`, a zero included. */
+  readonly leads: Readonly<Record<Exclude<LeadStatusDto, 'Disqualified'>, number>>;
+  readonly inReview: AngebotTotalDto;
+  readonly awaitingDecision: AngebotTotalDto;
+  readonly followUpDue: AngebotTotalDto;
+  readonly draftAngebote: number;
+  readonly changesRequestedAngebote: number;
+  readonly awaitingProject: AngebotTotalDto | null;
+  readonly overdueVisits: number;
+  readonly activeProjects: number;
+  readonly receivables: ReceivablesSummaryDto | null;
+}
+
+/** `GET /api/v1/search`: the first hits of each kind, with the full count. */
+export interface GlobalSearchResultDto {
+  readonly leads: PagedResult<LeadDto>;
+  readonly angebote: PagedResult<AngebotListItemDto>;
+  readonly projects: PagedResult<ProjectListItemDto>;
+  /** Null for an Inspector, who has no invoice permission (§5). */
+  readonly invoices: PagedResult<InvoiceListItemDto> | null;
+}
+
+/** The shortest term the search accepts, mirrored from `GlobalSearchQueryValidator`. */
+export const SEARCH_TERM_MIN = 2;
+
+/** The longest term every list accepts. */
+export const SEARCH_TERM_MAX = 100;
+
+/** One event in a Lead's history, newest first (`GET /api/v1/leads/{id}/timeline`, D133). */
+export interface LeadTimelineEntryDto {
+  readonly id: number;
+  readonly at: string;
+  /** An `AuditAction` name. A newer server may send one this build does not know. */
+  readonly action: string;
+  readonly entityType: string;
+  readonly entityId: number;
+  /** The quote's or invoice's number. */
+  readonly reference: string | null;
+  /** Null for the customer, the website and accounts that no longer exist. */
+  readonly actorName: string | null;
+  /** A reason somebody typed: the customer's, or the office's (Admin only). */
+  readonly note: string | null;
+  readonly visitMovedFrom: string | null;
+  readonly visitMovedTo: string | null;
 }

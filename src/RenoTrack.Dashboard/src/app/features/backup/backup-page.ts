@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { DatePipe } from '@angular/common';
 
 import { BackupStatusDto } from '../../core/api/contracts';
+import { ErrorMessages } from '../../core/api/error-messages';
 import { RenoTrackApi } from '../../core/api/renotrack-api';
 import { I18n } from '../../core/i18n/i18n';
 import { Notifier } from '../../shared/ui/notifier';
@@ -15,6 +16,9 @@ type LoadState = 'loading' | 'error' | 'ready';
  * **No confirmation, on purpose.** A backup only ever adds a file; nothing in the data changes, so
  * there is nothing a mistaken click could break. The button is disabled while one runs, and the
  * server refuses a second one anyway.
+ *
+ * An old backup is said to be old here and in the Cockpit, and a new one that SQL Server cannot read
+ * back is said to be unusable (D136): a backup nobody checked is a hope, not a backup.
  *
  * Backups made by the weekly script land in the same folder with the same names, so this list
  * shows those too — "Letzte Sicherung" is the truth, whichever way it was made.
@@ -30,7 +34,8 @@ type LoadState = 'loading' | 'error' | 'ready';
       [headlineLabel]="t().backup.last"
       [headlineValue]="lastLabel()"
       [state]="chromeState()"
-      [errorMessage]="t().errors.server"
+      [errorMessage]="loadError()"
+      [paged]="false"
       [emptyTitle]="emptyTitle()"
       [emptyBody]="t().backup.hint"
       (reload)="load()"
@@ -45,6 +50,13 @@ type LoadState = 'loading' | 'error' | 'ready';
         >
           {{ running() ? t().backup.running : t().backup.backUpNow }}
         </button>
+      }
+
+      @if (status()?.isOverdue) {
+        <p class="rt-notice" role="status">{{ t().backup.overdue }}</p>
+      }
+      @if (status()?.verified === false) {
+        <p class="rt-notice rt-notice--danger" role="alert">{{ t().backup.notVerified }}</p>
       }
 
       <div class="rt-table-wrap">
@@ -72,8 +84,11 @@ type LoadState = 'loading' | 'error' | 'ready';
     </app-workspace-chrome>
   `,
   styles: `
+    .rt-notice {
+      margin-bottom: var(--rt-space-4);
+    }
     .hint {
-      margin-top: var(--rt-space-3, 12px);
+      margin-top: var(--rt-space-3);
     }
   `,
 })
@@ -81,6 +96,7 @@ export class BackupPage {
   private readonly api = inject(RenoTrackApi);
   private readonly i18n = inject(I18n);
   private readonly notifier = inject(Notifier);
+  private readonly errors = inject(ErrorMessages);
 
   protected readonly t = this.i18n.t;
   protected readonly locale = this.i18n.locale;
@@ -88,6 +104,7 @@ export class BackupPage {
   protected readonly state = signal<LoadState>('loading');
   protected readonly status = signal<BackupStatusDto | null>(null);
   protected readonly running = signal(false);
+  protected readonly loadError = signal('');
 
   protected readonly chromeState = computed(() => {
     const state = this.state();
@@ -122,7 +139,10 @@ export class BackupPage {
         this.status.set(status);
         this.state.set('ready');
       },
-      error: () => this.state.set('error'),
+      error: (error: unknown) => {
+        this.loadError.set(this.errors.for(error));
+        this.state.set('error');
+      },
     });
   }
 
@@ -135,11 +155,13 @@ export class BackupPage {
       next: (status) => {
         this.status.set(status);
         this.running.set(false);
-        this.notifier.success(this.t().backup.done);
+        if (status.verified !== false) {
+          this.notifier.success(this.t().backup.done);
+        }
       },
-      error: () => {
+      error: (error: unknown) => {
         this.running.set(false);
-        this.notifier.error(this.t().backup.failed);
+        this.notifier.error(this.errors.for(error));
         this.load();
       },
     });

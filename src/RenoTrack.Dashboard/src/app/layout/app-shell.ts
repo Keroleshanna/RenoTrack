@@ -5,6 +5,7 @@ import { I18n } from '../core/i18n/i18n';
 import { LANGUAGES } from '../core/i18n/strings';
 import { Auth } from '../core/auth/auth';
 import { UnsavedChanges } from '../core/forms/unsaved-changes';
+import { initials } from '../shared/ui/initials';
 import { canManageStaffAccounts } from '../features/benutzer/user-capabilities';
 
 /** A navigation icon, drawn as stroked SVG paths on a 24 px grid. */
@@ -381,12 +382,7 @@ export class AppShell {
   );
 
   /** The first letters of the first and last name, for the avatar. */
-  protected readonly initials = computed(() => {
-    const parts = (this.user()?.name ?? '').trim().split(/\s+/).filter(Boolean);
-    const first = parts[0]?.[0] ?? '';
-    const last = parts.length > 1 ? parts[parts.length - 1][0] : '';
-    return (first + last).toUpperCase();
-  });
+  protected readonly initials = computed(() => initials(this.user()?.name ?? ''));
 
   /**
    * The workspaces this role may actually reach. Invoices are Admin-only (§5), so the link is

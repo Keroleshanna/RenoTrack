@@ -319,6 +319,46 @@ public sealed class CompanyReadsTests(RenoTrackDbContextFixture fixture)
         Assert.Null(inspector[0].Note);
     }
 
+    // ---- Notifications (D138) ---------------------------------------------------------------------
+
+    /// <summary>M15: a failed email names the customer to call, and not only a table and a row number.</summary>
+    [Fact]
+    public async Task A_delivery_names_the_customer_and_the_document_it_was_about()
+    {
+        var inspectorId = await InspectorAsync();
+        var lead = await LeadAsync(inspectorId, name: "Familie Klein");
+        var angebot = await AngebotAsync(lead, inspectorId);
+        var customer = await AddAsync(Customer.Create(lead.Id, "Klein GmbH", "k@example.de", "0221"));
+        var project = await AddAsync(Project.Create(customer.Id, angebot.Id, Money.FromExact(119m)));
+        var invoice = await AddAsync(TestInvoices.AtStandardRate(project.Id, Unique("RE-"), Today, 119m));
+
+        var ids = new List<int>();
+        foreach (var delivery in new[]
+        {
+            new NotificationDelivery(NotificationType.NewWebsiteLead, nameof(Lead), lead.Id),
+            new NotificationDelivery(NotificationType.AngebotReady, nameof(Angebot), angebot.Id),
+            new NotificationDelivery(NotificationType.InvoiceReady, nameof(Invoice), invoice.Id),
+            new NotificationDelivery(NotificationType.InvoiceReady, nameof(Invoice), int.MaxValue),
+        })
+        {
+            ids.Add((await AddAsync(delivery)).Id);
+        }
+
+        await using var context = fixture.CreateContext();
+        var page = await new NotificationDeliveryQueries(context).GetPagedAsync(null, 1, 25, default);
+        var rows = ids.Select(id => page.Items.Single(d => d.Id == id))
+            .Select(d => (d.Reference, d.CustomerName, d.ProjectId));
+
+        Assert.Equal(
+            [
+                (null, "Familie Klein", null),
+                (angebot.AngebotNumber, "Familie Klein", null),
+                (invoice.InvoiceNumber, "Klein GmbH", project.Id),
+                (null, null, null),
+            ],
+            rows);
+    }
+
     // ---- UTC (H1) ---------------------------------------------------------------------------------
 
     /// <summary>

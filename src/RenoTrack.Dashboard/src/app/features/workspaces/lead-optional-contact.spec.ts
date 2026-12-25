@@ -52,7 +52,8 @@ describe('Leads — optional contact details (Kleinanzeigen)', () => {
     const cards = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('a.card'));
     const missing = cards.map((card) => card.querySelector('.card__missing')?.textContent?.trim() ?? null);
 
-    expect(missing).toEqual(['Kontaktdaten fehlen', null]);
+    // Every column answers alike here, so the first column's two cards are the case.
+    expect(missing.slice(0, 2)).toEqual(['Kontaktdaten fehlen', null]);
   });
 
   it('creates a Kleinanzeigen Lead with a name only, sending null rather than invented data', () => {

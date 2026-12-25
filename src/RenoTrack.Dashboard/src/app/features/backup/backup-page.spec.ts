@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
+import { Notifier } from '../../shared/ui/notifier';
 import { BackupPage } from './backup-page';
 
 describe('BackupPage', () => {
@@ -60,6 +61,23 @@ describe('BackupPage', () => {
 
     expect(button(fixture)!.disabled).toBeFalse();
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('RenoTrack_2026-12-12_0930.bak');
+  });
+
+  it('warns about an old backup, and does not call an unreadable one a success', () => {
+    const fixture = open();
+    http.expectOne('/api/v1/backup').flush({ ...configured, isOverdue: true, verified: null });
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.rt-notice')).not.toBeNull();
+
+    const success = spyOn(TestBed.inject(Notifier), 'success');
+    button(fixture)!.click();
+    http
+      .expectOne((r) => r.method === 'POST' && r.url === '/api/v1/backup')
+      .flush({ ...configured, isOverdue: false, verified: false });
+    fixture.detectChanges();
+
+    expect(success).not.toHaveBeenCalled();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.rt-notice--danger')).not.toBeNull();
   });
 
   it('has no button where no backup folder is set up', () => {

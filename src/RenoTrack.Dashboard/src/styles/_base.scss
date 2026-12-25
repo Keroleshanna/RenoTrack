@@ -223,6 +223,15 @@ body {
   font-size: 11.5px;
 }
 
+// Something in a row that needs attention: overdue, unanswered, failed.
+.rt-table__alert {
+  display: block;
+  margin-top: 3px;
+  color: var(--rt-danger);
+  font-size: 12px;
+  font-weight: 650;
+}
+
 // A whole row that navigates. Kept as a link inside the first cell for accessibility; the row only
 // carries the hover affordance.
 .rt-table tbody tr {
@@ -231,6 +240,20 @@ body {
 
 .rt-table tbody tr:hover {
   background: #f8faff;
+}
+
+// A sentence about the state of this screen, beside the content it is about.
+.rt-notice {
+  margin: 0;
+  padding: var(--rt-space-3) var(--rt-space-4);
+  background: var(--rt-warning-bg);
+  border-radius: var(--rt-radius-md);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.rt-notice--danger {
+  background: var(--rt-danger-bg);
 }
 
 // ---- Buttons ------------------------------------------------------------------------------------

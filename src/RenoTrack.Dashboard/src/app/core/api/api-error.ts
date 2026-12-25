@@ -15,6 +15,8 @@ export interface ProblemDetails {
   readonly status?: number;
   readonly detail?: string;
   readonly traceId?: string;
+  /** Present on a 409 whose cause the user can act on (`ConflictReason`). */
+  readonly code?: string;
   /** Present only on a 400 from FluentValidation — keyed by field name. */
   readonly errors?: Readonly<Record<string, readonly string[]>>;
 }
@@ -47,6 +49,15 @@ export class ApiError extends Error {
   ) {
     super(problem?.detail ?? problem?.title ?? `HTTP ${status}`);
     this.name = 'ApiError';
+  }
+
+  /**
+   * Which business rule refused, on the 409s that say so (`ConflictReason`, D132). Screens translate it
+   * through {@link ErrorMessages}; the server's English `detail` is never shown.
+   */
+  get code(): string | null {
+    const code = this.problem?.code;
+    return typeof code === 'string' ? code : null;
   }
 
   /** The `traceId` to quote when reporting a fault. */

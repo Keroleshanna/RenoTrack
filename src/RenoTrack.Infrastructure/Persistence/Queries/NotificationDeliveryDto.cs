@@ -28,15 +28,19 @@ namespace RenoTrack.Infrastructure.Persistence.Queries;
 /// sentinel, for the reason the entity itself records.
 /// </param>
 /// <param name="EntityType">
-/// <c>Lead</c>, <c>Angebot</c> or <c>Invoice</c>, exactly as stored. Deliberately not resolved to a
-/// title, number or link: <c>EntityId</c> is polymorphic across three tables with no foreign key to
-/// join through, and no document asks for a resolved label. This is an operational view of the
-/// delivery record, not a report about the business object.
+/// <c>Lead</c>, <c>Angebot</c> or <c>Invoice</c>, exactly as stored.
 /// </param>
 /// <param name="AttemptCount">
 /// Always <c>1</c> today, because nothing retries yet (D70's retry is Slice 5). A real historical
 /// fact rather than scaffolding, so it is reported rather than hidden.
 /// </param>
+/// <param name="Reference">
+/// The number of the Angebot or invoice, looked up for the list (<b>D138</b>). An Admin who sees a failed
+/// email has to call the customer, and "Invoice #52" does not say whom. <see langword="null"/> for a Lead,
+/// for a record that no longer resolves, and on the answer to a retry.
+/// </param>
+/// <param name="CustomerName">Whom the email was about, looked up the same way.</param>
+/// <param name="ProjectId">For an invoice, the Project its screen lives on.</param>
 public sealed record NotificationDeliveryDto(
     int Id,
     NotificationType NotificationType,
@@ -49,4 +53,7 @@ public sealed record NotificationDeliveryDto(
     int AttemptCount,
     DateTime? SentAt,
     string? FailureType,
-    string? FailureMessage);
+    string? FailureMessage,
+    string? Reference = null,
+    string? CustomerName = null,
+    int? ProjectId = null);

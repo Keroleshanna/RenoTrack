@@ -61,6 +61,9 @@ export const EN: Strings = {
     edit: 'Edit',
     /** Heading for the actions column — screen readers only; it stays visually empty. */
     actionsColumn: 'Actions',
+    clearSearch: 'Clear search',
+    loadMore: 'Load more',
+    search: 'Search',
   },
 
   /** Actions on contact details — identical wherever they appear. */
@@ -93,6 +96,26 @@ export const EN: Strings = {
     tooLarge: 'The file is too large.',
     rateLimited: 'Too many attempts in a short time. Please wait a moment and try again.',
     reference: 'Reference for your administrator: {0}',
+    conflicts: {
+      LeadHasActiveAngebot: 'This enquiry already has an open quote.',
+      LeadHasNoEmail: 'The customer has no email address. Add one to the enquiry first.',
+      LeadContactMissing:
+        'The customer\'s contact details are incomplete. Add phone and email to the enquiry first.',
+      AngebotAlreadyConverted: 'This quote already has a project.',
+      ProjectNotReadyToComplete:
+        'Some invoices are still open, or the project has not been invoiced in full.',
+      ProjectCompleted: 'The project is already completed.',
+      CustomerAddressMissing:
+        'The customer\'s billing address is missing. Add it to the project first.',
+      InvoiceDataIncomplete:
+        'The invoice is missing required details. Void it and create it again in full.',
+      AccountEmailInUse: 'This email address already belongs to an account.',
+      AccountHasOpenWork: 'This account still has open work assigned.',
+      AccountInactive: 'This account is deactivated.',
+      BackupNotConfigured: 'No backup folder is set up on this computer.',
+      BackupRunning: 'A backup is already running. Please wait a moment.',
+      EmailDisabled: 'Sending email is switched off in this installation.',
+    },
   },
 
   login: {
@@ -119,7 +142,7 @@ export const EN: Strings = {
     updatedAt: 'As of',
 
     kpi: {
-      revenue: 'Paid (year)',
+      revenue: 'Paid in {0}',
       revenueHint: 'Payments actually received.',
       openQuotes: 'Open quote volume',
       openQuotesHint: 'With customers, awaiting a decision.',
@@ -129,42 +152,25 @@ export const EN: Strings = {
       overdueHint: 'Past the payment date.',
       projects: 'Active projects',
       projectsHint: 'Sites currently in progress.',
-      decisions: 'Decisions',
-      decisionsHint: 'Items waiting on you.',
-
       today: 'Appointments today',
       todayHint: 'Your on-site visits.',
       quotesToWrite: 'Quotes to write',
-      quotesToWriteHint: 'Visit done, or a draft still open.',
-      myQuotes: 'My quotes',
-      myQuotesHint: 'Being written or in review.',
-      week: 'Appointments this week',
-      weekHint: 'Scheduled site visits.',
+      quotesToWriteHint: 'Visit done, quote not started.',
+      week: 'Visits in 7 days',
+      weekHint: 'Open site visits from today.',
+      drafts: 'Quotes started',
+      draftsHint: 'Drafts, not submitted yet.',
     },
 
-    money: {
-      heading: 'Invoices',
-      subheading: 'Everything invoiced so far this year.',
-      total: 'Invoiced',
-      paid: 'Paid',
-      open: 'Open',
-      overdue: 'Overdue',
-      voided: 'Voided',
-      empty: 'No invoices raised yet.',
-    },
 
     funnel: {
       heading: 'From enquiry to order',
-      subheading: 'Where work stalls — and how much money is sitting there.',
-      empty: 'No enquiries recorded yet.',
+      subheading: 'How many enquiries stand at each stage right now.',
       /**
        * Names the denominator outright: "50 % of New enquiries" rather than a bare "50 %".
        * The figure compares this stage's current count with the previous stage's current count —
        * it is not a rate over time, and without the reference it is read as one.
        */
-      ofPrevious: '{0} % of {1}',
-      snapshotHint:
-        'A snapshot: every enquiry sits in exactly one stage. The percentages compare the current count with the stage before it.',
       stages: {
         New: 'New enquiries',
         InspectionScheduled: 'Visit scheduled',
@@ -192,11 +198,20 @@ export const EN: Strings = {
       leadsToSchedule: 'Schedule a site visit',
       leadsToScheduleHint: 'New enquiries with no appointment',
       quotesToWrite: 'Quotes to write',
-      quotesToWriteHint: 'Visit done, or a draft still open',
+      quotesToWriteHint: 'Visit done, quote not started',
       quotesChangesRequested: 'Quotes to revise',
       quotesChangesRequestedHint: 'The office has requested changes',
       inspectionsToday: 'Site visits today',
       inspectionsTodayHint: "On today's schedule",
+      visitsOverdue: 'Site visits overdue',
+      visitsOverdueHint: 'Date passed, not marked as done',
+      followUp: 'Follow up with customers',
+      followUpHint: 'No answer to the quote for at least {0} days',
+      draftsToFinish: 'Finish drafts',
+      draftsToFinishHint: 'Started, not submitted yet',
+      backupOverdue: 'Backup overdue',
+      backupOverdueHint: 'The last backup is too old',
+      backupUnknown: 'The state of the backups could not be checked.',
     },
 
     schedule: {
@@ -213,6 +228,7 @@ export const EN: Strings = {
       subheading: 'Order value and status of the active sites.',
       empty: 'No active projects.',
     },
+    overview: 'Key figures',
   },
 
   leads: {
@@ -241,7 +257,10 @@ export const EN: Strings = {
     boardColumnEmpty: 'No enquiries',
     waitingPrefix: 'For',
     waitingSuffix: 'days without a visit',
-    boardPageHint: 'The board shows the enquiries on this page. More via “Next”.',
+    search: 'Search name, phone, email or address',
+    visitsUnavailable: 'Visit unavailable',
+    boardColumnFailed: 'Could not be loaded.',
+    boardMore: 'Load more ({0} of {1})',
   },
 
   /** The form for manual entry (FR-2.1) and for correcting contact details. */
@@ -288,6 +307,10 @@ export const EN: Strings = {
       CustomerRejected: 'Declined',
       Superseded: 'Replaced',
     },
+    search: 'Search quote number or customer',
+    filterFollowUp: 'Follow up',
+    filterAwaitingProject: 'Accepted, no project yet',
+    waiting: 'no answer for {0} days',
   },
 
   /** The quote document — Wireframes D1 (builder) and D3 (review). */
@@ -459,7 +482,7 @@ export const EN: Strings = {
   catalog: {
     pickerTitle: 'Search the Catalog',
     pickerHint: 'Title, unit and specification are taken from the Catalog entry itself.',
-    search: 'Search term',
+    search: 'Search name or description',
     searchPrompt: 'Enter a search term.',
     noResults: 'No matching Catalog entries.',
 
@@ -721,6 +744,13 @@ export const EN: Strings = {
     overdueBadge: 'overdue',
     dueInDays: 'in {0} days',
     overdueByDays: '{0} days late',
+    search: 'Search invoice number or customer',
+    export: 'Export (CSV)',
+    exportTitle: 'Export invoices',
+    exportHint:
+      'Every invoice issued in this period as a CSV file for Excel or your accountant. Drafts are left out, voided invoices are included.',
+    exportAction: 'Download',
+    exportRangeInvalid: 'Enter a start and an end. The end must not be before the start.',
   },
 
   projects: {
@@ -740,6 +770,7 @@ export const EN: Strings = {
       OnHold: 'On hold',
       Completed: 'Completed',
     },
+    search: 'Search customer or quote number',
   },
 
   inspections: {
@@ -759,6 +790,17 @@ export const EN: Strings = {
     rangeThisWeek: 'This week',
     rangeNextWeek: 'Next week',
     rangeMonth: 'Next 30 days',
+    photo: 'photo',
+    rangeOverdue: 'Overdue',
+    weekNavigation: 'Choose a week',
+    previousWeek: 'Previous week',
+    nextWeek: 'Next week',
+    everyone: 'Everyone',
+    overdueSince: 'Open for {0} days',
+    noneOverdue: 'No overdue site visits',
+    noneOverdueBody: 'Every past visit has been completed.',
+    noneInRange: 'No visits in this period',
+    noneInRangeBody: 'Choose another week, or check the overdue visits.',
   },
 
   /**
@@ -809,6 +851,16 @@ export const EN: Strings = {
     sendingHint:
       'A record can be left in “Sending” if an attempt was interrupted. Sending again is then the only way to finish it.',
     failureDetails: 'Error message',
+    failure: {
+      preparation: 'The email could not be prepared. Check the customer\'s contact details.',
+      transport: 'The mail server could not be reached or refused the message.',
+      unknown: 'Sending failed.',
+    },
+    entity: {
+      Lead: 'Lead',
+      Angebot: 'Quote',
+      Invoice: 'Invoice',
+    },
   },
 
   backup: {
@@ -819,10 +871,12 @@ export const EN: Strings = {
     backUpNow: 'Back up now',
     running: 'Backing up …',
     done: 'Backup created.',
-    failed: 'The backup failed. Please try again.',
     notConfigured: 'No backup folder is set up on this computer.',
     hint: 'The last 8 backups are kept. A backup changes no data.',
     columns: { file: 'File', created: 'Created', size: 'Size' },
+    overdue: 'The last backup is too old, or there is none yet. Please back up now.',
+    notVerified:
+      'The backup was written but could not be verified. Do not rely on this file, and back up again.',
   },
 
   users: {
@@ -1014,5 +1068,19 @@ export const EN: Strings = {
     backup: 'Backup',
     changePassword: 'Change password',
     connection: 'No connection',
+  },
+
+  receivables: {
+    heading: 'Receivables',
+    subheading: 'Sent invoices that are not paid yet. Drafts do not count.',
+    open: 'Open',
+    notDue: 'Not due yet',
+    overdue: 'Overdue',
+    nothingOpen: 'No open invoices.',
+    issued: 'Issued in {0}',
+    paid: 'Paid in {0}',
+    voided: 'Voided in {0}',
+    drafts: 'Drafts ({0})',
+    failed: 'The receivables could not be loaded.',
   },
 };

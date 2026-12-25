@@ -10,6 +10,7 @@ import { DatePipe } from '@angular/common';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 
 import { InspectorOpenWorkDto, StaffAccountDto } from '../../core/api/contracts';
+import { ErrorMessages } from '../../core/api/error-messages';
 import { RenoTrackApi } from '../../core/api/renotrack-api';
 import { Auth } from '../../core/auth/auth';
 import { I18n } from '../../core/i18n/i18n';
@@ -55,7 +56,8 @@ type LoadState = 'loading' | 'error' | 'ready';
       [headlineLabel]="t().users.count"
       [headlineValue]="accounts().length.toString()"
       [state]="chromeState()"
-      [errorMessage]="t().errors.server"
+      [errorMessage]="loadError()"
+      [paged]="false"
       (reload)="load()"
     >
       @if (canManage()) {
@@ -376,6 +378,9 @@ export class UsersPage {
   private readonly auth = inject(Auth);
   private readonly notifier = inject(Notifier);
   private readonly i18n = inject(I18n);
+  private readonly errors = inject(ErrorMessages);
+
+  protected readonly loadError = signal('');
 
   protected readonly t = this.i18n.t;
   protected readonly locale = this.i18n.locale;
@@ -451,7 +456,10 @@ export class UsersPage {
         this.accounts.set(accounts);
         this.state.set('ready');
       },
-      error: () => this.state.set('error'),
+      error: (error: unknown) => {
+        this.loadError.set(this.errors.for(error));
+        this.state.set('error');
+      },
     });
   }
 

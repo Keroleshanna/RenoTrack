@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { CurrencyPipe, DatePipe } from '@angular/common';
+import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 
@@ -11,10 +12,14 @@ import {
   PagedResult,
   ReceivablesSummaryDto,
 } from '../../core/api/contracts';
-import { SegmentedBar } from '../../shared/charts/charts';
+import { isoDate } from '../../core/format/calendar';
+import { Dialog } from '../../shared/ui/dialog';
+import { DocumentDownload, fileNameFromContentDisposition } from '../../shared/ui/document-download';
+import { Notifier } from '../../shared/ui/notifier';
+import { ReceivablesPanel } from '../../shared/ui/receivables-panel';
 import { StatusChip } from '../../shared/ui/status-chip';
 import { FilterOption, WorkspaceChrome } from './workspace-chrome';
-import { WorkspacePage } from './workspace-page';
+import { ListQuery, WorkspacePage } from './workspace-page';
 
 /**
  * The Rechnungen workspace — receivables, not a CRUD table.
@@ -23,14 +28,22 @@ import { WorkspacePage } from './workspace-page';
  * role-guarded and the navigation link is omitted for Bauleitung. The endpoint refuses them
  * regardless — the guard is a courtesy (CLAUDE.md §23).
  *
- * The receivables band above the table is the point: a list of invoices tells you what exists, the
- * split tells you what it means. `overdue` is derived server-side as `Sent && dueDate < today` —
- * nothing ever writes `InvoiceStatus.Overdue`, because there is no scheduler and Phase 10 adds none.
+ * The receivables above the table are the point: a list says which invoices exist, the split says what
+ * they mean. Which invoice is overdue is the server's answer.
  */
 @Component({
   selector: 'app-invoices-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CurrencyPipe, DatePipe, RouterLink, StatusChip, SegmentedBar, WorkspaceChrome],
+  imports: [
+    CurrencyPipe,
+    DatePipe,
+    ReactiveFormsModule,
+    RouterLink,
+    Dialog,
+    ReceivablesPanel,
+    StatusChip,
+    WorkspaceChrome,
+  ],
   templateUrl: './invoices-page.html',
   styles: `
     :host {
@@ -44,11 +57,10 @@ import { WorkspacePage } from './workspace-page';
     .strong {
       font-weight: 650;
     }
-    .overdue {
-      margin-left: var(--rt-space-2);
-      color: var(--rt-money-overdue);
-      font-size: 11px;
-      font-weight: 650;
+    .range {
+      display: grid;
+      gap: var(--rt-space-4);
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
     }
     .row-link {
       color: var(--rt-brand);
@@ -62,98 +74,83 @@ import { WorkspacePage } from './workspace-page';
 })
 export class InvoicesPage extends WorkspacePage<InvoiceListItemDto> {
   private readonly api = inject(RenoTrackApi);
+  private readonly notifier = inject(Notifier);
+  private readonly download = inject(DocumentDownload);
+
+  protected override readonly flags = ['overdue'];
 
   protected readonly receivables = signal<ReceivablesSummaryDto | null>(null);
+  protected readonly receivablesFailed = signal(false);
 
   protected readonly filters = computed<readonly FilterOption[]>(() => [
     { value: null, label: this.t().filters.allStatuses },
+    { value: 'overdue', label: this.t().receivables.overdue },
     ...INVOICE_STATUSES.map((status) => ({
       value: status,
       label: this.t().invoices.status[status],
     })),
   ]);
 
-  protected readonly chromeState = computed(() => {
-    const state = this.state();
-    if (state.kind !== 'ready') {
-      return state.kind;
-    }
-    return state.page.items.length ? ('ready' as const) : ('empty' as const);
-  });
+  protected readonly exportOpen = signal(false);
+  protected readonly exporting = signal(false);
 
-  /**
-   * Open is shown net of overdue, so the three segments sum to the invoiced total rather than
-   * double-counting the overdue portion — which is a subset of open, not a sibling of it.
-   */
-  protected readonly segments = computed(() => {
-    const r = this.receivables();
-    if (!r) {
-      return [];
-    }
-    const t = this.t().cockpit.money;
-
-    return [
-      {
-        id: 'paid',
-        label: t.paid,
-        value: r.paidGross,
-        formatted: this.money(r.paidGross),
-        color: '--rt-money-paid',
-      },
-      {
-        id: 'open',
-        label: t.open,
-        value: Math.max(0, r.openGross - r.overdueGross),
-        formatted: this.money(Math.max(0, r.openGross - r.overdueGross)),
-        color: '--rt-money-open',
-      },
-      {
-        id: 'overdue',
-        label: t.overdue,
-        value: r.overdueGross,
-        formatted: this.money(r.overdueGross),
-        color: '--rt-money-overdue',
-      },
-    ];
+  /** The current quarter so far: what a bookkeeper usually asks for. */
+  protected readonly exportRange = new FormGroup({
+    from: new FormControl(isoDate(startOfQuarter(new Date())), { nonNullable: true }),
+    to: new FormControl(isoDate(new Date()), { nonNullable: true }),
   });
 
   constructor() {
     super();
     this.initialise();
 
-    this.api.receivables(new Date()).subscribe({
+    this.api.receivables().subscribe({
       next: (summary) => this.receivables.set(summary),
-      // The band is supplementary: if it fails the table is still useful, so this does not take the
-      // whole screen into an error state.
-      error: () => this.receivables.set(null),
+      // The list is useful without the figures, so the page stays; but it says that they are missing.
+      error: () => this.receivablesFailed.set(true),
     });
   }
 
-  /** Derived exactly as the server derives it, so the badge and the aggregate always agree. */
-  protected isOverdue(invoice: InvoiceListItemDto): boolean {
-    return invoice.status === 'Sent' && new Date(invoice.dueDate) < new Date();
-  }
-
-  protected money(value: number): string {
-    return new Intl.NumberFormat(this.locale(), {
-      style: 'currency',
-      currency: 'EUR',
-      maximumFractionDigits: 0,
-    }).format(value);
-  }
-
-  protected fetch(status: string | null, page: number): Observable<PagedResult<InvoiceListItemDto>> {
-    // The Cockpit links here with ?overdue=true, which means "Sent and past due" rather than a
-    // status — because no status is ever written for it.
-    const overdueOnly = this.route.snapshot.queryParamMap.get('overdue') === 'true';
-    const today = new Date();
-    const isoToday = `${today.getFullYear()}-${`${today.getMonth() + 1}`.padStart(2, '0')}-${`${today.getDate()}`.padStart(2, '0')}`;
-
+  protected fetch({ status, flag, searchTerm, page }: ListQuery): Observable<PagedResult<InvoiceListItemDto>> {
     return this.api.invoices({
-      status: overdueOnly ? 'Sent' : ((status as InvoiceStatusDto | null) ?? undefined),
-      dueBefore: overdueOnly ? isoToday : undefined,
+      status: (status as InvoiceStatusDto | null) ?? undefined,
+      overdue: flag === 'overdue' || undefined,
+      searchTerm,
       page,
       pageSize: this.pageSize,
     });
   }
+
+  protected exportRangeValid(): boolean {
+    const { from, to } = this.exportRange.getRawValue();
+    return from !== '' && to !== '' && from <= to;
+  }
+
+  protected export(): void {
+    this.exportRange.markAllAsTouched();
+    if (!this.exportRangeValid()) {
+      return;
+    }
+
+    const { from, to } = this.exportRange.getRawValue();
+    this.exporting.set(true);
+    this.api.invoiceExport(from, to).subscribe({
+      next: (response) => {
+        this.exporting.set(false);
+        this.exportOpen.set(false);
+        this.download.save(
+          response.body!,
+          fileNameFromContentDisposition(response.headers.get('Content-Disposition'), `Rechnungen_${from}_${to}.csv`),
+        );
+      },
+      error: (error: unknown) => {
+        this.exporting.set(false);
+        this.notifier.error(this.errors.for(error));
+      },
+    });
+  }
+}
+
+function startOfQuarter(date: Date): Date {
+  return new Date(date.getFullYear(), Math.floor(date.getMonth() / 3) * 3, 1);
 }

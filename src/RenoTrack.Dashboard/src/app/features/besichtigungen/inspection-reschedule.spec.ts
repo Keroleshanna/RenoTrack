@@ -28,6 +28,7 @@ describe('Inspection detail — move the appointment (D121)', () => {
       leadPhone: '+49 000 1',
       leadStatus: 'InspectionScheduled',
       scheduledAt: '2027-03-26T09:00:00',
+      inspectorName: 'Ines Bau',
       inspectorId: 3,
       notes: null,
       completedAt: null,

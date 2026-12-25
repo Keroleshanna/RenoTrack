@@ -7,129 +7,113 @@
   </div>
 
   <div class="head__actions">
-    @if (loadedAt(); as at) {
+    @if (data(); as loaded) {
       <span class="rt-caption">
-        {{ t().cockpit.updatedAt }} {{ at | date: t().formats.time : undefined : locale() }}
+        {{ t().cockpit.updatedAt }} {{ loaded.now | date: t().formats.time : undefined : locale() }}
       </span>
     }
-    <button type="button" class="rt-button head__refresh" (click)="load()">{{ t().actions.refresh }}</button>
+    <button type="button" class="rt-button head__refresh" [disabled]="refreshing()" (click)="load()">{{ t().actions.refresh }}</button>
   </div>
 </header>
 
-@switch (state().kind) {
-  @case ('loading') {
-    <div class="rt-panel"><app-skeleton [lineCount]="10" /></div>
-  }
+@if (data(); as d) {
+  @if (cockpit(); as c) {
+    <!--
+      1 · The state of the business: one navy hero card. The first figure is the headline, the
+      rest sit beside it as smaller tiles. Every tile that has a destination links to the work
+      behind the figure.
+    -->
+    @if (d.summary.error; as message) {
+      <section class="rt-panel summary-error">
+        <app-error-state [body]="message" (retry)="load()" />
+      </section>
+    } @else {
+      <section class="hero" [attr.aria-label]="t().cockpit.overview">
+        @for (kpi of c.kpis; track kpi.id) {
+          <a
+            [class]="$first ? 'hero__lead' : 'tile'"
+            [class.tile--alarming]="kpi.alarming"
+            [routerLink]="kpi.route"
+            [queryParams]="kpi.queryParams"
+          >
+            <span class="kpi__label">{{ kpi.label }}</span>
+            <span class="kpi__value">{{ kpi.value }}</span>
+            <span class="kpi__hint">{{ kpi.hint }}</span>
+          </a>
+        }
+      </section>
+    }
 
-  @case ('error') {
-    <div class="rt-panel">
-      <app-error-state [body]="errorMessage() ?? ''" (retry)="load()" />
-    </div>
-  }
-
-  @case ('ready') {
-    @if (cockpit(); as c) {
-      <!--
-        1 · The state of the business: one navy hero card. The first figure is the headline, the
-        rest sit beside it as smaller tiles. Every tile that has a destination links to the work
-        behind the figure.
-      -->
-      <section class="hero" [attr.aria-label]="t().nav.cockpit">
-        @if (c.kpis[0]; as lead) {
-          @if (lead.route) {
-            <a class="hero__lead" [routerLink]="lead.route" [queryParams]="lead.queryParams">
-              <span class="hero__label">{{ lead.label }}</span>
-              <span class="hero__value">{{ lead.value }}</span>
-              <span class="hero__hint">{{ lead.hint }}</span>
-            </a>
-          } @else {
-            <div class="hero__lead">
-              <span class="hero__label">{{ lead.label }}</span>
-              <span class="hero__value">{{ lead.value }}</span>
-              <span class="hero__hint">{{ lead.hint }}</span>
-            </div>
+    <div class="grid">
+      <!-- 2 · What needs a decision: the to-do list, each entry one click from the work. -->
+      <section class="rt-panel panel--decisions">
+        <header class="rt-panel__head">
+          <div>
+            <h2 class="rt-subtitle">{{ t().cockpit.decisions.heading }}</h2>
+            <p class="rt-panel__sub">{{ t().cockpit.decisions.subheading }}</p>
+          </div>
+          @if (c.decisions.length) {
+            <span class="count-pill">{{ c.decisions.length }}</span>
           }
+        </header>
+
+        @if (backupUnknown()) {
+          <p class="rt-notice">{{ t().cockpit.decisions.backupUnknown }}</p>
         }
 
-        <div class="hero__tiles">
-          @for (kpi of c.kpis.slice(1); track kpi.id) {
-            @if (kpi.route) {
-              <a class="tile" [class]="'tile--' + kpi.tone" [routerLink]="kpi.route" [queryParams]="kpi.queryParams">
-                <span class="tile__label">{{ kpi.label }}</span>
-                <span class="tile__value">{{ kpi.value }}</span>
-                <span class="tile__hint">{{ kpi.hint }}</span>
-              </a>
-            } @else {
-              <div class="tile" [class]="'tile--' + kpi.tone">
-                <span class="tile__label">{{ kpi.label }}</span>
-                <span class="tile__value">{{ kpi.value }}</span>
-                <span class="tile__hint">{{ kpi.hint }}</span>
-              </div>
+        @if (c.decisions.length) {
+          <ul class="decisions">
+            @for (item of c.decisions; track item.id) {
+              <li>
+                <a
+                  class="decision"
+                  [class]="'decision--' + item.severity"
+                  [routerLink]="item.route"
+                  [queryParams]="item.queryParams"
+                >
+                  <span class="decision__count">{{ item.count ?? '!' }}</span>
+                  <span class="decision__body">
+                    <span class="decision__title">{{ item.title }}</span>
+                    <span class="decision__hint">{{ item.hint }}</span>
+                  </span>
+                  @if (item.value) {
+                    <span class="decision__value">{{ item.value }}</span>
+                  }
+                  <span class="decision__go" aria-hidden="true">→</span>
+                </a>
+              </li>
             }
-          }
-        </div>
+          </ul>
+        } @else if (d.summary.error; as message) {
+          <app-error-state [body]="message" (retry)="load()" />
+        } @else {
+          <app-empty-state
+            [title]="t().cockpit.decisions.nothing"
+            [body]="t().cockpit.decisions.nothingBody"
+          />
+        }
       </section>
 
-      <div class="grid">
-        <!-- 2 · What needs a decision: the to-do list, each entry one click from the work. -->
-        <section class="rt-panel panel--decisions">
-          <header class="rt-panel__head">
-            <div>
-              <h2 class="rt-subtitle">{{ t().cockpit.decisions.heading }}</h2>
-              <p class="rt-panel__sub">{{ t().cockpit.decisions.subheading }}</p>
-            </div>
-            @if (c.decisions.length) {
-              <span class="count-pill">{{ c.decisions.length }}</span>
-            }
-          </header>
+      <!-- 3 · The day, as a timeline. -->
+      <section class="rt-panel panel--day">
+        <header class="rt-panel__head">
+          <div>
+            <h2 class="rt-subtitle">{{ t().cockpit.schedule.heading }}</h2>
+            <p class="rt-panel__sub">{{ t().cockpit.schedule.subheading }}</p>
+          </div>
+        </header>
 
-          @if (c.decisions.length) {
-            <ul class="decisions">
-              @for (item of c.decisions; track item.id) {
-                <li>
-                  <a
-                    class="decision"
-                    [class]="'decision--' + item.severity"
-                    [routerLink]="item.route"
-                    [queryParams]="item.queryParams"
-                  >
-                    <span class="decision__count">{{ item.count }}</span>
-                    <span class="decision__body">
-                      <span class="decision__title">{{ item.title }}</span>
-                      <span class="decision__hint">{{ item.hint }}</span>
-                    </span>
-                    @if (item.value) {
-                      <span class="decision__value">{{ item.value }}</span>
-                    }
-                    <span class="decision__go" aria-hidden="true">→</span>
-                  </a>
-                </li>
-              }
-            </ul>
-          } @else {
-            <app-empty-state
-              [title]="t().cockpit.decisions.nothing"
-              [body]="t().cockpit.decisions.nothingBody"
-            />
-          }
-        </section>
-
-        <!-- 3 · The day, as a timeline. -->
-        <section class="rt-panel panel--day">
-          <header class="rt-panel__head">
-            <div>
-              <h2 class="rt-subtitle">{{ t().cockpit.schedule.heading }}</h2>
-              <p class="rt-panel__sub">{{ t().cockpit.schedule.subheading }}</p>
-            </div>
-          </header>
-
+        @if (c.schedule; as schedule) {
           <div class="timeline">
             <p class="day__label">{{ t().cockpit.schedule.today }}</p>
-            @for (slot of c.today; track slot.id) {
+            @for (slot of schedule.today; track slot.id) {
               <a class="slot" [class.slot--done]="slot.done" [routerLink]="['/besichtigungen', slot.id]">
                 <span class="slot__time">{{ slot.time }}</span>
                 <span class="slot__customer">{{ slot.customer }}</span>
                 <span class="slot__address">{{ slot.address }}</span>
+                @if (slot.inspector) {
+                  <span class="slot__address">{{ slot.inspector }}</span>
+                }
                 @if (slot.done) {
                   <span class="slot__done">{{ t().cockpit.schedule.done }}</span>
                 }
@@ -139,113 +123,99 @@
             }
 
             <p class="day__label day__label--next">{{ t().cockpit.schedule.tomorrow }}</p>
-            @for (slot of c.tomorrow; track slot.id) {
+            @for (slot of schedule.tomorrow; track slot.id) {
               <a class="slot slot--next" [routerLink]="['/besichtigungen', slot.id]">
                 <span class="slot__time">{{ slot.time }}</span>
                 <span class="slot__customer">{{ slot.customer }}</span>
                 <span class="slot__address">{{ slot.address }}</span>
+                @if (slot.inspector) {
+                  <span class="slot__address">{{ slot.inspector }}</span>
+                }
               </a>
             } @empty {
               <p class="day__empty">{{ t().cockpit.schedule.empty }}</p>
             }
           </div>
-
-          <a class="rt-panel__link" routerLink="/besichtigungen">{{ t().actions.showAll }} →</a>
-        </section>
-
-        <!-- 4 · Where the business loses momentum. -->
-        <section class="rt-panel panel--funnel" [class.panel--full]="!isAdmin()">
-          <header class="rt-panel__head">
-            <div>
-              <h2 class="rt-subtitle">{{ t().cockpit.funnel.heading }}</h2>
-              <p class="rt-panel__sub">{{ t().cockpit.funnel.subheading }}</p>
-            </div>
-          </header>
-
-          @if (c.funnel.length) {
-            <app-funnel-chart [rows]="c.funnel" />
-            <!--
-              States outright that this is a distribution, not a cohort followed over time. Each
-              row's percentage already names its own denominator; this says what the chart as a
-              whole is, so the stages are not read as a running total.
-            -->
-            <p class="rt-caption funnel-summary">{{ t().cockpit.funnel.snapshotHint }}</p>
-            @if (c.funnelSummary) {
-              <p class="funnel-summary">{{ c.funnelSummary }}</p>
-            }
-            <a class="rt-panel__link" routerLink="/leads">{{ t().actions.showAll }} →</a>
-          } @else {
-            <app-empty-state [title]="t().cockpit.funnel.empty" body="" />
-          }
-        </section>
-
-        <!-- 5 · Money. Admin only — Bauleitung has no Invoice permission, so it is never requested. -->
-        @if (isAdmin()) {
-          <section class="rt-panel panel--money">
-            <header class="rt-panel__head">
-              <div>
-                <h2 class="rt-subtitle">{{ t().cockpit.money.heading }}</h2>
-                <p class="rt-panel__sub">{{ t().cockpit.money.subheading }}</p>
-              </div>
-              @if (c.money) {
-                <div class="rt-panel__aside">
-                  <span class="rt-label">{{ t().cockpit.money.total }}</span>
-                  <span class="rt-panel__aside-value">{{ c.moneyTotal }}</span>
-                </div>
-              }
-            </header>
-
-            @if (c.money) {
-              <app-segmented-bar [segments]="c.money" [caption]="t().cockpit.money.heading" />
-              <a class="rt-panel__link" routerLink="/rechnungen">{{ t().actions.showAll }} →</a>
-            } @else {
-              <app-empty-state [title]="t().cockpit.money.empty" body="" />
-            }
-          </section>
+        } @else {
+          <app-error-state [body]="d.week.error ?? ''" (retry)="load()" />
         }
 
-        <!-- 6 · Projects under way. -->
-        <section class="rt-panel panel--full">
-          <header class="rt-panel__head">
-            <div>
-              <h2 class="rt-subtitle">{{ t().cockpit.projects.heading }}</h2>
-              <p class="rt-panel__sub">{{ t().cockpit.projects.subheading }}</p>
-            </div>
-          </header>
+        <a class="rt-panel__link" routerLink="/besichtigungen">{{ t().actions.showAll }} →</a>
+      </section>
 
-          @if (c.projects.length) {
-            <div class="rt-table-wrap">
-              <table class="rt-table">
-                <thead>
-                  <tr>
-                    <th>{{ t().projects.columns.customer }}</th>
-                    <th>{{ t().projects.columns.angebot }}</th>
-                    <th>{{ t().projects.columns.status }}</th>
-                    <th class="rt-numeric">{{ t().projects.columns.agreed }}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (project of c.projects; track project.id) {
-                    <tr>
-                      <td>
-                        <a class="row-link" [routerLink]="['/projekte', project.id]">{{
-                          project.customer
-                        }}</a>
-                      </td>
-                      <td class="rt-numeric">{{ project.angebotNumber }}</td>
-                      <td><app-status-chip kind="project" [value]="project.status" /></td>
-                      <td class="rt-numeric">{{ project.agreed }}</td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
-            <a class="rt-panel__link" routerLink="/projekte">{{ t().actions.showAll }} →</a>
-          } @else {
-            <app-empty-state [title]="t().cockpit.projects.empty" body="" />
+      <!-- 4 · Where the business loses momentum. -->
+      <section class="rt-panel panel--funnel" [class.panel--full]="!isAdmin()">
+        <header class="rt-panel__head">
+          <div>
+            <h2 class="rt-subtitle">{{ t().cockpit.funnel.heading }}</h2>
+            <p class="rt-panel__sub">{{ t().cockpit.funnel.subheading }}</p>
+          </div>
+        </header>
+
+        @if (c.pipeline; as pipeline) {
+          <app-funnel-chart [rows]="pipeline.stages" />
+          @if (pipeline.successRate) {
+            <p class="funnel-summary">{{ pipeline.successRate }}</p>
           }
+          <a class="rt-panel__link" routerLink="/leads">{{ t().actions.showAll }} →</a>
+        } @else {
+          <app-error-state [body]="d.summary.error ?? ''" (retry)="load()" />
+        }
+      </section>
+
+      <!-- 5 · Money. Admin only: the server leaves it out of an Inspector's summary (§5). -->
+      @if (d.summary.value?.receivables; as receivables) {
+        <section class="rt-panel panel--money">
+          <app-receivables-panel [summary]="receivables" />
+          <a class="rt-panel__link" routerLink="/rechnungen">{{ t().actions.showAll }} →</a>
         </section>
-      </div>
-    }
+      }
+
+      <!-- 6 · Projects under way. -->
+      <section class="rt-panel panel--full">
+        <header class="rt-panel__head">
+          <div>
+            <h2 class="rt-subtitle">{{ t().cockpit.projects.heading }}</h2>
+            <p class="rt-panel__sub">{{ t().cockpit.projects.subheading }}</p>
+          </div>
+        </header>
+
+        @if (d.projects.error; as message) {
+          <app-error-state [body]="message" (retry)="load()" />
+        } @else if (c.projects?.length) {
+          <div class="rt-table-wrap">
+            <table class="rt-table">
+              <thead>
+                <tr>
+                  <th>{{ t().projects.columns.customer }}</th>
+                  <th>{{ t().projects.columns.angebot }}</th>
+                  <th>{{ t().projects.columns.status }}</th>
+                  <th class="rt-numeric">{{ t().projects.columns.agreed }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (project of c.projects; track project.id) {
+                  <tr>
+                    <td>
+                      <a class="row-link" [routerLink]="['/projekte', project.id]">{{
+                        project.customer
+                      }}</a>
+                    </td>
+                    <td>{{ project.angebotNumber }}</td>
+                    <td><app-status-chip kind="project" [value]="project.status" /></td>
+                    <td class="rt-numeric">{{ project.agreed }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <a class="rt-panel__link" routerLink="/projekte">{{ t().actions.showAll }} →</a>
+        } @else {
+          <app-empty-state [title]="t().cockpit.projects.empty" body="" />
+        }
+      </section>
+    </div>
   }
+} @else {
+  <div class="rt-panel"><app-skeleton [lineCount]="10" /></div>
 }

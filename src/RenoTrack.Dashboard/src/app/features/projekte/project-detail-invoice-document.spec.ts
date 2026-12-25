@@ -31,6 +31,7 @@ describe('Project detail — invoice document', () => {
     invoiceNumber: 'RE-2026-00011',
     grossAmount: 500,
     status: 'Void',
+    isOverdue: false,
     dueDate: '2026-10-20',
     description: 'Abschlag 1',
     hasDocument: true,

@@ -59,6 +59,9 @@ export const DE = {
     edit: 'Bearbeiten',
     /** Überschrift der Aktionsspalte — nur für Screenreader, sichtbar bleibt sie leer. */
     actionsColumn: 'Aktionen',
+    clearSearch: 'Suche löschen',
+    loadMore: 'Mehr laden',
+    search: 'Suchen',
   },
 
   /** Aktionen auf Kontaktdaten — überall gleich, egal auf welchem Bildschirm sie auftauchen. */
@@ -98,6 +101,26 @@ export const DE = {
     rateLimited:
       'Zu viele Versuche in kurzer Zeit. Bitte einen Moment warten und erneut versuchen.',
     reference: 'Referenz für die Administration: {0}',
+    conflicts: {
+      LeadHasActiveAngebot: 'Für diese Anfrage gibt es bereits ein offenes Angebot.',
+      LeadHasNoEmail: 'Der Kunde hat keine E-Mail-Adresse. Bitte zuerst in der Anfrage ergänzen.',
+      LeadContactMissing:
+        'Es fehlen Kontaktdaten des Kunden. Bitte zuerst Telefon und E-Mail in der Anfrage ergänzen.',
+      AngebotAlreadyConverted: 'Zu diesem Angebot gibt es bereits ein Projekt.',
+      ProjectNotReadyToComplete:
+        'Es sind noch Rechnungen offen, oder das Projekt ist noch nicht vollständig abgerechnet.',
+      ProjectCompleted: 'Das Projekt ist bereits abgeschlossen.',
+      CustomerAddressMissing:
+        'Die Rechnungsanschrift des Kunden fehlt. Bitte zuerst im Projekt ergänzen.',
+      InvoiceDataIncomplete:
+        'Der Rechnung fehlen Pflichtangaben. Bitte die Rechnung stornieren und vollständig neu anlegen.',
+      AccountEmailInUse: 'Diese E-Mail-Adresse gehört bereits zu einem Benutzerkonto.',
+      AccountHasOpenWork: 'Diesem Konto sind noch offene Vorgänge zugewiesen.',
+      AccountInactive: 'Dieses Konto ist deaktiviert.',
+      BackupNotConfigured: 'Auf diesem Rechner ist kein Sicherungsordner eingerichtet.',
+      BackupRunning: 'Es läuft bereits eine Datensicherung. Bitte einen Moment warten.',
+      EmailDisabled: 'Der E-Mail-Versand ist in dieser Installation ausgeschaltet.',
+    },
   },
 
   login: {
@@ -126,7 +149,7 @@ export const DE = {
     updatedAt: 'Stand',
 
     kpi: {
-      revenue: 'Bezahlt (Jahr)',
+      revenue: 'Bezahlt {0}',
       revenueHint: 'Tatsächlich eingegangene Zahlungen.',
       openQuotes: 'Angebotsvolumen offen',
       openQuotesHint: 'Beim Kunden, Entscheidung steht aus.',
@@ -136,42 +159,25 @@ export const DE = {
       overdueHint: 'Zahlungsziel überschritten.',
       projects: 'Aktive Projekte',
       projectsHint: 'Baustellen in Ausführung.',
-      decisions: 'Entscheidungen',
-      decisionsHint: 'Vorgänge warten auf Sie.',
-
       today: 'Termine heute',
       todayHint: 'Ihre Vor-Ort-Termine.',
       quotesToWrite: 'Angebote zu erstellen',
-      quotesToWriteHint: 'Besichtigung erledigt oder Entwurf offen.',
-      myQuotes: 'Meine Angebote',
-      myQuotesHint: 'In Arbeit oder in Prüfung.',
-      week: 'Termine diese Woche',
-      weekHint: 'Geplante Besichtigungen.',
+      quotesToWriteHint: 'Besichtigung erledigt, Angebot fehlt noch.',
+      week: 'Termine in 7 Tagen',
+      weekHint: 'Offene Besichtigungen ab heute.',
+      drafts: 'Angefangene Angebote',
+      draftsHint: 'Entwürfe, noch nicht eingereicht.',
     },
 
-    money: {
-      heading: 'Rechnungen',
-      subheading: 'Gesamtes Rechnungsvolumen des laufenden Jahres.',
-      total: 'Gestellt',
-      paid: 'Bezahlt',
-      open: 'Offen',
-      overdue: 'Überfällig',
-      voided: 'Storniert',
-      empty: 'Noch keine Rechnungen gestellt.',
-    },
 
     funnel: {
       heading: 'Vom Kontakt zum Auftrag',
-      subheading: 'Wo Vorgänge liegen bleiben — und wie viel Geld daran hängt.',
-      empty: 'Noch keine Anfragen erfasst.',
+      subheading: 'Wie viele Anfragen gerade in jeder Stufe stehen.',
       /**
        * Nennt ausdrücklich die Bezugsgröße: „50 % von Neue Anfragen“ statt nur „50 %“.
        * Die Zahl vergleicht den aktuellen Bestand dieser Stufe mit dem der vorherigen — es ist
        * keine Quote über den Zeitverlauf, und ohne den Bezug wird sie genau so missverstanden.
        */
-      ofPrevious: '{0} % von {1}',
-      snapshotHint:
-        'Momentaufnahme: Jede Anfrage steht in genau einer Stufe. Die Prozentwerte vergleichen den aktuellen Bestand mit der jeweils vorherigen Stufe.',
       stages: {
         New: 'Neue Anfragen',
         InspectionScheduled: 'Besichtigung geplant',
@@ -199,11 +205,20 @@ export const DE = {
       leadsToSchedule: 'Besichtigung planen',
       leadsToScheduleHint: 'Neue Anfragen ohne Termin',
       quotesToWrite: 'Angebote zu erstellen',
-      quotesToWriteHint: 'Besichtigung erledigt oder Entwurf noch offen',
+      quotesToWriteHint: 'Besichtigung erledigt, Angebot fehlt noch',
       quotesChangesRequested: 'Angebote überarbeiten',
       quotesChangesRequestedHint: 'Die Verwaltung hat Änderungen angefordert',
       inspectionsToday: 'Besichtigungen heute',
       inspectionsTodayHint: 'Vor-Ort-Termine im Tagesplan',
+      visitsOverdue: 'Besichtigungen überfällig',
+      visitsOverdueHint: 'Termin vorbei, nicht als erledigt markiert',
+      followUp: 'Bei Kunden nachfassen',
+      followUpHint: 'Angebot seit mindestens {0} Tagen ohne Antwort',
+      draftsToFinish: 'Entwürfe fertigstellen',
+      draftsToFinishHint: 'Angefangen, noch nicht eingereicht',
+      backupOverdue: 'Datensicherung überfällig',
+      backupOverdueHint: 'Die letzte Sicherung ist zu alt',
+      backupUnknown: 'Der Stand der Datensicherung konnte nicht geprüft werden.',
     },
 
     schedule: {
@@ -220,6 +235,7 @@ export const DE = {
       subheading: 'Auftragswert und Status der aktiven Baustellen.',
       empty: 'Keine aktiven Projekte.',
     },
+    overview: 'Kennzahlen',
   },
 
   leads: {
@@ -249,7 +265,10 @@ export const DE = {
     boardColumnEmpty: 'Keine Anfragen',
     waitingPrefix: 'Seit',
     waitingSuffix: 'Tagen ohne Termin',
-    boardPageHint: 'Das Board zeigt die Anfragen dieser Seite. Weitere über „Weiter“.',
+    search: 'Name, Telefon, E-Mail oder Adresse suchen',
+    visitsUnavailable: 'Termin nicht verfügbar',
+    boardColumnFailed: 'Konnte nicht geladen werden.',
+    boardMore: 'Mehr laden ({0} von {1})',
   },
 
   /** Das Formular für manuelle Anlage (FR-2.1) und für die Korrektur der Kontaktdaten. */
@@ -296,6 +315,10 @@ export const DE = {
       CustomerRejected: 'Abgelehnt',
       Superseded: 'Ersetzt',
     },
+    search: 'Angebotsnummer oder Kunde suchen',
+    filterFollowUp: 'Nachfassen',
+    filterAwaitingProject: 'Zusage ohne Projekt',
+    waiting: 'seit {0} Tagen ohne Antwort',
   },
 
   /** Das Angebotsdokument — Wireframes D1 (Erstellung) und D3 (Prüfung). */
@@ -468,7 +491,7 @@ export const DE = {
   catalog: {
     pickerTitle: 'Katalog durchsuchen',
     pickerHint: 'Bezeichnung, Einheit und Beschreibung werden aus dem Katalogeintrag übernommen.',
-    search: 'Suchbegriff',
+    search: 'Bezeichnung oder Beschreibung suchen',
     searchPrompt: 'Geben Sie einen Suchbegriff ein.',
     noResults: 'Keine passenden Katalogeinträge gefunden.',
 
@@ -736,6 +759,13 @@ export const DE = {
     overdueBadge: 'überfällig',
     dueInDays: 'in {0} Tagen',
     overdueByDays: 'seit {0} Tagen',
+    search: 'Rechnungsnummer oder Kunde suchen',
+    export: 'Exportieren (CSV)',
+    exportTitle: 'Rechnungen exportieren',
+    exportHint:
+      'Alle in diesem Zeitraum gestellten Rechnungen als CSV-Datei für Excel oder die Buchhaltung. Entwürfe sind nicht enthalten, stornierte Rechnungen schon.',
+    exportAction: 'Herunterladen',
+    exportRangeInvalid: 'Bitte Beginn und Ende angeben. Das Ende darf nicht vor dem Beginn liegen.',
   },
 
   projects: {
@@ -755,6 +785,7 @@ export const DE = {
       OnHold: 'Pausiert',
       Completed: 'Abgeschlossen',
     },
+    search: 'Kunde oder Angebotsnummer suchen',
   },
 
   inspections: {
@@ -774,6 +805,17 @@ export const DE = {
     rangeThisWeek: 'Diese Woche',
     rangeNextWeek: 'Nächste Woche',
     rangeMonth: 'Nächste 30 Tage',
+    photo: 'Foto',
+    rangeOverdue: 'Überfällig',
+    weekNavigation: 'Woche wählen',
+    previousWeek: 'Vorherige Woche',
+    nextWeek: 'Nächste Woche',
+    everyone: 'Alle Bauleitungen',
+    overdueSince: 'Seit {0} Tagen offen',
+    noneOverdue: 'Keine überfälligen Besichtigungen',
+    noneOverdueBody: 'Jeder vergangene Termin ist abgeschlossen.',
+    noneInRange: 'Keine Termine in diesem Zeitraum',
+    noneInRangeBody: 'Wählen Sie eine andere Woche oder prüfen Sie die überfälligen Termine.',
   },
 
   /** Die sieben Lead-Status (`StateMachine.md` §1.1) — vollständig, sonst Compile-Fehler. */
@@ -821,6 +863,17 @@ export const DE = {
     sendingHint:
       'Ein Vorgang kann in „Wird gesendet“ hängen bleiben, wenn ein Versuch abgebrochen wurde. Ein erneuter Versand ist dann der einzige Weg, ihn abzuschließen.',
     failureDetails: 'Fehlermeldung',
+    failure: {
+      preparation:
+        'Die E-Mail konnte nicht vorbereitet werden. Prüfen Sie die Kontaktdaten des Kunden.',
+      transport: 'Der Mailserver war nicht erreichbar oder hat die Nachricht abgelehnt.',
+      unknown: 'Der Versand ist fehlgeschlagen.',
+    },
+    entity: {
+      Lead: 'Anfrage',
+      Angebot: 'Angebot',
+      Invoice: 'Rechnung',
+    },
   },
 
   /** Benutzerverwaltung (PermissionMatrix.md §8, D117) — nur Verwaltung. */
@@ -832,10 +885,12 @@ export const DE = {
     backUpNow: 'Jetzt sichern',
     running: 'Sicherung läuft …',
     done: 'Sicherung erstellt.',
-    failed: 'Die Sicherung ist fehlgeschlagen. Bitte erneut versuchen.',
     notConfigured: 'Auf diesem Rechner ist kein Sicherungsordner eingerichtet.',
     hint: 'Es werden die letzten 8 Sicherungen aufbewahrt. Eine Sicherung ändert keine Daten.',
     columns: { file: 'Datei', created: 'Erstellt', size: 'Größe' },
+    overdue: 'Die letzte Sicherung ist zu alt oder es gibt noch keine. Bitte jetzt sichern.',
+    notVerified:
+      'Die Sicherung wurde geschrieben, konnte aber nicht geprüft werden. Verlassen Sie sich nicht auf diese Datei und sichern Sie erneut.',
   },
 
   users: {
@@ -1041,5 +1096,19 @@ export const DE = {
     backup: 'Datensicherung',
     changePassword: 'Passwort ändern',
     connection: 'Keine Verbindung',
+  },
+
+  receivables: {
+    heading: 'Forderungen',
+    subheading: 'Versendete Rechnungen, die noch nicht bezahlt sind. Entwürfe zählen nicht.',
+    open: 'Offen',
+    notDue: 'Noch nicht fällig',
+    overdue: 'Überfällig',
+    nothingOpen: 'Keine offenen Rechnungen.',
+    issued: '{0} gestellt',
+    paid: '{0} bezahlt',
+    voided: '{0} storniert',
+    drafts: 'Entwürfe ({0})',
+    failed: 'Die Übersicht der Forderungen konnte nicht geladen werden.',
   },
 } as const;

@@ -1,15 +1,17 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 
+import { I18n } from '../../core/i18n/i18n';
+import { SearchField } from '../../shared/ui/search-field';
 import { EmptyState, ErrorState, Skeleton } from '../../shared/ui/state-panels';
 
-/** One option in a workspace's status filter. */
+/** One filter chip: a status, one of the workspace's flags, or `null` for all. */
 export interface FilterOption {
   readonly value: string | null;
   readonly label: string;
 }
 
 /**
- * The frame every workspace shares: title, status filter, result count, states and paging.
+ * The frame every workspace shares: title, search, filter, result count, states and paging.
  *
  * Extracted because five screens rendering the same frame five ways is exactly how a product starts
  * to feel like five products. The table itself stays in each workspace, because that is the part
@@ -18,7 +20,7 @@ export interface FilterOption {
 @Component({
   selector: 'app-workspace-chrome',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [EmptyState, ErrorState, Skeleton],
+  imports: [EmptyState, ErrorState, SearchField, Skeleton],
   template: `
     <header class="head">
       <div>
@@ -42,22 +44,37 @@ export interface FilterOption {
       </div>
     </header>
 
+    <!-- Figures about the whole workspace, between its title and its list. -->
+    <ng-content select="[chromeBand]" />
+
     <section class="rt-panel">
+      @if (searchLabel()) {
+        <app-search-field
+          class="search"
+          [label]="searchLabel()"
+          [value]="searchTerm()"
+          (searched)="searchChange.emit($event)"
+        />
+      }
+
       @if (filters().length) {
-        <div class="filters" role="group" [attr.aria-label]="filterLegend()">
-          @for (option of filters(); track option.label) {
+        <div class="filters" role="group" [attr.aria-label]="filterLegend() || t().filters.status">
+          @for (option of filters(); track option.value) {
             <button
               type="button"
               class="filters__chip"
               [class.filters__chip--active]="option.value === active()"
               [attr.aria-pressed]="option.value === active()"
-              (click)="statusChange.emit(option.value)"
+              (click)="filterChange.emit(option.value)"
             >
               {{ option.label }}
             </button>
           }
         </div>
       }
+
+      <!-- Further controls over the list. Outside the states, so an empty result can still be widened. -->
+      <ng-content select="[chromeFilters]" />
 
       @switch (state()) {
         @case ('loading') {
@@ -67,22 +84,31 @@ export interface FilterOption {
           <app-error-state [body]="errorMessage()" (retry)="reload.emit()" />
         }
         @case ('empty') {
-          <app-empty-state [title]="emptyTitle()" [body]="emptyBody()" />
+          <app-empty-state
+            [title]="narrowed() ? t().states.noResultsTitle : emptyTitle()"
+            [body]="narrowed() ? t().states.noResultsBody : emptyBody()"
+          />
         }
         @default {
-          <ng-content />
+          <div class="content" [class.content--refreshing]="refreshing()" [attr.aria-busy]="refreshing()">
+            <ng-content />
+          </div>
 
-          <footer class="paging">
-            <span class="rt-caption">{{ showing() }}</span>
-            <div class="paging__buttons">
-              <button type="button" [disabled]="!hasPrevious()" (click)="pageChange.emit(-1)">
-                {{ previousLabel() }}
-              </button>
-              <button type="button" [disabled]="!hasNext()" (click)="pageChange.emit(1)">
-                {{ nextLabel() }}
-              </button>
-            </div>
-          </footer>
+          @if (paged()) {
+            <footer class="paging">
+              <span class="rt-caption" aria-live="polite">{{ showing() }}</span>
+              @if (hasPrevious() || hasNext()) {
+                <div class="paging__buttons">
+                  <button type="button" class="rt-button" [disabled]="!hasPrevious()" (click)="pageChange.emit(-1)">
+                    {{ t().paging.previous }}
+                  </button>
+                  <button type="button" class="rt-button" [disabled]="!hasNext()" (click)="pageChange.emit(1)">
+                    {{ t().paging.next }}
+                  </button>
+                </div>
+              }
+            </footer>
+          }
         }
       }
     </section>
@@ -109,6 +135,17 @@ export interface FilterOption {
       display: flex;
       align-items: center;
       gap: var(--rt-space-5);
+    }
+    .search {
+      margin-bottom: var(--rt-space-4);
+    }
+    /* min-width: a flex item must be allowed to be narrower than the table that scrolls inside it. */
+    .content {
+      min-width: 0;
+      transition: opacity var(--rt-motion-fast) var(--rt-ease);
+    }
+    .content--refreshing {
+      opacity: 0.6;
     }
     .filters {
       display: flex;
@@ -153,24 +190,6 @@ export interface FilterOption {
       display: flex;
       gap: var(--rt-space-2);
     }
-    .paging__buttons button {
-      padding: var(--rt-space-2) var(--rt-space-4);
-      background: var(--rt-surface-raised);
-      border: 1px solid var(--rt-border-strong);
-      border-radius: var(--rt-radius-md);
-      font: inherit;
-      font-size: 12.5px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .paging__buttons button:disabled {
-      opacity: 0.45;
-      cursor: default;
-    }
-    .paging__buttons button:not(:disabled):hover {
-      border-color: var(--rt-brand);
-      color: var(--rt-brand);
-    }
     @media (max-width: 599px) {
       .paging {
         flex-direction: column;
@@ -194,13 +213,24 @@ export class WorkspaceChrome {
   readonly emptyTitle = input<string>();
   readonly emptyBody = input<string>();
 
+  /** False for a view that loads in its own way, such as the Leads board. */
+  readonly paged = input(true);
+  readonly refreshing = input(false);
   readonly showing = input('');
   readonly hasPrevious = input(false);
   readonly hasNext = input(false);
-  readonly previousLabel = input('');
-  readonly nextLabel = input('');
 
-  readonly statusChange = output<string | null>();
+  /** Set to offer a search field; the text names what it searches. */
+  readonly searchLabel = input('');
+  readonly searchTerm = input('');
+
+  readonly filterChange = output<string | null>();
+  readonly searchChange = output<string>();
   readonly pageChange = output<number>();
   readonly reload = output<void>();
+
+  protected readonly t = inject(I18n).t;
+
+  /** Nothing found because of a filter or a term, which is not the same as nothing there at all. */
+  protected readonly narrowed = computed(() => this.active() !== null || this.searchTerm() !== '');
 }

@@ -3,14 +3,13 @@ import { CurrencyPipe, DatePipe } from '@angular/common';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Observable } from 'rxjs';
 
-import { ApiError } from '../../core/api/api-error';
 import { CatalogItemDto, PagedResult, STANDARD_UNITS } from '../../core/api/contracts';
 import { RenoTrackApi } from '../../core/api/renotrack-api';
 import { Auth } from '../../core/auth/auth';
 import { Dialog } from '../../shared/ui/dialog';
 import { Notifier } from '../../shared/ui/notifier';
 import { WorkspaceChrome } from '../workspaces/workspace-chrome';
-import { WorkspacePage } from '../workspaces/workspace-page';
+import { ListQuery, WorkspacePage } from '../workspaces/workspace-page';
 import { UnitLabelPipe } from '../../shared/ui/unit-label';
 
 /**
@@ -27,8 +26,7 @@ import { UnitLabelPipe } from '../../shared/ui/unit-label';
  * reference for a new line. There is deliberately no "show retired" toggle: the API provides no
  * flag to include them, because nothing in the documents asks to browse a graveyard.
  *
- * The status-filter slot the other workspaces use is empty here, because a Catalog entry has no
- * status — the one axis worth narrowing is the search term, which is what F1's own search box does.
+ * There are no filter chips, because a Catalog entry has no status: it is found by searching.
  */
 @Component({
   selector: 'app-catalog-page',
@@ -45,8 +43,10 @@ import { UnitLabelPipe } from '../../shared/ui/unit-label';
       [showing]="showingLabel()"
       [hasPrevious]="hasPrevious()"
       [hasNext]="hasNext()"
-      [previousLabel]="t().paging.previous"
-      [nextLabel]="t().paging.next"
+      [refreshing]="refreshing()"
+      [searchLabel]="t().catalog.search"
+      [searchTerm]="query().searchTerm ?? ''"
+      (searchChange)="applySearch($event)"
       (pageChange)="goToPage($event)"
       (reload)="load()"
     >
@@ -93,7 +93,7 @@ import { UnitLabelPipe } from '../../shared/ui/unit-label';
                         class="rt-button rt-button--small"
                         (click)="openEdit(item)"
                       >
-                        {{ t().actions.open }}
+                        {{ t().actions.edit }}
                       </button>
                       <button
                         type="button"
@@ -282,21 +282,13 @@ export class CatalogPage extends WorkspacePage<CatalogItemDto> {
     }),
   });
 
-  protected readonly chromeState = computed(() => {
-    const state = this.state();
-    if (state.kind !== 'ready') {
-      return state.kind;
-    }
-    return state.page.items.length ? ('ready' as const) : ('empty' as const);
-  });
-
   constructor() {
     super();
     this.initialise();
   }
 
-  protected fetch(_status: string | null, page: number): Observable<PagedResult<CatalogItemDto>> {
-    return this.api.catalogPage({ page, pageSize: this.pageSize });
+  protected fetch({ searchTerm, page }: ListQuery): Observable<PagedResult<CatalogItemDto>> {
+    return this.api.catalogPage({ searchTerm, page, pageSize: this.pageSize });
   }
 
   protected toggleCustomUnit(custom: boolean): void {
@@ -368,7 +360,7 @@ export class CatalogPage extends WorkspacePage<CatalogItemDto> {
       },
       error: (error: unknown) => {
         this.busy.set(false);
-        this.notifier.error(this.messageFor(error));
+        this.notifier.error(this.errors.for(error));
       },
     });
   }
@@ -397,13 +389,8 @@ export class CatalogPage extends WorkspacePage<CatalogItemDto> {
       },
       error: (error: unknown) => {
         this.busy.set(false);
-        this.notifier.error(this.messageFor(error));
+        this.notifier.error(this.errors.for(error));
       },
     });
-  }
-
-  private messageFor(error: unknown): string {
-    const kind = error instanceof ApiError ? error.kind : 'server';
-    return this.t().errors[kind];
   }
 }
