@@ -27,6 +27,7 @@ public sealed class GlobalSearchQueryHandlerTests
         Assert.Null(Assert.Single(_angebote.PagedCalls).RequestingInspectorId);
         Assert.Equal(["Klein"], _angebote.SearchTerms);
         Assert.Equal(["Klein"], _projects.SearchTerms);
+        Assert.Null(Assert.Single(_projects.PagedScopes));
         Assert.Equal("Klein", Assert.Single(_invoices.PagedCalls).SearchTerm);
     }
 
@@ -39,6 +40,7 @@ public sealed class GlobalSearchQueryHandlerTests
         Assert.Empty(_invoices.PagedCalls);
         Assert.Equal(5, Assert.Single(_leads.Calls).AssignedInspectorId);
         Assert.Equal(5, Assert.Single(_angebote.PagedCalls).RequestingInspectorId);
+        Assert.Equal(5, Assert.Single(_projects.PagedScopes));
     }
 
     [Theory]

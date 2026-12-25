@@ -18,12 +18,14 @@ public sealed class DashboardQueries(RenoTrackDbContext dbContext) : IDashboardQ
         var leads = dbContext.Leads.AsNoTracking();
         var angebote = dbContext.Angebote.AsNoTracking();
         var visits = dbContext.Inspections.AsNoTracking();
+        var projects = dbContext.Projects.AsNoTracking();
 
         if (inspectorId.HasValue)
         {
             leads = leads.Where(l => l.AssignedInspectorId == inspectorId.Value);
             angebote = angebote.Where(a => a.CreatedByInspectorId == inspectorId.Value);
             visits = visits.Where(i => i.InspectorId == inspectorId.Value);
+            projects = projects.AssignedTo(inspectorId.Value, dbContext);
         }
 
         var leadCounts = await leads
@@ -51,7 +53,7 @@ public sealed class DashboardQueries(RenoTrackDbContext dbContext) : IDashboardQ
                 i => !dbContext.Leads.Any(l => l.Id == i.LeadId && l.Status == LeadStatus.Disqualified),
                 cancellationToken);
 
-        var activeProjects = await dbContext.Projects
+        var activeProjects = await projects
             .CountAsync(p => p.Status == ProjectStatus.Active, cancellationToken);
 
         return new DashboardWorkload(

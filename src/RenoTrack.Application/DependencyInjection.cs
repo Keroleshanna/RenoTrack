@@ -55,6 +55,7 @@ using RenoTrack.Application.Invoices.Queries.GetReceivables;
 using RenoTrack.Application.Invoices.Queries.GetPublicInvoiceByToken;
 using RenoTrack.Application.Invoices.Queries.GetPublicInvoiceDocumentByToken;
 using RenoTrack.Application.Invoices.Dtos;
+using RenoTrack.Application.Projects;
 using RenoTrack.Application.Projects.Commands.CompleteProject;
 using RenoTrack.Application.Projects.Commands.ConvertAngebotToProject;
 using RenoTrack.Application.Projects.Commands.PutProjectOnHold;
@@ -387,6 +388,7 @@ public static class DependencyInjection
     private static void AddServices(IServiceCollection services)
     {
         services.AddScoped<IOwnershipValidator, OwnershipValidator>();
+        services.AddScoped<ProjectAccess>();
 
         // D111 Part 6. Resolved here, while the container is composed, so a host without the
         // Europe/Berlin time-zone data refuses to start instead of failing on the first invoice.

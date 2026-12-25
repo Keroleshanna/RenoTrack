@@ -4052,3 +4052,16 @@ They run in CI against LocalDB under Windows PowerShell, and again from the fini
 **An ordinary index would not help.** The search finds a word anywhere in a name, so SQL Server reads every row, and the time goes into comparing text, not into reading. No list lacks an index either.
 
 **The fast alternative was tried and rejected.** Comparing in a binary collation is ten times faster, but then "Strasse" no longer finds "Straße", and a German address search needs that. **Revisit** at about 30,000 enquiries, or when a search takes more than a second: then a stored, normalised search column that keeps ß = ss, or full-text search.
+
+---
+
+## D150 — An Inspector Reads Only the Projects of Their Own Leads
+
+**Date:** 2026-12-25. **Status:** Accepted, decided by the Product Owner. Changes `PermissionMatrix.md` §5, which had let every Inspector read every Project with its order value and invoices.
+
+- **"Own" means that the Project's Lead is assigned to the Inspector.** Not the Angebot's author: an Admin hands work over by reassigning the Lead, and the Project must follow. Nothing is stored on the Project, where a copy would go stale.
+- The rule covers the list, the detail, the invoice balance, the search, the Cockpit's count, and the Project link on an Angebot. A single read of a colleague's Project answers 403, as for a Lead.
+- **Cost, accepted:** whoever covers for a colleague needs the Lead reassigned to them first. A Project whose Lead has no Inspector is visible to Admins only.
+- Still read-only, and no Invoice permission. No migration.
+
+Rejected: showing every Project but hiding the amounts. It is a second rule beside the one for Leads and Angebote, and customer names would stay visible.

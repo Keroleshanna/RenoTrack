@@ -579,8 +579,8 @@ export class RenoTrackApi {
   }
 
   /**
-   * The Project detail (Wireframe E1). Readable by both roles and unscoped — `PermissionMatrix.md`
-   * §5's own rule — which confers **no** Invoice permission.
+   * The Project detail (Wireframe E1). The server gives an Inspector only the Projects of
+   * Leads assigned to them (D150), which confers **no** Invoice permission.
    */
   project(id: number): Observable<ProjectDetailDto> {
     return this.http.get<ProjectDetailDto>(`/api/v1/projects/${id}`);

@@ -179,7 +179,7 @@ public sealed class CompanyReadsTests(RenoTrackDbContextFixture fixture)
         await using var context = fixture.CreateContext();
         var queries = new ProjectQueries(context);
         var leadId = (await queries.GetByIdAsync(projects[0].Id, Today, default))!.LeadId;
-        var found = await queries.GetPagedAsync(null, null, leadId, 1, 25, default);
+        var found = await queries.GetPagedAsync(null, null, leadId, null, 1, 25, default);
 
         Assert.Equal([projects[0].Id], found.Items.Select(p => p.Id));
         Assert.Equal(1, found.TotalCount);

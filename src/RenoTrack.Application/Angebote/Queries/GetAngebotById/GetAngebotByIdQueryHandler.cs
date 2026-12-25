@@ -57,7 +57,7 @@ public sealed class GetAngebotByIdQueryHandler(
 
         // Only an accepted Angebot can have become a Project (BR-2), so no other state asks.
         var projectId = angebot.Status == AngebotStatus.CustomerApproved
-            ? await angebotQueries.GetProjectIdAsync(angebot.Id, cancellationToken)
+            ? await angebotQueries.GetProjectIdAsync(angebot.Id, query.RequestingInspectorId, cancellationToken)
             : null;
 
         return angebot.ToDetailDto(savedToCatalog) with { ProjectId = projectId };

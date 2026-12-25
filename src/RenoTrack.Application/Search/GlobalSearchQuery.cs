@@ -69,7 +69,8 @@ public sealed class GlobalSearchQueryHandler(
             status: null, inspectorId, Pagination.FirstPage, HitsPerKind,
             awaitingProject: false, unansweredSince: null, query.SearchTerm, cancellationToken);
         var projects = await projectQueries.GetPagedAsync(
-            status: null, query.SearchTerm, leadId: null, Pagination.FirstPage, HitsPerKind, cancellationToken);
+            status: null, query.SearchTerm, leadId: null, inspectorId,
+            Pagination.FirstPage, HitsPerKind, cancellationToken);
         var invoices = inspectorId is null
             ? await invoiceQueries.GetPagedAsync(
                 status: null, projectId: null, dueBefore: null, overdueOnly: false, query.SearchTerm,

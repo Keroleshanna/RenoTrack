@@ -46,8 +46,13 @@ public sealed class FakeAngebotQueries : IAngebotQueries
     /// <summary>Project ids by Angebot id.</summary>
     public Dictionary<int, int> ProjectIds { get; } = [];
 
-    public Task<int?> GetProjectIdAsync(int angebotId, CancellationToken cancellationToken) =>
-        Task.FromResult<int?>(ProjectIds.TryGetValue(angebotId, out var projectId) ? projectId : null);
+    public Task<int?> GetProjectIdAsync(int angebotId, int? requestingInspectorId, CancellationToken cancellationToken)
+    {
+        ProjectIdScopes.Add(requestingInspectorId);
+        return Task.FromResult<int?>(ProjectIds.TryGetValue(angebotId, out var projectId) ? projectId : null);
+    }
+
+    public List<int?> ProjectIdScopes { get; } = [];
 
     public PagedResult<AngebotListItemDto> PagedResult { get; set; } = new([], 1, 25, 0);
 

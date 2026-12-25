@@ -32,7 +32,7 @@ namespace RenoTrack.Api.Controllers;
 /// </para>
 /// <para>
 /// <b>The Project's invoice balance is deliberately *not* here.</b> It lives on
-/// <c>ProjectsController</c>, because §5 grants it Admin <c>F</c> / Inspector <c>R</c> as Project
+/// <c>ProjectsController</c>, because §5 grants it Admin <c>F</c> / Inspector <c>S</c> as Project
 /// financial-summary data. An Inspector reading that summary gains no Invoice permission — every
 /// action on this controller stays Admin-only, which is exactly why the two live apart.
 /// </para>

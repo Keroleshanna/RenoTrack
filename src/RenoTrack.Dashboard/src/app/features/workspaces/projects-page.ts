@@ -17,10 +17,9 @@ import { ListQuery, WorkspacePage } from './workspace-page';
 /**
  * The Projekte workspace — the jobs actually being built.
  *
- * **Readable by both roles and unscoped**, which is `PermissionMatrix.md` §5's own rule rather than
- * an oversight: an Inspector may see the outcome of a Lead they worked. That read confers no Invoice
- * permission — every money action stays Admin-only, which is why this screen shows the order value
- * and not the receivable.
+ * **An Inspector gets the Projects of Leads assigned to them** (`PermissionMatrix.md` §5, D150). The
+ * server decides that; nothing here filters. That read confers no Invoice permission — every money
+ * action stays Admin-only, which is why this screen shows the order value and not the receivable.
  *
  * **There is no project title.** `ERD.md` gives `Project` no title column, though Wireframe E1
  * renders one. That gap pre-dates Phase 10 and a title is not invented here — the customer plus the

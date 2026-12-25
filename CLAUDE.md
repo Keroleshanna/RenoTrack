@@ -398,6 +398,7 @@ Four Application-layer exception types exist, added one at a time exactly when f
 - **The operator's scripts in `tools/operations` run under Windows PowerShell 5.1, are ASCII only and are tested against a real SQL Server (D147).** Their file names are `BackupFolder`'s; change both together. The restore test must never use `REPLACE`.
 - **The email check writes only to the company's own configured addresses (D148).** Do not add a free recipient.
 - **Every answer under `/api` is `no-store` unless its endpoint sets a `Cache-Control` of its own (D146).**
+- **An Inspector reads only the Projects of Leads assigned to them (D150).** The Lead's assignment decides, never the Angebot's author, and no Inspector is stored on the Project. A single read asks `ProjectAccess`; a list or a count uses `ProjectScope.AssignedTo`. A new read that reaches a Project must use one of the two.
 - **Do not add an index "for search" (D149).** The search matches inside words, so an index does not help, and a binary collation would stop "Strasse" from finding "Straße".
 - **The migration bundle's connection string comes from `ConnectionStrings__RenoTrackDb`, never an argument (D119).** Rolling a schema back means restoring the backup, never running `Down`.
 - **API documentation (OpenAPI document + Scalar UI) is Development-only**, matching the guard `MapOpenApi` already carried — the docs are a developer tool, not a public surface. The JWT bearer scheme is declared in the generated document by an `IOpenApiDocumentTransformer` so protected endpoints are exercisable by hand from the moment they exist, not only through `Api.Tests`.
@@ -434,7 +435,7 @@ Four Application-layer exception types exist, added one at a time exactly when f
 - **A guard that spans two aggregates is not covered by either aggregate's own tests.** Re-completing a reopened Inspection returned 409 because the handler re-drove a Lead transition that had already happened. The Domain test passed — the aggregate completes twice happily — and no API test exercised the sequence. **When a handler coordinates two aggregates, the regression test belongs at the Application layer**, which is where the coordination lives (**D93**).
 - **Three QA rounds found nine defects, and none of them was found by a test.** Two were contract mismatches invisible until a real request was made, one was a foreign key that only a real database enforces, and the rest were state-machine dead ends that only appear when a person tries to finish a workflow. Green suites are a precondition for QA, never a substitute — drive the built application before calling a phase complete.
 
-- **The December 2026 review's rules (D122–D149):**
+- **The December 2026 review's rules (D122–D150):**
   - **A list's filter, search, sort and page live in the address** and nowhere else, so "back" and a shared link work.
   - **A write goes through `ActionRunner`** and is never tied to the component's lifetime: leaving a page must not abort a request the server is already working on.
   - **Whatever holds input registers with `guardUnsavedChanges`** (`Dialog` does it itself). Input is lost only after the person said so, and a failed save never clears a form.

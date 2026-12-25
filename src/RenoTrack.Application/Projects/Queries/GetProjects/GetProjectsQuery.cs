@@ -6,18 +6,22 @@ using RenoTrack.Domain.Enums;
 namespace RenoTrack.Application.Projects.Queries.GetProjects;
 
 /// <summary>
-/// The Project list. Admin "F", Inspector "R" — and **unscoped for both**.
+/// The Project list: every Project for an Admin, their own Leads' Projects for an Inspector (<b>D150</b>).
 /// </summary>
 /// <remarks>
 /// Before Phase 10 a Project was reachable only by id, so the list was unreachable without already
 /// knowing every id — a gap `PHASE10_PROGRESS.md` recorded before any of this was built.
 /// <para>
 /// <c>LeadId</c> narrows the list to what one enquiry became, for the customer's file on the Lead screen
-/// (<b>D139</b>). It narrows and never widens: the list was readable in full already.
+/// (<b>D139</b>). It narrows and never widens: the Inspector's scope applies as well.
 /// </para>
 /// </remarks>
+/// <param name="RequestingInspectorId">
+/// <c>null</c> for an Admin. Produced only by the controller's fail-secure helper; never a client value (D61).
+/// </param>
 public sealed record GetProjectsQuery(
     ProjectStatus? Status,
+    int? RequestingInspectorId,
     int Page = Pagination.FirstPage,
     int PageSize = Pagination.DefaultPageSize,
     string? SearchTerm = null,
@@ -35,13 +39,6 @@ public sealed class GetProjectsQueryValidator : AbstractValidator<GetProjectsQue
     }
 }
 
-/// <remarks>
-/// <b>No scope parameter anywhere, and that is correct.</b> `PermissionMatrix.md` §5 grants
-/// "View Project detail" as Admin "F" / Inspector "R", explicitly **unscoped** — an Inspector may
-/// read any Project, including ones they never worked, and that read confers no Invoice permission
-/// whatsoever. Adding an ownership filter here would invent a restriction the matrix does not have,
-/// which is as much a defect as omitting one it does (CLAUDE.md §16).
-/// </remarks>
 public sealed class GetProjectsQueryHandler(
     IValidator<GetProjectsQuery> validator,
     IProjectQueries projectQueries) : IQueryHandler<GetProjectsQuery, PagedResult<ProjectListItemDto>>
@@ -56,6 +53,7 @@ public sealed class GetProjectsQueryHandler(
             query.Status,
             query.SearchTerm,
             query.LeadId,
+            query.RequestingInspectorId,
             query.Page,
             query.PageSize,
             cancellationToken);

@@ -168,6 +168,12 @@ public sealed class ProjectQueries(RenoTrackDbContext dbContext) : IProjectQueri
             project.AgreedTotal - alreadyInvoiced);
     }
 
+    public Task<int?> GetLeadIdAsync(int projectId, CancellationToken cancellationToken) =>
+        dbContext.Projects.AsNoTracking()
+            .Where(p => p.Id == projectId)
+            .Join(dbContext.Angebote, p => p.AngebotId, a => a.Id, (_, a) => (int?)a.LeadId)
+            .SingleOrDefaultAsync(cancellationToken);
+
     /// <inheritdoc />
     /// <remarks>
     /// Joined out explicitly to <c>Customers</c> and <c>Angebote</c>, for the same reason the detail
@@ -182,6 +188,7 @@ public sealed class ProjectQueries(RenoTrackDbContext dbContext) : IProjectQueri
         ProjectStatus? status,
         string? searchTerm,
         int? leadId,
+        int? requestingInspectorId,
         int page,
         int pageSize,
         CancellationToken cancellationToken)
@@ -196,6 +203,13 @@ public sealed class ProjectQueries(RenoTrackDbContext dbContext) : IProjectQueri
         if (leadId.HasValue)
         {
             query = query.Where(p => dbContext.Angebote.Any(a => a.Id == p.AngebotId && a.LeadId == leadId.Value));
+        }
+
+        // Null means Admin. The Lead decides, never the Angebot's author: the Admin hands work over by
+        // reassigning the Lead (D150). ProjectAccess is the same rule for one Project.
+        if (requestingInspectorId.HasValue)
+        {
+            query = query.AssignedTo(requestingInspectorId.Value, dbContext);
         }
 
         if (SearchPattern.Contains(searchTerm) is { } pattern)

@@ -20,11 +20,8 @@ public interface IProjectQueries
     /// no such Project exists.
     ///
     /// <para>
-    /// <b>No scope parameter, deliberately.</b> `PermissionMatrix.md` §5 marks "View Project
-    /// detail" Admin <c>F</c> / Inspector <c>R</c> — read-only but *unscoped*, unlike a Lead's
-    /// <c>S</c>. Adding a <c>requestingInspectorId</c> here would invent a per-Inspector
-    /// restriction the documents do not state, and the note against that row explains why it does
-    /// not exist: an Inspector may look at the outcome of a Lead they worked.
+    /// <b>It does not scope.</b> The handler has already asked <c>ProjectAccess</c> whether this caller
+    /// may read the Project (<b>D150</b>).
     /// </para>
     /// </summary>
     /// <param name="today">The date that decides which of the Project's invoices are overdue (D124).</param>
@@ -41,24 +38,26 @@ public interface IProjectQueries
     /// <c>Draft</c> invoice counts exactly as a <c>Paid</c> one does.
     /// </para>
     /// <para>
-    /// <b>No scope parameter</b>, for the same reason <see cref="GetByIdAsync"/> has none: §5
-    /// grants Inspectors <c>R</c> on Project data — read-only but unscoped.
+    /// <b>It does not scope</b>, for the same reason <see cref="GetByIdAsync"/> does not.
     /// </para>
     /// </summary>
     Task<ProjectInvoiceBalanceDto?> GetInvoiceBalanceAsync(int projectId, CancellationToken cancellationToken);
+
+    /// <summary>The Lead a Project grew out of, or <see langword="null"/> if no such Project exists.</summary>
+    Task<int?> GetLeadIdAsync(int projectId, CancellationToken cancellationToken);
 
     /// <summary>
     /// Projects, newest first, optionally filtered by status — the list the Projekte workspace and
     /// the Cockpit need. Before Phase 10 a Project was reachable only by id.
     /// </summary>
-    /// <remarks>
-    /// <b>No scope parameter:</b> PermissionMatrix.md §5 grants Project reads to both roles
-    /// unscoped, so there is nothing to filter by. See <c>GetProjectsQueryHandler</c>.
-    /// </remarks>
+    /// <param name="requestingInspectorId">
+    /// <c>null</c> for an Admin. Otherwise only Projects whose Lead is assigned to this Inspector (<b>D150</b>).
+    /// </param>
     Task<Common.PagedResult<ProjectListItemDto>> GetPagedAsync(
         Domain.Enums.ProjectStatus? status,
         string? searchTerm,
         int? leadId,
+        int? requestingInspectorId,
         int page,
         int pageSize,
         CancellationToken cancellationToken);

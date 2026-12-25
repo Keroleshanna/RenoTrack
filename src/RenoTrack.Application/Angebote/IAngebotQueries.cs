@@ -72,5 +72,8 @@ public interface IAngebotQueries
     /// The Project this Angebot became, or <see langword="null"/>. The Angebot has no such field: the
     /// link is <c>Project.AngebotId</c>, so only a read can answer it from this side.
     /// </summary>
-    Task<int?> GetProjectIdAsync(int angebotId, CancellationToken cancellationToken);
+    /// <param name="requestingInspectorId">
+    /// <c>null</c> for an Admin. An Inspector is told only of a Project they may open (<b>D150</b>).
+    /// </param>
+    Task<int?> GetProjectIdAsync(int angebotId, int? requestingInspectorId, CancellationToken cancellationToken);
 }

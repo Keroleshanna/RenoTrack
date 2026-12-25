@@ -161,10 +161,18 @@ public sealed class AngebotQueries(RenoTrackDbContext dbContext) : IAngebotQueri
         return new PagedResult<AngebotListItemDto>(items, page, pageSize, totalCount);
     }
 
-    public async Task<int?> GetProjectIdAsync(int angebotId, CancellationToken cancellationToken) =>
-        await dbContext.Projects
-            .AsNoTracking()
-            .Where(project => project.AngebotId == angebotId)
-            .Select(project => (int?)project.Id)
-            .SingleOrDefaultAsync(cancellationToken);
+    public async Task<int?> GetProjectIdAsync(
+        int angebotId,
+        int? requestingInspectorId,
+        CancellationToken cancellationToken)
+    {
+        var projects = dbContext.Projects.AsNoTracking().Where(project => project.AngebotId == angebotId);
+
+        if (requestingInspectorId.HasValue)
+        {
+            projects = projects.AssignedTo(requestingInspectorId.Value, dbContext);
+        }
+
+        return await projects.Select(project => (int?)project.Id).SingleOrDefaultAsync(cancellationToken);
+    }
 }
