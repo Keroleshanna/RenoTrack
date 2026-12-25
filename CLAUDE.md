@@ -396,6 +396,7 @@ Four Application-layer exception types exist, added one at a time exactly when f
   - `rehearsal.mjs` installs the package in the runbook's order and starts it in Production. It proves the deployment, not the business workflow; keep that workflow out of it.
   - A change to a deployment step changes `RUNBOOK.md` and the rehearsal in the same PR.
 - **The operator's scripts in `tools/operations` run under Windows PowerShell 5.1, are ASCII only and are tested against a real SQL Server (D147).** Their file names are `BackupFolder`'s; change both together. The restore test must never use `REPLACE`.
+- **The Linux scripts in `tools/operations/linux` are rehearsed by CI's `linux-rehearsal` job (D152).** A changed step changes the script, `RUNBOOK.md` §11 and the rehearsal together. `deploy-release.sh` never restores a database by itself, and the backup copy is `rclone copy`, never `sync`.
 - **The email check writes only to the company's own configured addresses (D148).** Do not add a free recipient.
 - **Every answer under `/api` is `no-store` unless its endpoint sets a `Cache-Control` of its own (D146).**
 - **An Inspector reads only the Projects of Leads assigned to them (D150).** The Lead's assignment decides, never the Angebot's author, and no Inspector is stored on the Project. A single read asks `ProjectAccess`; a list or a count uses `ProjectScope.AssignedTo`. A new read that reaches a Project must use one of the two.

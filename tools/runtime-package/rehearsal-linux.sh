@@ -98,7 +98,17 @@ equal 'after a failed update the previous version runs' "$first-next" "$(running
 for _ in $(seq 60); do [ "$(status $staff https://$staff/api/v1/leads)" != 401 ] || break; sleep 1; done
 equal 'and answers' 401 "$(status $staff https://$staff/api/v1/leads)"
 
-# 6. No secret and no customer link in any log.
+# 6. After the trial run: an empty database again, as the runbook describes it.
+sql "INSERT INTO AspNetRoles (Name, NormalizedName) VALUES ('Trial', 'TRIAL')" >/dev/null
+systemctl stop renotrack-api renotrack-web
+(. /etc/renotrack/database-admin.env; SQLCMDPASSWORD=$SQLCMDPASSWORD /opt/mssql-tools18/bin/sqlcmd -S 127.0.0.1 -U sa -C -b -Q 'DROP DATABASE [RenoTrack]')
+installed=/opt/renotrack/current/operations/linux
+quietly bash $installed/setup-server.sh --staff-host "$staff" --customer-host "$customer" --accept-sql-server-license || bad 'setup after the trial'
+quietly bash $installed/deploy-release.sh --admin-email admin@renotrack.test --admin-name Rehearsal <<< "$password" || bad 'deploy after the trial'
+equal 'after the trial only the two roles exist' 2 "$(sql 'SELECT COUNT(*) FROM AspNetRoles')"
+equal 'and only the Admin' 1 "$(sql 'SELECT COUNT(*) FROM AspNetUsers')"
+
+# 7. No secret and no customer link in any log.
 journalctl --no-pager -o cat > "$log"
 cat /var/log/nginx/*.log >> "$log" 2>/dev/null || true
 if grep -qF -e "$password" "$log"; then bad 'the password is in a log' ; fi

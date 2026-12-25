@@ -114,13 +114,6 @@ if [ ! -f "$api" ]; then
   sql >/dev/null <<SQL
 IF SUSER_ID('renotrack') IS NULL CREATE LOGIN [renotrack] WITH PASSWORD = '$runtime_password';
 ELSE ALTER LOGIN [renotrack] WITH PASSWORD = '$runtime_password';
-GO
-USE [RenoTrack];
-IF USER_ID('renotrack') IS NULL CREATE USER [renotrack] FOR LOGIN [renotrack];
-ALTER ROLE db_datareader ADD MEMBER [renotrack];
-ALTER ROLE db_datawriter ADD MEMBER [renotrack];
-ALTER ROLE db_backupoperator ADD MEMBER [renotrack];
-GO
 SQL
   draft=$(mktemp /etc/renotrack/draft.XXXXXX)
   cat "$templates/api.template.json" > "$draft"
@@ -135,6 +128,12 @@ SQL
   chown root:renotrack-api "$draft"; chmod 640 "$draft"
   mv "$draft" "$api"
 fi
+# Every time, so a database that was replaced by an empty one gets them again. The applications may read,
+# write and back up, and never change the schema.
+sql -d RenoTrack -Q "IF USER_ID('renotrack') IS NULL CREATE USER [renotrack] FOR LOGIN [renotrack];
+  ALTER ROLE db_datareader ADD MEMBER [renotrack];
+  ALTER ROLE db_datawriter ADD MEMBER [renotrack];
+  ALTER ROLE db_backupoperator ADD MEMBER [renotrack];"
 website=/etc/renotrack/website.json
 if [ ! -f "$website" ]; then
   draft=$(mktemp /etc/renotrack/draft.XXXXXX)

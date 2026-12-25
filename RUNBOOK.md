@@ -9,7 +9,7 @@
 | `api/` | The API, with the Dashboard inside it (`wwwroot/`) | `dotnet RenoTrack.Api.dll` |
 | `website/` | The customer pages and the public website | `dotnet RenoTrack.Website.dll` |
 | `provisioning/` | Creates the roles and the first Admin | `dotnet RenoTrack.AccountProvisioning.dll` |
-| `operations/` | Windows scripts: scheduled backup and restore test (§4) | PowerShell |
+| `operations/` | Scheduled backup and restore test: for Windows (§4), and in `linux/` with installation and update for Ubuntu (§11) | PowerShell, Bash |
 | `email-check/` | Sends one test message to the company itself (§9) | `dotnet RenoTrack.EmailCheck.dll` |
 | `configuration/` | Settings templates and the list of all settings | – |
 | `migrations/` | Applies schema changes | `efbundle-win-x64.exe` or `efbundle-linux-x64` |
@@ -32,6 +32,8 @@
 ---
 
 ## 2. First installation
+
+**On an Ubuntu server, use §11 instead of this section.** Its scripts do these steps.
 
 Do the steps in this order. Each one refuses to run if the one before it is missing.
 
@@ -355,3 +357,86 @@ Everything here happens on the company's server or belongs to the company. In th
 - [ ] Impressum and Datenschutz open on the customer host.
 - [ ] **Start with an empty database.** The trial's Angebot and invoice took numbers, and an invoice is never deleted. Do the trial with a database and a file folder of its own. Then repeat 2.1 to 2.5 and the SQL commands of 2.7 for the real database, and change the connection string and `FileStorage:RootPath`.
 - [ ] The Inspectors' accounts are created under "Benutzer", and each of them has signed in once.
+
+---
+
+## 11. On an Ubuntu 24.04 server
+
+For one rented server (VPS) with at least 4 GB of memory, better 8, that runs nothing else. Three scripts replace §2, §3 and the Windows scripts of §4. Everything else in this file still applies.
+
+| Place on the server | Content |
+|---|---|
+| `/etc/renotrack/` | Settings, passwords, certificate, `content/`. **Keep a copy in the company's password store** |
+| `/var/lib/renotrack/` | `files/` (photos and issued invoices), `backups/`, `staging/` |
+| `/opt/renotrack/releases/` | The installed packages. `/opt/renotrack/current` points to the running one |
+
+**11.1 Before you start.**
+
+- [ ] Ubuntu 24.04, without a control panel. Sign in with an SSH key, and turn password sign-in off.
+- [ ] In the domain's DNS, two `A` records point to the server's IPv4 address: the staff host and the customer host. If the provider gives the server an IPv6 address, add `AAAA` records too, or none at all. Leave the records of the company's website and mail as they are.
+- [ ] The package from the CI run on `main`, copied to the server and unpacked, for example to `/root/renotrack-<commit>`. Do not rename the folder: its name tells you later which version is running.
+
+**11.2 Prepare the server.** Read [Microsoft's terms](https://www.microsoft.com/licensing/) for SQL Server Express and [Let's Encrypt's](https://letsencrypt.org/repository/) first: the command accepts both.
+
+```bash
+cd /root/renotrack-<commit>/operations/linux
+bash setup-server.sh --staff-host <staff host> --customer-host <customer host> --accept-sql-server-license --certificate-email <address>
+```
+
+It creates an **empty** database, random passwords, and settings files in which everything the server knows is filled in. Running it again changes no existing setting. If the DNS is not ready, leave out `--certificate-email` and run it again later with it.
+
+**11.3 Fill in the rest.** `nano /etc/renotrack/api.json`: `Email`, `CompanyLegalIdentity`, `Branding`. `nano /etc/renotrack/website.json`: once `site.json` and `legal.json` are in `/etc/renotrack/content/` (`CONTENT_PACK.md`), set `ContentPack:RootPath` to that folder and run `chgrp -R renotrack-web /etc/renotrack/content && chmod -R g=rX /etc/renotrack/content`. Then test the mailbox (§9).
+
+**11.4 Install.** The Admin's password is asked for twice and not shown.
+
+```bash
+bash deploy-release.sh --admin-email <address> --admin-name "<name>"
+```
+
+Afterwards the database holds the two roles and this one account, and nothing else. Do the checks in 2.8.
+
+**11.5 Copy the backups away from the server.** Every evening at 21:00 a backup is written to `/var/lib/renotrack/backups`, and the newest 14 stay. **That alone does not survive the loss of the server.** The provider's own snapshots are no replacement either: they are rarer and in the same account. Set up a second place with `rclone config` (OneDrive, for example; the backups hold customers' data, so prefer an rclone `crypt` destination, and keep its password outside the server). Then:
+
+```bash
+nano /etc/renotrack/backup.env                     # OFFSITE=onedrive:RenoTrack-Backups
+systemctl start renotrack-backup && journalctl -u renotrack-backup -n 5
+bash /opt/renotrack/current/operations/linux/test-restore.sh
+```
+
+The other side keeps 60 days. The Dashboard warns when backups stop, but it sees only those on the server: look into the other place once a month. Repeat the restore test every quarter; give it a folder to test a backup you fetched back.
+
+**11.6 Update.** Unpack the new package beside the old one and run its script:
+
+```bash
+bash /root/renotrack-<new commit>/operations/linux/deploy-release.sh
+```
+
+It stops the applications for a few minutes, makes a backup, updates the database, starts the new version and checks that it answers. If something fails before the database was changed, the previous version runs again by itself. Otherwise it stops and says so; then read §5. To go back to a version with the same database, run that version's script. A package needs almost 2 GB: delete old folders in `/opt/renotrack/releases`, but keep the previous one.
+
+**11.7 After the trial run (§10), start empty.** This **deletes the database**. Only before the first real customer:
+
+```bash
+bash /opt/renotrack/current/operations/linux/backup.sh
+systemctl stop renotrack-api renotrack-web
+mv /var/lib/renotrack/files /var/lib/renotrack/files-trial
+(. /etc/renotrack/database-admin.env; SQLCMDPASSWORD=$SQLCMDPASSWORD /opt/mssql-tools18/bin/sqlcmd -S 127.0.0.1 -U sa -C -b -Q 'DROP DATABASE [RenoTrack]')
+```
+
+Then run `setup-server.sh` (11.2) and `deploy-release.sh` (11.4) again, both from `/opt/renotrack/current/operations/linux`. Settings, passwords and the certificate stay.
+
+**11.8 Restore for real.** Read §5 first.
+
+```bash
+systemctl stop renotrack-api renotrack-web
+install -o mssql -g mssql -m 600 <file>.bak /var/lib/renotrack/staging/restore.bak
+(. /etc/renotrack/database-admin.env; SQLCMDPASSWORD=$SQLCMDPASSWORD /opt/mssql-tools18/bin/sqlcmd -S 127.0.0.1 -U sa -C -b -Q "RESTORE DATABASE [RenoTrack] FROM DISK = N'/var/lib/renotrack/staging/restore.bak' WITH REPLACE, CHECKSUM")
+rm /var/lib/renotrack/staging/restore.bak
+unzip -n <file>.zip -d /var/lib/renotrack/files && chown -R renotrack-api:renotrack-api /var/lib/renotrack/files
+systemctl start renotrack-api renotrack-web
+```
+
+On a new server, run 11.2 first, with the saved `/etc/renotrack` put back **before** it. After restoring, run `setup-server.sh` once more if the applications cannot sign in to the database.
+
+**11.9 Once a month.** `apt update && apt upgrade`, then `reboot`, in the evening. Ubuntu installs its own security updates by itself, but SQL Server's come only this way, and a running application uses an updated .NET only after a restart.
+
+**Good to know.** `systemctl status renotrack-api renotrack-web` shows whether both run, and `journalctl -u renotrack-api -n 50` why not (§6). After changing a settings file: `systemctl restart renotrack-api renotrack-web`. The customer pages reach the API at port 8443, which only the server itself can open. nginx logs no requests on purpose (§7).
