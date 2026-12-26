@@ -66,14 +66,20 @@
               }
             </td>
             <!--
-              Every Invoice action lives on its Project (Wireframe E1), because creating one needs
-              BR-3's remaining balance and that figure exists only there. One place for the workflow,
-              rather than two that can drift.
+              Creating, sending and voiding live on the project (Wireframe E1), because creating one needs
+              BR-3's remaining balance and that figure exists only there. A payment needs none of it (D158).
             -->
             <td class="rt-numeric">
-              <a class="row-link" [routerLink]="['/projekte', invoice.projectId]">{{
-                t().invoices.openProject
-              }}</a>
+              <span class="actions">
+                @if (canMarkPaid(invoice)) {
+                  <button type="button" class="rt-button rt-button--small" (click)="paying.set(invoice)">
+                    {{ t().projectDetail.markPaid }}
+                  </button>
+                }
+                <a class="row-link" [routerLink]="['/projekte', invoice.projectId]">{{
+                  t().invoices.openProject
+                }}</a>
+              </span>
             </td>
           </tr>
         }
@@ -81,6 +87,8 @@
     </table>
   </div>
 </app-workspace-chrome>
+
+<app-payment-dialog [invoice]="paying()" (closed)="paying.set(null)" (changed)="paid()" />
 
 <app-dialog
   [open]="exportOpen()"

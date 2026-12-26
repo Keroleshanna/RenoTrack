@@ -440,8 +440,8 @@ namespace RenoTrack.Infrastructure.Persistence.Migrations
                         .HasColumnType("int");
 
                     b.Property<string>("Notes")
-                        .HasMaxLength(2000)
-                        .HasColumnType("nvarchar(2000)");
+                        .HasMaxLength(10000)
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<DateTime>("ScheduledAt")
                         .IsConcurrencyToken()
@@ -614,6 +614,67 @@ namespace RenoTrack.Infrastructure.Persistence.Migrations
                     b.HasIndex("Status", "AssignedInspectorId");
 
                     b.ToTable("Leads", (string)null);
+                });
+
+            modelBuilder.Entity("RenoTrack.Domain.Entities.LeadNotebook", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("LeadId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(10000)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LeadId")
+                        .IsUnique();
+
+                    b.ToTable("LeadNotebooks", (string)null);
+                });
+
+            modelBuilder.Entity("RenoTrack.Domain.Entities.NotebookPhoto", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Caption")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("FileUrl")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<int>("LeadNotebookId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UploadedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LeadNotebookId");
+
+                    b.ToTable("NotebookPhotos", (string)null);
                 });
 
             modelBuilder.Entity("RenoTrack.Domain.Entities.Payment", b =>
@@ -1184,6 +1245,24 @@ namespace RenoTrack.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 
+            modelBuilder.Entity("RenoTrack.Domain.Entities.LeadNotebook", b =>
+                {
+                    b.HasOne("RenoTrack.Domain.Entities.Lead", null)
+                        .WithMany()
+                        .HasForeignKey("LeadId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("RenoTrack.Domain.Entities.NotebookPhoto", b =>
+                {
+                    b.HasOne("RenoTrack.Domain.Entities.LeadNotebook", null)
+                        .WithMany("Photos")
+                        .HasForeignKey("LeadNotebookId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("RenoTrack.Domain.Entities.Payment", b =>
                 {
                     b.HasOne("RenoTrack.Domain.Entities.Invoice", null)
@@ -1241,6 +1320,11 @@ namespace RenoTrack.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("RenoTrack.Domain.Entities.Invoice", b =>
                 {
                     b.Navigation("Payments");
+                });
+
+            modelBuilder.Entity("RenoTrack.Domain.Entities.LeadNotebook", b =>
+                {
+                    b.Navigation("Photos");
                 });
 #pragma warning restore 612, 618
         }

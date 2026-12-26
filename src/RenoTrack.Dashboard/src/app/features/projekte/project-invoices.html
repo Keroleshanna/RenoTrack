@@ -90,7 +90,7 @@
                       type="button"
                       class="rt-button rt-button--small"
                       [disabled]="busy()"
-                      (click)="openPayment(invoice)"
+                      (click)="payingInvoice.set(invoice)"
                     >
                       {{ t().projectDetail.markPaid }}
                     </button>
@@ -256,46 +256,7 @@
   </ng-container>
 </app-dialog>
 
-<!-- Wireframe E3. No amount field: Phase 8 records full payment only. -->
-<app-dialog
-  [open]="payingInvoice() !== null"
-  [heading]="t().projectDetail.markPaid"
-  [description]="t().projectDetail.markPaidHint"
-  (closed)="payingInvoice.set(null)"
->
-  <form [formGroup]="paymentForm" class="stacked">
-    <div class="rt-field">
-      <label class="rt-field__label" for="paid-at">{{ t().projectDetail.paidAt }}</label>
-      <input id="paid-at" class="rt-input" type="date" formControlName="paidAt" />
-      @if (paymentForm.controls.paidAt.touched && paymentForm.controls.paidAt.invalid) {
-        <span class="rt-field__error">{{ t().angebotDetail.required }}</span>
-      }
-    </div>
-
-    <div class="rt-field">
-      <label class="rt-field__label" for="paid-method">{{ t().projectDetail.method }}</label>
-      <select id="paid-method" class="rt-select" formControlName="method">
-        @for (method of paymentMethods; track method) {
-          <option [value]="method">{{ t().paymentMethod[method] }}</option>
-        }
-      </select>
-    </div>
-  </form>
-
-  <ng-container dialogActions>
-    <button type="button" class="rt-button" (click)="payingInvoice.set(null)">
-      {{ t().actions.cancel }}
-    </button>
-    <button
-      type="button"
-      class="rt-button rt-button--primary"
-      [disabled]="busy()"
-      (click)="markPaid()"
-    >
-      {{ t().actions.confirm }}
-    </button>
-  </ng-container>
-</app-dialog>
+<app-payment-dialog [invoice]="payingInvoice()" (closed)="payingInvoice.set(null)" (changed)="changed.emit()" />
 
 <app-dialog
   [open]="voidingInvoice() !== null"

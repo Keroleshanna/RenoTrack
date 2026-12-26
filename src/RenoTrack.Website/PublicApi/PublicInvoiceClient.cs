@@ -36,8 +36,6 @@ public sealed class PublicInvoiceClient(
         Converters = { new JsonStringEnumConverter() },
     };
 
-    private static readonly byte[] PdfSignature = "%PDF-"u8.ToArray();
-
     public async Task<CustomerInvoiceResult> GetInvoiceAsync(string token, CancellationToken cancellationToken)
     {
         // An empty token cannot identify a link, and sending it would request a different resource.
@@ -99,127 +97,8 @@ public sealed class PublicInvoiceClient(
         }
     }
 
-    public async Task<CustomerInvoiceDocumentResult> GetInvoiceDocumentAsync(
-        string token,
-        CancellationToken cancellationToken)
-    {
-        if (string.IsNullOrWhiteSpace(token))
-        {
-            return CustomerInvoiceDocumentResult.Of(CustomerInvoiceDocumentOutcome.NotFound);
-        }
-
-        try
-        {
-            // Headers first, so a declared length over the bound is refused before any body is read.
-            using var response = await httpClient.GetAsync(
-                $"api/v1/public/invoices/{Uri.EscapeDataString(token)}/document",
-                HttpCompletionOption.ResponseHeadersRead,
-                cancellationToken);
-
-            switch (response.StatusCode)
-            {
-                case HttpStatusCode.OK:
-                    return await ReadDocumentAsync(response, cancellationToken);
-
-                case HttpStatusCode.NotFound:
-                    return CustomerInvoiceDocumentResult.Of(CustomerInvoiceDocumentOutcome.NotFound);
-
-                case HttpStatusCode.Gone:
-                    return CustomerInvoiceDocumentResult.Of(CustomerInvoiceDocumentOutcome.Expired);
-
-                // A valid link to an Invoice that has no archived document (D113). A state to report,
-                // not a fault, so it is not logged as one.
-                case HttpStatusCode.Conflict:
-                    return CustomerInvoiceDocumentResult.Of(CustomerInvoiceDocumentOutcome.NoDocument);
-
-                case HttpStatusCode.BadRequest:
-                    logger.LogError("The public Invoice document endpoint rejected this Website's request as malformed.");
-                    return CustomerInvoiceDocumentResult.Of(CustomerInvoiceDocumentOutcome.Unavailable);
-
-                default:
-                    logger.LogWarning(
-                        "The public Invoice document endpoint answered {StatusCode}.",
-                        (int)response.StatusCode);
-                    return CustomerInvoiceDocumentResult.Of(CustomerInvoiceDocumentOutcome.Unavailable);
-            }
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or IOException)
-        {
-            logger.LogError(exception, "The public Invoice document endpoint could not be reached.");
-            return CustomerInvoiceDocumentResult.Of(CustomerInvoiceDocumentOutcome.Unavailable);
-        }
-    }
-
-    /// <summary>
-    /// Reads a 200 in full and passes it on only if it is what it claims to be: declared as
-    /// <c>application/pdf</c>, at most <see cref="CustomerInvoiceDocument.MaxBytes"/>, and beginning
-    /// with the PDF signature. Anything else is an outage. This Website never forwards an HTML error
-    /// page, or an unbounded body, as a customer's invoice.
-    /// </summary>
-    private async Task<CustomerInvoiceDocumentResult> ReadDocumentAsync(
-        HttpResponseMessage response,
-        CancellationToken cancellationToken)
-    {
-        var mediaType = response.Content.Headers.ContentType?.MediaType;
-        if (!string.Equals(mediaType, CustomerInvoiceDocument.PdfContentType, StringComparison.OrdinalIgnoreCase))
-        {
-            logger.LogError("The public Invoice document endpoint returned 200 with a media type that is not a PDF.");
-            return CustomerInvoiceDocumentResult.Of(CustomerInvoiceDocumentOutcome.Unavailable);
-        }
-
-        if (response.Content.Headers.ContentLength > CustomerInvoiceDocument.MaxBytes)
-        {
-            logger.LogError("The public Invoice document endpoint declared a document over this Website's size limit.");
-            return CustomerInvoiceDocumentResult.Of(CustomerInvoiceDocumentOutcome.Unavailable);
-        }
-
-        var content = await ReadBoundedAsync(response.Content, cancellationToken);
-        if (content is null)
-        {
-            logger.LogError("The public Invoice document endpoint sent a document over this Website's size limit.");
-            return CustomerInvoiceDocumentResult.Of(CustomerInvoiceDocumentOutcome.Unavailable);
-        }
-
-        if (!content.AsSpan().StartsWith(PdfSignature))
-        {
-            logger.LogError("The public Invoice document endpoint returned 200 with a body that is not a PDF.");
-            return CustomerInvoiceDocumentResult.Of(CustomerInvoiceDocumentOutcome.Unavailable);
-        }
-
-        var disposition = response.Content.Headers.ContentDisposition;
-        var fileName = CustomerDocumentFileName.From(disposition?.FileNameStar ?? disposition?.FileName);
-
-        return CustomerInvoiceDocumentResult.Available(new CustomerInvoiceDocument(fileName, content));
-    }
-
-    /// <summary>
-    /// Reads at most <see cref="CustomerInvoiceDocument.MaxBytes"/>, and returns null if the body
-    /// holds more. A declared length can be absent or wrong, so the bound is enforced on the bytes
-    /// themselves.
-    /// </summary>
-    private static async Task<byte[]?> ReadBoundedAsync(HttpContent content, CancellationToken cancellationToken)
-    {
-        await using var source = await content.ReadAsStreamAsync(cancellationToken);
-        using var buffer = new MemoryStream();
-        var chunk = new byte[81920];
-
-        int read;
-        while ((read = await source.ReadAsync(chunk, cancellationToken)) > 0)
-        {
-            if (buffer.Length + read > CustomerInvoiceDocument.MaxBytes)
-            {
-                return null;
-            }
-
-            buffer.Write(chunk, 0, read);
-        }
-
-        return buffer.ToArray();
-    }
+    public Task<CustomerDocumentResult> GetInvoiceDocumentAsync(string token, CancellationToken cancellationToken) =>
+        PublicDocumentReader.GetAsync(httpClient, logger, "invoices", token, "Rechnung.pdf", cancellationToken);
 
     /// <summary>
     /// The API's JSON, with every member nullable so a missing field can be told apart from a

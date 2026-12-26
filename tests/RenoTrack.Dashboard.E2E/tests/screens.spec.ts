@@ -31,6 +31,7 @@ for (const screen of SCREENS) {
       '/cockpit',
       '/leads',
       `/leads/${quote.leadId}`,
+      `/leads/${quote.leadId}/notizen`,
       '/besichtigungen',
       '/angebote',
       `/angebote/${quote.angebotId}`,

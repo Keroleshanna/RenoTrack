@@ -1,0 +1,120 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rt-space-5);
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--rt-space-4);
+}
+
+.head h1 {
+  overflow-wrap: anywhere;
+}
+
+// The ruled lines and the text share one line height, so the writing sits on the paper's lines. The
+// background scrolls with the text (`local`).
+.paper {
+  --line: 32px;
+
+  padding: var(--rt-space-5) var(--rt-space-6);
+  background: #fffdf6;
+  border-left: 6px solid var(--rt-accent);
+  border-radius: var(--rt-radius-lg);
+  box-shadow: var(--rt-shadow-1);
+}
+
+.paper__bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--rt-space-2) var(--rt-space-4);
+  padding-bottom: var(--rt-space-2);
+  background: #fffdf6;
+}
+
+.paper__text {
+  display: block;
+  width: 100%;
+  min-height: calc(12 * var(--line));
+  padding: 0;
+  field-sizing: content;
+  resize: vertical;
+  background: repeating-linear-gradient(transparent 0 calc(var(--line) - 1px), #e6dfc8 calc(var(--line) - 1px) var(--line))
+    local;
+  border: 0;
+  color: var(--rt-text);
+  font: inherit;
+  font-size: 17px;
+  line-height: var(--line);
+}
+
+.paper__text::placeholder {
+  color: var(--rt-text-muted);
+  opacity: 1;
+}
+
+.paper__text:focus-visible {
+  outline: 2px solid var(--rt-brand);
+  outline-offset: 6px;
+  border-radius: 2px;
+}
+
+.status {
+  margin: 0;
+  color: var(--rt-text-muted);
+  font-size: 13px;
+}
+
+.status--stuck {
+  color: var(--rt-danger);
+  font-weight: 650;
+}
+
+.conflict {
+  margin-bottom: var(--rt-space-4);
+  padding: var(--rt-space-4);
+  background: var(--rt-warning-bg);
+  border-radius: var(--rt-radius-md);
+}
+
+.conflict p {
+  margin: 0;
+}
+
+.conflict__theirs {
+  max-height: 240px;
+  margin: var(--rt-space-3) 0;
+  padding-left: var(--rt-space-3);
+  overflow: auto;
+  border-left: 3px solid var(--rt-border-field);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.conflict__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--rt-space-3);
+}
+
+@media (max-width: 599px) {
+  .paper {
+    padding: var(--rt-space-4);
+  }
+
+  .conflict__actions .rt-button {
+    width: 100%;
+    min-height: 44px;
+  }
+}

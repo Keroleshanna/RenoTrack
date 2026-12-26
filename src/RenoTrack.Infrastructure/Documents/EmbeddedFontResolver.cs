@@ -1,5 +1,8 @@
+using System.Globalization;
 using System.Reflection;
+using System.Text;
 using PdfSharp.Fonts;
+using SkiaSharp;
 
 namespace RenoTrack.Infrastructure.Documents;
 
@@ -28,24 +31,21 @@ namespace RenoTrack.Infrastructure.Documents;
 /// typographic variety, and the Website's brand font ships as WOFF2, which PDFsharp cannot read.
 /// </para>
 /// <para>
-/// <b>Italic is mapped to the upright face deliberately.</b> Liberation Sans ships an italic, but no
-/// template here uses one; mapping it rather than embedding a third file keeps the assembly smaller
-/// and the output predictable. Should a template ever need italics, the file is added here and this
-/// paragraph is what explains why it was not already.
+/// <b>Italic is mapped to the upright face deliberately.</b> No template here uses one, so a third
+/// embedded file would only make the assembly larger.
 /// </para>
 /// <para>
-/// <b>Liberation Sans</b>, SIL Open Font License 1.1 — the same licence as the Website's Figtree,
-/// with the text committed beside the fonts in <c>Fonts/OFL.txt</c>. Metric-compatible with Arial,
-/// which is what German business correspondence is usually set in.
+/// <b>Open Sans</b>, Apache License 2.0, with the text committed beside the fonts in
+/// <c>Fonts/LICENSE.txt</c>. The Product Owner chose the look of a given trade quote, which is set in it (D154).
 /// </para>
 /// </remarks>
 public sealed class EmbeddedFontResolver : IFontResolver
 {
     /// <summary>The family name every template asks for.</summary>
-    public const string FontFamily = "Liberation Sans";
+    public const string FontFamily = "Open Sans";
 
-    internal const string RegularFaceName = "LiberationSans#Regular";
-    internal const string BoldFaceName = "LiberationSans#Bold";
+    internal const string RegularFaceName = "OpenSans#Regular";
+    internal const string BoldFaceName = "OpenSans#Bold";
 
     private const string ResourcePrefix = "RenoTrack.Infrastructure.Documents.Fonts.";
 
@@ -54,7 +54,7 @@ public sealed class EmbeddedFontResolver : IFontResolver
 
     public byte[] GetFont(string faceName)
     {
-        var file = faceName == BoldFaceName ? "LiberationSans-Bold.ttf" : "LiberationSans-Regular.ttf";
+        var file = faceName == BoldFaceName ? "OpenSans-Bold.ttf" : "OpenSans-Regular.ttf";
 
         using var stream = typeof(EmbeddedFontResolver).Assembly
             .GetManifestResourceStream(ResourcePrefix + file)
@@ -65,6 +65,37 @@ public sealed class EmbeddedFontResolver : IFontResolver
         using var buffer = new MemoryStream();
         stream.CopyTo(buffer);
         return buffer.ToArray();
+    }
+
+    private static readonly Lazy<SKFont> Glyphs = new(() =>
+    {
+        using var data = SKData.CreateCopy(Instance.GetFont(RegularFaceName));
+        return new SKFont(SKTypeface.FromData(data));
+    });
+
+    /// <summary>
+    /// The text without the characters this font cannot draw. Addresses copied out of a map application
+    /// begin with a pin symbol, and a character without a glyph prints as an empty box.
+    /// </summary>
+    public static string Printable(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+
+        var printable = new StringBuilder(text.Length);
+        foreach (var rune in text.EnumerateRunes())
+        {
+            if (Rune.IsWhiteSpace(rune))
+            {
+                printable.Append(' ');
+            }
+            else if (Rune.GetUnicodeCategory(rune) is not (UnicodeCategory.Format or UnicodeCategory.Control)
+                && Glyphs.Value.ContainsGlyph(rune.Value))
+            {
+                printable.Append(rune.ToString());
+            }
+        }
+
+        return printable.ToString().Trim();
     }
 
     /// <summary>

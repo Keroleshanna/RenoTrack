@@ -14,9 +14,9 @@ import {
 } from '@angular/core';
 
 import { InspectionPhotoDto } from '../../core/api/contracts';
-import { RenoTrackApi } from '../../core/api/renotrack-api';
 import { I18n } from '../../core/i18n/i18n';
 import { PhotoPictures } from './photo-pictures';
+import { PhotoSource } from './photo-source';
 
 /**
  * One photo at full size on the whole screen, paged with the arrows, the keyboard or a swipe. Only what
@@ -176,17 +176,16 @@ import { PhotoPictures } from './photo-pictures';
   `,
 })
 export class PhotoViewer {
-  private readonly api = inject(RenoTrackApi);
   protected readonly i18n = inject(I18n);
 
-  readonly inspectionId = input.required<number>();
+  readonly source = input.required<PhotoSource>();
   readonly photos = input.required<readonly InspectionPhotoDto[]>();
   /** Which photo is shown; null closes the viewer. */
   readonly index = model.required<number | null>();
 
   protected readonly t = this.i18n.t;
   protected readonly locale = this.i18n.locale;
-  protected readonly pictures = new PhotoPictures((id) => this.api.inspectionPhotoFile(this.inspectionId(), id));
+  protected readonly pictures = new PhotoPictures((id) => this.source().file(id));
 
   protected readonly current = computed(() => {
     const i = this.index();

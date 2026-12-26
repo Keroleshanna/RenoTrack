@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging.Abstractions;
+using RenoTrack.Application.Common.Photos;
 using RenoTrack.Application.Common;
 using RenoTrack.Application.Inspections.Commands.CompleteInspection;
 using RenoTrack.Application.Inspections.Commands.ReassignInspection;
@@ -52,8 +53,8 @@ public class DisqualifiedLeadInspectionTests
         .HandleAsync(new UpdateInspectionNotesCommand(id, "late note", InspectorId), default);
 
     private Task PhotoAsync(int id) => new UploadInspectionPhotoCommandHandler(
-            new UploadInspectionPhotoCommandValidator(), _inspections, _leads, _storage, _unitOfWork,
-            new OwnershipValidator(), NullLogger<UploadInspectionPhotoCommandHandler>.Instance)
+            new UploadInspectionPhotoCommandValidator(), _inspections, _leads,
+            new PhotoWriter(_storage, _unitOfWork, NullLogger<PhotoWriter>.Instance), new OwnershipValidator())
         .HandleAsync(new UploadInspectionPhotoCommand(id, TestPhotos.Jpeg(), null, InspectorId), default);
 
     private Task CompleteAsync(int id) => new CompleteInspectionCommandHandler(

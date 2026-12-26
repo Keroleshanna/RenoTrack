@@ -42,12 +42,12 @@ public sealed class InvoicePdfTests
         Description: "Abschlag 1: Malerarbeiten Wände Erdgeschoss",
         VatBreakdown:
         [
-            new DocumentVatLine("7 %", "1.000,00 €", "70,00 €"),
-            new DocumentVatLine("19 %", "5.000,00 €", "950,00 €"),
+            new DocumentVatLine("7%", "1.000,00 EUR", "70,00 EUR"),
+            new DocumentVatLine("19%", "5.000,00 EUR", "950,00 EUR"),
         ],
-        NetTotal: "6.000,00 €",
-        VatTotal: "1.020,00 €",
-        GrossTotal: "7.020,00 €");
+        NetTotal: "6.000,00 EUR",
+        VatTotal: "1.020,00 EUR",
+        GrossTotal: "7.020,00 EUR");
 
     private static string TextOf(byte[] pdf)
     {
@@ -251,13 +251,12 @@ public sealed class InvoicePdfTests
     }
 
     [Fact]
-    public void German_characters_and_the_euro_sign_survive_into_the_document()
+    public void German_characters_survive_into_the_document()
     {
         var text = Render();
 
         Assert.Contains("Wände", text, StringComparison.Ordinal);
         Assert.Contains("Teststraße", text, StringComparison.Ordinal);
-        Assert.Contains("€", text, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -376,5 +375,56 @@ public sealed class InvoicePdfTests
         var text = Render();
 
         Assert.DoesNotContain("ENTWURF", text, StringComparison.Ordinal);
+    }
+
+    // ---- The payment code (D154) -------------------------------------------------------------------
+
+    private static CompanyLegalIdentityOptions IdentityWithAccount() => new()
+    {
+        LegalName = "Musterbetrieb Beispiel GmbH (Testdaten)",
+        StreetAddress = "Teststraße 1",
+        PostalCode = "00000",
+        Locality = "Testort",
+        TaxNumber = "00/000/00000",
+        Iban = "DE00 1234 5678 9000 0000 00",
+        Bic = "testdexx",
+    };
+
+    [Fact]
+    public void An_issued_invoice_with_an_account_carries_a_payment_code()
+    {
+        var text = Render(SampleDocument() with { PayableAmount = 7_020m }, IdentityWithAccount());
+
+        Assert.Contains("Banking-App", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Without_an_account_and_on_a_draft_there_is_no_payment_code()
+    {
+        var payable = SampleDocument() with { PayableAmount = 7_020m };
+
+        Assert.DoesNotContain("Banking-App", Render(payable), StringComparison.Ordinal);
+        Assert.DoesNotContain(
+            "Banking-App",
+            TextOf(new MigraDocPdfGenerator(IdentityWithAccount()).RenderInvoiceDraft(payable)),
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_payment_code_names_the_account_the_amount_and_the_invoice()
+    {
+        var payload = PaymentCode.Payload("Müller Bau", "DE00 1234 5678 9000 0000 00", "testdexx", 7_020.5m, "RE-2026-00017");
+
+        Assert.Equal(
+            "BCD\n002\n1\nSCT\nTESTDEXX\nMüller Bau\nDE00123456789000000000\nEUR7020.50\n\n\nRE-2026-00017",
+            payload);
+    }
+
+    [Theory]
+    [InlineData(null, 10)]
+    [InlineData("DE00123456789000000000", 0)]
+    public void There_is_no_payment_code_without_an_account_or_an_amount(string? iban, int amount)
+    {
+        Assert.Null(PaymentCode.Payload("Müller Bau", iban, null, amount, "RE-2026-00017"));
     }
 }

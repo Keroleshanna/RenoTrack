@@ -38,7 +38,11 @@ public sealed class EmailMessageFactoryTests
             new TokenLinkOptions { LifetimeDays = 30, PublicBaseUrl = BaseUrl });
 
     private static string Body(MimeMessage message) =>
-        Normalize(Assert.IsType<TextPart>(message.Body).Text);
+        Normalize(TextOf(message).Text);
+
+    /// <summary>The message's one text part: the whole body, or the first part beside an attachment.</summary>
+    private static TextPart TextOf(MimeMessage message) =>
+        Assert.IsType<TextPart>(message.Body is Multipart multipart ? multipart[0] : message.Body);
 
     private static string Normalize(string value) => value.Replace("\r\n", "\n");
 
@@ -159,23 +163,42 @@ public sealed class EmailMessageFactoryTests
             Body(message));
     }
 
+    private static readonly byte[] AngebotPdf = "%PDF-1.7 Angebot"u8.ToArray();
+
+    /// <summary>D155: a customer who will not open a link still has the whole Angebot.</summary>
+    [Fact]
+    public void AngebotReady_carries_the_angebot_as_a_pdf()
+    {
+        var message = CreateFactory().CreateAngebotReady(
+            new AngebotReadyNotification(5, "ANG-2026-00005", "Familie Klein", "klein@example.invalid", "tok-abc123", AngebotPdf));
+
+        var attachment = Assert.IsType<MimePart>(Assert.Single(message.Attachments));
+        using var content = new MemoryStream();
+        attachment.Content!.DecodeTo(content);
+
+        Assert.Equal("application/pdf", attachment.ContentType.MimeType);
+        Assert.Equal("Angebot-ANG-2026-00005.pdf", attachment.FileName);
+        Assert.Equal(AngebotPdf, content.ToArray());
+    }
+
     [Fact]
     public void AngebotReady_matches_the_frozen_copy()
     {
         var message = CreateFactory().CreateAngebotReady(
-            new AngebotReadyNotification(5, "ANG-2026-00005", "Familie Klein", "klein@example.invalid", "tok-abc123"));
+            new AngebotReadyNotification(5, "ANG-2026-00005", "Familie Klein", "klein@example.invalid", "tok-abc123", AngebotPdf));
 
         Assert.Equal("Ihr Angebot ANG-2026-00005", message.Subject);
         Assert.Equal(
             Normalize("""
                 Guten Tag Familie Klein,
 
-                vielen Dank für Ihr Interesse. Ihr Angebot ANG-2026-00005 steht für Sie bereit.
+                vielen Dank für Ihr Interesse. Ihr Angebot ANG-2026-00005 finden Sie als PDF im Anhang.
 
-                Sie können es hier ansehen und direkt zu- oder absagen:
+                Sie können es auch hier ansehen und direkt zu- oder absagen:
                 https://www.example.invalid/angebot/tok-abc123
 
                 Der Link ist persönlich für Sie bestimmt – bitte geben Sie ihn nicht weiter.
+                Wenn Sie den Link nicht nutzen möchten, rufen Sie uns einfach an.
 
                 Mit freundlichen Grüßen
                 Beispiel Bau GmbH
@@ -238,7 +261,7 @@ public sealed class EmailMessageFactoryTests
             new TokenLinkOptions { LifetimeDays = 30, PublicBaseUrl = "https://www.example.invalid/" });
 
         var message = factory.CreateAngebotReady(
-            new AngebotReadyNotification(5, "ANG-2026-00005", "Familie Klein", "klein@example.invalid", "tok"));
+            new AngebotReadyNotification(5, "ANG-2026-00005", "Familie Klein", "klein@example.invalid", "tok", AngebotPdf));
 
         Assert.Contains("https://www.example.invalid/angebot/tok", Body(message));
         Assert.DoesNotContain("//angebot", Body(message));
@@ -256,7 +279,7 @@ public sealed class EmailMessageFactoryTests
         Assert.Contains(Sentence, Body(factory.CreateAngebotDecision(new AngebotDecisionNotification(5, "ANG", 7, "K", true))));
         Assert.Contains(Sentence, Body(factory.CreateAngebotChangesRequested(new AngebotChangesRequestedNotification(5, "ANG", "c", 3), "i@example.invalid")));
 
-        Assert.DoesNotContain(Sentence, Body(factory.CreateAngebotReady(new AngebotReadyNotification(5, "ANG", "K", "k@example.invalid", "tok"))));
+        Assert.DoesNotContain(Sentence, Body(factory.CreateAngebotReady(new AngebotReadyNotification(5, "ANG", "K", "k@example.invalid", "tok", AngebotPdf))));
         Assert.DoesNotContain(Sentence, Body(factory.CreateInvoiceReady(new InvoiceReadyNotification(9, "RE", "K", "k@example.invalid", 1m, new DateTime(2026, 8, 31), "tok", InvoicePdf: null))));
     }
 
@@ -268,7 +291,7 @@ public sealed class EmailMessageFactoryTests
 
         foreach (var body in new[]
         {
-            Body(factory.CreateAngebotReady(new AngebotReadyNotification(5, "ANG", "K", "k@example.invalid", "tok"))),
+            Body(factory.CreateAngebotReady(new AngebotReadyNotification(5, "ANG", "K", "k@example.invalid", "tok", AngebotPdf))),
             Body(factory.CreateInvoiceReady(new InvoiceReadyNotification(9, "RE", "K", "k@example.invalid", 1m, new DateTime(2026, 8, 31), "tok", InvoicePdf: null))),
         })
         {
@@ -408,12 +431,12 @@ public sealed class EmailMessageFactoryTests
         var messages = new[]
         {
             factory.CreateNewWebsiteLead(new NewWebsiteLeadNotification(7, "K", "0176", "k@example.invalid")),
-            factory.CreateAngebotReady(new AngebotReadyNotification(5, "ANG", "K", "k@example.invalid", "tok")),
+            factory.CreateAngebotReady(new AngebotReadyNotification(5, "ANG", "K", "k@example.invalid", "tok", AngebotPdf)),
         };
 
         foreach (var message in messages)
         {
-            var part = Assert.IsType<TextPart>(message.Body);
+            var part = TextOf(message);
             Assert.True(part.IsPlain);
             Assert.False(part.IsHtml);
         }

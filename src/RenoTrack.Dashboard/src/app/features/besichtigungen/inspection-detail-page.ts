@@ -20,14 +20,16 @@ import { DraftStore } from '../../core/forms/draft-store';
 import { isPast } from '../../core/format/calendar';
 import { guardUnsavedChanges } from '../../core/forms/unsaved-changes';
 import { I18n } from '../../core/i18n/i18n';
+import { PhotoGallery } from '../../shared/photos/photo-gallery';
+import { inspectionPhotos } from '../../shared/photos/photo-source';
+import { PhotoUpload } from '../../shared/photos/photo-upload';
 import { ActionRunner } from '../../shared/ui/action-runner';
 import { ContactActions } from '../../shared/ui/contact-actions';
 import { Dialog } from '../../shared/ui/dialog';
 import { Notifier } from '../../shared/ui/notifier';
 import { ErrorState, Skeleton } from '../../shared/ui/state-panels';
+import { NotebookDialog } from '../notizen/notebook-dialog';
 import { InspectionCapabilities, inspectionCapabilitiesFor } from './inspection-capabilities';
-import { PhotoGallery } from './photo-gallery';
-import { PhotoUpload } from './photo-upload';
 
 /**
  * Wireframe **C3** — the on-site screen, and the one screen in this application that is genuinely
@@ -60,7 +62,7 @@ import { PhotoUpload } from './photo-upload';
 @Component({
   selector: 'app-inspection-detail-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, ReactiveFormsModule, RouterLink, ContactActions, Dialog, ErrorState, PhotoGallery, PhotoUpload, Skeleton],
+  imports: [DatePipe, ReactiveFormsModule, RouterLink, ContactActions, Dialog, ErrorState, NotebookDialog, PhotoGallery, PhotoUpload, Skeleton],
   providers: [ActionRunner],
   templateUrl: './inspection-detail-page.html',
   styleUrl: './inspection-detail-page.scss',
@@ -80,6 +82,8 @@ export class InspectionDetailPage {
 
   protected readonly id = Number(this.route.snapshot.paramMap.get('id'));
 
+  protected readonly photos = inspectionPhotos(this.api, this.id);
+
   protected readonly inspection = signal<InspectionDetailDto | null>(null);
   protected readonly loadState = signal<'loading' | 'ready' | 'error'>('loading');
   protected readonly loadError = signal('');
@@ -90,6 +94,7 @@ export class InspectionDetailPage {
   /** Photos chosen but not sent. Once the visit is complete they could not be added any more (BR-10). */
   protected readonly unsentPhotos = computed(() => this.upload()?.pending().length ?? 0);
 
+  protected readonly notebookOpen = signal(false);
   protected readonly confirmingComplete = signal(false);
   protected readonly reassignOpen = signal(false);
 
@@ -214,6 +219,22 @@ export class InspectionDetailPage {
   private storeNotes(): Observable<unknown> {
     const notes = this.notesForm.getRawValue().notes.trim();
     return this.api.updateInspectionNotes(this.id, notes.length ? notes : null);
+  }
+
+  /** Adds the notebook's text below what is already written. It is saved like anything typed here. */
+  protected takeText(text: string): void {
+    const written = this.notesForm.getRawValue().notes.trimEnd();
+    const notes = written ? `${written}\n\n${text}` : text;
+
+    if (notes.length > INSPECTION_NOTES_MAX) {
+      this.notifier.error(this.i18n.format(this.t().notebook.textTooLong, INSPECTION_NOTES_MAX));
+      return;
+    }
+
+    this.notesForm.markAsDirty();
+    this.notesForm.setValue({ notes });
+    this.notebookOpen.set(false);
+    this.notifier.success(this.t().notebook.textTaken);
   }
 
   protected reopen(): void {

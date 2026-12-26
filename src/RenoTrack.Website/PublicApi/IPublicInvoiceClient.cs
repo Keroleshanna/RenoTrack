@@ -28,5 +28,5 @@ public interface IPublicInvoiceClient
     /// Fetches the archived PDF behind <paramref name="token"/>, read in full and checked before
     /// anything is returned. <b>Never throws for a failure the customer could cause or observe.</b>
     /// </summary>
-    Task<CustomerInvoiceDocumentResult> GetInvoiceDocumentAsync(string token, CancellationToken cancellationToken);
+    Task<CustomerDocumentResult> GetInvoiceDocumentAsync(string token, CancellationToken cancellationToken);
 }

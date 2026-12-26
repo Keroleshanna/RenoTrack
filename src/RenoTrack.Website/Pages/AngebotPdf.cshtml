@@ -1,0 +1,57 @@
+@page "/angebot/{token}/pdf"
+@model RenoTrack.Website.Pages.AngebotPdfModel
+@using RenoTrack.Website.PublicApi
+@{
+    Layout = "_CustomerLayout";
+    ViewData["Title"] = "Angebot als PDF";
+}
+@*
+    Rendered only when the PDF cannot be served (D155). A successful request
+    returns the file itself and never reaches this view. Each state is the Website's own German
+    wording, chosen from the outcome. The API's messages never reach the customer.
+*@
+
+@switch (Model.Outcome)
+{
+    case CustomerDocumentOutcome.NotFound:
+        <article class="customer-card customer-card-notice">
+            <h1 class="customer-title">Dieser Link ist nicht gültig</h1>
+            <p class="customer-lead">
+                Der Link konnte keinem Angebot zugeordnet werden. Möglicherweise wurde er beim
+                Kopieren unvollständig übernommen.
+            </p>
+            <p class="customer-hint">
+                Bitte öffnen Sie den Link noch einmal direkt aus unserer E-Mail.
+            </p>
+        </article>
+        break;
+
+    case CustomerDocumentOutcome.Expired:
+        <article class="customer-card customer-card-notice">
+            <h1 class="customer-title">Dieser Link ist abgelaufen</h1>
+            <p class="customer-lead">
+                Aus Sicherheitsgründen sind unsere Angebotslinks nur für einen begrenzten Zeitraum
+                gültig. Dieser Zeitraum ist abgelaufen.
+            </p>
+            <p class="customer-hint">
+                Bitte wenden Sie sich an uns, wenn Sie das Angebot erneut benötigen.
+            </p>
+        </article>
+        break;
+
+    default:
+        <article class="customer-card customer-card-notice">
+            <h1 class="customer-title">Das PDF ist gerade nicht abrufbar</h1>
+            <p class="customer-lead">
+                Wir können das PDF Ihres Angebots im Moment nicht laden. Das liegt an uns, nicht an
+                Ihrem Link.
+            </p>
+            <p class="customer-hint">
+                Bitte versuchen Sie es in einigen Minuten noch einmal.
+            </p>
+            <div class="customer-actions">
+                <a class="customer-button customer-button-secondary" href="@Model.AngebotUrl">Zum Angebot</a>
+            </div>
+        </article>
+        break;
+}

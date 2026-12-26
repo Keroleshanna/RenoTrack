@@ -85,6 +85,8 @@
         }
 
         <footer class="contact__actions">
+          <a class="rt-button" [routerLink]="['/leads', lead.id, 'notizen']">{{ t().notebook.open }}</a>
+
           <!--
             §1 grants contact editing Admin F / Inspector S. An Inspector only ever reaches this
             screen for their own Lead — a non-owned one is refused by the read itself — so the

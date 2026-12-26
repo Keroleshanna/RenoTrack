@@ -28,6 +28,15 @@
               {{ angebot.sentAt | date: t().formats.date : undefined : locale() }}
             }
           </p>
+          <!-- The quote is priced from what was noted on site (D157). -->
+          <button type="button" class="rt-button rt-button--small head__notebook" (click)="notebookOpen.set(true)">
+            {{ t().notebook.view }}
+          </button>
+          <app-notebook-dialog
+            [open]="notebookOpen()"
+            [leadId]="angebot.leadId"
+            (closed)="notebookOpen.set(false)"
+          />
           <!-- "Angebot überarbeiten": the chain between a replaced quote and its revision. -->
           @if (angebot.revisesAngebotId && angebot.revisesAngebotNumber) {
             <p class="rt-caption head__revision">

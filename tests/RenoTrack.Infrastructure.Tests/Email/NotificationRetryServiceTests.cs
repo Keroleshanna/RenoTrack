@@ -2,9 +2,13 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using MimeKit;
+using RenoTrack.Application.Common;
+using RenoTrack.Application.Common.Documents;
 using RenoTrack.Application.Common.Exceptions;
+using RenoTrack.Application.Common.Interfaces;
 using RenoTrack.Domain.Entities;
 using RenoTrack.Domain.Enums;
+using RenoTrack.Domain.ValueObjects;
 using RenoTrack.Infrastructure.Email;
 using RenoTrack.Infrastructure.FileStorage;
 using RenoTrack.Infrastructure.Identity;
@@ -43,6 +47,21 @@ public sealed class NotificationRetryServiceTests(RenoTrackDbContextFixture fixt
         {
             Directory.Delete(_storageRoot, recursive: true);
         }
+    }
+
+    /// <summary>
+    /// Renders an Angebot as its line descriptions, so a test can see what the executor loaded, and
+    /// refuses an invoice, which a retry must never render.
+    /// </summary>
+    private sealed class LineListPdfGenerator : IPdfGenerator
+    {
+        public byte[] RenderAngebot(AngebotDocument document) =>
+            System.Text.Encoding.UTF8.GetBytes(
+                "%PDF-" + string.Join('|', document.Sections.SelectMany(s => s.Lines).Select(line => line.Description)));
+
+        public byte[] RenderInvoice(InvoiceDocument document) => throw new NotSupportedException();
+
+        public byte[] RenderInvoiceDraft(InvoiceDocument document) => throw new NotSupportedException();
     }
 
     private static int NextEntityId() => Random.Shared.Next(100_000, 999_999);
@@ -477,8 +496,8 @@ public sealed class NotificationRetryServiceTests(RenoTrackDbContextFixture fixt
 
     /// <summary>
     /// A retry re-sends what was issued: the attachment is the archived file read back byte for byte.
-    /// The executor has no PDF generator at all, so it could not render a second document even by
-    /// mistake.
+    /// The executor can render an Angebot and nothing else, so it could not render a second invoice even
+    /// by mistake.
     /// </summary>
     [Fact]
     public async Task An_invoice_retry_attaches_the_archived_document_byte_for_byte()
@@ -500,6 +519,40 @@ public sealed class NotificationRetryServiceTests(RenoTrackDbContextFixture fixt
         using var decoded = new MemoryStream();
         attachment.Content!.DecodeTo(decoded);
         Assert.Equal(ArchivedPdf, decoded.ToArray());
+    }
+
+    /// <summary>
+    /// The Angebot is rendered again for a retry (D155), with its lines: a retry that loaded only the
+    /// Angebot's own row would send the customer an offer with nothing in it.
+    /// </summary>
+    [Fact]
+    public async Task An_angebot_retry_attaches_the_angebot_with_its_lines()
+    {
+        await using var server = new InProcessSmtpServer();
+        var angebot = await SeedAngebotAsync();
+        await using (var seeding = fixture.CreateContext())
+        {
+            var stored = await seeding.Angebote.SingleAsync(a => a.Id == angebot.Id);
+            var section = stored.AddSection("Badezimmer", 1);
+            stored.AddItemToSection(
+                section, "Fliesenarbeiten", 2m, ItemUnit.Piece(), Money.FromExact(100m), VatRate.Standard);
+            await seeding.SaveChangesAsync();
+        }
+
+        await SeedTokenLinkAsync(TokenLinkEntityType.Angebot, angebot.Id);
+        var delivery = await SeedDeliveryAsync(NotificationType.AngebotReady, nameof(Angebot), angebot.Id);
+
+        await using var context = fixture.CreateContext();
+        var result = await CreateService(context, EnabledOptions(server.Port)).RetryAsync(delivery.Id, CancellationToken.None);
+
+        Assert.Equal(NotificationDeliveryStatus.Sent, result.Status);
+        var sent = MimeMessage.Load(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(Assert.Single(server.Messages))));
+        var attachment = Assert.IsType<MimePart>(Assert.Single(sent.Attachments));
+        Assert.StartsWith($"Angebot-{angebot.AngebotNumber}", attachment.ContentDisposition!.FileName, StringComparison.Ordinal);
+
+        using var decoded = new MemoryStream();
+        attachment.Content!.DecodeTo(decoded);
+        Assert.Equal("%PDF-Fliesenarbeiten", System.Text.Encoding.UTF8.GetString(decoded.ToArray()));
     }
 
     /// <summary>
@@ -676,7 +729,9 @@ public sealed class NotificationRetryServiceTests(RenoTrackDbContextFixture fixt
                     new InspectorEmailLookup(context),
                     context,
                     (logging ?? loggerFactory).CreateLogger<SmtpEmailSender>()),
-                Storage));
+                Storage,
+                new AngebotPdfRenderer(
+                    new LineListPdfGenerator(), InvoiceCalendar.ForEuropeBerlin(), TimeProvider.System)));
         }
 
         return new NotificationRetryService(context, options, services.BuildServiceProvider());

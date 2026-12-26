@@ -15,8 +15,8 @@ namespace RenoTrack.Website.Tests;
 /// </para>
 /// <para>
 /// <b>So the rule is narrowed, not dropped, and this type is what enforces the narrower version.</b>
-/// The token may appear only inside the <c>href</c> of a same-origin link within the customer's own
-/// flow. It must never appear in visible text, in an <c>input</c> of any kind, in a query string, or
+/// The token may appear only inside the <c>href</c> of a same-origin link, or the <c>action</c> of a
+/// form (D156), within the customer's own flow. It must never appear in visible text, in an <c>input</c> of any kind, in a query string, or
 /// in anything sent to a third party. That is safe for reasons that do not hold for the excluded
 /// places: the browser is already on a URL containing the token, so a link to a sibling route tells
 /// it nothing new; <c>Referrer-Policy: no-referrer</c> means clicking one hands the URL to nobody;
@@ -30,6 +30,8 @@ namespace RenoTrack.Website.Tests;
 /// </remarks>
 internal static partial class TokenExposure
 {
+    private static readonly string[] Locations = ["href", "action"];
+
     /// <summary>The Angebot flow's own routes (Phase 11).</summary>
     internal const string AngebotRoutes = "/angebot/";
 
@@ -70,7 +72,7 @@ internal static partial class TokenExposure
         Assert.DoesNotContain($"?token={token}", html, StringComparison.Ordinal);
         Assert.DoesNotContain($"&token={token}", html, StringComparison.Ordinal);
 
-        // Whatever is left must be an href to this site's own Angebot routes.
+        // Whatever is left must be an address this flow's own routes.
         foreach (Match occurrence in Attributes().Matches(html))
         {
             if (!occurrence.Value.Contains(token, StringComparison.Ordinal))
@@ -78,7 +80,8 @@ internal static partial class TokenExposure
                 continue;
             }
 
-            Assert.Equal("href", occurrence.Groups[1].Value.ToLowerInvariant());
+            // href, or the action of the one form that posts to the flow's own route (D156).
+            Assert.Contains(occurrence.Groups[1].Value.ToLowerInvariant(), Locations);
             Assert.StartsWith(allowedRoutePrefix, occurrence.Groups[2].Value, StringComparison.Ordinal);
         }
     }

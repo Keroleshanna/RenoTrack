@@ -40,7 +40,6 @@
 ### Customer pages
 
 - **At 200 % text size on a 375 px screen the total scrolls sideways.** `.customer-summary-total` cannot wrap.
-- **In dark mode the primary button is hard to read** (2.29:1). `.customer-button-primary` is white on `#7fb0e0`.
 - **A customer who answers twice reads a technical message** in the API's response. The Website replaces it with its own text; only a direct API caller sees it.
 
 ### Operation
@@ -56,7 +55,7 @@
 - **The public marketing website** (Phase 13): `PHASE13_PROGRESS.md`. The customer pages do not need it.
 - **Connecting the company's existing website:** `LEAD_INTAKE_INTEGRATION.md`. The code is ready; the website's side is not built.
 - **Working offline.** A form survives a lost connection and can be sent again; nothing is sent later by itself.
-- **An archived PDF of every Angebot as it was sent.** Only invoices are archived (D113).
+- **An archived PDF of every Angebot as it was sent.** Only invoices are archived (D113). The customer has the one from the email, and a sent Angebot cannot change (D155).
 
 ## 4. Rules for tests worth remembering
 

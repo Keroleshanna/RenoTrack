@@ -47,6 +47,14 @@ export const routes: Routes = [
     loadComponent: () => import('./features/leads/lead-detail-page').then((m) => m.LeadDetailPage),
   },
   {
+    // The notebook of one customer (D157), for both roles: written on site, read at the desk.
+    path: 'leads/:id/notizen',
+    title: 'notebook',
+    canActivate: [authGuard],
+    canDeactivate: [unsavedChangesGuard],
+    loadComponent: () => import('./features/notizen/notebook-page').then((m) => m.NotebookPage),
+  },
+  {
     path: 'besichtigungen',
     title: 'inspections',
     canActivate: [authGuard],

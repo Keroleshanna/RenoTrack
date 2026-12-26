@@ -1,4 +1,3 @@
-using System.Globalization;
 using RenoTrack.Domain.Entities;
 using RenoTrack.Domain.Enums;
 
@@ -26,8 +25,6 @@ namespace RenoTrack.Application.Common.Documents;
 /// </remarks>
 public static class AngebotDocumentFactory
 {
-    private static readonly CultureInfo German = CultureInfo.GetCultureInfo("de-DE");
-
     /// <summary>The statuses in which the company has not yet approved the offer.</summary>
     private static readonly AngebotStatus[] DraftStatuses =
     [
@@ -46,11 +43,12 @@ public static class AngebotDocumentFactory
             .Select(section => new DocumentSection(
                 section.Title,
                 section.Items
+                    .OrderBy(item => item.Id)
                     .Select((item, index) => new DocumentLine(
                         $"{section.SortOrder}.{index + 1}",
                         item.Description,
                         string.IsNullOrWhiteSpace(item.Specification) ? null : item.Specification,
-                        $"{item.Quantity.ToString("0.###", German)} {UnitLabel(item.Unit.Code)}",
+                        DocumentFormatting.Quantity(item.Quantity, item.Unit.Code),
                         DocumentFormatting.Money(item.UnitPrice.Amount),
                         DocumentFormatting.VatRate(item.VatRate),
                         DocumentFormatting.Money(item.LineTotal.Amount)))
@@ -74,7 +72,4 @@ public static class AngebotDocumentFactory
             IsDraft: DraftStatuses.Contains(angebot.Status),
             ReplacesAngebotNumber: angebot.RevisesAngebotNumber);
     }
-
-    /// <summary>The stored unit code as a reader expects it on paper: <c>m2</c> prints as <c>m²</c>.</summary>
-    private static string UnitLabel(string code) => code == "m2" ? "m²" : code;
 }

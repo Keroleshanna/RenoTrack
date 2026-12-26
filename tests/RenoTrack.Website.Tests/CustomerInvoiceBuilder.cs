@@ -27,7 +27,7 @@ internal static class CustomerInvoiceBuilder
     /// <summary>A minimal byte sequence that starts like a real PDF and ends like one.</summary>
     public static byte[] PdfBytes { get; } = "%PDF-1.7\n%âãÏÓ\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n"u8.ToArray();
 
-    public static CustomerInvoiceDocument Document() => new($"Rechnung-{Number}.pdf", PdfBytes);
+    public static CustomerDocument Document() => new($"Rechnung-{Number}.pdf", PdfBytes);
 
     public static string Json(
         string status = "Open",

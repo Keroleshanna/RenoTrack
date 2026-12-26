@@ -1,6 +1,7 @@
 using FluentValidation;
 using RenoTrack.Application.Angebote.Dtos;
 using RenoTrack.Application.Common;
+using RenoTrack.Application.Common.Documents;
 using RenoTrack.Application.Common.Exceptions;
 using RenoTrack.Application.Common.Interfaces;
 using RenoTrack.Application.Common.Notifications;
@@ -38,6 +39,7 @@ public sealed class SendAngebotCommandHandler(
     ITokenLinkService tokenLinkService,
     IUnitOfWork unitOfWork,
     IAuditService auditService,
+    AngebotPdfRenderer pdfRenderer,
     IEmailSender emailSender) : ICommandHandler<SendAngebotCommand, AngebotDto>
 {
     public async Task<AngebotDto> HandleAsync(SendAngebotCommand command, CancellationToken cancellationToken)
@@ -70,6 +72,10 @@ public sealed class SendAngebotCommandHandler(
         var tokenLink = TokenLink.Create(TokenLinkEntityType.Angebot, angebot.Id, generated.Token, generated.ExpiresAt);
         await tokenLinkRepository.AddAsync(tokenLink, cancellationToken);
 
+        // Before the commit (D155): a PDF that cannot be rendered, because the company's details are
+        // missing, stops here with nothing changed and nothing sent.
+        var pdf = pdfRenderer.Render(angebot, lead);
+
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         // Logged against Lead, not Angebot: this command's business-meaningful transition is the
@@ -87,7 +93,7 @@ public sealed class SendAngebotCommandHandler(
         // After the commit, never before (CLAUDE.md §11) — this email hands the customer a working
         // credential, so it must never describe a state that failed to persist.
         await emailSender.SendAngebotReadyNotificationAsync(
-            new AngebotReadyNotification(angebot.Id, angebot.AngebotNumber, lead.Name, lead.Email!, generated.Token),
+            new AngebotReadyNotification(angebot.Id, angebot.AngebotNumber, lead.Name, lead.Email!, generated.Token, pdf.Content),
             cancellationToken);
 
         return angebot.ToDto();

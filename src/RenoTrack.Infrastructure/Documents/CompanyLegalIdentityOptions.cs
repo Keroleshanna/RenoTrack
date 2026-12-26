@@ -67,6 +67,12 @@ public sealed class CompanyLegalIdentityOptions
     /// <summary>The person named as "Ihr Ansprechpartner" and under "Mit freundlichen Grüßen".</summary>
     public string? ContactPerson { get; init; }
 
+    /// <summary>The owner of a sole proprietorship, for the footer. A company with a legal form of its own leaves it out.</summary>
+    public string? Owner { get; init; }
+
+    /// <summary>The name the bank account is held under, when it is not the company's legal name.</summary>
+    public string? AccountHolder { get; init; }
+
     /// <summary>The bank's name for the footer's payment column.</summary>
     public string? BankName { get; init; }
 
@@ -115,7 +121,7 @@ public sealed class CompanyLegalIdentityOptions
     {
         if (!IsComplete)
         {
-            yield return $"No invoice can be sent and no PDF can be made until '{string.Join("', '", MissingKeys())}' is configured.";
+            yield return $"No Angebot and no invoice can be sent until '{string.Join("', '", MissingKeys())}' is configured.";
         }
 
         if (string.IsNullOrWhiteSpace(Iban))
@@ -146,6 +152,8 @@ public sealed class CompanyLegalIdentityOptions
         EnsureWellFormed(Email, nameof(Email));
         EnsureWellFormed(Website, nameof(Website));
         EnsureWellFormed(ContactPerson, nameof(ContactPerson));
+        EnsureWellFormed(Owner, nameof(Owner));
+        EnsureWellFormed(AccountHolder, nameof(AccountHolder));
         EnsureWellFormed(BankName, nameof(BankName));
         EnsureWellFormed(Iban, nameof(Iban));
         EnsureWellFormed(Bic, nameof(Bic));

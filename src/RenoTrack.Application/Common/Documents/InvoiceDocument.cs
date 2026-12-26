@@ -34,6 +34,7 @@ namespace RenoTrack.Application.Common.Documents;
 /// <param name="NetTotal">Formatted net total.</param>
 /// <param name="VatTotal">Formatted VAT total.</param>
 /// <param name="GrossTotal">Formatted gross total.</param>
+/// <param name="PayableAmount">The gross total as a number, for the payment code only (D154).</param>
 public sealed record InvoiceDocument(
     string InvoiceNumber,
     DateOnly IssuedOn,
@@ -46,4 +47,5 @@ public sealed record InvoiceDocument(
     string NetTotal,
     string VatTotal,
     string GrossTotal,
-    string? CustomerNumber = null);
+    string? CustomerNumber = null,
+    decimal PayableAmount = 0);

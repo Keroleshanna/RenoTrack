@@ -67,7 +67,7 @@ public sealed class LoggingNoOpEmailSenderTests
         var logger = new CapturingLogger();
         var sender = new LoggingNoOpEmailSender(logger);
         const string token = "V3ry-Secret_TokenValue";
-        var notification = new AngebotReadyNotification(5, "ANG-2026-00005", "Jane Doe", "jane@example.com", token);
+        var notification = new AngebotReadyNotification(5, "ANG-2026-00005", "Jane Doe", "jane@example.com", token, "%PDF-"u8.ToArray());
 
         await sender.SendAngebotReadyNotificationAsync(notification, CancellationToken.None);
 

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using MimeKit;
+using RenoTrack.Application.Common.Documents;
 using RenoTrack.Application.Common.Interfaces;
 using RenoTrack.Application.Common.Notifications;
 using RenoTrack.Domain.Entities;
@@ -37,7 +38,8 @@ public sealed class NotificationRetryExecutor(
     EmailMessageFactory messageFactory,
     InspectorEmailLookup inspectorEmailLookup,
     SmtpEmailSender emailSender,
-    IFileStorage fileStorage)
+    IFileStorage fileStorage,
+    AngebotPdfRenderer angebotPdfRenderer)
 {
     /// <summary>
     /// Decides whether this notification may be re-sent at all. Returns <see langword="null"/> when it
@@ -330,7 +332,7 @@ public sealed class NotificationRetryExecutor(
 
         // Only ever queued by a send that checked the address; an address removed since is a vanished recipient.
         var email = string.IsNullOrWhiteSpace(lead.Email) ? throw Vanished($"The email address of Lead {lead.Id}") : lead.Email;
-        return new AngebotReadyNotification(angebot.Id, angebot.AngebotNumber, lead.Name, email, link.Token);
+        return new AngebotReadyNotification(angebot.Id, angebot.AngebotNumber, lead.Name, email, link.Token, angebotPdfRenderer.Render(angebot, lead).Content);
     }
 
     private async Task<InvoiceReadyNotification> BuildInvoiceReadyAsync(int invoiceId, CancellationToken cancellationToken)
@@ -368,7 +370,7 @@ public sealed class NotificationRetryExecutor(
 
     /// <summary>
     /// The attachment for a retried invoice email: the document archived when it was sent, read back
-    /// byte for byte (Phase 14 Slice 3a, D113, BR-15). <b>This class has no PDF generator</b> — a retry
+    /// byte for byte (Phase 14 Slice 3a, D113, BR-15). <b>This class cannot render an invoice</b> (<see cref="AngebotPdfRenderer"/> renders Angebote only) — a retry
     /// re-sends what was issued and can never render a second, different document.
     /// </summary>
     /// <remarks>
@@ -429,7 +431,10 @@ public sealed class NotificationRetryExecutor(
         dbContext.Leads.AsNoTracking().FirstOrDefaultAsync(l => l.Id == leadId, cancellationToken);
 
     private Task<Angebot?> FindAngebotAsync(int angebotId, CancellationToken cancellationToken) =>
-        dbContext.Angebote.AsNoTracking().FirstOrDefaultAsync(a => a.Id == angebotId, cancellationToken);
+        dbContext.Angebote.AsNoTracking()
+            .Include(a => a.Sections)
+            .ThenInclude(s => s.Items)
+            .FirstOrDefaultAsync(a => a.Id == angebotId, cancellationToken);
 
     private Task<bool> LeadExistsAsync(int leadId, CancellationToken cancellationToken) =>
         dbContext.Leads.AsNoTracking().AnyAsync(l => l.Id == leadId, cancellationToken);

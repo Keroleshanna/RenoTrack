@@ -433,4 +433,31 @@ public sealed class PublicAngebotClientTests
 
         Assert.Contains("null", body ?? string.Empty, StringComparison.Ordinal);
     }
+
+    // ---- The PDF (D155). Every check on the file itself is pinned in PublicInvoiceClientTests; both
+    // downloads go through the one PublicDocumentReader. ----
+
+    [Fact]
+    public async Task The_download_requests_the_public_document_route_with_the_token_escaped()
+    {
+        var handler = StubHttpMessageHandler.Responding(HttpStatusCode.NotFound, string.Empty);
+
+        var result = await ClientFor(handler).GetAngebotDocumentAsync("a/b?c", CancellationToken.None);
+
+        Assert.Equal(CustomerDocumentOutcome.NotFound, result.Outcome);
+        Assert.Equal(
+            "/api/v1/public/angebote/a%2Fb%3Fc/document",
+            Assert.Single(handler.Requests).RequestUri!.AbsolutePath);
+    }
+
+    [Fact]
+    public async Task A_200_that_is_not_a_pdf_is_never_passed_on()
+    {
+        var handler = StubHttpMessageHandler.Responding(HttpStatusCode.OK, "<html>");
+
+        var result = await ClientFor(handler).GetAngebotDocumentAsync(Token, CancellationToken.None);
+
+        Assert.Equal(CustomerDocumentOutcome.Unavailable, result.Outcome);
+        Assert.Null(result.Document);
+    }
 }

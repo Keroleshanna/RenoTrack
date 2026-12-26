@@ -73,7 +73,7 @@ public sealed class SmtpEmailSenderTests(RenoTrackDbContextFixture fixture)
     }
 
     private static readonly AngebotReadyNotification AngebotReady =
-        new(5, "ANG-2026-00005", "Familie Klein", "klein@example.invalid", "tok-abc123");
+        new(5, "ANG-2026-00005", "Familie Klein", "klein@example.invalid", "tok-abc123", "%PDF-"u8.ToArray());
 
     [Fact]
     public async Task A_notification_is_delivered_over_a_real_socket()
@@ -210,7 +210,7 @@ public sealed class SmtpEmailSenderTests(RenoTrackDbContextFixture fixture)
         var sender = CreateSender(Options(server.Port), logProvider);
 
         await sender.SendAngebotReadyNotificationAsync(
-            new AngebotReadyNotification(5, "ANG-2026-00005", "Familie Klein", "not a valid address @@", "tok-abc123"),
+            new AngebotReadyNotification(5, "ANG-2026-00005", "Familie Klein", "not a valid address @@", "tok-abc123", "%PDF-"u8.ToArray()),
             CancellationToken.None);
 
         Assert.Empty(server.Messages);
@@ -558,7 +558,7 @@ public sealed class SmtpEmailSenderTests(RenoTrackDbContextFixture fixture)
     private static int NextEntityId() => Random.Shared.Next(100_000, 999_999);
 
     private static AngebotReadyNotification AngebotReadyFor(int angebotId) =>
-        new(angebotId, "ANG-2026-00005", "Familie Klein", "klein@example.invalid", "tok-abc123");
+        new(angebotId, "ANG-2026-00005", "Familie Klein", "klein@example.invalid", "tok-abc123", "%PDF-"u8.ToArray());
 
     private async Task<NotificationDelivery> LoadAsync(int entityId)
     {

@@ -12,6 +12,7 @@ import { I18n } from '../../core/i18n/i18n';
 import { ActionRunner } from '../../shared/ui/action-runner';
 import { Notifier } from '../../shared/ui/notifier';
 import { ErrorState, Skeleton } from '../../shared/ui/state-panels';
+import { NotebookDialog } from '../notizen/notebook-dialog';
 import { StatusChip } from '../../shared/ui/status-chip';
 import { AngebotActions, LeadContact } from './angebot-actions';
 import { AngebotCapabilities, capabilitiesFor } from './angebot-capabilities';
@@ -62,6 +63,7 @@ import { AngebotPositions } from './angebot-positions';
     ErrorState,
     Skeleton,
     StatusChip,
+    NotebookDialog,
   ],
   providers: [ActionRunner],
   templateUrl: './angebot-detail-page.html',
@@ -81,6 +83,7 @@ export class AngebotDetailPage {
   protected readonly id = Number(this.route.snapshot.paramMap.get('id'));
 
   protected readonly detail = signal<AngebotDetailDto | null>(null);
+  protected readonly notebookOpen = signal(false);
   protected readonly comments = signal<readonly AngebotReviewCommentDto[]>([]);
   protected readonly leadName = signal<string | null>(null);
 

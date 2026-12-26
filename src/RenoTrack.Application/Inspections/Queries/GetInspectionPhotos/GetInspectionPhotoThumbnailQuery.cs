@@ -1,8 +1,7 @@
 using FluentValidation;
-using Microsoft.Extensions.Logging;
 using RenoTrack.Application.Common;
 using RenoTrack.Application.Common.Exceptions;
-using RenoTrack.Application.Common.Interfaces;
+using RenoTrack.Application.Common.Photos;
 using RenoTrack.Domain.Entities;
 
 namespace RenoTrack.Application.Inspections.Queries.GetInspectionPhotos;
@@ -34,12 +33,10 @@ public sealed class GetInspectionPhotoThumbnailQueryValidator : AbstractValidato
 public sealed class GetInspectionPhotoThumbnailQueryHandler(
     IValidator<GetInspectionPhotoThumbnailQuery> validator,
     IInspectionQueries inspectionQueries,
-    IFileStorage fileStorage,
-    IPhotoThumbnailer thumbnailer,
-    ILogger<GetInspectionPhotoThumbnailQueryHandler> logger)
-    : IQueryHandler<GetInspectionPhotoThumbnailQuery, InspectionPhotoFile>
+    StoredPhotoReader photos)
+    : IQueryHandler<GetInspectionPhotoThumbnailQuery, PhotoFile>
 {
-    public async Task<InspectionPhotoFile> HandleAsync(
+    public async Task<PhotoFile> HandleAsync(
         GetInspectionPhotoThumbnailQuery query,
         CancellationToken cancellationToken)
     {
@@ -52,55 +49,6 @@ public sealed class GetInspectionPhotoThumbnailQueryHandler(
                 cancellationToken)
             ?? throw new NotFoundException(nameof(InspectionPhoto), query.PhotoId);
 
-        var thumbnailUrl = $"thumbnails/{Path.ChangeExtension(fileUrl, ".jpg")}";
-
-        try
-        {
-            return new InspectionPhotoFile(
-                await fileStorage.OpenReadAsync(thumbnailUrl, cancellationToken), "image/jpeg");
-        }
-        catch (IOException)
-        {
-            // Not made yet, or being written by another request at this moment.
-        }
-
-        byte[]? thumbnail;
-        await using (var original = await OpenOriginalAsync(fileUrl, query.PhotoId, cancellationToken))
-        {
-            thumbnail = await thumbnailer.CreateAsync(original, cancellationToken);
-        }
-
-        if (thumbnail is null)
-        {
-            return new InspectionPhotoFile(
-                await OpenOriginalAsync(fileUrl, query.PhotoId, cancellationToken),
-                PhotoContentType.Of(fileUrl));
-        }
-
-        try
-        {
-            await fileStorage.SaveAsync(new MemoryStream(thumbnail), thumbnailUrl, cancellationToken);
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            // Two people opening the same gallery at once both make it, and the second finds it there. A
-            // full disk ends here too, and must not hide the photo.
-            logger.LogInformation(
-                "The thumbnail of photo {PhotoId} was not stored ({Reason}).", query.PhotoId, exception.GetType().Name);
-        }
-
-        return new InspectionPhotoFile(new MemoryStream(thumbnail), "image/jpeg");
-    }
-
-    private async Task<Stream> OpenOriginalAsync(string fileUrl, int photoId, CancellationToken cancellationToken)
-    {
-        try
-        {
-            return await fileStorage.OpenReadAsync(fileUrl, cancellationToken);
-        }
-        catch (FileNotFoundException)
-        {
-            throw new NotFoundException(nameof(InspectionPhoto), photoId);
-        }
+        return await photos.OpenThumbnailAsync(fileUrl, nameof(InspectionPhoto), query.PhotoId, cancellationToken);
     }
 }

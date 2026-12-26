@@ -51,6 +51,22 @@ erDiagram
         datetime SubmittedAt
     }
 
+    LEADNOTEBOOK {
+        int Id PK
+        int LeadId FK UK
+        string Text
+        int Version "text writes only; concurrency token (D157)"
+        datetime UpdatedAt
+    }
+
+    NOTEBOOKPHOTO {
+        int Id PK
+        int LeadNotebookId FK
+        string FileUrl
+        string Caption "nullable"
+        datetime UploadedAt
+    }
+
     INSPECTION {
         int Id PK
         int LeadId FK
@@ -214,6 +230,8 @@ erDiagram
     USER ||--o{ LEAD : "assigned as Inspector"
     LEAD ||--o{ CONTACTMESSAGE : "originated from"
     LEAD ||--o| INSPECTION : has
+    LEAD ||--o| LEADNOTEBOOK : has
+    LEADNOTEBOOK ||--o{ NOTEBOOKPHOTO : contains
     USER ||--o{ INSPECTION : conducts
     INSPECTION ||--o{ INSPECTIONPHOTO : contains
     LEAD ||--o{ ANGEBOT : receives
@@ -250,6 +268,8 @@ erDiagram
 | ContactMessages | Id | LeadId → Leads | — | Raw form submissions kept even if the Lead is later edited |
 | Inspections | Id | LeadId → Leads, InspectorId → AspNetUsers (required) | — | One Lead usually has one Inspection (SRS notes this could be relaxed later). `InspectorId` FK added in the Identity slice (D44 resolved). **`ScheduledAt` is an optimistic-concurrency token (D121, migration #19, deliberately empty `Up`/`Down`):** a non-`rowversion` token is `WHERE`-clause behaviour and changes no schema, but it is recorded in the model snapshot. |
 | InspectionPhotos | Id | InspectionId → Inspections | — | FileUrl points into the storage abstraction (Architecture §9), not a raw disk path exposed to clients |
+| LeadNotebooks | Id | LeadId → Leads | LeadId | FR-3.6, **D157**, migration `AddLeadNotebooks`. One per Lead, created by the first write. `Text` `nvarchar(max)`, limited to 10,000 characters by the Domain. `Version` counts text writes only and is an optimistic-concurrency token. The same migration widened `Inspections.Notes` to `nvarchar(max)` |
+| NotebookPhotos | Id | LeadNotebookId → LeadNotebooks (Cascade — aggregate composition) | — | Working material, so a row can be deleted. A photo taken over into an Inspection is a copy with its own file |
 | Angebote | Id | LeadId → Leads, InspectionId → Inspections (nullable), CreatedByInspectorId → AspNetUsers (required), ReviewedByAdminId → AspNetUsers (nullable) | AngebotNumber | NetTotal/GrossTotal are cached/denormalized for fast list-page rendering; recalculated from AngebotItems on every edit (BR-6, Architecture §6.1). **No `DecisionResult` column** — removed from the Domain entirely as a presentation-mapping concern, not a stored fact (`ARCHITECTURE_DECISIONS.md` D16); derivable from `Status` (`CustomerApproved`/`CustomerRejected`) wherever it's needed. `CreatedByInspectorId`/`ReviewedByAdminId` FKs added in the Identity slice (Phase 3, Slice 15, D44 resolved). **`DecisionReason` (`nvarchar(1000)`, nullable) added in Phase 11 Slice 5, migration #12 (D98)** — the optional FR-6.3 reason a customer may give when rejecting. Written only by `RecordCustomerRejection`, never by an approval; immutable once recorded; **no backfill and no sentinel** — `NULL` means "not given", which is true of every historical rejection. Deliberately not in `AuditLog` (best-effort by D50) and deliberately not an `AngebotReviewComment` (that type's `AdminUserId` is a required FK to `AspNetUsers`, so a customer's words cannot be written there honestly). **`Version` (`int NOT NULL DEFAULT 0`) added by migration #16 `AddAngebotVersion` (D115)** — the Angebot's optimistic-concurrency token (non-`rowversion`, client-side `WHERE`). Every public mutator of the aggregate increments it, so every write to an Angebot — including a line edit that moves no money and therefore writes no total — carries `WHERE Version = @original`, and a writer that read an older state is refused (409) with its whole batch, child rows included, rolled back. This is what keeps `NetTotal`/`GrossTotal` equal to the lines once two people can edit one Angebot. Existing rows start at 0; the value is opaque, carries no business meaning, and is the `expectedVersion` the Dashboard sends back. **`Lead` deliberately still has no token** — no new path transitions a Lead. |
 | AngebotReviewComments | Id | AngebotId → Angebote, AdminUserId → AspNetUsers (required) | — | Append-only log of the review loop (SRS FR-5.4). `AdminUserId` FK added in the Identity slice (D44 resolved). |
 | AngebotSections | Id | AngebotId → Angebote | — | **No `Subtotal` column** — it's a pure computed property in the Domain (`AngebotSection.Subtotal`, a `=>` expression with no backing field), never persisted. Recomputed from live child data on every access instead. |

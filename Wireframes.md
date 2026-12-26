@@ -74,8 +74,8 @@ Legend: `[ Button ]` = action button, `( )` = input field, `[v]` = dropdown, `�
 │    zzgl. 19% MwSt                     € xxx.xx               │
 │    Gesamtsumme                        € xx,xxx.xx  (bold)   │
 ├───────────────────────────────────────────────────────────┤
-│           [ ✅ Angebot annehmen ]   [ ❌ Ablehnen ]           │
-│           (Reject opens optional reason field)               │
+│  [ Angebot verbindlich annehmen ] [ Ablehnen ] [ PDF laden ]  │
+│  (Accepting is one click, D156. Reject asks for a reason)    │
 └───────────────────────────────────────────────────────────┘
 ```
 

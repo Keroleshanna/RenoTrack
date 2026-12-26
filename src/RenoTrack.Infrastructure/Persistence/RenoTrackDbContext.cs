@@ -23,6 +23,7 @@ public sealed class RenoTrackDbContext(DbContextOptions<RenoTrackDbContext> opti
 {
     public DbSet<Lead> Leads => Set<Lead>();
     public DbSet<Inspection> Inspections => Set<Inspection>();
+    public DbSet<LeadNotebook> LeadNotebooks => Set<LeadNotebook>();
     public DbSet<Angebot> Angebote => Set<Angebot>();
     public DbSet<CatalogItem> CatalogItems => Set<CatalogItem>();
     public DbSet<AngebotReviewComment> AngebotReviewComments => Set<AngebotReviewComment>();

@@ -133,6 +133,9 @@ public sealed class ContentPackFactory : WebApplicationFactory<Program>
         public Task<CustomerAngebotResult> GetAngebotAsync(string token, CancellationToken cancellationToken) =>
             Task.FromResult(owner.Result);
 
+        public Task<CustomerDocumentResult> GetAngebotDocumentAsync(string token, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
         public Task<CustomerDecisionOutcome> RecordDecisionAsync(
             string token,
             CustomerDecisionChoice choice,
@@ -146,7 +149,7 @@ public sealed class ContentPackFactory : WebApplicationFactory<Program>
         public Task<CustomerInvoiceResult> GetInvoiceAsync(string token, CancellationToken cancellationToken) =>
             Task.FromResult(CustomerInvoiceResult.Available(CustomerInvoiceBuilder.Open()));
 
-        public Task<CustomerInvoiceDocumentResult> GetInvoiceDocumentAsync(string token, CancellationToken cancellationToken) =>
-            Task.FromResult(CustomerInvoiceDocumentResult.Available(CustomerInvoiceBuilder.Document()));
+        public Task<CustomerDocumentResult> GetInvoiceDocumentAsync(string token, CancellationToken cancellationToken) =>
+            Task.FromResult(CustomerDocumentResult.Available(CustomerInvoiceBuilder.Document()));
     }
 }

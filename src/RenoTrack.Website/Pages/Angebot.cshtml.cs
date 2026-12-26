@@ -35,8 +35,8 @@ public sealed class AngebotModel(IPublicAngebotClient client) : PageModel
     public CustomerAngebot? Angebot { get; private set; }
 
     /// <summary>
-    /// Where the "Angebot annehmen" / "Angebot ablehnen" buttons lead: the confirmation step, whose
-    /// POST performs the decision.
+    /// Where the two answers go. "Annehmen" is posted there and recorded at once (D156);
+    /// "Ablehnen" is a link to the page that asks for the optional reason.
     /// </summary>
     /// <remarks>
     /// Built here rather than in the view so the route segments have exactly one definition, shared
@@ -47,6 +47,9 @@ public sealed class AngebotModel(IPublicAngebotClient client) : PageModel
     public string DecisionUrl(bool approve) =>
         $"/angebot/{Uri.EscapeDataString(Token)}/entscheidung/"
         + (approve ? AngebotDecisionModel.ApproveSegment : AngebotDecisionModel.RejectSegment);
+
+    /// <summary>The PDF download (D155).</summary>
+    public string PdfUrl => AngebotPdfModel.UrlFor(Token);
 
     /// <summary>
     /// Answers with the HTTP status that matches what the customer is being told, so the page is

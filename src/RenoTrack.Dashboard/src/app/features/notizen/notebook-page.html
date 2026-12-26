@@ -1,0 +1,118 @@
+<a class="rt-back-link" [routerLink]="['/leads', leadId]">← {{ t().notebook.backToLead }}</a>
+
+@switch (loadState()) {
+  @case ('loading') {
+    <section class="rt-panel"><app-skeleton [lineCount]="8" /></section>
+  }
+  @case ('error') {
+    <section class="rt-panel">
+      <app-error-state [body]="loadError()" (retry)="load()" />
+    </section>
+  }
+  @default {
+    @if (lead(); as lead) {
+      <header class="head">
+        <div>
+          <p class="rt-label">{{ t().notebook.label }}</p>
+          <h1 class="rt-display">{{ lead.name }}</h1>
+          @if (lead.address) {
+            <p class="rt-body rt-muted">{{ lead.address }}</p>
+          }
+        </div>
+        <app-contact-actions [phone]="lead.phone" [address]="lead.address" />
+      </header>
+
+      <section class="paper">
+        <div class="paper__bar">
+          <h2 class="rt-subtitle">{{ t().notebook.notes }}</h2>
+          <p class="status" [class.status--stuck]="note.stuck()" role="status">
+            @switch (note.state()) {
+              @case ('saving') {
+                {{ t().notebook.saving }}
+              }
+              @case ('offline') {
+                {{ t().notebook.offline }}
+              }
+              @case ('refused') {
+                {{ t().notebook.refused }}
+                <button type="button" class="rt-button rt-button--small" (click)="note.retry()">
+                  {{ t().actions.retry }}
+                </button>
+              }
+              @case ('conflict') {
+                {{ t().notebook.conflict }}
+              }
+              @default {
+                @if (note.savedAt(); as at) {
+                  ✓ {{ t().notebook.saved }} {{ at | date: t().formats.dateTime : undefined : locale() }}
+                } @else {
+                  {{ t().notebook.savesItself }}
+                }
+              }
+            }
+          </p>
+        </div>
+
+        @if (note.theirs(); as theirs) {
+          <div class="conflict" role="alert">
+            <p>{{ t().notebook.conflictBody }}</p>
+            <blockquote class="conflict__theirs">{{ theirs.text }}</blockquote>
+            <div class="conflict__actions">
+              <button type="button" class="rt-button" (click)="note.takeTheirs()">
+                {{ t().notebook.takeTheirs }}
+              </button>
+              <button type="button" class="rt-button rt-button--primary" (click)="note.keepMine()">
+                {{ t().notebook.keepMine }}
+              </button>
+            </div>
+          </div>
+        }
+
+        <textarea
+          class="paper__text"
+          rows="12"
+          [attr.maxlength]="textMax"
+          [attr.aria-label]="t().notebook.notes"
+          [placeholder]="t().notebook.placeholder"
+          [value]="note.text()"
+          (input)="write($event)"
+        ></textarea>
+
+        @if (remaining() < 500) {
+          <p class="rt-caption">{{ i18n.format(t().notebook.remaining, remaining()) }}</p>
+        }
+      </section>
+
+      <section class="rt-panel">
+        <header class="rt-panel__head">
+          <div>
+            <h2 class="rt-subtitle">{{ t().inspections.photos }}</h2>
+            <p class="rt-panel__sub">{{ t().notebook.photosHint }}</p>
+          </div>
+        </header>
+
+        <app-photo-upload [source]="photos" [immediate]="true" [disabled]="busy()" (finished)="countPhotos()" />
+        <app-photo-gallery
+          [source]="photos"
+          [photoCount]="photoCount()"
+          [removable]="true"
+          (removed)="removing.set($event)"
+        />
+      </section>
+
+      <app-dialog
+        [open]="removing() !== null"
+        [heading]="t().notebook.removeTitle"
+        [description]="t().notebook.removeBody"
+        (closed)="removing.set(null)"
+      >
+        <ng-container dialogActions>
+          <button type="button" class="rt-button" (click)="removing.set(null)">{{ t().actions.cancel }}</button>
+          <button type="button" class="rt-button rt-button--danger" [disabled]="busy()" (click)="removePhoto()">
+            {{ t().actions.remove }}
+          </button>
+        </ng-container>
+      </app-dialog>
+    }
+  }
+}

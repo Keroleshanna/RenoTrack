@@ -4,11 +4,11 @@ import { firstValueFrom } from 'rxjs';
 import { ApiError } from '../../core/api/api-error';
 import { PHOTO_CAPTION_MAX } from '../../core/api/contracts';
 import { ErrorMessages } from '../../core/api/error-messages';
-import { RenoTrackApi } from '../../core/api/renotrack-api';
 import { guardUnsavedChanges } from '../../core/forms/unsaved-changes';
 import { I18n } from '../../core/i18n/i18n';
 import { UnreadablePhotoError, preparePhoto } from '../../core/media/prepare-photo';
-import { Notifier } from '../../shared/ui/notifier';
+import { Notifier } from '../ui/notifier';
+import { PhotoSource } from './photo-source';
 
 interface PendingPhoto {
   readonly file: File;
@@ -18,10 +18,10 @@ interface PendingPhoto {
 }
 
 /**
- * Chooses, captions and uploads the photos of a visit.
+ * Chooses, captions and uploads the photos of a visit or a notebook.
  *
- * A photo is never uploaded on selection. It waits here with its caption until the user sends it, and
- * whatever fails to arrive stays in the list to be sent again.
+ * A photo waits here with its caption until the user sends it, or goes off at once with `immediate`.
+ * Either way, whatever fails to arrive stays in the list to be sent again.
  */
 @Component({
   selector: 'app-photo-upload',
@@ -148,14 +148,15 @@ interface PendingPhoto {
   `,
 })
 export class PhotoUpload {
-  readonly inspectionId = input.required<number>();
+  readonly source = input.required<PhotoSource>();
+  /** Sends every photo as soon as it is taken, without waiting for a caption: the notebook on site. */
+  readonly immediate = input(false);
   /** Another action is running on the page. */
   readonly disabled = input(false);
 
   /** A batch has finished, whatever its outcome: the count on screen must match the server's. */
   readonly finished = output<void>();
 
-  private readonly api = inject(RenoTrackApi);
   private readonly errors = inject(ErrorMessages);
   private readonly notifier = inject(Notifier);
 
@@ -192,6 +193,10 @@ export class PhotoUpload {
     // Cleared so choosing the same file twice in a row still fires `change` — a camera capture
     // often produces the identical name each time.
     input.value = '';
+
+    if (this.immediate()) {
+      void this.upload();
+    }
   }
 
   protected setCaption(photo: PendingPhoto, event: Event): void {
@@ -215,23 +220,25 @@ export class PhotoUpload {
    * arrived, why the others did not, and the rest stay in the list to retry.
    */
   protected async upload(): Promise<void> {
-    const photos = this.pending();
-    if (photos.length === 0 || this.progress() !== null) {
+    if (this.pending().length === 0 || this.progress() !== null) {
       return;
     }
 
     let uploaded = 0;
     let reason = '';
+    const tried = new Set<PendingPhoto>();
 
-    for (const [index, photo] of photos.entries()) {
+    // Asked again after every photo: another one may have been taken while this one was on its way.
+    for (let photo = this.nextOf(tried); photo; photo = this.nextOf(tried)) {
+      tried.add(photo);
       this.progress.set(
-        this.i18n.format(this.t().inspectionDetail.uploading, index + 1, photos.length),
+        this.i18n.format(this.t().inspectionDetail.uploading, tried.size, uploaded + this.pending().length),
       );
 
       try {
         const file = await preparePhoto(photo.file);
         await firstValueFrom(
-          this.api.uploadInspectionPhoto(this.inspectionId(), file, photo.caption.trim() || null),
+          this.source().upload(file, photo.caption.trim() || null),
         );
         uploaded++;
         this.dropPhoto(photo);
@@ -245,14 +252,18 @@ export class PhotoUpload {
     if (uploaded > 0) {
       this.notifier.success(this.i18n.format(this.t().inspectionDetail.photosUploaded, uploaded));
     }
-    if (uploaded < photos.length) {
-      const failed = photos.length - uploaded;
+    if (uploaded < tried.size) {
+      const failed = tried.size - uploaded;
       this.notifier.error(
         `${this.i18n.format(this.t().inspectionDetail.photosFailed, failed)} ${reason}`,
       );
     }
 
     this.finished.emit();
+  }
+
+  private nextOf(tried: ReadonlySet<PendingPhoto>): PendingPhoto | undefined {
+    return this.pending().find((photo) => !tried.has(photo));
   }
 
   private uploadFailure(error: unknown): string {

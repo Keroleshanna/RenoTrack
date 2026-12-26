@@ -141,6 +141,9 @@ public sealed class ScaffoldRemovalTests(CustomerWebsiteFactory factory) : IClas
         public Task<CustomerAngebotResult> GetAngebotAsync(string token, CancellationToken cancellationToken) =>
             throw new InvalidOperationException(Message);
 
+        public Task<CustomerDocumentResult> GetAngebotDocumentAsync(string token, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
         public Task<CustomerDecisionOutcome> RecordDecisionAsync(
             string token,
             CustomerDecisionChoice choice,

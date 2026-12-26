@@ -433,6 +433,7 @@ body {
         --page: #121519;
         --line: #2c323a;
         --accent: #7fb0e0;
+        --on-accent: #10212f;
     }
 }
 
@@ -450,6 +451,15 @@ body {
     flex-wrap: wrap;
     gap: 0.75rem;
     margin-top: 1.5rem;
+}
+
+.customer-accept {
+    display: flex;
+    margin: 0;
+}
+
+.customer-actions-hint {
+    margin-top: 0.75rem;
 }
 
 .customer-button {
@@ -471,7 +481,7 @@ body {
 .customer-button-primary {
     background: var(--accent);
     border-color: var(--accent);
-    color: #ffffff;
+    color: var(--on-accent, #ffffff);
 }
 
 .customer-button-secondary {
@@ -506,6 +516,10 @@ body {
         flex-direction: column;
         align-items: stretch;
     }
+
+    .customer-accept .customer-button {
+        flex: 1;
+    }
 }
 
 @media print {
@@ -515,6 +529,7 @@ body {
 
     /* A printed quote is a document, not a screen: nothing on paper is clickable. */
     .customer-actions,
+    .customer-actions-hint,
     .customer-confirm-actions {
         display: none;
     }

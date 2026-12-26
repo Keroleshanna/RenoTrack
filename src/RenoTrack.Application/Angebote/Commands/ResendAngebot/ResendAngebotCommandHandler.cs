@@ -1,6 +1,7 @@
 using FluentValidation;
 using RenoTrack.Application.Angebote.Dtos;
 using RenoTrack.Application.Common;
+using RenoTrack.Application.Common.Documents;
 using RenoTrack.Application.Common.Exceptions;
 using RenoTrack.Application.Common.Interfaces;
 using RenoTrack.Application.Common.Notifications;
@@ -38,6 +39,7 @@ public sealed class ResendAngebotCommandHandler(
     ITokenLinkService tokenLinkService,
     IUnitOfWork unitOfWork,
     IAuditService auditService,
+    AngebotPdfRenderer pdfRenderer,
     IEmailSender emailSender) : ICommandHandler<ResendAngebotCommand, AngebotDto>
 {
     public async Task<AngebotDto> HandleAsync(ResendAngebotCommand command, CancellationToken cancellationToken)
@@ -88,6 +90,9 @@ public sealed class ResendAngebotCommandHandler(
             TokenLinkEntityType.Angebot, angebot.Id, generated.Token, generated.ExpiresAt);
         await tokenLinkRepository.AddAsync(replacement, cancellationToken);
 
+        // Before the commit, as in the first send (D155): no PDF, no new link.
+        var pdf = pdfRenderer.Render(angebot, lead);
+
         // One batch, one transaction. If a concurrent re-issue committed first, this UPDATE matches
         // zero rows, EF throws, UnitOfWork translates it to ConflictException (D96) and the whole
         // batch rolls back — taking the replacement with it, so the loser leaves no trace. If a
@@ -109,7 +114,7 @@ public sealed class ResendAngebotCommandHandler(
         // The same notification the original send used — Q3 required no second email mechanism, and
         // there is none. It carries only the new token; the superseded one is never re-sent.
         await emailSender.SendAngebotReadyNotificationAsync(
-            new AngebotReadyNotification(angebot.Id, angebot.AngebotNumber, lead.Name, lead.Email!, generated.Token),
+            new AngebotReadyNotification(angebot.Id, angebot.AngebotNumber, lead.Name, lead.Email!, generated.Token, pdf.Content),
             cancellationToken);
 
         return angebot.ToDto();

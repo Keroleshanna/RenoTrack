@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using RenoTrack.Application.Common.Interfaces;
+using RenoTrack.Application;
 using RenoTrack.Infrastructure;
 using RenoTrack.Infrastructure.Email;
 
@@ -53,6 +54,9 @@ public sealed class EmailDependencyInjectionTests
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddSingleton<IHostEnvironment>(new TestHostEnvironment());
+        // Both halves, as Program.cs composes them: a retried Angebot email needs the Application
+        // layer's AngebotPdfRenderer (D155).
+        services.AddApplication();
         services.AddInfrastructure(configuration);
 
         return services.BuildServiceProvider(new ServiceProviderOptions

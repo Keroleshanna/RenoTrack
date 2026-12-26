@@ -9,6 +9,8 @@ namespace RenoTrack.Website.Tests.PublicApi;
 /// </summary>
 public sealed class CustomerDocumentFileNameTests
 {
+    private const string Fallback = "Rechnung.pdf";
+
     [Theory]
     [InlineData("Rechnung-RE-2026-00017.pdf", "Rechnung-RE-2026-00017.pdf")]
     [InlineData("\"Rechnung-RE-2026-00017.pdf\"", "Rechnung-RE-2026-00017.pdf")]
@@ -16,7 +18,7 @@ public sealed class CustomerDocumentFileNameTests
     [InlineData("Rechnung", "Rechnung.pdf")]
     public void A_real_invoice_keeps_the_name_the_email_used(string declared, string expected)
     {
-        Assert.Equal(expected, CustomerDocumentFileName.From(declared));
+        Assert.Equal(expected, CustomerDocumentFileName.From(declared, Fallback));
     }
 
     [Theory]
@@ -29,7 +31,7 @@ public sealed class CustomerDocumentFileNameTests
     [InlineData("äöü")]
     public void Nothing_usable_falls_back_to_a_plain_name(string? declared)
     {
-        Assert.Equal(CustomerDocumentFileName.Fallback, CustomerDocumentFileName.From(declared));
+        Assert.Equal(Fallback, CustomerDocumentFileName.From(declared, Fallback));
     }
 
     /// <summary>
@@ -48,7 +50,7 @@ public sealed class CustomerDocumentFileNameTests
     [InlineData("rechnung.exe")]
     public void Every_result_is_letters_digits_and_hyphens_with_a_pdf_extension(string declared)
     {
-        var name = CustomerDocumentFileName.From(declared);
+        var name = CustomerDocumentFileName.From(declared, Fallback);
 
         Assert.Matches("^[A-Za-z0-9-]+\\.pdf$", name);
         Assert.DoesNotContain("..", name, StringComparison.Ordinal);
@@ -58,13 +60,13 @@ public sealed class CustomerDocumentFileNameTests
     [Fact]
     public void An_executable_extension_never_survives()
     {
-        Assert.Equal("rechnung-exe.pdf", CustomerDocumentFileName.From("rechnung.exe"));
+        Assert.Equal("rechnung-exe.pdf", CustomerDocumentFileName.From("rechnung.exe", Fallback));
     }
 
     [Fact]
     public void An_over_long_name_is_bounded()
     {
-        var name = CustomerDocumentFileName.From(new string('A', 5_000) + ".pdf");
+        var name = CustomerDocumentFileName.From(new string('A', 5_000) + ".pdf", Fallback);
 
         Assert.Equal(CustomerDocumentFileName.MaxStemLength + ".pdf".Length, name.Length);
     }

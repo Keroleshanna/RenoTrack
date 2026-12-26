@@ -16,6 +16,8 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.16" />
     <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" Version="10.0.16" />
     <PackageReference Include="PDFsharp-MigraDoc" Version="6.2.4" />
+    <!-- The payment code on an invoice (D154). MIT, no dependencies of its own. -->
+    <PackageReference Include="QRCoder" Version="1.10.0" />
     <!-- Thumbnails of inspection photos (D144). The same version tools/RenoTrack.MediaPrep uses. The Linux
          package carries the native library for CI; the Windows one comes with SkiaSharp itself. -->
     <PackageReference Include="SkiaSharp" Version="4.152.0" />
@@ -37,12 +39,16 @@
 
   <!--
     The document fonts, embedded rather than deployed beside the application: a missing file would
-    otherwise surface as a failed invoice instead of a failed build (D110). Liberation Sans, SIL OFL
-    1.1, with the licence text committed beside them.
+    otherwise surface as a failed invoice instead of a failed build (D110). Open Sans,
+    Apache License 2.0, with the licence text committed beside them.
   -->
   <ItemGroup>
-    <EmbeddedResource Include="Documents\Fonts\LiberationSans-Regular.ttf" />
-    <EmbeddedResource Include="Documents\Fonts\LiberationSans-Bold.ttf" />
+    <EmbeddedResource Include="Documents\Fonts\OpenSans-Regular.ttf" />
+    <EmbeddedResource Include="Documents\Fonts\OpenSans-Bold.ttf" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="RenoTrack.Documents.Tests" />
   </ItemGroup>
 
 </Project>

@@ -19,7 +19,7 @@ namespace RenoTrack.Domain.Entities;
 public sealed class Inspection
 {
     /// <summary>The longest notes. The validator, the guard here and the EF configuration read it (D109).</summary>
-    public const int MaxNotesLength = 2000;
+    public const int MaxNotesLength = 10_000;
 
     private readonly List<InspectionPhoto> _photos = [];
 

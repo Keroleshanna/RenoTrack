@@ -2,7 +2,9 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
+import { RenoTrackApi } from '../../core/api/renotrack-api';
 import { PhotoGallery } from './photo-gallery';
+import { inspectionPhotos } from './photo-source';
 
 describe('PhotoGallery', () => {
   let fixture: ComponentFixture<PhotoGallery>;
@@ -50,7 +52,7 @@ describe('PhotoGallery', () => {
     });
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(PhotoGallery);
-    fixture.componentRef.setInput('inspectionId', 5);
+    fixture.componentRef.setInput('source', inspectionPhotos(TestBed.inject(RenoTrackApi), 5));
     fixture.componentRef.setInput('photoCount', count);
     fixture.detectChanges();
   }

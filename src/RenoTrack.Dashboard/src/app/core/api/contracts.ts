@@ -735,6 +735,15 @@ export interface InspectionPhotoDto {
   readonly uploadedAt: string;
 }
 
+/** The notebook of one Lead (`GET /api/v1/leads/{id}/notebook`, D157). Empty while nobody wrote in it. */
+export interface LeadNotebookDto {
+  readonly text: string;
+  /** Counts the saves of the text; sent back with the next one. */
+  readonly version: number;
+  readonly updatedAt: string | null;
+  readonly photos: readonly InspectionPhotoDto[];
+}
+
 // ---- Cockpit, search and timeline ---------------------------------------------------------------
 
 /** How many quotes, and their gross total. */
@@ -781,7 +790,10 @@ export const SECTION_TITLE_MAX = 200;
 export const ITEM_DESCRIPTION_MAX = 500;
 export const ITEM_SPECIFICATION_MAX = 4000;
 export const UNIT_MAX = 50;
-export const INSPECTION_NOTES_MAX = 2000;
+export const INSPECTION_NOTES_MAX = 10_000;
+export const NOTEBOOK_TEXT_MAX = 10_000;
+/** How many photos one request takes over from a notebook, mirrored from the server's validator. */
+export const NOTEBOOK_TAKEOVER_MAX = 50;
 export const PHOTO_CAPTION_MAX = 500;
 export const REVIEW_COMMENT_MAX = 4000;
 export const QUANTITY_MAX = 999_999.99;

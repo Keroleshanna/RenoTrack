@@ -76,19 +76,19 @@ public class InvoiceDocumentFactoryTests
             document.VatBreakdown,
             line =>
             {
-                Assert.Equal("7 %", line.VatRate);
-                Assert.Equal("1.000,00 €", line.NetAmount);
-                Assert.Equal("70,00 €", line.VatAmount);
+                Assert.Equal("7%", line.VatRate);
+                Assert.Equal("1.000,00 EUR", line.NetAmount);
+                Assert.Equal("70,00 EUR", line.VatAmount);
             },
             line =>
             {
-                Assert.Equal("19 %", line.VatRate);
-                Assert.Equal("5.000,00 €", line.NetAmount);
-                Assert.Equal("950,00 €", line.VatAmount);
+                Assert.Equal("19%", line.VatRate);
+                Assert.Equal("5.000,00 EUR", line.NetAmount);
+                Assert.Equal("950,00 EUR", line.VatAmount);
             });
-        Assert.Equal("6.000,00 €", document.NetTotal);
-        Assert.Equal("1.020,00 €", document.VatTotal);
-        Assert.Equal("7.020,00 €", document.GrossTotal);
+        Assert.Equal("6.000,00 EUR", document.NetTotal);
+        Assert.Equal("1.020,00 EUR", document.VatTotal);
+        Assert.Equal("7.020,00 EUR", document.GrossTotal);
     }
 
     [Fact]
@@ -140,7 +140,7 @@ public class InvoiceDocumentFactoryTests
         var document = InvoiceDocumentFactory.Create(MixedRateInvoice(gross: 0m), CustomerWith(Address), Calendar);
 
         Assert.Empty(document.VatBreakdown);
-        Assert.Equal("0,00 €", document.GrossTotal);
+        Assert.Equal("0,00 EUR", document.GrossTotal);
     }
     /// <summary>
     /// D111 Part 6: the printed invoice date is the issue instant's date in Berlin. 22:30 UTC on

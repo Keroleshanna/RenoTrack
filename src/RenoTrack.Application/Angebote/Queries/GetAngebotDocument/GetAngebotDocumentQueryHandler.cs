@@ -20,9 +20,7 @@ public sealed class GetAngebotDocumentQueryHandler(
     IAngebotRepository angebotRepository,
     ILeadRepository leadRepository,
     IOwnershipValidator ownershipValidator,
-    IPdfGenerator pdfGenerator,
-    InvoiceCalendar calendar,
-    TimeProvider timeProvider) : IQueryHandler<GetAngebotDocumentQuery, RenderedDocumentFile>
+    AngebotPdfRenderer pdfRenderer) : IQueryHandler<GetAngebotDocumentQuery, RenderedDocumentFile>
 {
     public async Task<RenderedDocumentFile> HandleAsync(
         GetAngebotDocumentQuery query,
@@ -42,11 +40,6 @@ public sealed class GetAngebotDocumentQueryHandler(
         var lead = await leadRepository.GetByIdAsync(angebot.LeadId, cancellationToken)
             ?? throw new NotFoundException(nameof(Lead), angebot.LeadId);
 
-        var issuedOn = calendar.DateOf(angebot.SentAt ?? timeProvider.GetUtcNow().UtcDateTime);
-        var document = AngebotDocumentFactory.Create(angebot, lead, issuedOn);
-
-        return new RenderedDocumentFile(
-            AngebotDocumentFileName.For(angebot.AngebotNumber, document.IsDraft),
-            pdfGenerator.RenderAngebot(document));
+        return pdfRenderer.Render(angebot, lead);
     }
 }

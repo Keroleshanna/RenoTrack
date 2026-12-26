@@ -35,7 +35,7 @@
     // Who in the company gets the operational messages.
     "AdminRecipients": []
   },
-  // Printed on every invoice. Without all four and one of the two numbers, no invoice can be sent.
+  // Printed on every Angebot and invoice. Without all four and one of the two numbers, neither can be sent.
   "CompanyLegalIdentity": {
     "LegalName": "",
     "StreetAddress": "",
@@ -46,7 +46,16 @@
     // The account customers pay into. Without an IBAN the invoice shows none.
     "Iban": "",
     "Bic": "",
-    "BankName": ""
+    "BankName": "",
+    // Only when the account is not in the company's name.
+    "AccountHolder": "",
+    // Optional: the proprietor of a sole trader, the person to contact, and the logo (PNG or JPEG).
+    "Owner": "",
+    "ContactPerson": "",
+    "Phone": "",
+    "Email": "",
+    "Website": "",
+    "LogoPath": ""
   },
   // Optional: name and logo in the Dashboard.
   "Branding": {

@@ -67,9 +67,24 @@
   text-decoration: none;
 }
 
-.open-lead {
-  align-self: flex-start;
-  margin-top: var(--rt-space-4);
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--rt-space-3);
+  margin: var(--rt-space-4) 0 0;
+}
+
+.takeover {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--rt-space-3) var(--rt-space-5);
+}
+
+.takeover p {
+  flex: 1 1 260px;
+  margin: 0;
 }
 
 .notes-form {
@@ -106,9 +121,25 @@
 @media (max-width: 599px) {
   .actions button,
   .notes-form button,
-  .open-lead {
-    width: 100%;
-  }
+  .links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--rt-space-3);
+  margin: var(--rt-space-4) 0 0;
+}
+
+.takeover {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--rt-space-3) var(--rt-space-5);
+}
+
+.takeover p {
+  flex: 1 1 260px;
+  margin: 0;
+}
 
   .actions button,
   .notes-form button {

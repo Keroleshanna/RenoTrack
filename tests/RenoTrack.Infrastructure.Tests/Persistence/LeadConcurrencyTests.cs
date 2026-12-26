@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using RenoTrack.Application.Angebote.Commands.CreateAngebot;
 using RenoTrack.Application.Angebote.Commands.DuplicateAngebot;
+using RenoTrack.Application.Common.Photos;
 using RenoTrack.Application.Common;
 using RenoTrack.Application.Common.Exceptions;
 using RenoTrack.Application.Common.Interfaces;
@@ -482,8 +483,8 @@ public sealed class LeadConcurrencyTests(RenoTrackDbContextFixture fixture) : IA
                     new UpdateInspectionNotesCommandValidator(), inspections, leads, unitOfWork, ownership)
                 .HandleAsync(new UpdateInspectionNotesCommand(visit.InspectionId, "late note", visit.InspectorId), default),
             "photo" => new UploadInspectionPhotoCommandHandler(
-                    new UploadInspectionPhotoCommandValidator(), inspections, leads, files, unitOfWork, ownership,
-                    NullLogger<UploadInspectionPhotoCommandHandler>.Instance)
+                    new UploadInspectionPhotoCommandValidator(), inspections, leads,
+                    new PhotoWriter(files, unitOfWork, NullLogger<PhotoWriter>.Instance), ownership)
                 .HandleAsync(
                     new UploadInspectionPhotoCommand(visit.InspectionId, new MemoryStream([0xFF, 0xD8, 0xFF, 0xE0]), null, visit.InspectorId), default),
             "reopen" => new ReopenInspectionCommandHandler(

@@ -1,6 +1,7 @@
 using FluentValidation;
 using RenoTrack.Application.Angebote.Commands.ResendAngebot;
 using RenoTrack.Application.Common;
+using RenoTrack.Application.Common.Documents;
 using RenoTrack.Application.Common.Exceptions;
 using RenoTrack.Application.Tests.Fakes;
 using RenoTrack.Domain.Entities;
@@ -33,6 +34,7 @@ public class ResendAngebotCommandHandlerTests
     private readonly FakeUnitOfWork _unitOfWork = new();
     private readonly FakeAuditService _auditService = new();
     private readonly FakeEmailSender _emailSender = new();
+    private readonly FakePdfGenerator _pdfGenerator = new();
     private readonly ResendAngebotCommandHandler _handler;
 
     public ResendAngebotCommandHandlerTests() =>
@@ -44,6 +46,7 @@ public class ResendAngebotCommandHandlerTests
             _tokenLinkService,
             _unitOfWork,
             _auditService,
+            new AngebotPdfRenderer(_pdfGenerator, InvoiceCalendar.ForEuropeBerlin(), TimeProvider.System),
             _emailSender);
 
     /// <summary>
@@ -301,4 +304,16 @@ public class ResendAngebotCommandHandlerTests
     /// </summary>
     private static void CopyStatusOnto(Angebot angebot, AngebotStatus status) =>
         typeof(Angebot).GetProperty(nameof(Angebot.Status))!.SetValue(angebot, status);
+
+    /// <summary>The new link's email carries the PDF too (D155).</summary>
+    [Fact]
+    public async Task TheEmailCarriesTheAngebotAsAPdf()
+    {
+        var (angebot, _, _) = await SeedSentAngebotAsync();
+
+        await _handler.HandleAsync(new ResendAngebotCommand(angebot.Id, AdminId), CancellationToken.None);
+
+        Assert.Equal("%PDF-fake angebot ANG-2026-00042"u8.ToArray(),
+            Assert.Single(_emailSender.AngebotReadyNotifications).AngebotPdf);
+    }
 }

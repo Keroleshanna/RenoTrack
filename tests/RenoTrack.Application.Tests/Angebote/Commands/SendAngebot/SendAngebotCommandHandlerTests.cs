@@ -1,6 +1,7 @@
 using FluentValidation;
 using RenoTrack.Application.Angebote.Commands.SendAngebot;
 using RenoTrack.Application.Common;
+using RenoTrack.Application.Common.Documents;
 using RenoTrack.Application.Common.Exceptions;
 using RenoTrack.Application.Tests.Fakes;
 using RenoTrack.Domain.Entities;
@@ -21,6 +22,7 @@ public class SendAngebotCommandHandlerTests
     private readonly FakeUnitOfWork _unitOfWork = new();
     private readonly FakeAuditService _auditService = new();
     private readonly FakeEmailSender _emailSender = new();
+    private readonly FakePdfGenerator _pdfGenerator = new();
     private readonly SendAngebotCommandHandler _handler;
 
     public SendAngebotCommandHandlerTests()
@@ -33,6 +35,7 @@ public class SendAngebotCommandHandlerTests
             _tokenLinkService,
             _unitOfWork,
             _auditService,
+            new AngebotPdfRenderer(_pdfGenerator, InvoiceCalendar.ForEuropeBerlin(), TimeProvider.System),
             _emailSender);
     }
 
@@ -262,5 +265,34 @@ public class SendAngebotCommandHandlerTests
         Assert.Equal(AngebotStatus.ApprovedInternally, angebot.Status);
         Assert.Empty(_tokenLinkRepository.AddedTokenLinks);
         Assert.Empty(_emailSender.AngebotReadyNotifications);
+    }
+
+    // ---- The attached PDF (D155) ---------------------------------------------------
+
+    [Fact]
+    public async Task TheEmailCarriesTheAngebotAsAPdfAndNotAsADraft()
+    {
+        var (angebot, _) = SeedApprovedAngebotAndLead();
+
+        await _handler.HandleAsync(new SendAngebotCommand(angebot.Id, AdminId), CancellationToken.None);
+
+        var rendered = Assert.Single(_pdfGenerator.RenderedAngebote);
+        Assert.False(rendered.IsDraft);
+        Assert.Equal("%PDF-fake angebot ANG-2026-00001"u8.ToArray(),
+            Assert.Single(_emailSender.AngebotReadyNotifications).AngebotPdf);
+    }
+
+    [Fact]
+    public async Task WithoutAPdfNothingIsSavedAndNothingIsSent()
+    {
+        var (angebot, _) = SeedApprovedAngebotAndLead();
+        _pdfGenerator.RenderFailure = new NotSupportedException("The company's details are missing.");
+
+        await Assert.ThrowsAsync<NotSupportedException>(
+            () => _handler.HandleAsync(new SendAngebotCommand(angebot.Id, AdminId), CancellationToken.None));
+
+        Assert.Equal(0, _unitOfWork.SaveChangesCallCount);
+        Assert.Empty(_emailSender.AngebotReadyNotifications);
+        Assert.Empty(_auditService.Calls);
     }
 }

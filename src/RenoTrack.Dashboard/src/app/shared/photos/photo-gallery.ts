@@ -7,6 +7,7 @@ import {
   effect,
   inject,
   input,
+  output,
   signal,
   untracked,
   viewChildren,
@@ -15,13 +16,13 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subscription } from 'rxjs';
 
 import { InspectionPhotoDto } from '../../core/api/contracts';
-import { RenoTrackApi } from '../../core/api/renotrack-api';
 import { I18n } from '../../core/i18n/i18n';
 import { PhotoPictures } from './photo-pictures';
+import { PhotoSource } from './photo-source';
 import { PhotoViewer } from './photo-viewer';
 
 /**
- * The photos of one site visit: a grid of thumbnails, and a full-screen viewer behind each of them.
+ * The photos of one visit or one notebook: a grid of thumbnails, and a full-screen viewer behind each of them.
  *
  * **The grid loads thumbnails, each once and when it is about to be seen** (D144). A visit easily has
  * forty photos, and fetching all of them at full size on opening the page is what made this screen
@@ -50,7 +51,7 @@ import { PhotoViewer } from './photo-viewer';
         @if (photos().length) {
           <ul class="grid" role="list">
             @for (photo of photos(); track photo.id; let i = $index) {
-              <li [attr.data-photo]="photo.id" #tile>
+              <li class="tile" [attr.data-photo]="photo.id" #tile>
                 <button
                   type="button"
                   class="thumb"
@@ -63,6 +64,16 @@ import { PhotoViewer } from './photo-viewer';
                     <span class="thumb__missing" aria-hidden="true">?</span>
                   }
                 </button>
+                @if (removable()) {
+                  <button
+                    type="button"
+                    class="tile__remove"
+                    [attr.aria-label]="i18n.format(t().inspectionDetail.gallery.remove, i + 1)"
+                    (click)="removed.emit(photo)"
+                  >
+                    ✕
+                  </button>
+                }
               </li>
             }
           </ul>
@@ -73,7 +84,7 @@ import { PhotoViewer } from './photo-viewer';
     }
 
     @if (index() !== null) {
-      <app-photo-viewer [inspectionId]="inspectionId()" [photos]="photos()" [(index)]="index" />
+      <app-photo-viewer [source]="source()" [photos]="photos()" [(index)]="index" />
     }
   `,
   styles: `
@@ -88,6 +99,29 @@ import { PhotoViewer } from './photo-viewer';
       margin: 0;
       padding: 0;
       list-style: none;
+    }
+    .tile {
+      position: relative;
+    }
+    .tile__remove {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      display: grid;
+      place-items: center;
+      width: 32px;
+      height: 32px;
+      border: 0;
+      border-radius: var(--rt-radius-pill);
+      background: rgb(18 34 58 / 78%);
+      color: #fff;
+      font-size: 14px;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .tile__remove:focus-visible {
+      outline: 2px solid var(--rt-accent);
+      outline-offset: 2px;
     }
     .thumb {
       display: block;
@@ -122,10 +156,13 @@ import { PhotoViewer } from './photo-viewer';
   `,
 })
 export class PhotoGallery {
-  private readonly api = inject(RenoTrackApi);
   protected readonly i18n = inject(I18n);
 
-  readonly inspectionId = input.required<number>();
+  readonly source = input.required<PhotoSource>();
+  /** Offers to remove each photo. Asking first, and doing it, is the page's part. */
+  readonly removable = input(false);
+  readonly removed = output<InspectionPhotoDto>();
+
   /** The count the page already knows; a change means a photo was added, so the list reloads. */
   readonly photoCount = input.required<number>();
 
@@ -139,16 +176,16 @@ export class PhotoGallery {
     Array.from({ length: Math.min(this.photoCount(), 8) }, (_, n) => n),
   );
 
-  protected readonly thumbnails = new PhotoPictures((id) => this.api.inspectionPhotoThumbnail(this.inspectionId(), id));
+  protected readonly thumbnails = new PhotoPictures((id) => this.source().thumbnail(id));
   private readonly tiles = viewChildren<ElementRef<HTMLElement>>('tile');
   private readonly destroyRef = inject(DestroyRef);
   private listing: Subscription | null = null;
 
   constructor() {
     effect(() => {
-      const id = this.inspectionId();
+      const source = this.source();
       this.photoCount();
-      untracked(() => this.load(id));
+      untracked(() => this.load(source));
     });
 
     // A tile asks for its picture shortly before it scrolls into view.
@@ -172,11 +209,11 @@ export class PhotoGallery {
     this.index.set(i);
   }
 
-  private load(id: number): void {
+  private load(source: PhotoSource): void {
     this.listing?.unsubscribe();
 
-    this.listing = this.api
-      .inspectionPhotos(id)
+    this.listing = source
+      .list()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (photos) => {

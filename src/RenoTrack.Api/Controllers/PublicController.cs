@@ -6,6 +6,7 @@ using RenoTrack.Api.Public.Dtos;
 using RenoTrack.Application.Angebote.Commands.RecordAngebotDecision;
 using RenoTrack.Application.Angebote.Dtos;
 using RenoTrack.Application.Angebote.Queries.GetPublicAngebotByToken;
+using RenoTrack.Application.Angebote.Queries.GetPublicAngebotDocumentByToken;
 using RenoTrack.Application.Invoices.Dtos;
 using RenoTrack.Application.Common.Documents;
 using RenoTrack.Application.Invoices.Queries.GetInvoiceDocument;
@@ -52,6 +53,7 @@ namespace RenoTrack.Api.Controllers;
 [AllowAnonymous]
 public sealed class PublicController(
     IQueryHandler<GetPublicAngebotByTokenQuery, PublicAngebotDto> getPublicAngebotHandler,
+    IQueryHandler<GetPublicAngebotDocumentByTokenQuery, RenderedDocumentFile> getPublicAngebotDocumentHandler,
     ICommandHandler<RecordAngebotDecisionCommand, PublicAngebotDto> recordDecisionHandler,
     IQueryHandler<GetPublicInvoiceByTokenQuery, PublicInvoiceDto> getPublicInvoiceHandler,
     IQueryHandler<GetPublicInvoiceDocumentByTokenQuery, InvoiceDocumentFile> getPublicInvoiceDocumentHandler) : ControllerBase
@@ -84,6 +86,31 @@ public sealed class PublicController(
             cancellationToken);
 
         return Ok(angebot);
+    }
+
+    /// <summary>
+    /// The Angebot behind a token link as a PDF (D155): the page's "Angebot als PDF herunterladen".
+    /// </summary>
+    /// <remarks>
+    /// The answers and headers are the invoice document's below, with one difference: an Angebot is
+    /// rendered on request rather than read from an archive, so there is no 409 for a missing one.
+    /// The link is never consumed.
+    /// </remarks>
+    [HttpGet("angebote/{token}/document")]
+    [ProducesResponseType<FileContentResult>(StatusCodes.Status200OK, InvoiceDocumentFileName.PdfContentType)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status410Gone)]
+    public async Task<IActionResult> GetAngebotDocument(string token, CancellationToken cancellationToken)
+    {
+        var document = await getPublicAngebotDocumentHandler.HandleAsync(
+            new GetPublicAngebotDocumentByTokenQuery(token),
+            cancellationToken);
+
+        Response.Headers.CacheControl = "no-store";
+        Response.Headers.XContentTypeOptions = "nosniff";
+
+        return File(document.Content, InvoiceDocumentFileName.PdfContentType, document.FileName);
     }
 
     /// <summary>
