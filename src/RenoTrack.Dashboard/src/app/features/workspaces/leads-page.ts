@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { EMPTY, Observable } from 'rxjs';
+import { Observable } from 'rxjs';
 
 import { ContactActions } from '../../shared/ui/contact-actions';
 import { RenoTrackApi } from '../../core/api/renotrack-api';
@@ -15,28 +15,13 @@ import {
   PagedResult,
 } from '../../core/api/contracts';
 import { StatusChip } from '../../shared/ui/status-chip';
-import { LeadBoard } from './lead-board';
 import { NewLeadDialog } from './new-lead-dialog';
 import { FilterOption, WorkspaceChrome } from './workspace-chrome';
 import { ListQuery, WorkspacePage } from './workspace-page';
 
-const VIEW_KEY = 'renotrack.leads.view';
-
-function readStoredView(): 'board' | 'list' | null {
-  try {
-    const stored = localStorage.getItem(VIEW_KEY);
-    return stored === 'board' || stored === 'list' ? stored : null;
-  } catch {
-    return null;
-  }
-}
-
 /**
- * The Leads workspace — the pipeline as a board or a working list.
- *
- * **This is where inventory belongs**, which is why the Cockpit shows a funnel instead: a list
- * answers "which enquiry is where and what do I do with it", a funnel answers "where does the
- * business lose momentum". Two different questions, two different screens.
+ * The Leads workspace: every enquiry, also the finished ones. What is open and whose move it is stands
+ * on the board (D162); this is where somebody is looked up.
  *
  * **The list is read-only with respect to status.** `PermissionMatrix.md` §1 gives "Change Lead
  * status directly" as `—` for both roles, and no endpoint exists: status moves only through the
@@ -52,7 +37,6 @@ function readStoredView(): 'board' | 'list' | null {
     DatePipe,
     RouterLink,
     ContactActions,
-    LeadBoard,
     NewLeadDialog,
     StatusChip,
     WorkspaceChrome,
@@ -62,11 +46,10 @@ function readStoredView(): 'board' | 'list' | null {
       [title]="t().leads.title"
       [subtitle]="subtitle()"
       [headlineLabel]="t().leads.count"
-      [headlineValue]="count().toString()"
+      [headlineValue]="total().toString()"
       [filters]="filters()"
       [active]="activeFilter()"
-      [state]="view() === 'board' ? 'ready' : chromeState()"
-      [paged]="view() === 'list'"
+      [state]="chromeState()"
       [errorMessage]="errorMessage() ?? ''"
       [showing]="showingLabel()"
       [hasPrevious]="hasPrevious()"
@@ -79,41 +62,12 @@ function readStoredView(): 'board' | 'list' | null {
       (pageChange)="goToPage($event)"
       (reload)="load()"
     >
-      <div chromeActions class="view-toggle" role="group" [attr.aria-label]="t().leads.view">
-        <button
-          type="button"
-          class="view-toggle__option"
-          [class.view-toggle__option--active]="view() === 'board'"
-          [attr.aria-pressed]="view() === 'board'"
-          (click)="setView('board')"
-        >
-          {{ t().leads.viewBoard }}
-        </button>
-        <button
-          type="button"
-          class="view-toggle__option"
-          [class.view-toggle__option--active]="view() === 'list'"
-          [attr.aria-pressed]="view() === 'list'"
-          (click)="setView('list')"
-        >
-          {{ t().leads.viewList }}
-        </button>
-      </div>
-
       @if (isAdmin()) {
         <button chromeActions type="button" class="rt-button rt-button--primary" (click)="newLead.open()">
           {{ t().leads.newLead }}
         </button>
       }
 
-      @if (view() === 'board') {
-        <app-lead-board
-          [status]="boardStatus()"
-          [searchTerm]="query().searchTerm"
-          [visits]="visits()"
-          (counted)="boardTotal.set($event)"
-        />
-      } @else {
       <div class="rt-table-wrap">
         <table class="rt-table rt-table--cards">
           <thead>
@@ -143,6 +97,7 @@ function readStoredView(): 'board' | 'list' | null {
                     <span class="missing">{{ t().leads.contactMissing }}</span>
                   }
                   <app-contact-actions
+                    [compact]="true"
                     [phone]="lead.phone"
                     [email]="lead.email"
                     [address]="lead.address"
@@ -181,12 +136,11 @@ function readStoredView(): 'board' | 'list' | null {
           </tbody>
         </table>
       </div>
-      }
 
       <p class="rt-caption hint">{{ t().leads.readOnlyHint }}</p>
     </app-workspace-chrome>
 
-    <app-new-lead-dialog #newLead />
+    <app-new-lead-dialog #newLead (created)="openLead($event)" />
   `,
   styles: `
     .hint {
@@ -194,39 +148,21 @@ function readStoredView(): 'board' | 'list' | null {
     }
     .row-link {
       display: block;
-      color: var(--rt-brand);
+      color: var(--rt-road);
       font-weight: 600;
       text-decoration: none;
     }
     .row-link:hover {
       text-decoration: underline;
     }
-    .view-toggle {
-      display: inline-flex;
-      padding: 4px;
-      background: var(--rt-surface-raised);
-      border: 1px solid var(--rt-border);
-      border-radius: var(--rt-radius-md);
+    app-contact-actions {
+      display: block;
+      margin-top: 6px;
+      --contact-size: 44px;
     }
-    .view-toggle__option {
-      padding: 6px 14px;
-      background: transparent;
-      border: 0;
-      border-radius: var(--rt-radius-sm);
-      color: var(--rt-text-muted);
-      font: inherit;
-      font-size: 13px;
-      font-weight: 650;
-      cursor: pointer;
-    }
-    .view-toggle__option--active {
-      background: var(--rt-brand);
-      color: #fff;
-    }
-
     .missing {
-      color: var(--rt-accent-text);
-      font-size: 12px;
+      color: var(--rt-ink);
+      font-size: 14px;
       font-weight: 600;
     }
   `,
@@ -248,10 +184,6 @@ export class LeadsPage extends WorkspacePage<LeadDto> {
     return this.visits()?.get(leadId);
   }
 
-  protected readonly boardStatus = computed(() => this.query().status as LeadStatusDto | null);
-  protected readonly boardTotal = signal(0);
-  protected readonly count = computed(() => (this.view() === 'board' ? this.boardTotal() : this.total()));
-
   protected readonly subtitle = computed(() =>
     this.auth.role() === 'inspector' ? this.t().leads.subtitleInspector : this.t().leads.subtitleAdmin,
   );
@@ -262,27 +194,18 @@ export class LeadsPage extends WorkspacePage<LeadDto> {
     ...LEAD_STATUSES.map((status) => ({ value: status, label: this.t().leadStatus[status] })),
   ]);
 
-  /** Board or list; remembered per browser, the board by default. */
-  protected readonly view = signal<'board' | 'list'>(
-    readStoredView() ?? 'board',
-  );
-
-  protected setView(view: 'board' | 'list'): void {
-    this.view.set(view);
-    if (view === 'list') {
-      this.load();
-    }
-    try {
-      localStorage.setItem(VIEW_KEY, view);
-    } catch {
-      // Storage unavailable (private mode): the choice simply lasts for this visit.
-    }
-  }
-
   constructor() {
     super();
     this.initialise();
     this.loadVisits();
+  }
+
+  /**
+   * Straight to the new enquiry rather than back to the list: the visit is what the office arranges next,
+   * and the list would show the new row somewhere under the current filter, or not at all.
+   */
+  protected openLead(lead: LeadDto): void {
+    void this.router.navigate(['/leads', lead.id]);
   }
 
   private loadVisits(): void {
@@ -309,10 +232,6 @@ export class LeadsPage extends WorkspacePage<LeadDto> {
   }
 
   protected fetch({ status, searchTerm, page }: ListQuery): Observable<PagedResult<LeadDto>> {
-    // The board loads each of its columns itself.
-    if (this.view() === 'board') {
-      return EMPTY;
-    }
     return this.api.leads({
       status: (status as LeadStatusDto | null) ?? undefined,
       searchTerm,

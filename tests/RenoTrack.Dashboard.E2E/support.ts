@@ -128,3 +128,13 @@ export async function photo(page: Page, name = 'bad.jpg') {
   });
   return { name, mimeType: 'image/jpeg', buffer: Buffer.from(base64, 'base64') };
 }
+
+/** Presses a button that asks in place, reads its question and presses it again (D162). */
+export async function confirmInPlace(page: Page, label: string, question: string): Promise<void> {
+  await page.getByRole('button', { name: label, exact: true }).click();
+  const armed = page.getByRole('button', { name: question, exact: true });
+  await expect(armed).toBeVisible();
+  // It does not take a double click for an answer.
+  await page.waitForTimeout(450);
+  await armed.click();
+}

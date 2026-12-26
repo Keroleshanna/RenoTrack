@@ -21,6 +21,7 @@ public sealed class SearchCatalogItemsQueryHandler(
 
         return await catalogItemQueries.SearchAsync(
             query.SearchTerm,
+            query.Sort,
             query.Page,
             query.PageSize,
             cancellationToken);

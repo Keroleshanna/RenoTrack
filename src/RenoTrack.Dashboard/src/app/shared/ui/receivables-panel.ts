@@ -51,7 +51,7 @@ import { SegmentedBar } from '../charts/charts';
       gap: var(--rt-space-3) var(--rt-space-4);
       margin: var(--rt-space-5) 0 0;
       padding-top: var(--rt-space-4);
-      border-top: 1px solid var(--rt-border);
+      border-top: 1px solid var(--rt-line);
     }
     .figures dd {
       margin: 2px 0 0;
@@ -72,13 +72,13 @@ export class ReceivablesPanel {
     const notDue = openGross - overdueGross;
 
     return [
-      { id: 'open', label: t.notDue, value: notDue, formatted: this.euros(notDue), color: '--rt-money-open' },
+      { id: 'open', label: t.notDue, value: notDue, formatted: this.euros(notDue), color: '--rt-team' },
       {
         id: 'overdue',
         label: t.overdue,
         value: overdueGross,
         formatted: this.euros(overdueGross),
-        color: '--rt-money-overdue',
+        color: '--rt-overdue',
       },
     ];
   });

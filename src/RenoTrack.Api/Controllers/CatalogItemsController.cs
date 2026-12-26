@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using RenoTrack.Api.CatalogItems.Dtos;
+using RenoTrack.Application.CatalogItems;
 using RenoTrack.Application.CatalogItems.Commands.CreateCatalogItem;
 using RenoTrack.Application.CatalogItems.Commands.RetireCatalogItem;
 using RenoTrack.Application.CatalogItems.Commands.SaveAngebotItemAsCatalogItem;
@@ -54,10 +55,11 @@ public sealed class CatalogItemsController(
         [FromQuery] string? searchTerm,
         [FromQuery] int page = Pagination.FirstPage,
         [FromQuery] int pageSize = Pagination.DefaultPageSize,
+        [FromQuery] CatalogItemSort sort = CatalogItemSort.Title,
         CancellationToken cancellationToken = default)
     {
         var result = await searchHandler.HandleAsync(
-            new SearchCatalogItemsQuery(searchTerm, page, pageSize), cancellationToken);
+            new SearchCatalogItemsQuery(searchTerm, page, pageSize, sort), cancellationToken);
 
         return Ok(result);
     }

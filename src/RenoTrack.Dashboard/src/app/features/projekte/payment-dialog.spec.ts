@@ -4,6 +4,7 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
+import { confirmInPlace } from '../../../testing/confirm-in-place';
 import { Auth, Role } from '../../core/auth/auth';
 import { DE } from '../../core/i18n/de';
 import { InvoicesPage } from '../workspaces/invoices-page';
@@ -72,7 +73,7 @@ describe('Invoices page — record a payment', () => {
     expect(dialog.textContent).toContain('Erika Musterfrau');
     expect(dialog.textContent).toContain('1.190,00');
 
-    buttons(DE.actions.confirm)[0].click();
+    confirmInPlace(() => dialog.querySelector<HTMLButtonElement>('app-confirm-button button')!, () => fixture.detectChanges());
     const request = http.expectOne('/api/v1/invoices/1/mark-paid');
     expect(request.request.body.method).toBe('BankTransfer');
     expect(request.request.body.paidAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);

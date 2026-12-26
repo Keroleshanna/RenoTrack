@@ -4,12 +4,14 @@ import { Observable, map } from 'rxjs';
 
 import { isoDate } from '../format/calendar';
 import {
-  DashboardSummaryDto,
   GlobalSearchResultDto,
   LeadTimelineEntryDto,
   InspectionPhotoDto,
   LeadNotebookDto,
   BackupStatusDto,
+  BoardDto,
+  BoardItemDto,
+  BoardStationName,
   AddAngebotItemResult,
   AngebotDetailDto,
   AngebotHeaderDto,
@@ -75,9 +77,16 @@ export class RenoTrackApi {
 
   // ---- Across the whole workflow -----------------------------------------------------------------
 
-  /** Every figure of the Cockpit. An Inspector's covers their own work and carries no money. */
-  dashboardSummary(): Observable<DashboardSummaryDto> {
-    return this.http.get<DashboardSummaryDto>('/api/v1/dashboard/summary');
+  /** The board: who stands where and whose move it is (D162). An Inspector's holds their own work. */
+  board(): Observable<BoardDto> {
+    return this.http.get<BoardDto>('/api/v1/dashboard/board');
+  }
+
+  /** Everybody at one station, in the order the board draws them. */
+  boardStation(station: BoardStationName, page: number, pageSize: number): Observable<PagedResult<BoardItemDto>> {
+    return this.http.get<PagedResult<BoardItemDto>>(`/api/v1/dashboard/board/${station}`, {
+      params: params({ page, pageSize }),
+    });
   }
 
   /** Leads, quotes, projects and (Admin) invoices in one search. Scoped by the server. */
@@ -436,9 +445,9 @@ export class RenoTrackApi {
   // ---- Catalog ---------------------------------------------------------------------------------
 
   /** The picker's search (Wireframe D2). Retired entries never appear — BR-12, and no flag exists. */
-  catalogItems(searchTerm: string, pageSize = 20): Observable<PagedResult<CatalogItemDto>> {
+  catalogItems(searchTerm: string, pageSize = 20, sort?: 'MostUsed'): Observable<PagedResult<CatalogItemDto>> {
     return this.http.get<PagedResult<CatalogItemDto>>('/api/v1/catalog-items', {
-      params: params({ searchTerm, page: 1, pageSize }),
+      params: params({ searchTerm, page: 1, pageSize, sort }),
     });
   }
 

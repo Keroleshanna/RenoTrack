@@ -17,15 +17,32 @@ body {
 
 body {
   margin: 0;
-  background: var(--rt-surface-page);
-  color: var(--rt-text);
-  font-family: 'Segoe UI Variable Text', 'Segoe UI Variable', Inter, 'Segoe UI', system-ui, -apple-system,
-    'Helvetica Neue', Arial, sans-serif;
-  font-size: 14px;
+  background: var(--rt-ground);
+  color: var(--rt-ink);
+  font-family: Figtree, 'Segoe UI', system-ui, sans-serif;
+  font-weight: 500;
+  // Figures of one width, so amounts align in a column and a total does not jump while it changes.
+  font-feature-settings: 'tnum';
+  font-size: 16px;
   line-height: 1.5;
   // One word may be longer than a phone is wide: German company names are.
   overflow-wrap: break-word;
   -webkit-font-smoothing: antialiased;
+}
+
+// One ring for everything that can have the focus. The ink is what stands out on every surface.
+:focus-visible {
+  outline: 3px solid var(--rt-ink);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }
 
 // ---- Typography ---------------------------------------------------------------------------------
@@ -41,51 +58,46 @@ body {
 .rt-display {
   margin: 0;
   font-size: 30px;
-  font-weight: 700;
+  font-weight: 800;
   line-height: 1.15;
-  letter-spacing: -0.025em;
 }
 
 .rt-title {
   margin: 0;
-  font-size: 19px;
+  font-size: 22px;
   font-weight: 700;
   line-height: 1.3;
-  letter-spacing: -0.01em;
 }
 
 .rt-subtitle {
   margin: 0;
-  font-size: 15.5px;
+  font-size: 18px;
   font-weight: 700;
   line-height: 1.4;
-  letter-spacing: -0.01em;
 }
 
 .rt-body {
   margin: 0;
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.55;
 }
 
 .rt-caption {
   margin: 0;
-  font-size: 12.5px;
+  font-size: 14px;
   line-height: 1.45;
-  color: var(--rt-text-muted);
+  color: var(--rt-ink-soft);
 }
 
 .rt-label {
   margin: 0;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--rt-text-muted);
+  color: var(--rt-ink-soft);
 }
 
 .rt-muted {
-  color: var(--rt-text-muted);
+  color: var(--rt-ink-soft);
 }
 
 // Any figure that appears in a column: amounts, quantities, counts, dates.
@@ -97,16 +109,20 @@ body {
 
 // ---- Surfaces -----------------------------------------------------------------------------------
 //
-// Panels are separated by TONE AND SHADOW, never by borders. A grid of bordered boxes reads as an
-// admin template; white cards on a warm neutral page read as a product.
+// Panels are separated by TONE, never by borders or shadows: white on the green ground is enough.
 
 .rt-panel {
   display: flex;
   flex-direction: column;
   padding: var(--rt-space-6);
-  background: var(--rt-surface-raised);
+  background: var(--rt-surface);
   border-radius: var(--rt-radius-lg);
-  box-shadow: var(--rt-shadow-1);
+}
+
+// A plain button is white on the green ground and green on a white surface.
+.rt-panel,
+dialog {
+  --rt-button: var(--rt-ground);
 }
 
 .rt-panel__head {
@@ -121,8 +137,8 @@ body {
 .rt-panel__sub {
   margin: 4px 0 0;
   max-width: 48ch;
-  color: var(--rt-text-muted);
-  font-size: 12.5px;
+  color: var(--rt-ink-soft);
+  font-size: 14px;
   line-height: 1.45;
 }
 
@@ -142,17 +158,16 @@ body {
 }
 
 .rt-panel__aside-value {
-  font-size: 19px;
+  font-size: 22px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
 }
 
 .rt-panel__link {
   margin-top: auto;
   padding-top: var(--rt-space-4);
-  color: var(--rt-brand);
-  font-size: 12.5px;
+  color: var(--rt-road);
+  font-size: 14px;
   font-weight: 700;
   text-decoration: none;
 }
@@ -183,17 +198,17 @@ body {
 .rt-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13.5px;
+  font-size: 15px;
 }
 
-// Redesign A: a quiet, sentence-case header band and airy rows. Rows are separated by a hairline in
-// the page tone, so the eye follows a row rather than a grid of cells.
+// A quiet, sentence-case header band and airy rows, separated by a hairline in the page tone, so the
+// eye follows a row rather than a grid of cells.
 .rt-table th {
   padding: 10px var(--rt-space-4);
-  background: #fafbfd;
-  border-bottom: 1px solid var(--rt-border);
-  color: var(--rt-text-muted);
-  font-size: 12px;
+  background: var(--rt-note);
+  border-bottom: 1px solid var(--rt-line);
+  color: var(--rt-ink-soft);
+  font-size: 14px;
   font-weight: 600;
   text-align: left;
   white-space: nowrap;
@@ -209,12 +224,12 @@ body {
 
 .rt-table td {
   padding: 14px var(--rt-space-4);
-  border-bottom: 1px solid var(--rt-surface-sunken);
+  border-bottom: 1px solid var(--rt-line);
   vertical-align: middle;
 }
 
 .rt-table a {
-  color: var(--rt-brand);
+  color: var(--rt-road);
   font-weight: 600;
   text-decoration: none;
 }
@@ -239,16 +254,16 @@ body {
 .rt-table__secondary {
   display: block;
   margin-top: 1px;
-  color: var(--rt-text-muted);
-  font-size: 11.5px;
+  color: var(--rt-ink-soft);
+  font-size: 14px;
 }
 
 // Something in a row that needs attention: overdue, unanswered, failed.
 .rt-table__alert {
   display: block;
   margin-top: 3px;
-  color: var(--rt-danger);
-  font-size: 12px;
+  color: var(--rt-error);
+  font-size: 14px;
   font-weight: 650;
 }
 
@@ -266,7 +281,7 @@ body {
   }
   .rt-table--cards tbody tr {
     padding: var(--rt-space-4) 0;
-    border-bottom: 1px solid var(--rt-border);
+    border-bottom: 1px solid var(--rt-line);
   }
   .rt-table--cards tbody tr:last-child {
     border-bottom: 0;
@@ -287,7 +302,7 @@ body {
     content: attr(data-label);
     grid-row: 1 / span 9;
     justify-self: start;
-    color: var(--rt-text-muted);
+    color: var(--rt-ink-soft);
     font-weight: 500;
   }
 }
@@ -299,21 +314,21 @@ body {
 }
 
 .rt-table tbody tr:hover {
-  background: #f8faff;
+  background: var(--rt-note);
 }
 
 // A sentence about the state of this screen, beside the content it is about.
 .rt-notice {
   margin: 0;
   padding: var(--rt-space-3) var(--rt-space-4);
-  background: var(--rt-warning-bg);
+  background: var(--rt-yours-soft);
   border-radius: var(--rt-radius-md);
-  font-size: 13.5px;
+  font-size: 15px;
   line-height: 1.5;
 }
 
 .rt-notice--danger {
-  background: var(--rt-danger-bg);
+  background: var(--rt-overdue-soft);
 }
 
 // ---- Buttons ------------------------------------------------------------------------------------
@@ -327,14 +342,14 @@ body {
   justify-content: center;
   gap: var(--rt-space-2);
   padding: var(--rt-space-2) var(--rt-space-4);
-  min-height: 38px;
-  background: var(--rt-surface-raised);
-  border: 1px solid var(--rt-border-strong);
-  border-radius: var(--rt-radius-md);
-  color: var(--rt-text);
+  min-height: 46px;
+  background: var(--rt-button, var(--rt-surface));
+  border: 2px solid transparent;
+  border-radius: var(--rt-radius-pill);
+  color: var(--rt-ink);
   font: inherit;
-  font-size: 13px;
-  font-weight: 650;
+  font-size: 15px;
+  font-weight: 700;
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
@@ -345,43 +360,40 @@ body {
 }
 
 .rt-button:not(:disabled):hover {
-  border-color: var(--rt-brand);
-  color: var(--rt-brand);
+  background: var(--rt-day);
 }
 
 .rt-button:disabled {
-  opacity: 0.45;
+  color: var(--rt-ink-off);
+  opacity: 0.7;
   cursor: default;
 }
 
-// The one action that moves the work forward: the company orange, lifted off the page by a soft
-// orange glow so it is found before anything else on the screen is read.
+// The one action that moves the work forward, in the colour of "your turn".
 .rt-button--primary {
-  background: var(--rt-accent);
-  border-color: var(--rt-accent);
-  color: var(--rt-on-accent);
-  box-shadow: 0 6px 16px rgb(239 125 26 / 28%);
+  background: var(--rt-yours);
+  color: var(--rt-ink);
+  font-weight: 800;
 }
 
 .rt-button--primary:not(:disabled):hover {
-  background: var(--rt-accent-strong);
-  border-color: var(--rt-accent-strong);
-  color: var(--rt-on-accent);
+  background: var(--rt-yours-strong);
 }
 
 .rt-button--danger {
-  color: var(--rt-danger);
+  background: var(--rt-overdue-soft);
+  color: var(--rt-error);
 }
 
 .rt-button--danger:not(:disabled):hover {
-  border-color: var(--rt-danger);
-  color: var(--rt-danger);
+  background: var(--rt-overdue-soft);
+  border-color: var(--rt-error);
 }
 
 .rt-button--small {
-  min-height: 30px;
-  padding: 3px var(--rt-space-3);
-  font-size: 12px;
+  min-height: 36px;
+  padding: 3px var(--rt-space-4);
+  font-size: 14px;
 }
 
 // ---- Forms --------------------------------------------------------------------------------------
@@ -393,9 +405,9 @@ body {
 }
 
 .rt-field__label {
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
-  color: var(--rt-text-muted);
+  color: var(--rt-ink-soft);
 }
 
 .rt-input,
@@ -403,26 +415,27 @@ body {
 .rt-textarea {
   width: 100%;
   padding: var(--rt-space-2) var(--rt-space-3);
-  background: var(--rt-surface-raised);
-  border: 1px solid var(--rt-border-field);
+  min-height: 48px;
+  background: var(--rt-surface);
+  border: 2px solid var(--rt-field-border);
   border-radius: var(--rt-radius-md);
-  color: var(--rt-text);
+  color: var(--rt-ink);
   font: inherit;
-  font-size: 13.5px;
+  font-size: 15px;
 }
 
 .rt-input::placeholder,
 .rt-textarea::placeholder {
-  color: var(--rt-text-muted);
+  color: var(--rt-ink-soft);
   opacity: 1;
 }
 
 .rt-input:focus-visible,
 .rt-select:focus-visible,
 .rt-textarea:focus-visible {
-  outline: none;
-  border-color: var(--rt-brand);
-  box-shadow: 0 0 0 4px rgb(27 47 78 / 12%);
+  outline: 3px solid var(--rt-ink);
+  outline-offset: 1px;
+  border-color: transparent;
 }
 
 .rt-textarea {
@@ -431,8 +444,8 @@ body {
 }
 
 .rt-field__error {
-  color: var(--rt-danger);
-  font-size: 12px;
+  color: var(--rt-error);
+  font-size: 14px;
 }
 
 // ---- Misc ---------------------------------------------------------------------------------------
@@ -440,13 +453,13 @@ body {
 .rt-back-link {
   display: inline-block;
   margin-bottom: var(--rt-space-4);
-  color: var(--rt-text-muted);
+  color: var(--rt-ink-soft);
   text-decoration: none;
-  font-size: 12.5px;
+  font-size: 14px;
 }
 
 .rt-back-link:hover {
-  color: var(--rt-brand);
+  color: var(--rt-road);
 }
 
 // Visible to screen readers only. Needed wherever an icon carries the whole meaning of a control.
@@ -476,13 +489,6 @@ body {
   .rt-input,
   .rt-select,
   .rt-textarea {
-    font-size: 16px;
-  }
-}
-
-// Focus that moves down the page must not end up behind the navigation at its foot.
-@media (max-width: 899px) {
-  html {
-    scroll-padding-bottom: calc(var(--rt-tabbar-height) + var(--rt-space-4));
+    font-size: 17px;
   }
 }

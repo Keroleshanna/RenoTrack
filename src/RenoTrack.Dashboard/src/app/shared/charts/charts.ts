@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
 /**
- * The Dashboard's chart primitives — **hand-written inline SVG and CSS, no charting library.**
+ * The Dashboard's chart — **hand-written inline SVG and CSS, no charting library.**
  *
  * D75 forbids a second UI dependency without an explicit decision, and nothing here justifies one:
  * these are static, non-interactive shapes over at most a dozen points. A charting library would add
@@ -16,106 +16,6 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
  *   every real bar as a sliver.
  * - **No decoration.** Nothing that does not help a decision is drawn.
  */
-
-// -------------------------------------------------------------------------------------------------
-// Funnel — the workflow, narrowing
-// -------------------------------------------------------------------------------------------------
-
-export interface FunnelRow {
-  readonly id: string;
-  readonly label: string;
-  readonly count: number;
-  /** Already formatted, or null where a stage has no money attached yet. */
-  readonly value: string | null;
-  /** 0–1, relative to the widest stage. */
-  readonly share: number;
-}
-
-/**
- * The workflow as a narrowing bar stack: Anfrage → Besichtigung → Angebot → Beim Kunden → Gewonnen.
- *
- * **This is what replaces a Kanban on the Dashboard**, and the swap is the point rather than a style
- * preference. A Kanban is an *inventory* view — it answers "which item is where", a working question
- * that belongs in the Leads workspace. A funnel answers "where does the business lose momentum",
- * which is the management question, and it can carry the money waiting at a stage, which a column of
- * cards cannot. It shows where enquiries stand now, so it prints no rate between two stages: those are
- * different enquiries.
- *
- * Bars scale to the widest stage, so the narrowing is visible even when every stage is small.
- */
-@Component({
-  selector: 'app-funnel-chart',
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <ol class="funnel">
-      @for (row of rows(); track row.id) {
-        <li class="stage">
-          <div class="stage__head">
-            <span class="stage__label">{{ row.label }}</span>
-            @if (row.value) {
-              <span class="stage__value">{{ row.value }}</span>
-            }
-            <span class="stage__count">{{ row.count }}</span>
-          </div>
-
-          <!-- A slim track, filled in proportion: an empty stage is an empty track, not a "0" block. -->
-          <div class="stage__bar" aria-hidden="true">
-            <div class="stage__fill" [style.width.%]="row.share * 100"></div>
-          </div>
-        </li>
-      }
-    </ol>
-  `,
-  styles: `
-    .funnel {
-      display: flex;
-      flex-direction: column;
-      gap: var(--rt-space-4);
-      margin: 0;
-      padding: 0;
-      list-style: none;
-    }
-    .stage__head {
-      display: flex;
-      align-items: baseline;
-      gap: var(--rt-space-3);
-      margin-bottom: 6px;
-    }
-    .stage__label {
-      margin-right: auto;
-      font-size: 13px;
-      font-weight: 600;
-    }
-    .stage__count {
-      min-width: 2ch;
-      font-size: 15px;
-      font-weight: 800;
-      text-align: right;
-      font-variant-numeric: tabular-nums;
-    }
-    .stage__value {
-      font-size: 12.5px;
-      font-weight: 600;
-      color: var(--rt-text-muted);
-      font-variant-numeric: tabular-nums;
-      white-space: nowrap;
-    }
-    .stage__bar {
-      height: 8px;
-      overflow: hidden;
-      border-radius: var(--rt-radius-pill);
-      background: var(--rt-surface-sunken);
-    }
-    .stage__fill {
-      height: 100%;
-      border-radius: var(--rt-radius-pill);
-      background: linear-gradient(90deg, var(--rt-chart-1) 0%, var(--rt-chart-1-soft) 100%);
-    }
-  `,
-})
-export class FunnelChart {
-  readonly rows = input.required<readonly FunnelRow[]>();
-}
 
 // -------------------------------------------------------------------------------------------------
 // Segmented bar — one total, split by status
@@ -171,7 +71,7 @@ export interface Segment {
       height: 14px;
       border-radius: var(--rt-radius-pill);
       overflow: hidden;
-      background: var(--rt-surface-sunken);
+      background: var(--rt-note);
     }
     .bar__part {
       display: block;
@@ -197,16 +97,16 @@ export interface Segment {
       border-radius: 3px;
     }
     .legend__label {
-      font-size: 13px;
+      font-size: 15px;
     }
     .legend__value {
-      font-size: 13.5px;
+      font-size: 15px;
       font-weight: 650;
       font-variant-numeric: tabular-nums;
     }
     .legend__share {
-      font-size: 12px;
-      color: var(--rt-text-muted);
+      font-size: 14px;
+      color: var(--rt-ink-soft);
       font-variant-numeric: tabular-nums;
       text-align: right;
     }

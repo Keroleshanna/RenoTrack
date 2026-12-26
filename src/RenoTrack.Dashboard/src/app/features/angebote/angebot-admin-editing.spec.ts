@@ -7,6 +7,7 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { AngebotDetailDto, AngebotStatusDto } from '../../core/api/contracts';
 import { Auth, Role } from '../../core/auth/auth';
 import { authInterceptor } from '../../core/auth/auth-interceptor';
+import { confirmInPlace } from '../../../testing/confirm-in-place';
 import { DE } from '../../core/i18n/de';
 import { Notifier } from '../../shared/ui/notifier';
 import { AngebotDetailPage } from './angebot-detail-page';
@@ -131,22 +132,29 @@ describe('Angebot detail — Admin editing and expectedVersion (D115)', () => {
     fixture.detectChanges();
   }
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    // An editable quote brings the Catalog's tiles with it. They are no part of what is tested here.
+    http.match((request) => request.url === '/api/v1/catalog-items');
+    http.verify();
+  });
 
   it('offers an Admin the builder controls and Submit on an Inspector’s draft', () => {
     render('admin', 'Draft');
 
-    expect(buttonLabelled(DE.angebotDetail.submitForReview)).toBeDefined();
-    expect(element().textContent).toContain(DE.angebotDetail.addSection);
+    expect(buttonLabelled(DE.builder.submit)).toBeDefined();
+    expect(element().querySelector(`[aria-label="${DE.builder.addRoom}"]`)).not.toBeNull();
   });
 
-  it('names the author in the Admin’s submit confirmation and sends the read version', () => {
+  it('names the author beside the Admin’s submit, asks once more and sends the read version', () => {
     render('admin', 'Draft');
+    expect(element().querySelector('app-angebot-actions')!.textContent).toContain('Ingrid Inspektor');
 
-    click(DE.angebotDetail.submitForReview);
-    expect(element().textContent).toContain('Ingrid Inspektor');
-
-    click(DE.actions.confirm);
+    click(DE.builder.submit);
+    http.expectNone((r) => r.method === 'POST');
+    expect(element().querySelector('.submit')!.textContent).toContain('119,00');
+    // The first press only asked. Taken back, it asks again.
+    click(DE.sheet.no);
+    confirmInPlace(() => element().querySelector<HTMLButtonElement>('.submit button')!, () => fixture.detectChanges());
     const request = http.expectOne('/api/v1/angebote/1/submit-for-review');
     expect(request.request.body).toEqual({ expectedVersion: VERSION });
     request.flush({});
@@ -209,7 +217,8 @@ describe('Angebot detail — Admin editing and expectedVersion (D115)', () => {
   it('removes a line with the read version as a query parameter', () => {
     render('admin', 'Draft');
 
-    click(DE.actions.remove);
+    element().querySelector<HTMLButtonElement>('[aria-label="Fliesen verlegen entfernen"]')!.click();
+    fixture.detectChanges();
     const dialog = element().querySelector('dialog[open]')!;
     expect(dialog.textContent).toContain('Fliesen verlegen');
     expect(dialog.textContent).toContain('100,00');

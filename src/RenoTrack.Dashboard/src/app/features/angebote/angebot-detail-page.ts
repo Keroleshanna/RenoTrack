@@ -1,15 +1,19 @@
-import { CurrencyPipe, DatePipe } from '@angular/common';
+import { CurrencyPipe, DatePipe, NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 
-import { AngebotDetailDto, AngebotReviewCommentDto, VAT_PERCENT, VatRateDto } from '../../core/api/contracts';
+import { AngebotDetailDto, AngebotReviewCommentDto, InspectionDetailDto, VAT_PERCENT, VatRateDto } from '../../core/api/contracts';
 import { ErrorMessages } from '../../core/api/error-messages';
 import { RenoTrackApi } from '../../core/api/renotrack-api';
 import { Auth } from '../../core/auth/auth';
 import { I18n } from '../../core/i18n/i18n';
+import { PhotoGallery } from '../../shared/photos/photo-gallery';
+import { inspectionPhotos } from '../../shared/photos/photo-source';
 import { ActionRunner } from '../../shared/ui/action-runner';
+import { Dialog } from '../../shared/ui/dialog';
+import { Icon } from '../../shared/ui/icons';
 import { Notifier } from '../../shared/ui/notifier';
 import { ErrorState, Skeleton } from '../../shared/ui/state-panels';
 import { MailStatus } from '../notifications/mail-status';
@@ -18,6 +22,7 @@ import { StatusChip } from '../../shared/ui/status-chip';
 import { AngebotActions, LeadContact } from './angebot-actions';
 import { AngebotCapabilities, capabilitiesFor } from './angebot-capabilities';
 import { AngebotPositions } from './angebot-positions';
+import { QuoteBuilder } from './quote-builder';
 
 /**
  * The Angebot document — Wireframes **D1** (builder) and **D3** (review), as one screen.
@@ -38,11 +43,11 @@ import { AngebotPositions } from './angebot-positions';
  * BR-11's rounding is the Domain's, not JavaScript's. So every mutation **re-reads the document**,
  * which is also what Sequence Diagram §4 prescribes ("recalculated on every change").
  *
- * ## Three parts
+ * ## Its parts
  *
- * `angebot-positions` edits the sections and lines, `angebot-actions` moves the quote through its
- * workflow, and this page reads the document and shows what surrounds them. They share one
- * `ActionRunner`, so only one action runs at a time.
+ * `quote-builder` writes the sections and lines while that is allowed, `angebot-positions` shows them
+ * afterwards, `angebot-actions` moves the quote through its workflow, and this page reads the document
+ * and shows what surrounds them. They share one `ActionRunner`, so only one action runs at a time.
  *
  * ## Two editors, one document (D115)
  *
@@ -58,11 +63,16 @@ import { AngebotPositions } from './angebot-positions';
   imports: [
     CurrencyPipe,
     DatePipe,
+    NgTemplateOutlet,
     RouterLink,
     AngebotActions,
     AngebotPositions,
     MailStatus,
+    Dialog,
     ErrorState,
+    Icon,
+    PhotoGallery,
+    QuoteBuilder,
     Skeleton,
     StatusChip,
     NotebookDialog,
@@ -75,7 +85,7 @@ export class AngebotDetailPage {
   private readonly api = inject(RenoTrackApi);
   private readonly auth = inject(Auth);
   private readonly errors = inject(ErrorMessages);
-  private readonly i18n = inject(I18n);
+  protected readonly i18n = inject(I18n);
   private readonly notifier = inject(Notifier);
   private readonly route = inject(ActivatedRoute);
 
@@ -86,6 +96,13 @@ export class AngebotDetailPage {
 
   protected readonly detail = signal<AngebotDetailDto | null>(null);
   protected readonly notebookOpen = signal(false);
+  /** What was seen on site. An addition here: without it the quote is priced all the same. */
+  protected readonly visit = signal<InspectionDetailDto | null>(null);
+  protected readonly photosOpen = signal(false);
+  protected readonly photos = computed(() => {
+    const visit = this.visit();
+    return visit?.photoCount ? inspectionPhotos(this.api, visit.id) : null;
+  });
   protected readonly comments = signal<readonly AngebotReviewCommentDto[]>([]);
   protected readonly leadName = signal<string | null>(null);
 
@@ -165,6 +182,7 @@ export class AngebotDetailPage {
         this.loadState.set('ready');
         this.loadLeadName(angebot.leadId);
         this.loadAuthorName(angebot.createdByInspectorId);
+        this.loadVisit(angebot.inspectionId);
       },
       error: (error: unknown) => {
         this.loadError.set(this.errors.for(error));
@@ -204,6 +222,15 @@ export class AngebotDetailPage {
         catchError(() => of(null)),
       )
       .subscribe((name) => this.authorName.set(name));
+  }
+
+  private loadVisit(inspectionId: number | null): void {
+    if (inspectionId !== null) {
+      this.api
+        .inspection(inspectionId)
+        .pipe(catchError(() => of(null)))
+        .subscribe((visit) => this.visit.set(visit));
+    }
   }
 
   protected reload(): void {

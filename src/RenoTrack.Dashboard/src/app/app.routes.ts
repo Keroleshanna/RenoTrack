@@ -6,8 +6,8 @@ import { unsavedChangesGuard } from './core/forms/unsaved-changes';
 /**
  * The application's routes.
  *
- * **`/cockpit` is the landing page.** The Lead pipeline is one workspace among several, not the
- * Dashboard.
+ * **`/cockpit` is the landing page**, the station board (D162). The address kept its old name, because
+ * people have it bookmarked.
  *
  * German path segments throughout, matching the product's primary language. The English UI
  * translates labels, never URLs — a URL is an address, not a string a user reads (D79).
@@ -30,7 +30,7 @@ export const routes: Routes = [
     title: 'cockpit',
     canActivate: [authGuard],
     canDeactivate: [unsavedChangesGuard],
-    loadComponent: () => import('./features/cockpit/cockpit-page').then((m) => m.CockpitPage),
+    loadComponent: () => import('./features/board/board-page').then((m) => m.BoardPage),
   },
   {
     path: 'leads',

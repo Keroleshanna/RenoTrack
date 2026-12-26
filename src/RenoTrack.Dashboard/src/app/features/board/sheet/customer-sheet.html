@@ -1,0 +1,69 @@
+<app-dialog [open]="key() !== null" [heading]="name()" [description]="reason()" [sheet]="true" (closed)="closed.emit()">
+  <span dialogIcon [class]="'circle circle--' + turn()"><app-icon [name]="icon()" /></span>
+
+  @if (details(); as link) {
+    <a dialogSub class="details" [routerLink]="link">{{ t().sheet.details }}</a>
+  }
+
+  <span dialogTools class="tools">
+    @if (data(); as data) {
+      <app-contact-actions [compact]="true" [phone]="data.lead.phone" [email]="data.lead.email" [address]="data.lead.address" />
+    }
+    <button type="button" class="close" [attr.aria-label]="t().sheet.close" (click)="closed.emit()">
+      <app-icon name="close" />
+    </button>
+  </span>
+
+  @if (error(); as message) {
+    <app-error-state [body]="message" (retry)="load()" />
+  } @else if (data(); as data) {
+    <ol class="steps" [attr.aria-label]="t().sheet.steps">
+      @for (step of steps(); track step.name) {
+        <li [class]="'step step--' + step.state" [attr.aria-current]="step.state === 'now' ? 'step' : null">
+          <span class="step__dot"><app-icon [name]="step.state === 'done' ? 'check' : step.icon" /></span>
+          <span class="step__name">{{ t().board.station[step.name] }}</span>
+          @if (step.state === 'done') {
+            <span class="rt-visually-hidden">, {{ t().sheet.stepDone }}</span>
+          }
+        </li>
+      }
+    </ol>
+
+    @if (note(); as visit) {
+      <section class="note" [attr.aria-label]="t().sheet.notes">
+        @if (visit.notes) {
+          <p class="note__text">{{ visit.notes }}</p>
+        }
+        @if (photos(); as source) {
+          @if (photosOpen()) {
+            <app-photo-gallery [source]="source" [photoCount]="visit.photoCount" />
+          } @else {
+            <button type="button" class="rt-button note__photos" (click)="photosOpen.set(true)">
+              <app-icon name="camera" /> {{ i18n.format(t().sheet.photos, visit.photoCount) }}
+            </button>
+          }
+        }
+      </section>
+    }
+
+    @switch (part()) {
+      @case ('visit') {
+        <app-visit-step [data]="data" (finished)="finished.emit()" />
+      }
+      @case ('onSite') {
+        <app-on-site-step [data]="data" (finished)="finished.emit()" />
+      }
+      @case ('quote') {
+        <app-quote-step [data]="data" (finished)="finished.emit()" />
+      }
+      @case ('project') {
+        <app-project-step [data]="data" (finished)="finished.emit()" (invoiceOpened)="openInvoice($event)" />
+      }
+      @case ('invoice') {
+        <app-invoice-step [data]="data" (finished)="finished.emit()" />
+      }
+    }
+  } @else if (key() !== null) {
+    <app-skeleton [lineCount]="5" />
+  }
+</app-dialog>

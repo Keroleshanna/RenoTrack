@@ -45,7 +45,6 @@ describe('i18n', () => {
   it('leaves no English value identical to its German counterpart, except where that is correct', () => {
     const legitimatelyIdentical = new Set([
       'app.name',
-      'nav.cockpit',
       'nav.leads',
       'leads.title',
       'leadSource.Website',
@@ -70,7 +69,6 @@ describe('i18n', () => {
       'projects.columns.status',
       'inspections.columns.status',
       'notifications.columns.status',
-      'cockpit.money.total',
       // 'Name' and 'optional' are the same word in German and English.
       'leadForm.name',
       'leadForm.optional',
@@ -84,10 +82,10 @@ describe('i18n', () => {
       'angebotDetail.position',
       // "PDF" is a file format's name in both languages; its accessible label is translated.
       'projectDetail.downloadPdf',
-      // "Board" is the same loanword in German and English.
-      'leads.viewBoard',
-      // Browser-tab titles that repeat two navigation entries spelled the same in both languages.
-      'titles.cockpit',
+      // A figure and an order of placeholders, not prose.
+      'board.more',
+      'sheet.appointment',
+      // A browser-tab title that repeats a navigation entry spelled the same in both languages.
       'titles.leads',
     ]);
 

@@ -1,0 +1,103 @@
+// What the steps of a customer's sheet share (D162): one column of parts, chips to choose from, and one
+// row of large buttons at the end.
+
+.rt-step {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.rt-step__label {
+  margin: 0 0 8px;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.rt-step__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.rt-step__hint {
+  margin: 0;
+  color: var(--rt-ink-soft);
+  font-size: 16px;
+}
+
+// A second choice beside the main button, as high as that is.
+.rt-button--tall {
+  min-height: 68px;
+  padding-inline: 26px;
+  border-radius: 34px;
+  font-size: 18px;
+}
+
+.rt-button--wide {
+  flex: 1 1 260px;
+  font-size: 21px;
+}
+
+.rt-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.rt-chip {
+  min-height: 50px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 25px;
+  background: var(--rt-ground);
+  color: var(--rt-ink);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.rt-chip:hover:not(:disabled) {
+  background: var(--rt-day);
+}
+
+.rt-chip--chosen,
+.rt-chip--chosen:hover:not(:disabled) {
+  background: var(--rt-ink);
+  color: var(--rt-on-dark);
+}
+
+// Somebody already goes elsewhere then. A hint, not a lock: two visits can be close to each other.
+.rt-chip--busy {
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+
+.rt-chip:disabled {
+  color: var(--rt-ink-soft);
+  opacity: 0.55;
+  cursor: default;
+}
+
+.rt-input--pill {
+  width: auto;
+  min-height: 50px;
+  padding-inline: 18px;
+  border-radius: 25px;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+@media (max-width: 599px) {
+  .rt-button--tall {
+    flex: 1 1 100%;
+    min-height: 58px;
+  }
+
+  .rt-button--wide {
+    min-height: 62px;
+    font-size: 19px;
+  }
+}

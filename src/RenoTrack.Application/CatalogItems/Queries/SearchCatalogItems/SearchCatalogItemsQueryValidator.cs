@@ -13,5 +13,6 @@ public sealed class SearchCatalogItemsQueryValidator : AbstractValidator<SearchC
     {
         RuleFor(q => q.Page).GreaterThanOrEqualTo(Pagination.FirstPage);
         RuleFor(q => q.PageSize).InclusiveBetween(1, Pagination.MaxPageSize);
+        RuleFor(q => q.Sort).IsInEnum();
     }
 }

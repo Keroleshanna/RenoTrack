@@ -5,7 +5,13 @@ import { Api, createLead, draftQuote, signIn, uniqueName } from '../support';
 
 test('Bauleitung is offered no money and cannot reach it by address or by request', async ({ page, request }) => {
   await signIn(page, INSPECTOR);
-  await expect(page.getByRole('navigation').getByRole('link', { name: 'Rechnungen' })).toHaveCount(0);
+  await page.getByRole('button', { name: /^Menü/ }).click();
+  await expect(page.getByRole('link', { name: 'Projekte' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Rechnungen' })).toHaveCount(0);
+  // Neither the last station nor the bar with the company's money is drawn for them (§5).
+  await expect(page.getByRole('button', { name: /^Baustelle|^Kunde überlegt/ }).or(page.getByRole('heading', { name: 'Baustelle' })).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Rechnung' })).toHaveCount(0);
+  await expect(page.locator('app-money-bar')).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Benutzer' })).toHaveCount(0);
 
   for (const address of ['/rechnungen', '/benutzer', '/sicherung', '/benachrichtigungen']) {
@@ -57,6 +63,7 @@ test('two people on one quote: the second is told, sees the new state, and overw
   await site.goto(`/angebote/${angebotId}`);
 
   const rename = async (page: typeof office, title: string) => {
+    await page.getByRole('button', { name: /^Abschnitt „.*“ bearbeiten$/ }).click();
     await page.getByRole('button', { name: 'Umbenennen' }).click();
     await page.getByLabel('Bezeichnung', { exact: true }).fill(title);
     await page.getByRole('dialog').getByRole('button', { name: 'Speichern' }).click();
@@ -77,6 +84,7 @@ test('signing out ends the session in every tab and on the server', async ({ con
   // A new tab takes the session over instead of asking for the password again.
   await expect(second).toHaveURL(/\/leads$/);
 
+  await page.getByRole('button', { name: /^Menü/ }).click();
   await page.getByRole('button', { name: 'Abmelden' }).click();
   await expect(page).toHaveURL(/\/anmelden/);
   await expect(second).toHaveURL(/\/anmelden/);

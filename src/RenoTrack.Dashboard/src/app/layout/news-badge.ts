@@ -30,12 +30,11 @@ import { News } from '../core/news/news';
       padding: 0 6px;
       border-radius: 12px;
       background: var(--rt-badge);
-      color: #fff;
-      font-size: 13px;
+      color: var(--rt-on-dark);
+      font-size: 15px;
       font-weight: 800;
       line-height: 1;
       font-variant-numeric: tabular-nums;
-      box-shadow: 0 2px 6px rgb(217 45 32 / 45%);
     }
   `,
 })

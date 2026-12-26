@@ -42,11 +42,11 @@ import { TemporaryPasswordField } from './temporary-password-field';
     .dialog-error {
       margin: 0;
       padding: var(--rt-space-3);
-      background: var(--rt-danger-bg);
-      border: 1px solid var(--rt-danger-bg);
+      background: var(--rt-overdue-soft);
+      border: 1px solid var(--rt-overdue-soft);
       border-radius: var(--rt-radius-md);
-      color: var(--rt-danger);
-      font-size: 13px;
+      color: var(--rt-error);
+      font-size: 15px;
     }
   `,
 })

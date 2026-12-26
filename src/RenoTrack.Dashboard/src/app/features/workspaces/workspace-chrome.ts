@@ -155,7 +155,7 @@ export interface FilterOption {
       gap: var(--rt-space-2);
       margin-bottom: var(--rt-space-5);
       padding-bottom: var(--rt-space-5);
-      border-bottom: 1px solid var(--rt-border);
+      border-bottom: 1px solid var(--rt-line);
     }
     /* On a phone the filters are one row to swipe through, not half a screen above the first entry. */
     @media (max-width: 599px) {
@@ -171,26 +171,24 @@ export interface FilterOption {
       }
     }
     .filters__chip {
-      padding: var(--rt-space-2) var(--rt-space-4);
-      background: var(--rt-surface-raised);
-      border: 1px solid var(--rt-border-strong);
+      min-height: 44px;
+      padding: 0 18px;
+      background: var(--rt-ground);
+      border: 0;
       border-radius: var(--rt-radius-pill);
       font: inherit;
-      font-size: 12.5px;
-      font-weight: 600;
-      color: var(--rt-text-muted);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--rt-ink);
       cursor: pointer;
-      transition: border-color var(--rt-motion-fast) var(--rt-ease),
-        color var(--rt-motion-fast) var(--rt-ease);
     }
     .filters__chip:hover {
-      border-color: var(--rt-brand);
-      color: var(--rt-brand);
+      background: var(--rt-day);
     }
-    .filters__chip--active {
-      background: var(--rt-brand);
-      border-color: var(--rt-brand);
-      color: #fff;
+    .filters__chip--active,
+    .filters__chip--active:hover {
+      background: var(--rt-ink);
+      color: var(--rt-on-dark);
     }
     .paging {
       display: flex;
@@ -199,7 +197,7 @@ export interface FilterOption {
       gap: var(--rt-space-4);
       margin-top: var(--rt-space-5);
       padding-top: var(--rt-space-4);
-      border-top: 1px solid var(--rt-border);
+      border-top: 1px solid var(--rt-line);
     }
     .paging__buttons {
       display: flex;

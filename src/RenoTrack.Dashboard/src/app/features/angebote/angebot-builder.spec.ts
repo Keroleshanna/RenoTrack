@@ -5,7 +5,7 @@ import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testin
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 
 import { mapApiErrors } from '../../../testing/map-api-errors';
-import { AngebotDetailDto, ItemDto } from '../../core/api/contracts';
+import { AngebotDetailDto, CatalogItemDto, ItemDto } from '../../core/api/contracts';
 import { Auth, Role } from '../../core/auth/auth';
 import { DE } from '../../core/i18n/de';
 import { SEARCH_DELAY_MS } from '../../shared/ui/search-field';
@@ -73,6 +73,25 @@ describe('Angebot detail — building the quote', () => {
     flushQuote(change);
     http.expectOne('/api/v1/leads/3').flush({ id: 3, name: 'Erika Musterfrau', email: null, phone: null });
     http.match((request) => request.url === '/api/v1/users').forEach((request) => request.flush([]));
+    http.match((request) => request.url === '/api/v1/catalog-items').forEach((request) => request.flush(tiles(tile)));
+    fixture.detectChanges();
+  }
+
+  const tile: CatalogItemDto = {
+    id: 8,
+    title: 'Abdichten',
+    defaultSpecification: 'zweilagig',
+    defaultUnit: 'm2',
+    suggestedUnitPrice: 45,
+    createdFromAngebotItemId: null,
+    isRetired: false,
+    createdAt: '',
+  };
+  const tiles = (...items: CatalogItemDto[]) => ({ items, page: 1, pageSize: 24, totalCount: items.length });
+
+  /** What the builder reads after a write that saved itself. */
+  function flushSaved(change: Partial<AngebotDetailDto> = {}): void {
+    http.expectOne('/api/v1/angebote/1').flush({ ...quote, version: 8, ...change });
     fixture.detectChanges();
   }
 
@@ -102,7 +121,7 @@ describe('Angebot detail — building the quote', () => {
 
   it('says how much work a section holds before removing it', () => {
     render('inspector');
-    click(DE.angebotDetail.removeSection);
+    click(DE.builder.remove);
 
     expect(dialog()!.textContent).toContain('„Bad“ enthält 1 Leistung');
     expect(dialog()!.textContent).toContain('61.725,00');
@@ -115,7 +134,7 @@ describe('Angebot detail — building the quote', () => {
 
   it('removes an empty section without asking', () => {
     render('inspector');
-    click(DE.angebotDetail.removeSection, host(), 1);
+    click(DE.builder.remove, host(), 1);
 
     expect(dialog()).toBeNull();
     http.expectOne((request) => request.url.endsWith('/sections/12')).flush({});
@@ -124,7 +143,7 @@ describe('Angebot detail — building the quote', () => {
 
   it('puts a new section behind the last one, also when the numbers have a gap', () => {
     render('inspector');
-    click(DE.angebotDetail.addSection);
+    click(DE.builder.addRoom);
     type('#section-title', ' Flur ');
     click(DE.actions.save, dialog()!);
 
@@ -136,7 +155,7 @@ describe('Angebot detail — building the quote', () => {
 
   it('renames a section in place, and moves one', () => {
     render('inspector');
-    click(DE.angebotDetail.renameSection, host(), 1);
+    click(DE.builder.rename, host(), 1);
     type('#section-title', 'Wohnküche');
     click(DE.actions.save, dialog()!);
     let request = http.expectOne('/api/v1/angebote/1/sections/12');
@@ -144,7 +163,7 @@ describe('Angebot detail — building the quote', () => {
     request.flush({});
     flushQuote();
 
-    click(DE.angebotDetail.moveUp, host(), 1);
+    click(DE.builder.moveUp, host(), 1);
     request = http.expectOne('/api/v1/angebote/1/sections/12');
     expect(request.request.body).toEqual({ title: 'Küche', position: 1, expectedVersion: 7 });
     request.flush({});
@@ -152,7 +171,7 @@ describe('Angebot detail — building the quote', () => {
   });
 
   it('numbers the sections as they stand, and writes quantities the German way', () => {
-    render('inspector');
+    render('inspector', { status: 'InReview' });
 
     const labels = Array.from(host().querySelectorAll('.section__head .rt-label')).map((label) => label.textContent);
     expect(labels).toEqual(['Pos. 1', 'Pos. 2']);
@@ -161,7 +180,7 @@ describe('Angebot detail — building the quote', () => {
 
   it('explains a quantity and a price it cannot accept, and does not send them', () => {
     render('inspector');
-    click(DE.angebotDetail.addItem);
+    click(DE.builder.ownTitle);
     type('#item-description', 'Streichen');
     type('#item-quantity', '1.234');
     click(DE.actions.save, dialog()!);
@@ -174,7 +193,7 @@ describe('Angebot detail — building the quote', () => {
 
   it('keeps the entered line when the connection fails', () => {
     render('inspector');
-    click(DE.angebotDetail.addItem);
+    click(DE.builder.ownTitle);
     type('#item-description', 'Streichen');
     type('#item-price', '12.5');
     click(DE.actions.save, dialog()!);
@@ -185,40 +204,142 @@ describe('Angebot detail — building the quote', () => {
     expect(dialog()!.querySelector<HTMLInputElement>('#item-description')!.value).toBe('Streichen');
   });
 
-  it('locks what the server takes from the catalog, until the line is unlinked', fakeAsync(() => {
+  /** A field of a line, by the name a screen reader gives it. */
+  const field = (label: string) => host().querySelector<HTMLInputElement>(`[aria-label="${label}"]`)!;
+  function enter(label: string, value: string, tag: 'input' | 'change' = 'change'): void {
+    field(label).value = value;
+    field(label).dispatchEvent(new Event('input'));
+    if (tag === 'change') {
+      field(label).dispatchEvent(new Event('change'));
+    }
+    fixture.detectChanges();
+  }
+  const QUANTITY = 'Menge: Fliesen verlegen';
+  const PRICE = 'Einzelpreis in Euro: Fliesen verlegen';
+  const put = () => http.expectOne('/api/v1/angebote/1/items/21');
+  const state = () => host().querySelector('.state')!.textContent!.trim();
+
+  it('saves a changed number by itself, with everything else the line says', () => {
     render('inspector');
-    click(DE.angebotDetail.addItem);
-    click(DE.angebotDetail.fromCatalogAction);
-    const search = host().querySelector<HTMLInputElement>('#catalog-search')!;
-    search.value = 'Flie';
+    enter(QUANTITY, '12,5');
+
+    const request = put();
+    expect(request.request.method).toBe('PUT');
+    expect(request.request.body).toEqual({
+      description: 'Fliesen verlegen',
+      specification: null,
+      unitCode: 'm2',
+      quantity: 12.5,
+      unitPrice: 50,
+      vatRate: 'Standard',
+      expectedVersion: 7,
+    });
+    expect(state()).toBe(DE.builder.saving);
+    request.flush({});
+    flushSaved({ sections: [{ ...quote.sections[0], items: [{ ...item, quantity: 12.5 }] }, quote.sections[1]] });
+    expect(state()).toBe(DE.builder.saved);
+    expect(field(QUANTITY).value).toBe('12,5');
+  });
+
+  it('sends one write after the other, each with the version of the latest read', () => {
+    render('inspector');
+    enter(QUANTITY, '2');
+    const first = put();
+    enter(PRICE, '60');
+    http.expectNone((request) => request.method === 'PUT');
+
+    first.flush({});
+    flushSaved({ version: 8, sections: [{ ...quote.sections[0], items: [{ ...item, quantity: 2 }] }, quote.sections[1]] });
+
+    const second = put();
+    expect(second.request.body).toEqual(jasmine.objectContaining({ quantity: 2, unitPrice: 60, expectedVersion: 8 }));
+    second.flush({});
+    flushSaved({ version: 9 });
+  });
+
+  it('sends nothing for a number that is none, and says why the quote cannot be handed over', () => {
+    render('inspector');
+    enter(QUANTITY, 'zwei');
+
+    expect(field(QUANTITY).getAttribute('aria-invalid')).toBe('true');
+    expect(host().textContent).toContain(DE.angebotDetail.quantityInvalid);
+    expect(host().querySelector('.submit')!.textContent).toContain(DE.builder.incomplete);
+  });
+
+  it('keeps a typed number when the connection fails, and sends it again when asked to', () => {
+    render('inspector');
+    enter(QUANTITY, '3');
+    put().error(new ProgressEvent('error'));
+    fixture.detectChanges();
+
+    expect(notifier.error).toHaveBeenCalledWith(DE.errors.offline);
+    expect(field(QUANTITY).value).toBe('3');
+    expect(state()).toContain(DE.builder.notSaved);
+    expect(host().querySelector<HTMLButtonElement>('.submit button')!.disabled).toBeTrue();
+
+    click(DE.actions.retry);
+    const again = put();
+    expect(again.request.body.quantity).toBe(3);
+    again.flush({});
+    flushSaved();
+  });
+
+  it('throws typed numbers away when the document has moved on, and shows the current one (D115)', () => {
+    render('inspector');
+    enter(QUANTITY, '3');
+    put().flush({ detail: 'internal wording' }, { status: 409, statusText: 'Conflict' });
+    fixture.detectChanges();
+
+    expect(notifier.error).toHaveBeenCalledOnceWith(DE.angebotDetail.conflictReloaded);
+    flushQuote({ version: 12, sections: [{ ...quote.sections[0], items: [{ ...item, quantity: 5 }] }, quote.sections[1]] });
+    expect(field(QUANTITY).value).toBe('5');
+    http.expectNone((request) => request.method === 'PUT');
+  });
+
+  it('adds a service with one press on its tile, once, and never removes it that way', () => {
+    render('inspector');
+    click('Abdichten hinzufügen');
+    click('Abdichten hinzufügen');
+
+    const request = http.expectOne('/api/v1/angebote/1/items');
+    expect(request.request.body).toEqual({
+      sectionId: 11,
+      catalogItemId: 8,
+      description: 'Abdichten',
+      specification: 'zweilagig',
+      unitCode: 'm2',
+      quantity: 1,
+      unitPrice: 45,
+      vatRate: 'Standard',
+      expectedVersion: 7,
+    });
+    request.flush({});
+    const added = { ...item, id: 22, catalogItemId: 8, description: 'Abdichten', quantity: 1 };
+    flushSaved({ sections: [{ ...quote.sections[0], items: [item, added] }, quote.sections[1]] });
+
+    click('Abdichten, steht im Angebot');
+    http.expectNone((r) => r.method !== 'GET');
+  });
+
+  it('survives a catalog that does not answer: the search can be repeated, own lines still work', fakeAsync(() => {
+    render('inspector');
+    const search = host().querySelector<HTMLInputElement>('app-catalog-tiles input')!;
+    const catalog = () => http.expectOne((request) => request.url === '/api/v1/catalog-items');
+    search.value = 'Abd';
     search.dispatchEvent(new Event('input'));
-    tick(250);
-    http.expectOne((request) => request.url === '/api/v1/catalog-items').flush(null, { status: 500, statusText: 'x' });
-    fixture.detectChanges();
-    expect(host().textContent).toContain(DE.states.errorTitle);
-
-    // The search survives its own failure.
-    const picker = host().querySelector('app-catalog-picker')!;
-    click(DE.actions.retry, picker);
-    tick(250);
-    http
-      .expectOne((request) => request.url === '/api/v1/catalog-items')
-      .flush({
-        items: [{ id: 8, title: 'Fliesen', defaultSpecification: null, defaultUnit: 'm2', suggestedUnitPrice: 45, createdAt: '' }],
-        page: 1,
-        pageSize: 20,
-        totalCount: 1,
-      });
-    fixture.detectChanges();
-    host().querySelector<HTMLButtonElement>('.result')!.click();
+    tick(SEARCH_DELAY_MS);
+    catalog().flush(null, { status: 500, statusText: 'x' });
     fixture.detectChanges();
 
-    const description = host().querySelector<HTMLInputElement>('#item-description')!;
-    expect(description.value).toBe('Fliesen');
-    expect(description.disabled).toBeTrue();
-    click(DE.angebotDetail.makeCustom);
-    expect(description.disabled).toBeFalse();
-    expect(description.value).toBe('Fliesen');
+    const pick = host().querySelector('app-catalog-tiles')!;
+    expect(pick.textContent).toContain(DE.states.errorTitle);
+    click(DE.actions.retry, pick);
+    tick(SEARCH_DELAY_MS);
+    const request = catalog();
+    expect(request.request.params.get('sort')).toBe('MostUsed');
+    request.flush(tiles(tile));
+    fixture.detectChanges();
+    expect(pick.querySelectorAll('.tile:not(.tile--own)').length).toBe(1);
   }));
 
   it('copies onto an enquiry found by searching, never onto its own', fakeAsync(() => {

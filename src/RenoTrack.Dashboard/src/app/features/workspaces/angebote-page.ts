@@ -103,7 +103,7 @@ import { ListQuery, WorkspacePage } from './workspace-page';
     /* A link in the first cell rather than a click handler on the row: a quote is a destination, and
        a destination should be openable in a new tab and reachable by keyboard. */
     .row-link {
-      color: var(--rt-brand);
+      color: var(--rt-road);
       font-weight: 650;
       text-decoration: none;
     }

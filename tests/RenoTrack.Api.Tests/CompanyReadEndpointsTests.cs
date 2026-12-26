@@ -55,6 +55,8 @@ public sealed class CompanyReadEndpointsTests(RenoTrackApiFactory factory)
 
     [Theory]
     [InlineData("/api/v1/dashboard/summary")]
+    [InlineData("/api/v1/dashboard/board")]
+    [InlineData("/api/v1/dashboard/board/Quote")]
     [InlineData("/api/v1/search?searchTerm=ab")]
     [InlineData("/api/v1/leads/1/timeline")]
     [InlineData("/api/v1/inspections/overdue")]
@@ -68,6 +70,8 @@ public sealed class CompanyReadEndpointsTests(RenoTrackApiFactory factory)
     /// <summary>A signed-in account without a role must land on a refusal, never on the unrestricted scope.</summary>
     [Theory]
     [InlineData("/api/v1/dashboard/summary")]
+    [InlineData("/api/v1/dashboard/board")]
+    [InlineData("/api/v1/dashboard/board/Quote")]
     [InlineData("/api/v1/search?searchTerm=ab")]
     [InlineData("/api/v1/leads/1/timeline")]
     [InlineData("/api/v1/inspections/overdue")]
@@ -91,6 +95,35 @@ public sealed class CompanyReadEndpointsTests(RenoTrackApiFactory factory)
         Assert.Equal(JsonValueKind.Null, scoped.GetProperty("receivables").ValueKind);
         Assert.Equal(JsonValueKind.Null, scoped.GetProperty("awaitingProject").ValueKind);
         Assert.True(full.GetProperty("leads").TryGetProperty("InspectionDone", out _));
+    }
+
+    /// <summary>PermissionMatrix.md §5: neither the invoices nor another Inspector's Leads.</summary>
+    [Fact]
+    public async Task The_board_gives_an_inspector_their_own_stations_and_leads()
+    {
+        var mine = await LeadAsync(RenoTrackApiFactory.InspectorEmail);
+        var theirs = await LeadAsync(RenoTrackApiFactory.SecondInspectorEmail);
+        using var admin = await AdminAsync();
+        using var inspector = await InspectorAsync();
+
+        static string[] Stations(JsonElement board) =>
+            [.. board.GetProperty("stations").EnumerateArray().Select(s => s.GetProperty("station").GetString()!)];
+        static int[] Leads(JsonElement page) =>
+            [.. page.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("leadId").GetInt32())];
+
+        Assert.Equal(
+            ["New", "Visit", "Quote", "Deciding", "Site", "Invoice"],
+            Stations(await ReadAsync(admin, "/api/v1/dashboard/board")));
+        Assert.Equal(
+            ["Visit", "Quote", "Deciding", "Site"],
+            Stations(await ReadAsync(inspector, "/api/v1/dashboard/board")));
+
+        var own = Leads(await ReadAsync(inspector, "/api/v1/dashboard/board/Quote?pageSize=100"));
+        Assert.Contains(mine, own);
+        Assert.DoesNotContain(theirs, own);
+
+        Assert.Empty(Leads(await ReadAsync(inspector, "/api/v1/dashboard/board/Invoice")));
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.GetAsync("/api/v1/dashboard/board/Nowhere")).StatusCode);
     }
 
     [Fact]

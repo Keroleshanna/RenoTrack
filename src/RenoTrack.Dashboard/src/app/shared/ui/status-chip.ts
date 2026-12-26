@@ -13,7 +13,7 @@ import {
 type Tone = 'new' | 'scheduled' | 'done' | 'progress' | 'sent' | 'won' | 'lost';
 
 /**
- * A status, rendered as a tinted chip.
+ * A status, rendered as a pill.
  *
  * **Colour carries meaning here, so it is never the only carrier**: the translated label is always
  * present, which is what keeps the chip readable for a colour-blind user without a separate
@@ -28,61 +28,41 @@ type Tone = 'new' | 'scheduled' | 'done' | 'progress' | 'sent' | 'won' | 'lost';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<span class="chip" [class]="'chip--' + tone()">{{ label() }}</span>`,
   styles: `
-    /* A tinted pill led by a dot in the status colour: the dot is what the eye scans down a column. */
+    /* The fill says how far something is, as on the board: green is ours, a dashed outline is with the
+       customer, full green is done. */
     .chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 10px;
-      border: 1px solid transparent;
+      display: inline-block;
+      padding: 4px 13px;
+      border: 2px solid transparent;
       border-radius: var(--rt-radius-pill);
-      font-size: 12px;
-      font-weight: 600;
+      font-size: 14px;
+      font-weight: 700;
       line-height: 1.35;
       white-space: nowrap;
     }
-    .chip::before {
-      content: '';
-      flex: none;
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: currentColor;
-    }
     .chip--new {
-      background: var(--rt-status-new-bg);
-      color: var(--rt-status-new-fg);
-      border-color: var(--rt-status-new-border);
+      background: var(--rt-line);
     }
-    .chip--scheduled {
-      background: var(--rt-status-scheduled-bg);
-      color: var(--rt-status-scheduled-fg);
-      border-color: var(--rt-status-scheduled-border);
-    }
+    .chip--scheduled,
     .chip--done {
-      background: var(--rt-status-done-bg);
-      color: var(--rt-status-done-fg);
-      border-color: var(--rt-status-done-border);
+      border-color: var(--rt-team);
+      background: var(--rt-team-soft);
     }
     .chip--progress {
-      background: var(--rt-status-progress-bg);
-      color: var(--rt-status-progress-fg);
-      border-color: var(--rt-status-progress-border);
+      background: var(--rt-yours-soft);
     }
     .chip--sent {
-      background: var(--rt-status-sent-bg);
-      color: var(--rt-status-sent-fg);
-      border-color: var(--rt-status-sent-border);
+      background: var(--rt-others);
+      border: 2px dashed var(--rt-others-border);
     }
     .chip--won {
-      background: var(--rt-status-won-bg);
-      color: var(--rt-status-won-fg);
-      border-color: var(--rt-status-won-border);
+      background: var(--rt-road);
+      color: var(--rt-on-dark);
     }
     .chip--lost {
-      background: var(--rt-status-lost-bg);
-      color: var(--rt-status-lost-fg);
-      border-color: var(--rt-status-lost-border);
+      background: var(--rt-note);
+      border-color: var(--rt-line);
+      color: var(--rt-ink-soft);
     }
   `,
 })

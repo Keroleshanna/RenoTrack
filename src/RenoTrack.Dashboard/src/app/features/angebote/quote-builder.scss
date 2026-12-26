@@ -1,0 +1,148 @@
+.builder {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.15fr);
+  align-items: start;
+  gap: 24px;
+}
+
+.pick {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-height: 50px;
+  padding: 6px 22px;
+  border: 0;
+  border-radius: 25px;
+  background: var(--rt-surface);
+  color: var(--rt-ink);
+  font: inherit;
+  font-size: 18px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  --icon-size: 20px;
+}
+
+.tab:hover {
+  background: var(--rt-day);
+}
+
+.tab--active,
+.tab--active:hover {
+  background: var(--rt-ink);
+  color: var(--rt-on-dark);
+}
+
+.sheet {
+  position: sticky;
+  top: 16px;
+  min-width: 0;
+  padding: 22px 26px 26px;
+  border-radius: 34px;
+  background: var(--rt-surface);
+}
+
+.room {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.room__title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.empty {
+  padding: 18px 0;
+  color: var(--rt-ink-soft);
+}
+
+.sums {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px 30px;
+  padding-top: 18px;
+}
+
+.sums--old {
+  opacity: 0.45;
+}
+
+.sums__list {
+  display: grid;
+  gap: 3px;
+  min-width: min(260px, 100%);
+  margin: 0;
+}
+
+.sums__list > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.sums__list dt {
+  overflow-wrap: anywhere;
+}
+
+.sums__list dd {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.sums__total {
+  margin: 0 0 0 auto;
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.state {
+  min-height: 24px;
+  margin: 6px 0;
+  color: var(--rt-ink-soft);
+  font-size: 15px;
+  font-weight: 600;
+  text-align: right;
+}
+
+@media (max-width: 1099px) {
+  .builder {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sheet {
+    position: static;
+  }
+}
+
+@media (max-width: 599px) {
+  .sheet {
+    padding: 18px;
+    border-radius: 26px;
+  }
+
+  .sums__total {
+    font-size: 32px;
+  }
+}

@@ -161,7 +161,7 @@ type State =
       margin-left: auto;
     }
     .visit__late {
-      color: var(--rt-danger);
+      color: var(--rt-error);
       font-weight: 650;
     }
     .day + .day {
@@ -169,11 +169,9 @@ type State =
     }
     .day__label {
       margin: 0 0 var(--rt-space-3);
-      color: var(--rt-text-muted);
-      font-size: 11px;
+      color: var(--rt-ink-soft);
+      font-size: 13px;
       font-weight: 700;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
     }
     /* A whole-row link: an appointment is a destination — the on-site screen (C3) — so it is a real
        anchor rather than a click handler, and stays openable in a new tab and reachable by keyboard. */
@@ -183,25 +181,25 @@ type State =
       align-items: center;
       gap: var(--rt-space-4);
       padding: var(--rt-space-3) var(--rt-space-2);
-      border-bottom: 1px solid var(--rt-border);
+      border-bottom: 1px solid var(--rt-line);
       border-radius: var(--rt-radius-sm);
       color: inherit;
       text-decoration: none;
     }
     .visit:hover {
-      background: var(--rt-surface-sunken);
+      background: var(--rt-note);
     }
     /* A completed visit stays on the plan, and recedes through weight, not opacity: it must stay readable. */
     .visit--done .visit__time,
     .visit--done .visit__customer {
-      color: var(--rt-text-muted);
+      color: var(--rt-ink-soft);
       font-weight: 500;
     }
     .visit__time {
-      font-size: 13.5px;
+      font-size: 15px;
       font-weight: 700;
       font-variant-numeric: tabular-nums;
-      color: var(--rt-brand);
+      color: var(--rt-road);
     }
     .visit__body {
       display: flex;
@@ -210,19 +208,19 @@ type State =
       min-width: 0;
     }
     .visit__customer {
-      font-size: 13.5px;
+      font-size: 15px;
       font-weight: 600;
     }
     .visit__address {
-      color: var(--rt-text-muted);
-      font-size: 12px;
+      color: var(--rt-ink-soft);
+      font-size: 14px;
     }
     .visit__meta {
       display: flex;
       align-items: center;
       gap: var(--rt-space-3);
-      color: var(--rt-text-muted);
-      font-size: 11.5px;
+      color: var(--rt-ink-soft);
+      font-size: 14px;
     }
     .visit__status {
       font-weight: 650;

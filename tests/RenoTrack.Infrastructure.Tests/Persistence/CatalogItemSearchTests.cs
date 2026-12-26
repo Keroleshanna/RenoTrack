@@ -1,6 +1,9 @@
+using RenoTrack.Application.CatalogItems;
 using RenoTrack.Application.Common;
 using RenoTrack.Domain.Entities;
+using RenoTrack.Domain.Enums;
 using RenoTrack.Domain.ValueObjects;
+using RenoTrack.Infrastructure.Identity;
 using RenoTrack.Infrastructure.Persistence.Queries;
 
 namespace RenoTrack.Infrastructure.Tests.Persistence;
@@ -34,10 +37,11 @@ public sealed class CatalogItemSearchTests(RenoTrackDbContextFixture fixture)
     }
 
     private async Task<PagedResult<Application.CatalogItems.Dtos.CatalogItemDto>> SearchAsync(
-        string? term, int page = Pagination.FirstPage, int pageSize = Pagination.DefaultPageSize)
+        string? term, int page = Pagination.FirstPage, int pageSize = Pagination.DefaultPageSize,
+        CatalogItemSort sort = CatalogItemSort.Title)
     {
         await using var context = fixture.CreateContext();
-        return await new CatalogItemQueries(context).SearchAsync(term, page, pageSize, CancellationToken.None);
+        return await new CatalogItemQueries(context).SearchAsync(term, sort, page, pageSize, CancellationToken.None);
     }
 
     /// <summary>
@@ -130,5 +134,36 @@ public sealed class CatalogItemSearchTests(RenoTrackDbContextFixture fixture)
 
         Assert.Empty(result.Items);
         Assert.Equal(0, result.TotalCount);
+    }
+
+    [Fact]
+    public async Task SearchAsync_PutsTheMostUsedFirstAndTheRestByTitle()
+    {
+        await SeedAsync(("C oft benutzt", null), ("B nie benutzt", null), ("A nie benutzt", null));
+        var used = (await SearchAsync(_marker)).Items.Single(i => i.Title.StartsWith('C'));
+
+        await using (var context = fixture.CreateContext())
+        {
+            var user = new ApplicationUser { Name = "Katalog Nutzer" };
+            var lead = Lead.Create("Katalogkunde", "0221 000", null, LeadSource.Phone);
+            context.AddRange(user, lead);
+            await context.SaveChangesAsync();
+
+            var angebot = Angebot.Create(lead.Id, null, $"KA-{Guid.NewGuid():N}"[..17], user.Id);
+            angebot.AddItemToSection(
+                angebot.AddSection("Bad", 1),
+                "Aus dem Katalog",
+                1m,
+                ItemUnit.Piece(),
+                Money.FromExact(1m),
+                VatRate.Standard,
+                catalogItemId: used.Id);
+            context.Angebote.Add(angebot);
+            await context.SaveChangesAsync();
+        }
+
+        var result = await SearchAsync(_marker, sort: CatalogItemSort.MostUsed);
+
+        Assert.Equal(["C", "A", "B"], result.Items.Select(i => i.Title[..1]));
     }
 }

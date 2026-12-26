@@ -1,5 +1,3 @@
-<a class="rt-back-link" routerLink="/angebote">← {{ t().angebotDetail.backToList }}</a>
-
 @switch (loadState()) {
   @case ('loading') {
     <section class="rt-panel"><app-skeleton [lineCount]="10" /></section>
@@ -12,50 +10,72 @@
   @default {
     @if (detail(); as angebot) {
       <header class="head">
-        <div>
-          <p class="rt-label">{{ t().angebotDetail.documentLabel }}</p>
-          <h1 class="rt-display">{{ angebot.angebotNumber }}</h1>
-          <p class="rt-body rt-muted head__sub">
+        <a class="back" routerLink="/cockpit" [attr.aria-label]="t().board.heading"><app-icon name="back" /></a>
+        <div class="head__text">
+          <h1 class="rt-display">
             @if (leadName(); as name) {
               <a class="head__lead" [routerLink]="['/leads', angebot.leadId]">{{ name }}</a>
-              <span aria-hidden="true"> · </span>
+            } @else {
+              {{ angebot.angebotNumber }}
             }
-            {{ t().angebotDetail.createdOn }}
-            {{ angebot.createdAt | date: t().formats.date : undefined : locale() }}
+          </h1>
+          <p class="head__sub">
+            <span>{{ angebot.angebotNumber }}</span>
+            <app-status-chip kind="angebot" [value]="angebot.status" />
+            <span>
+              {{ t().angebotDetail.createdOn }}
+              {{ angebot.createdAt | date: t().formats.date : undefined : locale() }}
+            </span>
             @if (angebot.sentAt) {
-              <span aria-hidden="true"> · </span>
-              {{ t().angebotDetail.sentOn }}
-              {{ angebot.sentAt | date: t().formats.date : undefined : locale() }}
+              <span>
+                {{ t().angebotDetail.sentOn }}
+                {{ angebot.sentAt | date: t().formats.date : undefined : locale() }}
+              </span>
+            }
+            <!-- "Angebot überarbeiten": the chain between a replaced quote and its revision. -->
+            @if (angebot.revisesAngebotId && angebot.revisesAngebotNumber) {
+              <span>
+                {{ t().angebotDetail.replaces }}
+                <a [routerLink]="['/angebote', angebot.revisesAngebotId]">{{ angebot.revisesAngebotNumber }}</a>
+              </span>
+            }
+            @if (angebot.supersededByAngebotId && angebot.supersededByAngebotNumber) {
+              <span>
+                {{ t().angebotDetail.replacedBy }}
+                <a [routerLink]="['/angebote', angebot.supersededByAngebotId]">{{ angebot.supersededByAngebotNumber }}</a>
+              </span>
             }
           </p>
           @if (angebot.sentAt) {
             <app-mail-status entityType="Angebot" [entityId]="angebot.id" [state]="angebot.sentAt" />
           }
-          <!-- The quote is priced from what was noted on site (D157). -->
-          <button type="button" class="rt-button rt-button--small head__notebook" (click)="notebookOpen.set(true)">
-            {{ t().notebook.view }}
-          </button>
-          <app-notebook-dialog
-            [open]="notebookOpen()"
-            [leadId]="angebot.leadId"
-            (closed)="notebookOpen.set(false)"
-          />
-          <!-- "Angebot überarbeiten": the chain between a replaced quote and its revision. -->
-          @if (angebot.revisesAngebotId && angebot.revisesAngebotNumber) {
-            <p class="rt-caption head__revision">
-              {{ t().angebotDetail.replaces }}
-              <a [routerLink]="['/angebote', angebot.revisesAngebotId]">{{ angebot.revisesAngebotNumber }}</a>
-            </p>
-          }
-          @if (angebot.supersededByAngebotId && angebot.supersededByAngebotNumber) {
-            <p class="rt-caption head__revision">
-              {{ t().angebotDetail.replacedBy }}
-              <a [routerLink]="['/angebote', angebot.supersededByAngebotId]">{{ angebot.supersededByAngebotNumber }}</a>
-            </p>
-          }
         </div>
-        <app-status-chip kind="angebot" [value]="angebot.status" />
+
+        <!-- The quote is priced from what was seen on site, so nobody has to change pages for it (D157, D162). -->
+        <section class="visit" [attr.aria-label]="t().builder.visit">
+          @if (visit()?.notes; as notes) {
+            <p class="visit__note">{{ notes }}</p>
+          }
+          <span class="visit__links">
+            @if (visit()?.photoCount; as count) {
+              <button type="button" class="visit__link" (click)="photosOpen.set(true)">
+                {{ i18n.format(t().sheet.photos, count) }}
+              </button>
+            }
+            <button type="button" class="visit__link" (click)="notebookOpen.set(true)">{{ t().notebook.view }}</button>
+          </span>
+        </section>
       </header>
+      <app-notebook-dialog [open]="notebookOpen()" [leadId]="angebot.leadId" (closed)="notebookOpen.set(false)" />
+      @if (photos(); as source) {
+        <app-dialog [open]="photosOpen()" [heading]="t().sheet.notes" (closed)="photosOpen.set(false)">
+          @if (photosOpen()) {
+            <app-photo-gallery [source]="source" [photoCount]="visit()!.photoCount" />
+          }
+          <button dialogActions type="button" class="rt-button" (click)="photosOpen.set(false)">{{ t().actions.close }}</button>
+        </app-dialog>
+      }
+
       <!--
         The state explanation. `ChangesRequested` is the one state whose next step is not a button:
         editing is what returns the quote to `Draft` (StateMachine.md §2.3), and there is no reopen
@@ -107,102 +127,119 @@
       }
 
 
-      <div class="workspace">
-        <!-- The quote itself, laid out like the page the customer receives. -->
-        <div class="paper">
-          <div class="paper__letterhead">
-            <div>
-              <span class="paper__label">{{ t().angebotDetail.documentLabel }}</span>
-              <span class="paper__number">{{ angebot.angebotNumber }}</span>
-            </div>
-            <div class="paper__recipient">
-              @if (leadName(); as name) {
-                <span class="paper__customer">{{ name }}</span>
-              }
-              <span class="rt-caption">{{ angebot.createdAt | date: t().formats.date : undefined : locale() }}</span>
-            </div>
-          </div>
-          <app-angebot-positions [angebot]="angebot" (changed)="reload()" />
-          <!-- The summary block, exactly as the printed document reads it (Architecture.md §6.1). -->
-          <section class="summary">
-            <h2 class="rt-visually-hidden">{{ t().angebotDetail.summary }}</h2>
-            <dl class="summary__list">
-              <div class="summary__row">
-                <dt>{{ t().angebotDetail.netTotal }}</dt>
-                <dd>{{ angebot.netTotal | currency: 'EUR' : 'symbol' : '1.2-2' : locale() }}</dd>
-              </div>
-              @for (line of angebot.vatBreakdown; track line.rate) {
-                <div class="summary__row summary__row--muted">
-                  <dt>{{ vatLabel(line.rate) }}</dt>
-                  <dd>{{ line.vatAmount | currency: 'EUR' : 'symbol' : '1.2-2' : locale() }}</dd>
-                </div>
-              }
-              <div class="summary__row summary__row--total">
-                <dt>{{ t().angebotDetail.grossTotal }}</dt>
-                <dd>{{ angebot.grossTotal | currency: 'EUR' : 'symbol' : '1.2-2' : locale() }}</dd>
-              </div>
-            </dl>
-          </section>
-        </div>
-
-        <aside class="side">
-          <!-- Where this quote stands, what it is worth, and the actions this role may take now. -->
-          <section class="side-card status-card">
-            <span class="rt-caption">{{ t().angebotDetail.grossTotal }}</span>
-            <span class="status-card__total">{{
-              angebot.grossTotal | currency: 'EUR' : 'symbol' : '1.2-2' : locale()
-            }}</span>
-
-            <h2 class="rt-visually-hidden">{{ t().angebotDetail.progress }}</h2>
-            <ol class="steps">
-              @for (step of steps(); track step.id) {
-                <li
-                  class="step"
-                  [class]="'step--' + step.state"
-                  [attr.aria-current]="step.state === 'current' ? 'step' : null"
-                >
-                  <span class="step__dot" aria-hidden="true">{{ step.state === 'done' ? '✓' : $index + 1 }}</span>
-                  <span class="step__label">{{ step.label }}</span>
-                </li>
-              }
-            </ol>
-
-            <app-angebot-actions
-              [angebot]="angebot"
-              [leadContact]="leadContact()"
-              [authorName]="authorName()"
-              (changed)="reload()"
-            />
-          </section>
-
-          <!-- The internal review log (FR-5.4). Readable by both roles; only an Admin ever writes one. -->
-          <section class="side-card review">
-            <header class="rt-panel__head">
+      @if (capabilities().canEdit) {
+        <app-quote-builder
+          [angebot]="angebot"
+          [leadContact]="leadContact()"
+          [authorName]="authorName()"
+          (updated)="detail.set($event)"
+          (changed)="reload()"
+        />
+        @if (comments().length) {
+          <div class="after"><ng-container [ngTemplateOutlet]="history" /></div>
+        }
+      } @else {
+        <div class="workspace">
+          <!-- The quote itself, laid out like the page the customer receives. -->
+          <div class="paper">
+            <div class="paper__letterhead">
               <div>
-                <h2 class="rt-subtitle">{{ t().angebotDetail.reviewHistory }}</h2>
-                <p class="rt-panel__sub">{{ t().angebotDetail.reviewHistoryHint }}</p>
+                <span class="paper__label">{{ t().angebotDetail.documentLabel }}</span>
+                <span class="paper__number">{{ angebot.angebotNumber }}</span>
               </div>
-            </header>
+              <div class="paper__recipient">
+                @if (leadName(); as name) {
+                  <span class="paper__customer">{{ name }}</span>
+                }
+                <span class="rt-caption">{{ angebot.createdAt | date: t().formats.date : undefined : locale() }}</span>
+              </div>
+            </div>
+            <app-angebot-positions [angebot]="angebot" (changed)="reload()" />
+            <!-- The summary block, exactly as the printed document reads it (Architecture.md §6.1). -->
+            <section class="summary">
+              <h2 class="rt-visually-hidden">{{ t().angebotDetail.summary }}</h2>
+              <dl class="summary__list">
+                <div class="summary__row">
+                  <dt>{{ t().angebotDetail.netTotal }}</dt>
+                  <dd>{{ angebot.netTotal | currency: 'EUR' : 'symbol' : '1.2-2' : locale() }}</dd>
+                </div>
+                @for (line of angebot.vatBreakdown; track line.rate) {
+                  <div class="summary__row summary__row--muted">
+                    <dt>{{ vatLabel(line.rate) }}</dt>
+                    <dd>{{ line.vatAmount | currency: 'EUR' : 'symbol' : '1.2-2' : locale() }}</dd>
+                  </div>
+                }
+                <div class="summary__row summary__row--total">
+                  <dt>{{ t().angebotDetail.grossTotal }}</dt>
+                  <dd>{{ angebot.grossTotal | currency: 'EUR' : 'symbol' : '1.2-2' : locale() }}</dd>
+                </div>
+              </dl>
+            </section>
+          </div>
 
-            @if (comments().length === 0) {
-              <p class="rt-caption">{{ t().angebotDetail.noComments }}</p>
-            } @else {
-              <ol class="comments">
-                @for (comment of comments(); track comment.id) {
-                  <li class="comment">
-                    <p class="comment__meta rt-caption">
-                      {{ t().angebotDetail.byAdmin }}
-                      <span aria-hidden="true"> · </span>
-                      {{ comment.createdAt | date: t().formats.dateTime : undefined : locale() }}
-                    </p>
-                    <p class="comment__text">{{ comment.comment }}</p>
+          <aside class="side">
+            <!-- Where this quote stands, what it is worth, and the actions this role may take now. -->
+            <section class="side-card status-card">
+              <span class="rt-caption">{{ t().angebotDetail.grossTotal }}</span>
+              <span class="status-card__total">{{
+                angebot.grossTotal | currency: 'EUR' : 'symbol' : '1.2-2' : locale()
+              }}</span>
+
+              <h2 class="rt-visually-hidden">{{ t().angebotDetail.progress }}</h2>
+              <ol class="steps">
+                @for (step of steps(); track step.id) {
+                  <li
+                    class="step"
+                    [class]="'step--' + step.state"
+                    [attr.aria-current]="step.state === 'current' ? 'step' : null"
+                  >
+                    <span class="step__dot" aria-hidden="true">{{ step.state === 'done' ? '✓' : $index + 1 }}</span>
+                    <span class="step__label">{{ step.label }}</span>
                   </li>
                 }
               </ol>
-            }
-          </section>
-        </aside>
-      </div>
+
+              <app-angebot-actions
+                [angebot]="angebot"
+                [leadContact]="leadContact()"
+                [authorName]="authorName()"
+                (changed)="reload()"
+              />
+            </section>
+
+            <ng-container [ngTemplateOutlet]="history" />
+          </aside>
+        </div>
+      }
     }
   }
 }
+
+<ng-template #history>
+  <!-- The internal review log (FR-5.4). Readable by both roles; only an Admin ever writes one. -->
+  <section class="side-card review">
+    <header class="rt-panel__head">
+      <div>
+        <h2 class="rt-subtitle">{{ t().angebotDetail.reviewHistory }}</h2>
+        <p class="rt-panel__sub">{{ t().angebotDetail.reviewHistoryHint }}</p>
+      </div>
+    </header>
+
+    @if (comments().length === 0) {
+      <p class="rt-caption">{{ t().angebotDetail.noComments }}</p>
+    } @else {
+      <ol class="comments">
+        @for (comment of comments(); track comment.id) {
+          <li class="comment">
+            <p class="comment__meta rt-caption">
+              {{ t().angebotDetail.byAdmin }}
+              <span aria-hidden="true"> · </span>
+              {{ comment.createdAt | date: t().formats.dateTime : undefined : locale() }}
+            </p>
+            <p class="comment__text">{{ comment.comment }}</p>
+          </li>
+        }
+      </ol>
+    }
+  </section>
+</ng-template>

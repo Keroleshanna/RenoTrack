@@ -1,0 +1,89 @@
+.comment {
+  padding: 16px 20px;
+  border-radius: 24px;
+  background: var(--rt-yours-soft);
+}
+
+.comment p {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.sum {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 40px;
+}
+
+.lines {
+  display: grid;
+  flex: 1 1 300px;
+  gap: 4px;
+  max-height: 30vh;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.lines li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.lines li > :first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.lines__vat {
+  color: var(--rt-ink-soft);
+}
+
+.total {
+  display: flex;
+  flex-direction: column;
+  margin-left: auto;
+  text-align: right;
+}
+
+.total__number {
+  color: var(--rt-ink-soft);
+  font-weight: 600;
+}
+
+.total__figure {
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+// The same button, at the size of a side matter.
+.tools__small {
+  flex: 0 1 auto;
+}
+
+.tools__small ::ng-deep button {
+  min-height: 46px;
+  padding: 0 18px;
+  border-radius: 23px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.question {
+  margin-bottom: -8px;
+}

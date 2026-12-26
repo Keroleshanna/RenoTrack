@@ -77,12 +77,12 @@ import { EmptyState, ErrorState, Skeleton } from '../../shared/ui/state-panels';
       min-height: 44px;
       padding: 10px 12px;
       border-radius: var(--rt-radius-md);
-      color: var(--rt-text);
+      color: var(--rt-ink);
       text-decoration: none;
     }
     .item:hover,
     .item--new {
-      background: var(--rt-surface-sunken);
+      background: var(--rt-note);
     }
     .dot {
       flex: none;
@@ -103,21 +103,21 @@ import { EmptyState, ErrorState, Skeleton } from '../../shared/ui/state-panels';
       font-weight: 700;
     }
     .who {
-      color: var(--rt-text-muted);
-      font-size: 13px;
+      color: var(--rt-ink-soft);
+      font-size: 15px;
       overflow-wrap: anywhere;
     }
     .new {
       padding: 2px 9px;
       border-radius: var(--rt-radius-pill);
       background: var(--rt-badge);
-      color: #fff;
-      font-size: 11.5px;
+      color: var(--rt-on-dark);
+      font-size: 14px;
       font-weight: 700;
     }
     .when {
-      color: var(--rt-text-muted);
-      font-size: 12.5px;
+      color: var(--rt-ink-soft);
+      font-size: 14px;
       white-space: nowrap;
     }
   `,

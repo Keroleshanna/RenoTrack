@@ -1,0 +1,181 @@
+.circle {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 74px;
+  height: 74px;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: var(--rt-yours);
+  --icon-size: 36px;
+}
+
+.circle--Overdue {
+  background: var(--rt-overdue);
+  color: var(--rt-on-dark);
+}
+
+.circle--Team {
+  background: var(--rt-team);
+}
+
+.circle--Others {
+  border: 2px dashed var(--rt-others-border);
+  background: var(--rt-others);
+}
+
+.details {
+  display: inline-block;
+  padding: 6px 0;
+  color: var(--rt-ink);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.tools {
+  --rt-button: var(--rt-ground);
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+
+.close {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--rt-ground);
+  color: var(--rt-ink);
+  cursor: pointer;
+  --icon-size: 24px;
+}
+
+.close:hover {
+  background: var(--rt-day);
+}
+
+.steps {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.step::before {
+  position: absolute;
+  inset: 17px 50% auto -50%;
+  height: 6px;
+  background: var(--rt-line);
+  content: '';
+}
+
+.step:first-child::before {
+  content: none;
+}
+
+.step--done::before,
+.step--now::before {
+  background: var(--rt-road);
+}
+
+.step__dot {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--rt-line);
+  --icon-size: 21px;
+}
+
+.step--done .step__dot {
+  background: var(--rt-road);
+  color: var(--rt-on-dark);
+}
+
+.step--now {
+  font-weight: 800;
+}
+
+.step--now .step__dot {
+  background: var(--rt-ink);
+  color: var(--rt-on-dark);
+}
+
+.step--later {
+  color: var(--rt-ink-soft);
+}
+
+.note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+  padding: 14px 20px;
+  border-radius: 24px;
+  background: var(--rt-note);
+}
+
+.note__text {
+  flex: 1 1 300px;
+  max-height: 130px;
+  margin: 0;
+  overflow-y: auto;
+  font-size: 17px;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.note__photos {
+  background: var(--rt-surface);
+  --icon-size: 20px;
+}
+
+.note app-photo-gallery {
+  flex: 1 1 100%;
+  margin-top: 0;
+}
+
+// Six steps do not fit beside each other on a phone, and the header already says where it stands.
+@media (max-width: 899px) {
+  .steps {
+    display: none;
+  }
+}
+
+@media (max-width: 599px) {
+  .circle {
+    display: none;
+  }
+
+  // The name keeps the first row for itself and the close button; the ways to reach the customer follow.
+  .tools {
+    display: contents;
+  }
+
+  .tools app-contact-actions {
+    flex: 1 1 100%;
+    order: 1;
+  }
+
+  .close {
+    width: 48px;
+    height: 48px;
+  }
+}

@@ -1,0 +1,151 @@
+:host {
+  display: block;
+  padding: 8px 0;
+  border-bottom: 2px solid var(--rt-ground);
+}
+
+.line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 152px 126px 84px 108px 44px;
+  align-items: center;
+  gap: 8px;
+}
+
+.what {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.name {
+  max-width: 100%;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--rt-ink);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  text-align: left;
+  cursor: pointer;
+}
+
+.name:hover,
+.keep:hover {
+  text-decoration: underline;
+}
+
+.specification {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--rt-ink-soft);
+  font-size: 15px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.keep {
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--rt-road);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.number {
+  flex: none;
+  width: 74px;
+  min-width: 0;
+  padding-inline: 10px;
+  font-weight: 700;
+  text-align: right;
+}
+
+.number--price {
+  width: 100px;
+}
+
+.number--wrong {
+  border-color: var(--rt-error);
+}
+
+.unit {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vat {
+  padding-inline: 8px 4px;
+  font-weight: 600;
+}
+
+.total {
+  font-weight: 800;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.total--old {
+  opacity: 0.45;
+}
+
+.remove {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--rt-ink);
+  cursor: pointer;
+  --icon-size: 19px;
+}
+
+.remove:hover {
+  background: var(--rt-ground);
+}
+
+@media (max-width: 799px) {
+  .line {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px 12px;
+  }
+
+  .what {
+    grid-row: 1;
+    grid-column: 1;
+  }
+
+  .remove {
+    grid-row: 1;
+    grid-column: 2;
+    justify-self: end;
+  }
+
+  .vat {
+    justify-self: end;
+    width: 88px;
+  }
+
+  .total {
+    align-self: center;
+    font-size: 18px;
+  }
+}

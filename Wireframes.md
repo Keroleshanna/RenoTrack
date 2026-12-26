@@ -135,6 +135,8 @@ Legend: `[ Button ]` = action button, `( )` = input field, `[v]` = dropdown, `�
 ### B2 — Lead Pipeline (Landing Page After Login)
 **Roles:** Admin (all Leads), Inspector (own assigned Leads only) · **Covers:** FR-2.4
 
+> **Replaced by the station board (D162).** The drawing below is the original idea of this page and is kept as the record of FR-2.4. The Leads list, its filters and *Neue Anfrage* still exist under `/leads`.
+
 ```
 ┌───────────────────────────────────────────────────────────┐
 │  RenoTrack     [Leads] [Projects] [Catalog] [Logout]      │
@@ -209,6 +211,8 @@ Legend: `[ Button ]` = action button, `( )` = input field, `[v]` = dropdown, `�
 
 ### D1 — Angebot Builder (Inspector)
 **Roles:** Inspector (own drafts) · **Covers:** FR-4.1–FR-4.11
+
+> **Since D162** Catalog items are tiles beside the lines instead of the D2 window, and quantities and prices are typed into the line itself and saved at once.
 
 ```
 ┌───────────────────────────────────────────────────────────┐

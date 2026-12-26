@@ -1,0 +1,30 @@
+<app-search-field class="search" [label]="t().builder.searchCatalog" [value]="term()" (searched)="search($event)" />
+
+@if (tiles(); as tiles) {
+  <div class="tiles" [class.tiles--loading]="loading()">
+    @for (tile of tiles; track tile.id) {
+      <button
+        type="button"
+        class="tile"
+        [class.tile--used]="used().has(tile.id)"
+        [attr.aria-label]="i18n.format(used().has(tile.id) ? t().builder.tileGo : t().builder.tileAdd, tile.title)"
+        (click)="pressed.emit(tile)"
+      >
+        <app-icon [name]="icon(tile.title)" />
+        <span class="tile__name">{{ tile.title }}</span>
+      </button>
+    }
+    <button type="button" class="tile tile--own" [attr.aria-label]="t().builder.ownTitle" (click)="own.emit()">
+      <app-icon name="plus" />
+      <span class="tile__name">{{ t().builder.own }}</span>
+    </button>
+  </div>
+  @if (!tiles.length && !loading()) {
+    <p class="rt-muted">{{ t().builder.noTiles }}</p>
+  }
+} @else {
+  <p role="alert">
+    {{ t().states.errorTitle }}
+    <button type="button" class="rt-button rt-button--small" (click)="search(term())">{{ t().actions.retry }}</button>
+  </p>
+}

@@ -9,7 +9,7 @@ test.describe('when the connection drops', () => {
     const { angebotId } = await draftQuote(await Api.as(request, ADMIN), await Api.as(request, INSPECTOR), uniqueName('Funkloch'));
     await signIn(page, INSPECTOR);
     await page.goto(`/angebote/${angebotId}`);
-    await page.getByRole('button', { name: 'Leistung hinzufügen' }).click();
+    await page.getByRole('button', { name: 'Eigene Leistung' }).click();
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('Leistung', { exact: true }).fill('Decke streichen');
     await dialog.getByLabel('Einzelpreis').fill('5');
@@ -23,6 +23,28 @@ test.describe('when the connection drops', () => {
     await dialog.getByRole('button', { name: 'Speichern' }).click();
     await expect(dialog).toBeHidden();
     await expect(page.getByText('Decke streichen')).toBeVisible();
+  });
+
+  test('a number typed into a quote waits for the connection and is then saved', async ({ page, context, request }) => {
+    const inspector = await Api.as(request, INSPECTOR);
+    const { angebotId } = await draftQuote(await Api.as(request, ADMIN), inspector, uniqueName('Kellerraum'));
+    await signIn(page, INSPECTOR);
+    await page.goto(`/angebote/${angebotId}`);
+    const quantity = page.getByRole('textbox', { name: 'Menge: Wände streichen' });
+    await expect(quantity).toHaveValue('10');
+
+    await context.setOffline(true);
+    await quantity.fill('12,5');
+    await quantity.press('Enter');
+    await expect(page.getByText('Nicht gespeichert').first()).toBeVisible();
+    await expect(quantity).toHaveValue('12,5');
+
+    await context.setOffline(false);
+    await page.getByRole('button', { name: 'Erneut versuchen' }).click();
+    // 12,5 × 19,99 €, rounded by the server.
+    await expect(page.locator('.sums')).toContainText('249,88 €');
+    const quote = await inspector.call<{ sections: { items: { quantity: number }[] }[] }>('GET', `/angebote/${angebotId}`);
+    expect(quote.sections[0].items[0].quantity).toBe(12.5);
   });
 
   test('a reload without a server keeps the session', async ({ page, context }) => {
@@ -85,6 +107,7 @@ test('removing a section says what would be lost', async ({ page, request }) => 
   const { angebotId } = await draftQuote(await Api.as(request, ADMIN), await Api.as(request, INSPECTOR), uniqueName('Versehen'));
   await signIn(page, INSPECTOR);
   await page.goto(`/angebote/${angebotId}`);
+  await page.getByRole('button', { name: 'Abschnitt „Malerarbeiten“ bearbeiten' }).click();
   await page.getByRole('button', { name: 'Abschnitt entfernen' }).click();
 
   const dialog = page.getByRole('dialog');

@@ -44,7 +44,7 @@ export const SEARCH_DELAY_MS = 300;
       display: flex;
       align-items: center;
       gap: var(--rt-space-3);
-      max-width: 460px;
+      max-width: var(--search-field-width, 460px);
     }
     .search__icon {
       position: absolute;
@@ -52,7 +52,7 @@ export const SEARCH_DELAY_MS = 300;
       width: 18px;
       height: 18px;
       fill: none;
-      stroke: var(--rt-text-muted);
+      stroke: var(--rt-ink-soft);
       stroke-width: 2;
       stroke-linecap: round;
       pointer-events: none;
@@ -69,9 +69,9 @@ export const SEARCH_DELAY_MS = 300;
       min-height: 32px;
       background: none;
       border: 0;
-      color: var(--rt-brand);
+      color: var(--rt-road);
       font: inherit;
-      font-size: 13px;
+      font-size: 15px;
       font-weight: 600;
       cursor: pointer;
     }

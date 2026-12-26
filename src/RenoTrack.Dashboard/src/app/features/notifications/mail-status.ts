@@ -51,7 +51,7 @@ const CUSTOMER_MAILS: readonly NotificationTypeDto[] = ['AngebotReady', 'Invoice
       overflow-wrap: anywhere;
     }
     .ok {
-      color: var(--rt-status-won-fg);
+      color: var(--rt-road);
       font-weight: 800;
     }
     .to {
@@ -62,8 +62,8 @@ const CUSTOMER_MAILS: readonly NotificationTypeDto[] = ['AngebotReady', 'Invoice
       flex-wrap: wrap;
       align-items: center;
       gap: 8px;
-      color: var(--rt-danger);
-      font-size: 13px;
+      color: var(--rt-error);
+      font-size: 15px;
     }
   `,
 })

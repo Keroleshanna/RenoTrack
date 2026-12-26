@@ -58,31 +58,27 @@ import { Brand } from '../../shared/ui/brand';
     </div>
   `,
   styles: `
-    /* Navy page with a soft orange glow: the brand, before anything else on screen. */
+    /* The road's green: the brand, before anything else on screen. */
     .login {
       display: flex;
       align-items: center;
       justify-content: center;
       min-height: 100vh;
       padding: var(--rt-space-6);
-      background:
-        radial-gradient(circle at 85% 10%, rgb(239 125 26 / 28%), transparent 40%),
-        radial-gradient(circle at 10% 90%, rgb(111 134 170 / 25%), transparent 45%),
-        var(--rt-brand);
+      background: var(--rt-road);
     }
     .card {
       display: flex;
       flex-direction: column;
       width: 100%;
-      max-width: 400px;
-      padding: var(--rt-space-8);
-      background: var(--rt-surface-raised);
-      border-radius: var(--rt-radius-lg);
-      box-shadow: 0 30px 60px rgb(0 0 0 / 30%);
+      max-width: 430px;
+      padding: 34px;
+      background: var(--rt-surface);
+      border-radius: var(--rt-radius-sheet);
     }
     .card__brand {
       margin-bottom: var(--rt-space-6);
-      font-size: 17px;
+      font-size: 18px;
     }
     .card__subtitle {
       margin: var(--rt-space-2) 0 var(--rt-space-6);
@@ -94,41 +90,39 @@ import { Brand } from '../../shared/ui/brand';
       margin-bottom: var(--rt-space-4);
     }
     .field input {
-      padding: 11px var(--rt-space-3);
-      border: 1px solid var(--rt-border-field);
-      border-radius: var(--rt-radius-md);
+      min-height: 52px;
+      padding: 0 20px;
+      border: 2px solid var(--rt-field-border);
+      border-radius: 26px;
       font: inherit;
-    }
-    .field input:focus {
-      outline: none;
-      border-color: var(--rt-brand);
-      box-shadow: 0 0 0 4px rgb(27 47 78 / 12%);
+      font-size: 17px;
     }
     .field__error {
-      color: var(--rt-danger);
-      font-size: 12px;
+      color: var(--rt-error);
+      font-size: 14px;
     }
     .card__error {
       margin: 0 0 var(--rt-space-4);
       padding: var(--rt-space-3);
-      background: var(--rt-danger-bg);
+      background: var(--rt-overdue-soft);
       border-radius: var(--rt-radius-md);
-      color: var(--rt-danger);
-      font-size: 13px;
+      color: var(--rt-error);
+      font-size: 15px;
     }
     .card__submit {
-      height: 46px;
-      background: var(--rt-accent);
+      height: 60px;
+      margin-top: var(--rt-space-2);
+      background: var(--rt-yours);
       border: 0;
-      border-radius: var(--rt-radius-md);
-      box-shadow: 0 8px 18px rgb(239 125 26 / 32%);
-      color: var(--rt-on-accent);
+      border-radius: 30px;
+      color: var(--rt-ink);
       font: inherit;
-      font-weight: 700;
+      font-size: 19px;
+      font-weight: 800;
       cursor: pointer;
     }
     .card__submit:hover:not(:disabled) {
-      background: var(--rt-accent-strong);
+      background: var(--rt-yours-strong);
     }
     .card__submit:disabled {
       opacity: 0.6;

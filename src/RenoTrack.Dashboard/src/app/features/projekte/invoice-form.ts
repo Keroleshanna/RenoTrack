@@ -11,6 +11,9 @@ import { CreateInvoiceRequestDto, INVOICE_DESCRIPTION_MAX } from '../../core/api
  * the VAT split — this module has no notion of a rate or a net amount at all.
  */
 
+/** What a new invoice proposes. The Admin may change it. */
+export const PAYMENT_TERM_DAYS = 14;
+
 /** What the dialog's controls hold. Dates are `yyyy-MM-dd` from `<input type="date">`, or `''`. */
 export interface InvoiceFormValue {
   readonly grossAmount: number;

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 import { ADMIN, INSPECTOR } from '../accounts';
-import { isoDay, photo, signIn, uniqueName } from '../support';
+import { confirmInPlace, isoDay, photo, signIn, uniqueName } from '../support';
 
 /** The company's whole business on one page: from a telephone call to a paid invoice. */
 test('an enquiry becomes a visit, a quote, a project and a paid invoice', async ({ browser }) => {
@@ -60,7 +60,7 @@ test('an enquiry becomes a visit, a quote, a project and a paid invoice', async 
     await site.getByRole('button', { name: 'Abschnitt hinzufügen' }).click();
     await site.getByLabel('Bezeichnung', { exact: true }).fill('Bad');
     await site.getByRole('dialog').getByRole('button', { name: 'Speichern' }).click();
-    await site.getByRole('button', { name: 'Leistung hinzufügen' }).click();
+    await site.getByRole('button', { name: 'Eigene Leistung' }).click();
     const line = site.getByRole('dialog');
     await line.getByLabel('Leistung', { exact: true }).fill('Fliesen verlegen');
     await line.getByLabel('Menge').fill('10');
@@ -68,13 +68,12 @@ test('an enquiry becomes a visit, a quote, a project and a paid invoice', async 
     await line.getByRole('button', { name: 'Speichern' }).click();
     await expect(site.getByRole('dialog')).toBeHidden();
 
-    const totals = site.locator('.summary');
+    const totals = site.locator('.sums');
     await expect(totals).toContainText('199,90 €');
     await expect(totals).toContainText('37,98 €');
     await expect(totals).toContainText('237,88 €');
 
-    await site.getByRole('button', { name: 'Zur Prüfung einreichen' }).click();
-    await site.getByRole('dialog').getByRole('button', { name: 'Bestätigen' }).click();
+    await confirmInPlace(site, 'Zur Prüfung geben', 'Ja, 237,88 € zur Prüfung geben');
     await expect(site.getByText('Dieses Angebot liegt zur Prüfung')).toBeVisible();
   });
 
@@ -106,7 +105,7 @@ test('an enquiry becomes a visit, a quote, a project and a paid invoice', async 
     expect((await download).suggestedFilename()).toMatch(/\.pdf$/);
 
     await row.getByRole('button', { name: 'Als bezahlt buchen' }).click();
-    await office.getByRole('dialog').getByRole('button', { name: 'Bestätigen' }).click();
+    await confirmInPlace(office, 'Zahlung ist da', 'Ja, 100,01 € ist da');
     await expect(row).toContainText('Bezahlt');
     // 237,88 − 100,01
     await expect(office.locator('app-project-detail-page')).toContainText('137,87 €');

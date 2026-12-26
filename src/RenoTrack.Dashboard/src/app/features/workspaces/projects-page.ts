@@ -93,7 +93,7 @@ import { ListQuery, WorkspacePage } from './workspace-page';
       font-weight: 650;
     }
     .row-link {
-      color: var(--rt-brand);
+      color: var(--rt-road);
       font-weight: 600;
       text-decoration: none;
     }

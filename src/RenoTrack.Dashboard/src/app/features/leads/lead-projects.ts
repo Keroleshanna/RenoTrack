@@ -52,15 +52,15 @@ import { StatusChip } from '../../shared/ui/status-chip';
       padding: var(--rt-space-3) var(--rt-space-2);
       border-radius: var(--rt-radius-sm);
       color: inherit;
-      font-size: 13.5px;
+      font-size: 15px;
       font-variant-numeric: tabular-nums;
       text-decoration: none;
     }
     .project:hover {
-      background: var(--rt-surface-sunken);
+      background: var(--rt-note);
     }
     .project__name {
-      color: var(--rt-brand);
+      color: var(--rt-road);
       font-weight: 650;
     }
     .project .rt-caption {

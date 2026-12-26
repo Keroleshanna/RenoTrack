@@ -1,0 +1,11 @@
+// Figtree, SIL Open Font License 1.1 (public/fonts/OFL.txt). Served by us: the CSP allows nothing else,
+// and a font server would learn the address of everybody who opens the Dashboard.
+@each $weight in 500, 600, 700, 800 {
+  @font-face {
+    font-family: Figtree;
+    font-style: normal;
+    font-weight: $weight;
+    font-display: swap;
+    src: url('/fonts/figtree-latin-#{$weight}-normal.woff2') format('woff2');
+  }
+}

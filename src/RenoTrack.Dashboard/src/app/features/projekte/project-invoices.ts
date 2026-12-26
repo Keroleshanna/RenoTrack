@@ -26,10 +26,12 @@ import { MailStatus } from '../notifications/mail-status';
 import { canDownloadInvoiceDocument, invoiceCapabilitiesFor } from './invoice-capabilities';
 import { PaymentDialog } from './payment-dialog';
 import { projectCapabilitiesFor } from './project-capabilities';
-import { invoiceDescriptionValidator, servicePeriodValidator, toCreateInvoiceRequest } from './invoice-form';
-
-/** What a new invoice proposes. The Admin may change it. */
-const PAYMENT_TERM_DAYS = 14;
+import {
+  PAYMENT_TERM_DAYS,
+  invoiceDescriptionValidator,
+  servicePeriodValidator,
+  toCreateInvoiceRequest,
+} from './invoice-form';
 
 /**
  * The Project's invoices and every action on them (Wireframes E2, E3).

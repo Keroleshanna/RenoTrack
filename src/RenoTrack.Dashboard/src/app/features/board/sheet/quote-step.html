@@ -1,0 +1,102 @@
+<div class="rt-step">
+  @if (data().comment; as comment) {
+    <div class="comment">
+      <strong>{{ t().sheet.officeComment }}</strong>
+      <p>{{ comment }}</p>
+    </div>
+  }
+
+  <section class="sum">
+    @if (can().canReview || can().canSend) {
+      <ul class="lines">
+        @for (section of angebot().sections; track section.id) {
+          <li><span>{{ section.title }}</span><span class="rt-numeric">{{ text.money(section.subtotal) }}</span></li>
+        }
+        @for (line of angebot().vatBreakdown; track line.rate) {
+          <li class="lines__vat">
+            <span>{{ i18n.format(t().angebotDetail.vatLine, percent[line.rate]) }}</span>
+            <span class="rt-numeric">{{ text.money(line.vatAmount) }}</span>
+          </li>
+        }
+      </ul>
+    }
+    <div class="total">
+      <span class="total__number">{{ angebot().angebotNumber }}</span>
+      <strong class="total__figure">{{ total() }}</strong>
+    </div>
+  </section>
+
+  @if (angebot().status === 'Sent') {
+    <app-mail-status entityType="Angebot" [entityId]="angebot().id" [state]="angebot().status" />
+  }
+
+  @if (writing() === 'back') {
+    <label class="rt-field">
+      <span class="rt-step__label">{{ t().sheet.backComment }}</span>
+      <textarea class="rt-textarea" rows="4" [attr.maxlength]="commentMax" [value]="comment()" (input)="comment.set($any($event.target).value)"></textarea>
+    </label>
+    <div class="rt-step__buttons">
+      <button type="button" class="rt-button rt-button--primary rt-button--tall rt-button--wide" [disabled]="!comment().trim() || busy()" (click)="sendBack()">
+        {{ busy() ? t().sheet.working : i18n.format(t().sheet.back, author()) }}
+      </button>
+      <button type="button" class="rt-button rt-button--tall" [disabled]="busy()" (click)="write(null)">{{ t().actions.cancel }}</button>
+    </div>
+  } @else if (writing() === 'no') {
+    <label class="rt-field">
+      <span class="rt-step__label">{{ t().sheet.saysNoReason }}</span>
+      <textarea class="rt-textarea" rows="3" [attr.maxlength]="commentMax" [value]="comment()" (input)="comment.set($any($event.target).value)"></textarea>
+    </label>
+    <p class="rt-step__hint">{{ t().angebotDetail.rejectHint }}</p>
+    <div class="rt-step__buttons">
+      <button type="button" class="rt-button rt-button--danger rt-button--tall rt-button--wide" [disabled]="busy()" (click)="decide('Reject')">
+        {{ busy() ? t().sheet.working : t().sheet.saveNo }}
+      </button>
+      <button type="button" class="rt-button rt-button--tall" [disabled]="busy()" (click)="write(null)">{{ t().actions.cancel }}</button>
+    </div>
+  } @else if (can().canReview || can().canSend) {
+    <app-contact-gap #contact for="quote" [lead]="data().lead" />
+    <div class="tools">
+      <app-pdf-button [source]="document()" [name]="'Angebot-' + angebot().angebotNumber" />
+      <a class="rt-button" [routerLink]="['/angebote', angebot().id]">{{ t().sheet.openQuote }}</a>
+      @if (can().canSend) {
+        <app-confirm-button class="tools__small" look="plain" [label]="t().sheet.sentMyself" [question]="t().sheet.sentMyselfConfirm" [busy]="busy()" (confirmed)="markSent()" />
+      }
+      @if (can().canReturnForCorrection) {
+        <app-confirm-button class="tools__small" look="plain" [label]="t().sheet.correct" [question]="t().sheet.correctConfirm" [busy]="busy()" (confirmed)="correct()" />
+      }
+    </div>
+    <div class="rt-step__buttons">
+      <app-confirm-button
+        [label]="contact.blocker() ?? t().sheet.sendQuote"
+        [question]="i18n.format(t().sheet.sendQuoteConfirm, total(), data().lead.name)"
+        [disabled]="contact.blocker() !== null"
+        [busy]="busy()"
+        (confirmed)="send()"
+      />
+      @if (can().canReview) {
+        <button type="button" class="rt-button rt-button--tall" [disabled]="busy()" (click)="write('back')">
+          {{ i18n.format(t().sheet.back, author()) }}
+        </button>
+      }
+    </div>
+  } @else if (can().canRecordDecision) {
+    <!-- Yes and No weigh the same: the sheet records an answer, it does not hope for one. -->
+    <p class="rt-step__label question">{{ t().sheet.says }}</p>
+    <div class="rt-step__buttons">
+      <app-confirm-button [label]="t().sheet.saysYes" [question]="i18n.format(t().sheet.saysYesConfirm, total())" [busy]="busy()" (confirmed)="decide('Approve')" />
+      <button type="button" class="rt-button rt-button--tall rt-button--wide" [disabled]="busy()" (click)="write('no')">
+        {{ t().sheet.saysNo }}
+      </button>
+    </div>
+  } @else {
+    <div class="rt-step__buttons">
+      <a
+        class="rt-button rt-button--tall rt-button--wide"
+        [class.rt-button--primary]="can().canDuplicate && can().canEdit"
+        [routerLink]="['/angebote', angebot().id]"
+      >
+        {{ can().canEdit ? t().sheet.changeQuote : t().sheet.openQuote }}
+      </a>
+    </div>
+  }
+</div>

@@ -1,0 +1,116 @@
+@if (project(); as project) {
+  <div class="rt-step">
+    <section class="money" [attr.aria-label]="t().projectDetail.agreed">
+      <strong class="money__total">{{ text.money(project.agreedTotal) }}</strong>
+      <div class="bar"><span class="bar__fill" [style.width.%]="percent()"></span></div>
+      <p class="money__line">
+        <span>{{ i18n.format(t().sheet.invoiced, text.money(project.alreadyInvoiced)) }}</span>
+        <span>{{ i18n.format(t().sheet.remaining, text.money(project.remaining)) }}</span>
+      </p>
+    </section>
+
+    @if (openInvoices().length) {
+      <div>
+        <p class="rt-step__label">{{ t().sheet.openInvoices }}</p>
+        <ul class="invoices">
+          @for (invoice of openInvoices(); track invoice.id) {
+            <li>
+              <button type="button" class="invoice" (click)="invoiceOpened.emit(invoice)">
+                <span class="invoice__text">{{ invoice.description || invoice.invoiceNumber }}</span>
+                <span class="rt-muted">
+                  {{ invoice.isOverdue ? t().board.overdue : t().invoices.status[invoice.status] }}
+                </span>
+                <strong>{{ text.money(invoice.grossAmount) }}</strong>
+                <app-icon name="next" />
+              </button>
+            </li>
+          }
+        </ul>
+      </div>
+    }
+
+    @if (settled() && can().canComplete) {
+      <div class="rt-step__buttons">
+        <app-confirm-button [label]="t().sheet.completeSite" [question]="t().sheet.completeSiteConfirm" [busy]="busy()" (confirmed)="complete()" />
+      </div>
+    } @else if (can().canInvoice && project.remaining > 0) {
+      <form class="rt-step" [formGroup]="form" (submit)="$event.preventDefault()">
+        <div>
+          <p class="rt-step__label" id="invoice-share">{{ t().projectDetail.addInvoice }}</p>
+          <div class="rt-chips" role="group" aria-labelledby="invoice-share">
+            @for (share of shares(); track share.label) {
+              <button type="button" class="rt-chip" [class.rt-chip--chosen]="amount() === share.amount" [attr.aria-pressed]="amount() === share.amount" (click)="choose(share.amount)">
+                {{ share.label }}
+              </button>
+            }
+            <input class="rt-input rt-input--pill amount" type="text" inputmode="decimal" autocomplete="off" formControlName="amount" [placeholder]="t().sheet.amount" [attr.aria-label]="t().sheet.amount" />
+          </div>
+          @if (tooMuch()) {
+            <!-- BR-3 warns and does not block: extra work agreed on site is real. -->
+            <p class="warning" role="status">{{ t().sheet.tooMuch }}</p>
+          }
+        </div>
+
+        <div class="fields">
+          <label class="rt-field">
+            <span class="rt-field__label">{{ t().sheet.text }}</span>
+            <input class="rt-input" type="text" formControlName="description" [attr.maxlength]="descriptionMax" [placeholder]="t().sheet.textHint" />
+          </label>
+          <label class="rt-field">
+            <span class="rt-field__label">{{ t().sheet.due }}</span>
+            <input class="rt-input" type="date" formControlName="dueDate" />
+          </label>
+        </div>
+
+        <details class="more">
+          <summary>{{ t().sheet.moreFields }}</summary>
+          <div class="fields fields--even">
+            <label class="rt-field">
+              <span class="rt-field__label">{{ t().projectDetail.servicePeriodStart }}</span>
+              <input class="rt-input" type="date" formControlName="servicePeriodStart" />
+            </label>
+            <label class="rt-field">
+              <span class="rt-field__label">{{ t().projectDetail.servicePeriodEnd }}</span>
+              <input class="rt-input" type="date" formControlName="servicePeriodEnd" />
+            </label>
+          </div>
+          @if (form.errors?.['servicePeriodEndWithoutStart']) {
+            <p class="rt-field__error">{{ t().projectDetail.servicePeriodEndWithoutStart }}</p>
+          } @else if (form.errors?.['servicePeriodEndBeforeStart']) {
+            <p class="rt-field__error">{{ t().projectDetail.servicePeriodEndBeforeStart }}</p>
+          }
+        </details>
+
+        <app-contact-gap for="invoice" [lead]="data().lead" [customer]="data().customer" />
+
+        <div class="rt-step__buttons">
+          <app-confirm-button
+            [label]="blocker() ?? i18n.format(t().sheet.sendInvoice, text.money(amount() ?? 0))"
+            [question]="i18n.format(t().sheet.sendInvoiceConfirm, text.money(amount() ?? 0), project.customerName)"
+            [about]="typed()"
+            [disabled]="blocker() !== null"
+            [busy]="busy()"
+            (confirmed)="send()"
+          />
+        </div>
+        <p class="rt-step__hint">{{ t().sheet.invoiceMail }}</p>
+      </form>
+    } @else if (can().canInvoice) {
+      <p class="rt-step__hint">{{ t().sheet.allInvoiced }}</p>
+    }
+  </div>
+} @else if (angebot(); as angebot) {
+  <div class="rt-step">
+    <strong class="money__total">{{ text.money(angebot.grossTotal) }}</strong>
+    <app-contact-gap #contact for="project" [lead]="data().lead" />
+    <div class="rt-step__buttons">
+      <app-confirm-button
+        [label]="contact.blocker() ?? t().sheet.createSite"
+        [question]="i18n.format(t().sheet.createSiteConfirm, text.money(angebot.grossTotal))"
+        [disabled]="contact.blocker() !== null"
+        [busy]="busy()"
+        (confirmed)="create()"
+      />
+    </div>
+  </div>
+}

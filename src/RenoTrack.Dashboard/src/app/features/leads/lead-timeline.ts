@@ -85,7 +85,7 @@ const COLLAPSED = 6;
     .event {
       position: relative;
       padding: 0 0 var(--rt-space-4) var(--rt-space-5);
-      border-left: 2px solid var(--rt-border);
+      border-left: 2px solid var(--rt-line);
     }
     .event:last-child {
       padding-bottom: 0;
@@ -98,21 +98,21 @@ const COLLAPSED = 6;
       width: 10px;
       height: 10px;
       border-radius: 50%;
-      background: var(--rt-chart-1-soft);
+      background: var(--rt-team);
     }
     .event p {
       margin: 0;
     }
     .event__title {
-      font-size: 13.5px;
+      font-size: 15px;
       font-weight: 650;
     }
     .event__title a {
-      color: var(--rt-brand);
+      color: var(--rt-road);
     }
     .event .event__note {
       margin: 2px 0;
-      font-size: 13px;
+      font-size: 15px;
       white-space: pre-line;
       overflow-wrap: anywhere;
     }
