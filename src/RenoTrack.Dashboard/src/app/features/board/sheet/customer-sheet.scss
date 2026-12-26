@@ -33,6 +33,7 @@
 }
 
 .tools {
+  --rt-button: var(--rt-ground);
   display: flex;
   flex: none;
   gap: 8px;
@@ -92,6 +93,7 @@
 
 .step__dot {
   position: relative;
+  z-index: 1;
   display: grid;
   place-items: center;
   width: 40px;
@@ -160,6 +162,16 @@
 @media (max-width: 599px) {
   .circle {
     display: none;
+  }
+
+  // The name keeps the first row for itself and the close button; the ways to reach the customer follow.
+  .tools {
+    display: contents;
+  }
+
+  .tools app-contact-actions {
+    flex: 1 1 100%;
+    order: 1;
   }
 
   .close {

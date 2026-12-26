@@ -44,7 +44,7 @@ export const SEARCH_DELAY_MS = 300;
       display: flex;
       align-items: center;
       gap: var(--rt-space-3);
-      max-width: 460px;
+      max-width: var(--search-field-width, 460px);
     }
     .search__icon {
       position: absolute;

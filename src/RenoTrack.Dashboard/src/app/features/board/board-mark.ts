@@ -61,7 +61,7 @@ import { BoardText } from './board-text';
       display: flex;
       flex-direction: column;
       align-items: center;
-      width: calc(112 * var(--u));
+      width: calc(176 * var(--u));
       border-radius: calc(40 * var(--u));
     }
     .circle {
@@ -92,6 +92,7 @@ import { BoardText } from './board-text';
       font-size: calc(17 * var(--u));
       font-weight: 800;
       line-height: 1.18;
+      hyphens: auto;
       overflow-wrap: anywhere;
       -webkit-box-orient: vertical;
       -webkit-line-clamp: 2;
@@ -146,6 +147,29 @@ import { BoardText } from './board-text';
       display: block;
       height: 100%;
       background: var(--rt-road);
+    }
+    /* On a phone a customer takes one row, so that a full day still fits two screens. */
+    @media (max-width: 899px) {
+      .mark--large {
+        display: grid;
+        grid-template-columns: 60px minmax(0, 1fr);
+        column-gap: 12px;
+        width: 100%;
+        text-align: left;
+      }
+      .circle {
+        grid-row: 1 / 3;
+        width: 60px;
+        height: 60px;
+        margin: 0;
+        --icon-size: 30px;
+      }
+      .name {
+        align-self: end;
+      }
+      .tag {
+        align-self: start;
+      }
     }
     @media (pointer: coarse) {
       .pill {

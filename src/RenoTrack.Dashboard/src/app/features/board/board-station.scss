@@ -194,7 +194,12 @@
     padding: 6px 0 0;
   }
 
-  .large,
+  .large {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: 10px;
+  }
+
   .small {
     justify-content: flex-start;
   }

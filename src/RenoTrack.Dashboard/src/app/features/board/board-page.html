@@ -70,7 +70,7 @@
 <app-station-dialog [station]="listed()" (opened)="open($event)" (closed)="listed.set(null)" />
 <app-customer-sheet
   [key]="sheet()"
-  [item]="pressed()"
+  [item]="item()"
   (closed)="close()"
   (finished)="finish()"
   (opened)="openKey($event)"

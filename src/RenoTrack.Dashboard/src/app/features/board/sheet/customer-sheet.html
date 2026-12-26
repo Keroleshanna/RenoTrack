@@ -63,7 +63,7 @@
         <app-invoice-step [data]="data" (finished)="finished.emit()" />
       }
     }
-  } @else {
+  } @else if (key() !== null) {
     <app-skeleton [lineCount]="5" />
   }
 </app-dialog>

@@ -90,7 +90,7 @@ import { Icon } from './icons';
       min-height: 44px;
       padding: 0 18px;
       border-radius: var(--rt-radius-pill);
-      background: var(--rt-ground);
+      background: var(--rt-button, var(--rt-surface));
       color: var(--rt-ink);
       font-size: 16px;
       font-weight: 600;
@@ -104,10 +104,10 @@ import { Icon } from './icons';
     }
     .contact--compact .contact__action {
       justify-content: center;
-      width: 54px;
-      height: 54px;
+      width: var(--contact-size, 54px);
+      height: var(--contact-size, 54px);
       padding: 0;
-      --icon-size: 24px;
+      --icon-size: calc(var(--contact-size, 54px) * 0.44);
     }
     @media (max-width: 599px) {
       .contact--compact {

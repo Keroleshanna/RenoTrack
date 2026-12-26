@@ -92,12 +92,12 @@ const WORKING_DAYS = 5;
                 [class.rt-chip--busy]="option.busy"
                 [attr.aria-pressed]="time() === option.time"
                 [disabled]="option.past"
-                [title]="option.busy ? i18n.format(t().sheet.busy, person()!.name) : ''"
+                [title]="option.busy ? i18n.format(t().sheet.busy, person()?.name ?? '') : ''"
                 (click)="time.set(option.time)"
               >
                 {{ option.time }}
                 @if (option.busy) {
-                  <span class="rt-visually-hidden">, {{ i18n.format(t().sheet.busy, person()!.name) }}</span>
+                  <span class="rt-visually-hidden">, {{ i18n.format(t().sheet.busy, person()?.name ?? '') }}</span>
                 }
               </button>
             }
@@ -170,13 +170,25 @@ export class VisitStep {
   });
 
   private readonly past = computed(() => isPast(this.day() && this.time() ? `${this.day()}T${this.time()}` : ''));
-  protected readonly ready = computed(() => !!(this.person() && this.day() && this.time() && !this.past()));
+  /** The appointment as it stands. Nothing to save until something is chosen that differs from it. */
+  private readonly unchanged = computed(() => {
+    const moving = this.moving();
+    return (
+      !!moving &&
+      moving.inspectorId === this.personId() &&
+      moving.scheduledAt.slice(0, 16) === `${this.day()}T${this.time()}`
+    );
+  });
+  protected readonly ready = computed(
+    () => !!(this.person() && this.day() && this.time() && !this.past() && !this.unchanged()),
+  );
 
   /** The button says what is chosen, or what is still missing. */
   protected readonly buttonLabel = computed(() => {
     const t = this.t().sheet;
     if (!this.person()) return t.choosePerson;
     if (!this.day() || !this.time()) return t.chooseTime;
+    if (this.unchanged()) return t.move;
     if (this.past()) return t.timePast;
     const [year, month, date] = this.day().split('-').map(Number);
     return this.i18n.format(t.appointment, this.person()!.name, `${this.text.weekday(new Date(year, month - 1, date))}, ${this.time()}`);
@@ -200,8 +212,15 @@ export class VisitStep {
       .subscribe((visits) => this.planned.set(visits));
 
     effect(() => {
-      const holder = this.moving()?.inspectorId ?? this.data().lead.assignedInspectorId;
-      untracked(() => this.personId.update((chosen) => holder ?? chosen));
+      const moving = this.moving();
+      const holder = moving?.inspectorId ?? this.data().lead.assignedInspectorId;
+      untracked(() => {
+        this.personId.update((chosen) => holder ?? chosen);
+        if (moving) {
+          this.day.set(moving.scheduledAt.slice(0, 10));
+          this.time.set(moving.scheduledAt.slice(11, 16));
+        }
+      });
     });
   }
 

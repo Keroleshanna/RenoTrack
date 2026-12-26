@@ -92,6 +92,18 @@
   min-height: calc(64 * var(--u));
 }
 
+// Legend and money stay in view when a station is longer than a small laptop.
+@media (min-width: 900px) {
+  .bottom {
+    position: sticky;
+    z-index: 1;
+    bottom: 0;
+    margin-bottom: calc(-20 * var(--u));
+    padding: calc(10 * var(--u)) 0 calc(20 * var(--u));
+    background: var(--rt-ground);
+  }
+}
+
 .legend {
   display: flex;
   flex-wrap: wrap;

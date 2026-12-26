@@ -50,6 +50,7 @@ export interface LeadContact {
   styles: `
     :host {
       display: block;
+      --rt-button: var(--rt-ground);
     }
     .actions {
       display: flex;

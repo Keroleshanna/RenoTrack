@@ -218,8 +218,8 @@ export class NextCard {
   protected readonly index = linkedSignal<readonly NextEntry[], number>({
     source: this.entries,
     computation: (entries, previous) => {
-      const shown = previous?.source[previous.value]?.key;
-      return Math.max(0, entries.findIndex(({ key }) => previous!.value > 0 && key === shown));
+      const shown = previous && previous.value > 0 ? previous.source[previous.value]?.key : undefined;
+      return Math.max(0, entries.findIndex(({ key }) => key === shown));
     },
   });
   protected readonly entry = computed(() => this.entries()[this.index()] ?? null);

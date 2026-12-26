@@ -110,7 +110,11 @@ describe('Angebot detail — PDF download', () => {
     );
   }
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    // An editable quote brings the Catalog's tiles with it. They are no part of what is tested here.
+    http.match((request) => request.url === '/api/v1/catalog-items');
+    http.verify();
+  });
 
   it('downloads the offer under the name the server gives it, and changes nothing', () => {
     render('admin', 'ApprovedInternally');

@@ -834,30 +834,6 @@ export interface BoardDto {
 
 // ---- Cockpit, search and timeline ---------------------------------------------------------------
 
-/** How many quotes, and their gross total. */
-export interface AngebotTotalDto {
-  readonly count: number;
-  readonly gross: number;
-}
-
-/**
- * Every figure of the Cockpit in one read (`GET /api/v1/dashboard/summary`, D129). `awaitingProject` and
- * `receivables` are null for an Inspector, for whom the server never even counts them (§5).
- */
-export interface DashboardSummaryDto {
-  /** Every status but `Disqualified`, a zero included. */
-  readonly leads: Readonly<Record<Exclude<LeadStatusDto, 'Disqualified'>, number>>;
-  readonly inReview: AngebotTotalDto;
-  readonly awaitingDecision: AngebotTotalDto;
-  readonly followUpDue: AngebotTotalDto;
-  readonly draftAngebote: number;
-  readonly changesRequestedAngebote: number;
-  readonly awaitingProject: AngebotTotalDto | null;
-  readonly overdueVisits: number;
-  readonly activeProjects: number;
-  readonly receivables: ReceivablesSummaryDto | null;
-}
-
 /** `GET /api/v1/search`: the first hits of each kind, with the full count. */
 export interface GlobalSearchResultDto {
   readonly leads: PagedResult<LeadDto>;

@@ -41,10 +41,11 @@ type Tone = 'new' | 'scheduled' | 'done' | 'progress' | 'sent' | 'won' | 'lost';
       white-space: nowrap;
     }
     .chip--new {
-      background: var(--rt-ground);
+      background: var(--rt-line);
     }
     .chip--scheduled,
     .chip--done {
+      border-color: var(--rt-team);
       background: var(--rt-team-soft);
     }
     .chip--progress {

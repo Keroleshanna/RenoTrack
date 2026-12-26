@@ -4,7 +4,6 @@ import { Observable, map } from 'rxjs';
 
 import { isoDate } from '../format/calendar';
 import {
-  DashboardSummaryDto,
   GlobalSearchResultDto,
   LeadTimelineEntryDto,
   InspectionPhotoDto,
@@ -88,11 +87,6 @@ export class RenoTrackApi {
     return this.http.get<PagedResult<BoardItemDto>>(`/api/v1/dashboard/board/${station}`, {
       params: params({ page, pageSize }),
     });
-  }
-
-  /** The figures over whole tables. An Inspector's covers their own work and carries no money. */
-  dashboardSummary(): Observable<DashboardSummaryDto> {
-    return this.http.get<DashboardSummaryDto>('/api/v1/dashboard/summary');
   }
 
   /** Leads, quotes, projects and (Admin) invoices in one search. Scoped by the server. */

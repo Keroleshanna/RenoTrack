@@ -97,6 +97,7 @@ import { ListQuery, WorkspacePage } from './workspace-page';
                     <span class="missing">{{ t().leads.contactMissing }}</span>
                   }
                   <app-contact-actions
+                    [compact]="true"
                     [phone]="lead.phone"
                     [email]="lead.email"
                     [address]="lead.address"
@@ -153,6 +154,11 @@ import { ListQuery, WorkspacePage } from './workspace-page';
     }
     .row-link:hover {
       text-decoration: underline;
+    }
+    app-contact-actions {
+      display: block;
+      margin-top: 6px;
+      --contact-size: 44px;
     }
     .missing {
       color: var(--rt-ink);

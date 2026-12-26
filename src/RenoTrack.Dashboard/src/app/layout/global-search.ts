@@ -138,7 +138,7 @@ interface Hit {
     .trigger {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 14px;
       width: var(--search-width, 100%);
       height: var(--search-height, 52px);
       padding: 0 14px;
@@ -162,6 +162,11 @@ interface Hit {
       margin-left: auto;
       font: inherit;
       font-size: 14px;
+    }
+    @media (pointer: coarse), (max-width: 599px) {
+      .trigger__key {
+        display: none;
+      }
     }
     .groups {
       display: flex;

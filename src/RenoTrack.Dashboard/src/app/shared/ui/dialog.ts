@@ -182,6 +182,10 @@ import { I18n } from '../../core/i18n/i18n';
         max-height: none;
         border-radius: 0;
       }
+      .dialog--sheet .dialog__head {
+        flex-wrap: wrap;
+        gap: 12px;
+      }
       .dialog--sheet .rt-title {
         font-size: 23px;
       }

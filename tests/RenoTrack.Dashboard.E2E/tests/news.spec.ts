@@ -10,17 +10,18 @@ test('an enquiry from the website shows a number that goes once it was looked at
   });
   expect(sent.ok()).toBe(true);
 
-  // Beside the rail on a computer, and on the bell on a phone, right after signing in.
+  // On the station the enquiry stands at and on the menu, right after signing in, at every width.
   await signIn(page, ADMIN);
-  const banner = page.locator('app-news-banner a');
-  await expect(banner).toBeVisible();
-  await expect(page.locator('nav .badge:visible')).toHaveText(/^[1-9]/);
+  const station = page.getByRole('link', { name: /^Neue Anfragen über die Website: [1-9]/ });
+  await expect(station).toBeVisible();
+  const menu = page.getByRole('button', { name: /^Menü/ });
+  await expect(menu.locator('.badge')).toHaveText(/^[1-9]/);
   await page.reload();
-  await expect(banner).toBeVisible();
+  await expect(station).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page.locator('.bar__bell .badge')).toBeVisible();
+  await expect(menu.locator('.badge')).toBeVisible();
 
-  await banner.click();
+  await station.click();
   const entry = page.locator('app-news-panel a', { hasText: name });
   await expect(entry.getByText('Neu', { exact: true })).toBeVisible();
   await expect(page.locator('.badge')).toHaveCount(0);

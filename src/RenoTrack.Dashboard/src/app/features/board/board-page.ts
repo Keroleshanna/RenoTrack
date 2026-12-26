@@ -114,6 +114,14 @@ export class BoardPage {
   protected readonly pressed = signal<BoardItemDto | null>(null);
   protected readonly listed = signal<BoardStationName | null>(null);
 
+  /** What the board says about the open sheet, also when it was opened by a link. */
+  protected readonly item = computed(() => {
+    const pressed = this.pressed();
+    const key = this.sheet();
+    const known = [...(this.board()?.queue ?? []), ...(this.board()?.stations.flatMap(({ items }) => items) ?? [])];
+    return pressed ?? known.find((item) => sheetKey(item) === key) ?? null;
+  });
+
   private readonly requests = new Subject<void>();
   private loadedAt = 0;
 

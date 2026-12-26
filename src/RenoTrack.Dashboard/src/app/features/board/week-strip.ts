@@ -24,9 +24,10 @@ export function weekOf(visits: readonly InspectionDetailDto[], now = new Date())
   for (let offset = 0; working < 5; offset++) {
     const date = addDays(now, offset);
     const key = isoDate(date);
+    // What still has to be driven to comes first: only three fit, and a finished visit needs nobody.
     const onDay = visits
       .filter(({ scheduledAt }) => scheduledAt.slice(0, 10) === key)
-      .sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt));
+      .sort((a, b) => Number(!!a.completedAt) - Number(!!b.completedAt) || a.scheduledAt.localeCompare(b.scheduledAt));
     const weekend = date.getDay() === 0 || date.getDay() === 6;
 
     if (!weekend || offset === 0) {

@@ -35,6 +35,7 @@ for (const screen of SCREENS) {
       '/besichtigungen',
       '/angebote',
       `/angebote/${quote.angebotId}`,
+      `/cockpit?kunde=angebot-${quote.angebotId}`,
       '/rechnungen',
       '/projekte',
       '/katalog',
@@ -47,11 +48,6 @@ for (const screen of SCREENS) {
       await expect(page.locator('h1')).toBeVisible();
       await expect(page.locator('app-skeleton')).toHaveCount(0);
       await expectNothingWiderThanTheScreen(page, address);
-      if (address === '/leads') {
-        await page.getByRole('button', { name: 'Liste', exact: true }).click();
-        await expect(page.locator('.rt-table')).toBeVisible();
-        await expectNothingWiderThanTheScreen(page, 'the list of enquiries');
-      }
     }
   });
 
@@ -64,39 +60,37 @@ for (const screen of SCREENS) {
       ['Rechnungen', '/rechnungen'],
       ['Datensicherung', '/sicherung'],
     ]) {
-      const link = page.getByRole('link', { name, exact: true });
-      if (!(await link.isVisible())) {
-        await page.getByRole('button', { name: 'Mehr' }).click();
-      }
-      await link.click();
+      const menu = page.locator('#menu');
+      await page.getByRole('button', { name: /^Menü/ }).click();
+      await menu.getByRole('link', { name, exact: true }).click();
       await expect(page).toHaveURL(new RegExp(`${address}$`));
-      // The sheet has closed, so it does not cover the page it led to.
-      await expect(page.locator('.bar__more--open')).toHaveCount(0);
+      // It has closed, so it does not cover the page it led to.
+      await expect(menu).toBeHidden();
     }
   });
 }
 
-test('on a phone the navigation takes one row and covers no action', async ({ page }) => {
+test('on a phone the header takes one row and leaves with the page, so it covers no action', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await signIn(page, INSPECTOR);
   await page.goto(`/angebote/${quote.angebotId}`);
+  await expect(page.getByRole('button', { name: 'Wände streichen', exact: true })).toBeVisible();
 
-  await expect(page.getByText('Wände streichen')).toBeVisible();
+  const header = page.locator('app-header .header');
+  expect((await header.boundingBox())!.height).toBeLessThanOrEqual(90);
 
-  const bar = await page.locator('.bar__nav').first().boundingBox();
-  expect(bar!.height).toBeLessThanOrEqual(70);
-
-  // The last thing on the page can be scrolled clear of the bar.
+  // The one step forward is the last thing on the page. Nothing lies on top of it.
+  const submit = page.getByRole('button', { name: 'Zur Prüfung geben' });
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-  const last = await page.locator('.workspace').boundingBox();
-  expect(last!.y + last!.height).toBeLessThanOrEqual(bar!.y);
+  await expect(submit).toBeInViewport({ ratio: 1 });
+  await submit.click({ trial: true });
 });
 
 test('a dialog fits a small phone and its buttons can be reached', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await signIn(page, INSPECTOR);
   await page.goto(`/angebote/${quote.angebotId}`);
-  await page.getByRole('button', { name: 'Leistung hinzufügen' }).click();
+  await page.getByRole('button', { name: 'Eigene Leistung' }).click();
 
   const save = page.getByRole('dialog').getByRole('button', { name: 'Speichern' });
   await save.scrollIntoViewIfNeeded();
@@ -104,21 +98,26 @@ test('a dialog fits a small phone and its buttons can be reached', async ({ page
   await expectNothingWiderThanTheScreen(page, 'dialog');
 });
 
-test('a long column scrolls by itself, and the board stays about one screen high', async ({ page, request }) => {
+test('a station with many customers stays short, and its list shows every one of them', async ({ page, request }) => {
   const admin = await Api.as(request, ADMIN);
-  for (let i = 0; i < 12; i++) {
-    await createLead(admin, uniqueName('Board'));
+  const names = Array.from({ length: 12 }, () => uniqueName('Schlange'));
+  for (const name of names) {
+    await createLead(admin, name);
   }
 
   await page.setViewportSize({ width: 1366, height: 768 });
   await signIn(page, ADMIN);
-  await page.goto('/leads');
 
-  const column = page.locator('.board__column').first();
-  await expect(column.locator('.card').nth(11)).toBeAttached();
-  const { content, box } = await column.evaluate((e) => ({ content: e.scrollHeight, box: e.clientHeight }));
-  expect(content, 'the column has more than it shows').toBeGreaterThan(box);
-  expect(box).toBeLessThanOrEqual(768);
+  const station = page.locator('app-board-station').first();
+  await expect(station.locator('app-board-mark').first()).toBeVisible();
+  expect(await station.locator('app-board-mark').count()).toBeLessThanOrEqual(10);
+  const height = await page.evaluate(() => document.documentElement.scrollHeight);
+  expect(height, 'the board stays about one screen high').toBeLessThanOrEqual(768 * 1.5);
+
+  await station.getByRole('button', { name: /^Neu: alle \d+ ansehen$/ }).click();
+  const list = page.getByRole('dialog');
+  await expect(list.getByText(names[0], { exact: true })).toBeVisible();
+  await expect(list.getByText(names[11], { exact: true })).toBeAttached();
 });
 
 /** Wide content scrolls inside its own box. The page itself never moves sideways. */
