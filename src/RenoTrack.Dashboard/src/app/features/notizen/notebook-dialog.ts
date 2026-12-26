@@ -105,8 +105,8 @@ import { ErrorState, Skeleton } from '../../shared/ui/state-panels';
       margin: 0 0 var(--rt-space-3);
       padding: var(--rt-space-4);
       overflow: auto;
-      background: #fffdf6;
-      border-left: 4px solid var(--rt-accent);
+      background: var(--rt-surface);
+      border-left: 4px solid var(--rt-yours);
       border-radius: var(--rt-radius-sm);
       line-height: 1.6;
       overflow-wrap: anywhere;
@@ -125,13 +125,13 @@ import { ErrorState, Skeleton } from '../../shared/ui/state-panels';
       display: block;
       aspect-ratio: 1;
       overflow: hidden;
-      background: var(--rt-surface-sunken);
+      background: var(--rt-note);
       border: 2px solid transparent;
       border-radius: var(--rt-radius-md);
     }
     .photo:focus-within,
     .photo--chosen {
-      border-color: var(--rt-accent);
+      border-color: var(--rt-yours);
     }
     .photo--chosen::after {
       content: '✓';
@@ -141,8 +141,8 @@ import { ErrorState, Skeleton } from '../../shared/ui/state-panels';
       width: 26px;
       height: 26px;
       border-radius: var(--rt-radius-pill);
-      background: var(--rt-accent);
-      color: var(--rt-on-accent);
+      background: var(--rt-yours);
+      color: var(--rt-ink);
       font-weight: 700;
       line-height: 26px;
       text-align: center;

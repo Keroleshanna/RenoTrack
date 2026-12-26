@@ -766,6 +766,72 @@ export interface LeadNotebookDto {
   readonly photos: readonly InspectionPhotoDto[];
 }
 
+// ---- The board (D162) ---------------------------------------------------------------------------
+
+export const BOARD_STATIONS = ['New', 'Visit', 'Quote', 'Deciding', 'Site', 'Invoice'] as const;
+export type BoardStationName = (typeof BOARD_STATIONS)[number];
+
+/** Whose move it is, seen from the signed-in user, in the order the marks are drawn. */
+export const BOARD_TURNS = ['Overdue', 'Yours', 'Team', 'Others'] as const;
+export type BoardTurnDto = (typeof BOARD_TURNS)[number];
+
+/** What the server says is to be done next. The Dashboard words it and never works it out itself. */
+export type BoardStepDto =
+  | 'ScheduleVisit'
+  | 'MissedVisit'
+  | 'CompleteVisit'
+  | 'WriteQuote'
+  | 'ReworkQuote'
+  | 'FinishDraft'
+  | 'ReviewQuote'
+  | 'SendQuote'
+  | 'FollowUp'
+  | 'CreateProject'
+  | 'CompleteProject'
+  | 'SendInvoice'
+  | 'RecordPayment';
+
+export interface BoardItemDto {
+  readonly kind: 'Lead' | 'Angebot' | 'Project' | 'Invoice';
+  /** The id of the `kind`'s own record. */
+  readonly id: number;
+  readonly leadId: number;
+  readonly inspectionId: number | null;
+  readonly angebotId: number | null;
+  readonly projectId: number | null;
+  readonly customerName: string;
+  readonly station: BoardStationName;
+  readonly turn: BoardTurnDto;
+  /** Null when the signed-in user has nothing to do here. */
+  readonly step: BoardStepDto | null;
+  readonly since: string | null;
+  /** Local time without a zone (D121). */
+  readonly scheduledAt: string | null;
+  readonly dueDate: string | null;
+  readonly inspectorName: string | null;
+  readonly amount: number | null;
+  readonly invoicedAmount: number | null;
+  readonly hasPhone: boolean;
+  readonly hasEmail: boolean;
+  readonly isOnHold: boolean;
+}
+
+export interface BoardStationDto {
+  readonly station: BoardStationName;
+  readonly total: number;
+  /** How many of them wait for the signed-in user. */
+  readonly actionTotal: number;
+  /** The first ones, in the order they are drawn. */
+  readonly items: readonly BoardItemDto[];
+}
+
+export interface BoardDto {
+  readonly stations: readonly BoardStationDto[];
+  /** What to do next, most urgent first. */
+  readonly queue: readonly BoardItemDto[];
+  readonly counts: Readonly<Record<BoardTurnDto, number>>;
+}
+
 // ---- Cockpit, search and timeline ---------------------------------------------------------------
 
 /** How many quotes, and their gross total. */

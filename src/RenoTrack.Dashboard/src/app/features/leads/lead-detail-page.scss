@@ -32,20 +32,18 @@
 }
 
 .facts__row dt {
-  color: var(--rt-text-muted);
-  font-size: 11px;
+  color: var(--rt-ink-soft);
+  font-size: 13px;
   font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
 }
 
 .facts__row dd {
   margin: 2px 0 0;
-  font-size: 13.5px;
+  font-size: 15px;
 }
 
 .facts__row a {
-  color: var(--rt-brand);
+  color: var(--rt-road);
   text-decoration: none;
 }
 
@@ -56,12 +54,12 @@
 .notes {
   margin-top: var(--rt-space-5);
   padding-top: var(--rt-space-4);
-  border-top: 1px solid var(--rt-border);
+  border-top: 1px solid var(--rt-line);
 }
 
 .notes__text {
   margin: var(--rt-space-2) 0 0;
-  font-size: 13.5px;
+  font-size: 15px;
   white-space: pre-wrap;
 }
 
@@ -71,7 +69,7 @@
   flex-wrap: wrap;
   margin-top: var(--rt-space-5);
   padding-top: var(--rt-space-4);
-  border-top: 1px solid var(--rt-border);
+  border-top: 1px solid var(--rt-line);
 }
 
 .schedule-form {
@@ -102,14 +100,14 @@
 .disqualify-warning {
   margin: 0 0 var(--rt-space-4);
   padding: var(--rt-space-3) var(--rt-space-4);
-  background: var(--rt-surface-sunken);
-  border-left: 3px solid var(--rt-danger);
+  background: var(--rt-note);
+  border-left: 3px solid var(--rt-error);
   border-radius: var(--rt-radius-md);
-  font-size: 13px;
+  font-size: 15px;
 }
 
 .missing {
-  color: var(--rt-accent-text);
+  color: var(--rt-ink);
   font-weight: 600;
 }
 

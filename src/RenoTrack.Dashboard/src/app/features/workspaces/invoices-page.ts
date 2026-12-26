@@ -77,7 +77,7 @@ import { ListQuery, WorkspacePage } from './workspace-page';
       gap: var(--rt-space-2) var(--rt-space-4);
     }
     .row-link {
-      color: var(--rt-brand);
+      color: var(--rt-road);
       font-weight: 600;
       text-decoration: none;
     }

@@ -21,7 +21,7 @@
 }
 
 .head__sub a {
-  color: var(--rt-brand);
+  color: var(--rt-road);
   font-weight: 600;
   text-decoration: none;
 }
@@ -47,20 +47,19 @@
   font-size: 20px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
 }
 
 // BR-3's warning, carried by colour *and* by the banner below — never by colour alone.
 .figure__value--warn {
-  color: var(--rt-money-overdue);
+  color: var(--rt-error);
 }
 
 .banner {
   margin: 0 0 var(--rt-space-5);
   padding: var(--rt-space-3) var(--rt-space-4);
-  background: var(--rt-warning-bg);
+  background: var(--rt-yours-soft);
   border-radius: var(--rt-radius-md);
-  font-size: 13px;
+  font-size: 15px;
 }
 
 .status__actions {

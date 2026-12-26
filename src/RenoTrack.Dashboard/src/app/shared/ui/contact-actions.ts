@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 
 import { I18n } from '../../core/i18n/i18n';
+import { Icon } from './icons';
 
 /**
  * Makes a customer's contact details actionable, wherever they appear.
@@ -31,11 +32,12 @@ import { I18n } from '../../core/i18n/i18n';
 @Component({
   selector: 'app-contact-actions',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [Icon],
   template: `
-    <div class="contact">
+    <div class="contact" [class.contact--compact]="compact()">
       @if (phone(); as phoneNumber) {
         <a class="contact__action" [href]="'tel:' + phoneNumber" [attr.aria-label]="t().contact.call">
-          <span aria-hidden="true">☎</span> {{ t().contact.call }}
+          <app-icon name="phone" /> @if (!compact()) { {{ t().contact.call }} }
         </a>
 
         @if (whatsAppHref(); as href) {
@@ -46,7 +48,7 @@ import { I18n } from '../../core/i18n/i18n';
             rel="noopener"
             [attr.aria-label]="t().contact.whatsApp"
           >
-            <span aria-hidden="true">✆</span> {{ t().contact.whatsApp }}
+            <app-icon name="chat" /> @if (!compact()) { {{ t().contact.whatsApp }} }
           </a>
         }
       }
@@ -57,7 +59,7 @@ import { I18n } from '../../core/i18n/i18n';
           [href]="'mailto:' + address"
           [attr.aria-label]="t().contact.email"
         >
-          <span aria-hidden="true">✉</span> {{ t().contact.email }}
+          <app-icon name="mail" /> @if (!compact()) { {{ t().contact.email }} }
         </a>
       }
 
@@ -69,7 +71,7 @@ import { I18n } from '../../core/i18n/i18n';
           rel="noopener"
           [attr.aria-label]="t().contact.route"
         >
-          <span aria-hidden="true">◎</span> {{ t().contact.route }}
+          <app-icon name="pin" /> @if (!compact()) { {{ t().contact.route }} }
         </a>
       }
     </div>
@@ -84,27 +86,41 @@ import { I18n } from '../../core/i18n/i18n';
     .contact__action {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 4px var(--rt-space-3);
-      border: 1px solid var(--rt-border);
+      gap: 8px;
+      min-height: 44px;
+      padding: 0 18px;
       border-radius: var(--rt-radius-pill);
-      background: var(--rt-surface-raised);
-      color: var(--rt-brand);
-      font-size: 12px;
+      background: var(--rt-ground);
+      color: var(--rt-ink);
+      font-size: 16px;
       font-weight: 600;
       text-decoration: none;
       white-space: nowrap;
+      --icon-size: 20px;
+    }
+    .contact--compact {
+      flex-wrap: nowrap;
+      margin: 0;
+    }
+    .contact--compact .contact__action {
+      justify-content: center;
+      width: 54px;
+      height: 54px;
+      padding: 0;
+      --icon-size: 24px;
+    }
+    @media (max-width: 599px) {
+      .contact--compact {
+        gap: 6px;
+      }
+      .contact--compact .contact__action {
+        width: 48px;
+        height: 48px;
+      }
     }
     .contact__action:hover {
-      background: var(--rt-surface-sunken);
+      background: var(--rt-day);
       text-decoration: none;
-    }
-    /* Comfortably tappable on the one screen that is genuinely used on site (Wireframe C3). */
-    @media (max-width: 599px) {
-      .contact__action {
-        padding: 8px var(--rt-space-4);
-        font-size: 13px;
-      }
     }
   `,
 })
@@ -112,6 +128,8 @@ export class ContactActions {
   readonly phone = input<string | null>(null);
   readonly email = input<string | null>(null);
   readonly address = input<string | null>(null);
+  /** Round buttons with the picture alone, for the head of a customer's sheet. */
+  readonly compact = input(false);
 
   protected readonly t = inject(I18n).t;
 

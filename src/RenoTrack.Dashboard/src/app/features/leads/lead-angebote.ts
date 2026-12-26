@@ -60,7 +60,7 @@ import { StatusChip } from '../../shared/ui/status-chip';
     }
 
     .rt-table a {
-      color: var(--rt-brand);
+      color: var(--rt-road);
       font-weight: 600;
       text-decoration: none;
     }

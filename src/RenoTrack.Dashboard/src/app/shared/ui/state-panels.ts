@@ -74,16 +74,16 @@ export class EmptyState {
     .panel__action {
       margin-top: var(--rt-space-3);
       padding: var(--rt-space-2) var(--rt-space-5);
-      background: var(--rt-surface-raised);
-      border: 1px solid var(--rt-border-strong);
+      background: var(--rt-surface);
+      border: 1px solid var(--rt-others-border);
       border-radius: var(--rt-radius-md);
       font: inherit;
       font-weight: 600;
       cursor: pointer;
     }
     .panel__action:hover {
-      border-color: var(--rt-brand);
-      color: var(--rt-brand);
+      border-color: var(--rt-road);
+      color: var(--rt-road);
     }
   `,
 })
@@ -133,9 +133,9 @@ export class ErrorState {
       border-radius: var(--rt-radius-sm);
       background: linear-gradient(
         90deg,
-        var(--rt-surface-sunken) 25%,
-        #e4e7e9 37%,
-        var(--rt-surface-sunken) 63%
+        var(--rt-note) 25%,
+        var(--rt-day) 37%,
+        var(--rt-note) 63%
       );
       background-size: 400% 100%;
       animation: rt-shimmer 1.4s ease infinite;

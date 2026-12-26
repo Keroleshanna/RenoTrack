@@ -8,6 +8,7 @@ import { GlobalSearchResultDto, PagedResult, SEARCH_TERM_MIN } from '../core/api
 import { RenoTrackApi } from '../core/api/renotrack-api';
 import { I18n } from '../core/i18n/i18n';
 import { Dialog } from '../shared/ui/dialog';
+import { Icon } from '../shared/ui/icons';
 import { SearchField } from '../shared/ui/search-field';
 import { StatusChip } from '../shared/ui/status-chip';
 
@@ -38,16 +39,14 @@ interface Hit {
 @Component({
   selector: 'app-global-search',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CurrencyPipe, RouterLink, Dialog, SearchField, StatusChip],
+  imports: [CurrencyPipe, RouterLink, Dialog, Icon, SearchField, StatusChip],
   host: {
     '(document:keydown.control.k)': 'openFromKeyboard($event)',
     '(document:keydown.meta.k)': 'openFromKeyboard($event)',
   },
   template: `
     <button type="button" class="trigger" (click)="start()">
-      <svg class="trigger__icon" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16.2 16.2 21 21" />
-      </svg>
+      <app-icon name="search" />
       <span class="trigger__label">{{ t().actions.search }}</span>
       <kbd class="trigger__key" aria-hidden="true">{{ t().search.shortcut }}</kbd>
     </button>
@@ -134,39 +133,35 @@ interface Hit {
     :host {
       display: block;
     }
+    /* A pill that looks like the field it opens. Where there is no room, only the glass is left, and
+       the name is still read out. The place it stands in says how wide it is. */
     .trigger {
       display: flex;
       align-items: center;
-      gap: 10px;
-      width: 100%;
-      min-height: 40px;
-      margin-bottom: var(--rt-space-3);
-      padding: 0 12px;
-      background: var(--rt-surface-sunken);
+      gap: 12px;
+      width: var(--search-width, 100%);
+      height: var(--search-height, 52px);
+      padding: 0 14px;
+      overflow: hidden;
+      background: var(--rt-surface);
       border: 0;
-      border-radius: var(--rt-radius-md);
-      color: var(--rt-text-muted);
+      border-radius: 40px;
+      color: var(--rt-ink-soft);
       font: inherit;
-      font-size: 13.5px;
+      font-size: 17px;
       font-weight: 600;
+      white-space: nowrap;
       cursor: pointer;
+      --icon-size: 24px;
     }
     .trigger:hover {
-      color: var(--rt-text);
-    }
-    .trigger__icon {
-      flex: none;
-      width: 18px;
-      height: 18px;
-      fill: none;
-      stroke: currentColor;
-      stroke-width: 2;
-      stroke-linecap: round;
+      background: var(--rt-day);
+      color: var(--rt-ink);
     }
     .trigger__key {
       margin-left: auto;
       font: inherit;
-      font-size: 11.5px;
+      font-size: 14px;
     }
     .groups {
       display: flex;
@@ -195,7 +190,7 @@ interface Hit {
     }
     .hit:hover,
     .hit:focus-visible {
-      background: var(--rt-surface-sunken);
+      background: var(--rt-note);
     }
     .hit__text {
       flex: 1;
@@ -203,14 +198,14 @@ interface Hit {
     }
     .hit__title {
       display: block;
-      font-weight: 650;
+      font-weight: 700;
       overflow-wrap: anywhere;
     }
     .hit__detail {
       display: block;
       overflow: hidden;
-      color: var(--rt-text-muted);
-      font-size: 12.5px;
+      color: var(--rt-ink-soft);
+      font-size: 14px;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
@@ -221,29 +216,9 @@ interface Hit {
     .all {
       display: inline-block;
       padding: var(--rt-space-2) var(--rt-space-3);
-      color: var(--rt-brand);
-      font-size: 13px;
-      font-weight: 650;
-    }
-    /* In the bar of a phone or tablet there is room for the icon only. The name is still read out. */
-    @media (max-width: 899px) {
-      .trigger {
-        justify-content: center;
-        width: 44px;
-        min-height: 44px;
-        margin: 0;
-        padding: 0;
-      }
-      .trigger__key {
-        display: none;
-      }
-      .trigger__label {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-      }
+      color: var(--rt-road);
+      font-size: 15px;
+      font-weight: 700;
     }
     @media (max-width: 599px) {
       .hit__amount {

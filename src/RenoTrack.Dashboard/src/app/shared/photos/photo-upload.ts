@@ -131,7 +131,7 @@ interface PendingPhoto {
       height: 56px;
       object-fit: cover;
       border-radius: var(--rt-radius-sm);
-      background: var(--rt-surface-sunken);
+      background: var(--rt-note);
     }
     @media (max-width: 599px) {
       .upload .rt-button,

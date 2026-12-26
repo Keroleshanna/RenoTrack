@@ -1,0 +1,80 @@
+<div class="board">
+  <h1 class="rt-visually-hidden">{{ t().board.heading }}</h1>
+
+  <div class="top">
+    @if (entries(); as entries) {
+      <app-next-card class="next" [entries]="entries" (opened)="open($event)" (created)="newLead()?.open()" />
+    } @else {
+      <div class="next next--loading" aria-hidden="true"></div>
+    }
+
+    <app-week-strip class="week" [visits]="visits()" [failed]="visitsFailed()" (opened)="openVisit($event)" />
+
+    <div class="tools">
+      <app-global-search class="search" />
+      @if (isAdmin()) {
+        <button type="button" class="new" (click)="newLead()?.open()">
+          <app-icon name="plus" /> {{ t().board.newCustomer }}
+        </button>
+      }
+      <app-menu />
+    </div>
+  </div>
+
+  @if (board(); as board) {
+    @if (boardError(); as message) {
+      <p class="stale" role="status">
+        {{ message }}
+        <button type="button" class="rt-button rt-button--small" (click)="load()">{{ t().actions.retry }}</button>
+      </p>
+    }
+    <div class="road">
+      @for (station of board.stations; track station.station) {
+        <app-board-station [station]="station" (opened)="open($event)" (listed)="listed.set($event.station)" />
+      }
+    </div>
+  } @else if (boardError(); as message) {
+    <app-error-state class="failed" [body]="message" (retry)="load()" />
+  } @else {
+    <div class="road" role="status">
+      <span class="rt-visually-hidden">{{ t().states.loading }}</span>
+      @for (station of placeholders(); track station) {
+        <div class="ghost" aria-hidden="true">
+          <span class="ghost__stop"><app-icon [name]="stationIcons[station]" /></span>
+          <span class="ghost__name">{{ t().board.station[station] }}</span>
+          @for (pill of [1, 2, 3, 4, 5]; track pill) {
+            <span class="ghost__pill"></span>
+          }
+        </div>
+      }
+    </div>
+  }
+
+  <div class="bottom">
+    @if (board()) {
+      <ul class="legend" [attr.aria-label]="t().board.legend">
+        @for (turn of turns; track turn) {
+          <li>
+            <span [class]="'dot dot--' + turn" aria-hidden="true"></span>
+            <strong>{{ count(turn) }}</strong> {{ text.turn(turn) }}
+          </li>
+        }
+      </ul>
+    }
+    @if (receivables(); as sums) {
+      <app-money-bar class="money" [receivables]="sums" />
+    }
+  </div>
+</div>
+
+<app-station-dialog [station]="listed()" (opened)="open($event)" (closed)="listed.set(null)" />
+<app-customer-sheet
+  [key]="sheet()"
+  [item]="pressed()"
+  (closed)="close()"
+  (finished)="finish()"
+  (opened)="openKey($event)"
+/>
+@if (isAdmin()) {
+  <app-new-lead-dialog (created)="openNew($event)" />
+}

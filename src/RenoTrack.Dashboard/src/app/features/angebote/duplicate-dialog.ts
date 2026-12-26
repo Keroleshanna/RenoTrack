@@ -108,7 +108,7 @@ const HITS = 20;
     }
     .target:hover,
     .target:has(:checked) {
-      background: var(--rt-surface-sunken);
+      background: var(--rt-note);
     }
     .target__name {
       display: block;

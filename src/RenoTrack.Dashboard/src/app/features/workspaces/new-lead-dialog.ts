@@ -1,8 +1,7 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, output, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
 
-import { MANUAL_LEAD_SOURCES, ManualLeadSourceDto } from '../../core/api/contracts';
+import { LeadDto, MANUAL_LEAD_SOURCES, ManualLeadSourceDto } from '../../core/api/contracts';
 import { ErrorMessages } from '../../core/api/error-messages';
 import { RenoTrackApi } from '../../core/api/renotrack-api';
 import { I18n } from '../../core/i18n/i18n';
@@ -102,10 +101,12 @@ import { Notifier } from '../../shared/ui/notifier';
   `,
 })
 export class NewLeadDialog {
+  /** What comes next is the page's decision. */
+  readonly created = output<LeadDto>();
+
   private readonly api = inject(RenoTrackApi);
   private readonly errors = inject(ErrorMessages);
   private readonly notifier = inject(Notifier);
-  private readonly router = inject(Router);
 
   protected readonly t = inject(I18n).t;
   protected readonly manualSources = MANUAL_LEAD_SOURCES;
@@ -137,14 +138,6 @@ export class NewLeadDialog {
     this.opened.set(true);
   }
 
-  /**
-   * Creates the Lead and goes straight to it.
-   *
-   * Navigating rather than reloading the list: an Admin who has just typed an enquiry in almost
-   * always wants to schedule the visit next, and that action lives on the detail screen. The list
-   * would otherwise show the new row somewhere under the current filter — or not at all, if the
-   * filter excludes `New`.
-   */
   protected create(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
@@ -169,7 +162,7 @@ export class NewLeadDialog {
           this.busy.set(false);
           this.opened.set(false);
           this.notifier.success(this.t().leadForm.created);
-          void this.router.navigate(['/leads', lead.id]);
+          this.created.emit(lead);
         },
         error: (error: unknown) => {
           this.busy.set(false);

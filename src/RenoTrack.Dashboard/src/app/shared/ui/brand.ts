@@ -23,14 +23,13 @@ import { Branding } from '../../core/branding/branding';
       align-items: center;
       gap: 10px;
       min-width: 0;
-      font-size: 15px;
+      font-size: 17px;
       font-weight: 800;
-      letter-spacing: -0.01em;
     }
     .logo {
       display: block;
       max-width: 100%;
-      max-height: 40px;
+      max-height: 44px;
       object-fit: contain;
       object-position: left center;
     }
@@ -41,10 +40,9 @@ import { Branding } from '../../core/branding/branding';
       width: 36px;
       height: 36px;
       border-radius: 12px;
-      background: linear-gradient(135deg, var(--rt-accent), #f5a04a);
-      color: var(--rt-on-accent);
-      font-size: 16px;
-      box-shadow: 0 6px 14px rgb(239 125 26 / 30%);
+      background: var(--rt-road);
+      color: var(--rt-on-dark);
+      font-size: 17px;
     }
     /* At most two lines: a company's full name is longer than the product's. */
     .name {

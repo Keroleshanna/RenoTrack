@@ -53,6 +53,7 @@ import { I18n } from '../../core/i18n/i18n';
     <dialog
       #panel
       class="dialog"
+      [class.dialog--sheet]="sheet()"
       (close)="onNativeClose()"
       (cancel)="onCancel($event)"
       (input)="touched.set(confirmDiscard())"
@@ -60,10 +61,15 @@ import { I18n } from '../../core/i18n/i18n';
     >
       <div class="dialog__inner" cdkTrapFocus [cdkTrapFocusAutoCapture]="true">
         <header class="dialog__head">
-          <h2 class="rt-title">{{ heading() }}</h2>
-          @if (description()) {
-            <p class="rt-caption dialog__description">{{ description() }}</p>
-          }
+          <ng-content select="[dialogIcon]" />
+          <div class="dialog__title">
+            <h2 class="rt-title">{{ heading() }}</h2>
+            @if (description()) {
+              <p class="rt-caption dialog__description">{{ description() }}</p>
+            }
+            <ng-content select="[dialogSub]" />
+          </div>
+          <ng-content select="[dialogTools]" />
         </header>
 
         <div class="dialog__body">
@@ -96,19 +102,44 @@ import { I18n } from '../../core/i18n/i18n';
       width: min(560px, calc(100vw - 2 * var(--rt-space-4)));
       padding: 0;
       border: 0;
-      border-radius: var(--rt-radius-lg);
-      background: var(--rt-surface-raised);
-      color: var(--rt-text);
-      box-shadow: var(--rt-shadow-3);
+      border-radius: var(--rt-radius-sheet);
+      background: var(--rt-surface);
+      color: var(--rt-ink);
     }
     .dialog::backdrop {
-      background: rgb(23 26 28 / 45%);
+      background: var(--rt-veil);
     }
     .dialog__inner {
       display: flex;
       flex-direction: column;
       gap: var(--rt-space-5);
-      padding: var(--rt-space-6);
+      padding: 30px 34px;
+    }
+    .dialog__head {
+      display: flex;
+      align-items: flex-start;
+      gap: 18px;
+    }
+    .dialog__title {
+      flex: 1;
+      min-width: 0;
+    }
+    /* A customer's own sheet on the board: wider, larger, and with its own tools in the head (D162). */
+    .dialog--sheet {
+      width: min(900px, calc(100vw - 2 * var(--rt-space-4)));
+      max-height: calc(100dvh - 32px);
+    }
+    .dialog--sheet .rt-title {
+      font-size: 28px;
+      font-weight: 800;
+      line-height: 1.15;
+    }
+    .dialog--sheet .dialog__description {
+      font-size: 17px;
+      font-weight: 600;
+    }
+    .dialog__foot:empty {
+      display: none;
     }
     .dialog__description {
       margin-top: var(--rt-space-2);
@@ -135,11 +166,25 @@ import { I18n } from '../../core/i18n/i18n';
       gap: var(--rt-space-3);
       flex-wrap: wrap;
       padding: var(--rt-space-3) var(--rt-space-4);
-      background: var(--rt-warning-bg);
+      background: var(--rt-yours-soft);
       border-radius: var(--rt-radius-md);
       font-weight: 600;
     }
     @media (max-width: 599px) {
+      .dialog__inner {
+        padding: 24px 20px;
+      }
+      /* A sheet takes the whole phone, so that nothing of it hides behind the board. */
+      .dialog--sheet {
+        width: 100vw;
+        max-width: none;
+        height: 100dvh;
+        max-height: none;
+        border-radius: 0;
+      }
+      .dialog--sheet .rt-title {
+        font-size: 23px;
+      }
       .dialog__foot {
         flex-direction: column-reverse;
       }
@@ -153,6 +198,9 @@ export class Dialog {
   readonly open = input.required<boolean>();
   readonly heading = input.required<string>();
   readonly description = input('');
+
+  /** The wide form for one customer's next step, with an icon and tools in its head. */
+  readonly sheet = input(false);
 
   /** Off for a dialog whose only input is a search: nothing typed there is worth a question. */
   readonly confirmDiscard = input(true);

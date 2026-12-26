@@ -1,3 +1,4 @@
+import { BOARD_EN } from './board.en';
 import { Strings } from './strings';
 
 /**
@@ -21,10 +22,9 @@ export const EN: Strings = {
   },
 
   nav: {
-    cockpit: 'Cockpit',
+    cockpit: 'Overview',
     leads: 'Enquiries',
     inspections: 'Site visits',
-    inspectionsShort: 'Visits',
     angebote: 'Quotes',
     invoices: 'Invoices',
     projects: 'Projects',
@@ -36,7 +36,7 @@ export const EN: Strings = {
     users: 'Users',
     backup: 'Backup',
     changePassword: 'Change password',
-    more: 'More',
+    menu: 'Menu',
     moreNavigation: 'More areas',
   },
 
@@ -135,105 +135,6 @@ export const EN: Strings = {
     signedOutElsewhere: 'You were signed out in another tab.',
   },
 
-  cockpit: {
-    greetingMorning: 'Good morning',
-    greetingDay: 'Good afternoon',
-    greetingEvening: 'Good evening',
-    subtitleAdmin: 'How the business stands, at a glance.',
-    subtitleInspector: 'Your sites, appointments and quotes.',
-    updatedAt: 'As of',
-
-    kpi: {
-      revenue: 'Paid in {0}',
-      revenueHint: 'Payments actually received.',
-      openQuotes: 'Open quote volume',
-      openQuotesHint: 'With customers, awaiting a decision.',
-      outstanding: 'Outstanding',
-      outstandingHint: 'Invoiced and not yet paid.',
-      overdue: 'Overdue',
-      overdueHint: 'Past the payment date.',
-      projects: 'Active projects',
-      projectsHint: 'Sites currently in progress.',
-      today: 'Appointments today',
-      todayHint: 'Your on-site visits.',
-      quotesToWrite: 'Quotes to write',
-      quotesToWriteHint: 'Visit done, quote not started.',
-      week: 'Visits in 7 days',
-      weekHint: 'Open site visits from today.',
-      drafts: 'Quotes started',
-      draftsHint: 'Drafts, not submitted yet.',
-    },
-
-
-    funnel: {
-      heading: 'From enquiry to order',
-      subheading: 'How many enquiries stand at each stage right now.',
-      /**
-       * Names the denominator outright: "50 % of New enquiries" rather than a bare "50 %".
-       * The figure compares this stage's current count with the previous stage's current count —
-       * it is not a rate over time, and without the reference it is read as one.
-       */
-      stages: {
-        New: 'New enquiries',
-        InspectionScheduled: 'Visit scheduled',
-        InspectionDone: 'Visit done',
-        AngebotInProgress: 'Quote in progress',
-        AngebotSent: 'With customer',
-        Won: 'Won',
-      },
-      conversion: 'Win rate {0} % — {1} of {2} decided enquiries won.',
-    },
-
-    decisions: {
-      heading: 'What needs you now',
-      subheading: 'By urgency. Every entry opens the work itself.',
-      nothing: 'Nothing urgent',
-      nothingBody: 'No item is waiting on your decision right now.',
-      awaitingProject: 'Accepted – create the project',
-      awaitingProjectHint: 'Customer said yes, no project yet',
-      quotesToApprove: 'Quotes to approve',
-      quotesToApproveHint: 'Waiting on the office',
-      invoicesOverdue: 'Invoices overdue',
-      invoicesOverdueHint: 'Past the payment date',
-      awaitingCustomer: 'Customers not responding',
-      awaitingCustomerHint: 'Quote sent, no decision yet',
-      leadsToSchedule: 'Schedule a site visit',
-      leadsToScheduleHint: 'New enquiries with no appointment',
-      quotesToWrite: 'Quotes to write',
-      quotesToWriteHint: 'Visit done, quote not started',
-      quotesChangesRequested: 'Quotes to revise',
-      quotesChangesRequestedHint: 'The office has requested changes',
-      inspectionsToday: 'Site visits today',
-      inspectionsTodayHint: "On today's schedule",
-      visitsOverdue: 'Site visits overdue',
-      visitsOverdueHint: 'Date passed, not marked as done',
-      followUp: 'Follow up with customers',
-      followUpHint: 'No answer to the quote for at least {0} days',
-      draftsToFinish: 'Finish drafts',
-      draftsToFinishHint: 'Started, not submitted yet',
-      mailsFailed: 'Emails not sent',
-      mailsFailedHint: 'Check and send again',
-      backupOverdue: 'Backup overdue',
-      backupOverdueHint: 'The last backup is too old',
-      backupUnknown: 'The state of the backups could not be checked.',
-    },
-
-    schedule: {
-      heading: 'Schedule',
-      subheading: 'On site today and tomorrow.',
-      today: 'Today',
-      tomorrow: 'Tomorrow',
-      empty: 'No appointments',
-      done: 'done',
-    },
-
-    projects: {
-      heading: 'Projects under way',
-      subheading: 'Order value and status of the active sites.',
-      empty: 'No active projects.',
-    },
-    overview: 'Key figures',
-  },
 
   leads: {
     title: 'Enquiries',
@@ -255,16 +156,8 @@ export const EN: Strings = {
     visitDone: 'done',
     contactMissing: 'Contact details missing',
     newLead: 'New enquiry',
-    view: 'View',
-    viewBoard: 'Board',
-    viewList: 'List',
-    boardColumnEmpty: 'No enquiries',
-    waitingPrefix: 'For',
-    waitingSuffix: 'days without a visit',
     search: 'Search name, phone, email or address',
     visitsUnavailable: 'Visit unavailable',
-    boardColumnFailed: 'Could not be loaded.',
-    boardMore: 'Load more ({0} of {1})',
   },
 
   /** The form for manual entry (FR-2.1) and for correcting contact details. */
@@ -330,7 +223,6 @@ export const EN: Strings = {
       sent: 'With customer',
       decision: 'Decision',
     },
-    backToList: 'Back to quotes',
     documentLabel: 'Quote',
     createdOn: 'created on',
     grossTotal: 'Total (gross)',
@@ -344,22 +236,15 @@ export const EN: Strings = {
     position: 'Pos.',
     subtotal: 'Subtotal',
     emptyTitle: 'No positions yet',
-    emptyBody: 'Add a section first, then add line items to it.',
     emptyBodyRead: 'No positions have been recorded for this quote yet.',
     sectionEmpty: 'This section has no line items yet.',
 
-    addSection: 'Add section',
     addSectionHint: 'Sections structure the quote, e.g. "Site setup".',
     sectionTitle: 'Title',
-    removeSection: 'Remove section',
     addItem: 'Add line item',
     addItemHint: 'Take it from the Catalog, or enter it freely.',
     specification: 'Specification',
     fromCatalog: 'from Catalog',
-    fromCatalogAction: 'Choose from Catalog',
-    linkedToCatalog: 'Linked to a Catalog entry',
-    makeCustom: 'Unlink',
-    customItemHint: 'Custom line — description and unit are entered here.',
     customUnit: 'Custom unit',
     standardUnit: 'Standard unit',
     saveToCatalog: 'Save to Catalog',
@@ -375,7 +260,6 @@ export const EN: Strings = {
       actions: 'Actions',
     },
 
-    submitForReview: 'Submit for review',
     requestChanges: 'Request changes',
     requestChangesHint:
       'Site management receives your comment and can edit the quote again afterwards.',
@@ -398,10 +282,7 @@ export const EN: Strings = {
     changesRequestedTitle: 'The office has requested changes',
     changesRequestedBody:
       'Read the comment and adjust the quote, then submit it for review again — including when you conclude that nothing needs changing.',
-    latestComment: 'Latest comment',
 
-    awaitingRework:
-      'The office has requested changes. As soon as you edit the quote it becomes a draft again and can be resubmitted.',
     inReviewHint: 'This quote is with the office for review.',
 
     sectionAdded: 'Section added.',
@@ -451,7 +332,6 @@ export const EN: Strings = {
     duplicated: 'A new draft was created from this quote.',
 
     confirm: {
-      submitTitle: 'Submit this quote?',
       submitBody:
         'The quote goes to the office for review and cannot be edited until they respond.',
       submitByAdminBody:
@@ -482,9 +362,6 @@ export const EN: Strings = {
     },
     sentOn: 'sent on',
     toProject: 'Go to project',
-    renameSection: 'Rename',
-    moveUp: 'Move section up',
-    moveDown: 'Move section down',
     sectionUpdated: 'Section saved.',
     sectionMoved: 'Section moved.',
     removeSectionTitle: 'Remove section?',
@@ -494,17 +371,12 @@ export const EN: Strings = {
     removeItemBody: '“{0}” ({1} net) is removed from the quote and cannot be restored.',
     quantityInvalid: 'Enter a quantity of at least 0.01 with at most two decimals.',
     priceInvalid: 'Enter a price of at least €0 with at most two decimals.',
-    linkedHint: 'Title, description and unit come from the catalog. Unlink to change them.',
     duplicateSearch: 'Search enquiries',
   },
 
   /** The Catalog picker dialog (Wireframe D2). */
   catalog: {
-    pickerTitle: 'Search the Catalog',
-    pickerHint: 'Title, unit and specification are taken from the Catalog entry itself.',
     search: 'Search name or description',
-    searchPrompt: 'Enter a search term.',
-    noResults: 'No matching Catalog entries.',
 
     // Catalog management (Wireframe F1). Both roles read it; only Admin curates.
     title: 'Catalog',
@@ -892,10 +764,6 @@ export const EN: Strings = {
     kind: { NewLead: 'New enquiry', AngebotAccepted: 'Quote accepted' },
     empty: 'Nothing new yet',
     emptyBody: 'New enquiries and accepted quotes appear here.',
-    banner: 'There is news',
-    bannerLeads: 'New enquiries: {0}',
-    bannerAcceptances: 'Accepted quotes: {0}',
-    open: 'View',
   },
 
   mailStatus: {
@@ -1143,7 +1011,7 @@ export const EN: Strings = {
 
   titles: {
     login: 'Sign in',
-    cockpit: 'Cockpit',
+    cockpit: 'Overview',
     leads: 'Enquiries',
     notebook: 'Notebook',
     inspections: 'Site visits',
@@ -1224,4 +1092,6 @@ export const EN: Strings = {
     nothing: 'Nothing found for “{0}”.',
     showAll: 'Show all {0}',
   },
+
+  ...BOARD_EN,
 };

@@ -1,15 +1,13 @@
-// RenoTrack Dashboard — project-owned design tokens.
-//
-// D75: Angular Material is the component and accessibility foundation, but its default look is NOT
-// shipped. Everything here is ours.
+// RenoTrack Dashboard: the design tokens of the station board (D162).
 //
 // CSS custom properties rather than Sass variables, deliberately: a reviewer can retune a value in
-// devtools and see it applied everywhere immediately. Sass would need a rebuild per experiment.
+// devtools and see it applied everywhere immediately.
+//
+// The one idea behind the colours: they say WHOSE TURN IT IS. Yellow and red are kept for what the
+// signed-in person has to do, so nothing else may use them to look nice.
 
 :root {
-  // ---------------------------------------------------------------------------------------------
-  // Spacing — a 4px base scale. Named by step, so a component cannot invent "almost 12px".
-  // ---------------------------------------------------------------------------------------------
+  // Spacing: a 4px base scale. Named by step, so a component cannot invent "almost 12px".
   --rt-space-1: 4px;
   --rt-space-2: 8px;
   --rt-space-3: 12px;
@@ -20,115 +18,56 @@
   --rt-space-10: 40px;
   --rt-space-16: 64px;
 
-  // Soft, generous corners (redesign A): cards read as objects on a page rather than as boxes in a
-  // grid. Controls stay smaller than cards so a button never looks like a panel.
-  --rt-radius-sm: 8px;
-  --rt-radius-md: 12px;
-  --rt-radius-lg: 20px;
+  --rt-radius-sm: 10px;
+  --rt-radius-md: 14px;
+  --rt-radius-lg: 24px;
+  --rt-radius-sheet: 34px;
   --rt-radius-pill: 999px;
 
-  // Diffuse and low: depth comes from a wide, faint drop rather than a hard edge, tinted with the
-  // brand navy so it never reads as grey haze.
-  --rt-shadow-1: 0 1px 2px rgb(20 24 33 / 4%), 0 6px 20px rgb(20 24 33 / 5%);
-  --rt-shadow-2: 0 2px 6px rgb(20 24 33 / 6%), 0 12px 32px rgb(20 24 33 / 9%);
-  --rt-shadow-3: 0 12px 28px rgb(20 24 33 / 12%), 0 30px 60px rgb(20 24 33 / 16%);
+  // Only what floats above the page casts a shadow.
+  --rt-shadow-float: 0 12px 40px rgb(18 56 43 / 22%);
 
-  // `page` is deliberately not white: cards are white and need something to sit on, or the screen
-  // reads as one undifferentiated sheet.
-  --rt-surface-page: #f4f6fa;
-  --rt-surface-raised: #ffffff;
-  --rt-surface-sunken: #eef1f6;
-  --rt-surface-inverse: #1b2f4e;
+  // ---- Surfaces. A soft green ground instead of a white screen: it is looked at all day. ----------
+  --rt-ground: #e3eee7;
+  --rt-surface: #ffffff;
+  --rt-note: #f1f6f3;
+  --rt-day: #d3e4da;
+  --rt-line: #d5e4db;
+  --rt-field-border: #7d978a; // 3.15 on white (WCAG 1.4.11)
+  --rt-veil: rgb(18 56 43 / 62%);
 
-  --rt-border: #e8ebf1;
-  --rt-border-strong: #d3d8e2;
-  // The outline of a field is what shows that it is one, so it stands out by 3:1 (WCAG 1.4.11).
-  --rt-border-field: #8790a3;
+  // ---- Text ---------------------------------------------------------------------------------------
+  --rt-ink: #12382b; // 10.85 on the ground, 12.91 on white
+  --rt-ink-soft: #3f5e51; // 6.02 on the ground, 7.16 on white
+  --rt-ink-off: #4c6a5d; // a disabled main button, 5.00 on the ground
+  --rt-on-dark: #ffffff;
 
-  --rt-text: #141821;
-  --rt-text-muted: #565e70;
-  --rt-text-inverse: #f4f6fa;
+  // ---- The road, and everything that is done or confirmed --------------------------------------------
+  --rt-road: #0b6b45; // white on it 6.56
+  --rt-road-strong: #085536;
 
-  // The company's own colours, from the website and the logo: navy for structure and orientation,
-  // orange for the one action that matters on a screen. If orange marks three things it marks none.
-  --rt-brand: #1b2f4e;
-  --rt-brand-strong: #12223a;
-  --rt-accent: #ef7d1a;
-  --rt-accent-strong: #d96a0b;
-  --rt-accent-soft: #fff1e4;
-  // The orange is too light for white text on it (2.8:1) and to be text on white (2.8:1). Navy goes on it,
-  // and a darker orange is used where the colour itself has to be read.
-  --rt-on-accent: var(--rt-brand-strong);
-  --rt-accent-text: #a84d06;
+  // ---- Whose turn it is ------------------------------------------------------------------------------
+  // The strong colour is for a mark or a button, the soft one for an area. A large area in full red or
+  // yellow is an alarm that never stops, and that is what makes a screen tiring.
+  --rt-yours: #ffc83d; // ink on it 8.35
+  --rt-yours-strong: #f5b81c;
+  --rt-yours-soft: #fff1c9; // ink on it 11.4
+  --rt-overdue: #c92a30; // white on it 5.44
+  --rt-overdue-soft: #fbe6e4; // error on it 5.5
+  --rt-team: #9bd3b2; // ink on it 7.60
+  --rt-team-soft: #d9efe2; // ink on it 10.7
+  --rt-others: #f7faf8; // ink on it 12.29
+  --rt-others-border: #6f8c7e; // 3.08 on the ground
 
-  --rt-success: #177a4c;
-  --rt-warning: #c98a0c;
-  --rt-danger: #c0321f;
-  --rt-warning-bg: #fdf5e2;
-  --rt-danger-bg: #ffe9e6;
-
-  // ---------------------------------------------------------------------------------------------
-  // Data visualisation.
-  //
-  // Low saturation on purpose: a cockpit is read for hours, and saturated chart colour is
-  // exhausting at that duration. The money trio is semantic and fixed — paid reads settled, open
-  // reads neutral-waiting, overdue reads urgent without becoming an alarm-red error state.
-  // ---------------------------------------------------------------------------------------------
-  --rt-chart-1: #1b2f4e;
-  --rt-chart-1-soft: #6f86aa;
-  --rt-money-open: #8a97ad;
-  --rt-money-overdue: #d13b2a;
-
-  // ---------------------------------------------------------------------------------------------
-  // Status semantics — the seven LeadStatus values from StateMachine.md §1.1 and no others
-  // (CLAUDE.md §23: the Dashboard must not invent domain state).
-  //
-  // The progression is intentional: New is neutral, the working states warm through blue → teal →
-  // amber, AngebotSent is violet because we are waiting on someone outside the company, and the
-  // terminal pair is green and a muted clay. Lost is deliberately NOT alarm-red — losing a quote is
-  // a normal business outcome, not an error.
-  // ---------------------------------------------------------------------------------------------
-  // Redesign A: New is the company orange — a new enquiry is the thing to act on first. The borders
-  // match the fill, so a chip is a soft tinted pill rather than an outlined box.
-  --rt-status-new-bg: #fff1e4;
-  --rt-status-new-fg: var(--rt-accent-text);
-  --rt-status-new-border: #fff1e4;
-
-  --rt-status-scheduled-bg: #e8f0fe;
-  --rt-status-scheduled-fg: #2a63bd;
-  --rt-status-scheduled-border: #e8f0fe;
-
-  --rt-status-done-bg: #e0f4f2;
-  --rt-status-done-fg: #13706b;
-  --rt-status-done-border: #e0f4f2;
-
-  --rt-status-progress-bg: #fdf5e2;
-  --rt-status-progress-fg: #8d5f05;
-  --rt-status-progress-border: #fdf5e2;
-
-  --rt-status-sent-bg: #efeafd;
-  --rt-status-sent-fg: #6b4fc8;
-  --rt-status-sent-border: #efeafd;
-
-  --rt-status-won-bg: #e4f6ec;
-  --rt-status-won-fg: #177a4c;
-  --rt-status-won-border: #e4f6ec;
-
-  // Lost stays deliberately NOT alarm-red: losing a quote is a normal outcome, so it recedes to grey.
-  --rt-status-lost-bg: #eef1f6;
-  --rt-status-lost-fg: #565e70;
-  --rt-status-lost-border: #eef1f6;
+  --rt-error: #a8202a; // 7.3 on white
 
   // The number of new things, red as on an app icon, and used for nothing else (D160).
   --rt-badge: #d92d20;
 
-  // Motion — short and unfussy. Nothing on this screen should animate while it is being read.
+  // Motion: short and unfussy. Nothing on this screen should animate while it is being read.
   --rt-motion-fast: 120ms;
   --rt-ease: cubic-bezier(0.2, 0, 0.2, 1);
 
-  --rt-header-height: 56px;
-  // The navigation at the foot of a phone or tablet, without the space some phones keep free below it.
-  --rt-tabbar-height: 60px;
-  --rt-sidebar-width: 236px;
+  --rt-header-height: 76px;
   --rt-content-max: 1440px;
 }

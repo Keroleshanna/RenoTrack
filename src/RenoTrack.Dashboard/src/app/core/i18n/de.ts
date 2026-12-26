@@ -1,3 +1,5 @@
+import { BOARD_DE } from './board.de';
+
 /**
  * Every visible string in the Dashboard, in German — the primary language (D72/D79).
  *
@@ -19,11 +21,9 @@ export const DE = {
   },
 
   nav: {
-    cockpit: 'Cockpit',
+    cockpit: 'Übersicht',
     leads: 'Anfragen',
     inspections: 'Besichtigungen',
-    /** For the bar at the bottom of a phone, where a fifth of the width has to do. */
-    inspectionsShort: 'Termine',
     angebote: 'Angebote',
     invoices: 'Rechnungen',
     projects: 'Projekte',
@@ -35,7 +35,7 @@ export const DE = {
     users: 'Benutzer',
     backup: 'Datensicherung',
     changePassword: 'Passwort ändern',
-    more: 'Mehr',
+    menu: 'Menü',
     moreNavigation: 'Weitere Bereiche',
   },
 
@@ -142,106 +142,6 @@ export const DE = {
     signedOutElsewhere: 'Sie wurden in einem anderen Tab abgemeldet.',
   },
 
-  /** Das Cockpit — die Führungsansicht nach der Anmeldung. */
-  cockpit: {
-    greetingMorning: 'Guten Morgen',
-    greetingDay: 'Guten Tag',
-    greetingEvening: 'Guten Abend',
-    subtitleAdmin: 'Die Lage des Betriebs auf einen Blick.',
-    subtitleInspector: 'Ihre Baustellen, Termine und Angebote.',
-    updatedAt: 'Stand',
-
-    kpi: {
-      revenue: 'Bezahlt {0}',
-      revenueHint: 'Tatsächlich eingegangene Zahlungen.',
-      openQuotes: 'Angebotsvolumen offen',
-      openQuotesHint: 'Beim Kunden, Entscheidung steht aus.',
-      outstanding: 'Offene Forderungen',
-      outstandingHint: 'Gestellt und noch nicht bezahlt.',
-      overdue: 'Überfällig',
-      overdueHint: 'Zahlungsziel überschritten.',
-      projects: 'Aktive Projekte',
-      projectsHint: 'Baustellen in Ausführung.',
-      today: 'Termine heute',
-      todayHint: 'Ihre Vor-Ort-Termine.',
-      quotesToWrite: 'Angebote zu erstellen',
-      quotesToWriteHint: 'Besichtigung erledigt, Angebot fehlt noch.',
-      week: 'Termine in 7 Tagen',
-      weekHint: 'Offene Besichtigungen ab heute.',
-      drafts: 'Angefangene Angebote',
-      draftsHint: 'Entwürfe, noch nicht eingereicht.',
-    },
-
-
-    funnel: {
-      heading: 'Vom Kontakt zum Auftrag',
-      subheading: 'Wie viele Anfragen gerade in jeder Stufe stehen.',
-      /**
-       * Nennt ausdrücklich die Bezugsgröße: „50 % von Neue Anfragen“ statt nur „50 %“.
-       * Die Zahl vergleicht den aktuellen Bestand dieser Stufe mit dem der vorherigen — es ist
-       * keine Quote über den Zeitverlauf, und ohne den Bezug wird sie genau so missverstanden.
-       */
-      stages: {
-        New: 'Neue Anfragen',
-        InspectionScheduled: 'Besichtigung geplant',
-        InspectionDone: 'Besichtigung erledigt',
-        AngebotInProgress: 'Angebot in Arbeit',
-        AngebotSent: 'Beim Kunden',
-        Won: 'Gewonnen',
-      },
-      conversion: 'Abschlussquote {0} % — {1} von {2} entschiedenen Anfragen gewonnen.',
-    },
-
-    decisions: {
-      heading: 'Was jetzt ansteht',
-      subheading: 'Nach Dringlichkeit. Jeder Eintrag führt direkt zur Arbeit.',
-      nothing: 'Nichts Dringendes',
-      nothingBody: 'Aktuell wartet kein Vorgang auf Ihre Entscheidung.',
-      awaitingProject: 'Angenommen – Projekt anlegen',
-      awaitingProjectHint: 'Kunde hat zugesagt, Projekt fehlt noch',
-      quotesToApprove: 'Angebote zur Freigabe',
-      quotesToApproveHint: 'Warten auf die Verwaltung',
-      invoicesOverdue: 'Rechnungen überfällig',
-      invoicesOverdueHint: 'Zahlungsziel überschritten',
-      awaitingCustomer: 'Kunden ohne Rückmeldung',
-      awaitingCustomerHint: 'Angebot versendet, keine Entscheidung',
-      leadsToSchedule: 'Besichtigung planen',
-      leadsToScheduleHint: 'Neue Anfragen ohne Termin',
-      quotesToWrite: 'Angebote zu erstellen',
-      quotesToWriteHint: 'Besichtigung erledigt, Angebot fehlt noch',
-      quotesChangesRequested: 'Angebote überarbeiten',
-      quotesChangesRequestedHint: 'Die Verwaltung hat Änderungen angefordert',
-      inspectionsToday: 'Besichtigungen heute',
-      inspectionsTodayHint: 'Vor-Ort-Termine im Tagesplan',
-      visitsOverdue: 'Besichtigungen überfällig',
-      visitsOverdueHint: 'Termin vorbei, nicht als erledigt markiert',
-      followUp: 'Bei Kunden nachfassen',
-      followUpHint: 'Angebot seit mindestens {0} Tagen ohne Antwort',
-      draftsToFinish: 'Entwürfe fertigstellen',
-      draftsToFinishHint: 'Angefangen, noch nicht eingereicht',
-      mailsFailed: 'E-Mails nicht gesendet',
-      mailsFailedHint: 'Prüfen und erneut senden',
-      backupOverdue: 'Datensicherung überfällig',
-      backupOverdueHint: 'Die letzte Sicherung ist zu alt',
-      backupUnknown: 'Der Stand der Datensicherung konnte nicht geprüft werden.',
-    },
-
-    schedule: {
-      heading: 'Tagesplan',
-      subheading: 'Heute und morgen vor Ort.',
-      today: 'Heute',
-      tomorrow: 'Morgen',
-      empty: 'Keine Termine',
-      done: 'erledigt',
-    },
-
-    projects: {
-      heading: 'Laufende Projekte',
-      subheading: 'Auftragswert und Status der aktiven Baustellen.',
-      empty: 'Keine aktiven Projekte.',
-    },
-    overview: 'Kennzahlen',
-  },
 
   leads: {
     title: 'Anfragen',
@@ -264,16 +164,8 @@ export const DE = {
     visitDone: 'erledigt',
     contactMissing: 'Kontaktdaten fehlen',
     newLead: 'Neue Anfrage',
-    view: 'Ansicht',
-    viewBoard: 'Board',
-    viewList: 'Liste',
-    boardColumnEmpty: 'Keine Anfragen',
-    waitingPrefix: 'Seit',
-    waitingSuffix: 'Tagen ohne Termin',
     search: 'Name, Telefon, E-Mail oder Adresse suchen',
     visitsUnavailable: 'Termin nicht verfügbar',
-    boardColumnFailed: 'Konnte nicht geladen werden.',
-    boardMore: 'Mehr laden ({0} von {1})',
   },
 
   /** Das Formular für manuelle Anlage (FR-2.1) und für die Korrektur der Kontaktdaten. */
@@ -339,7 +231,6 @@ export const DE = {
       sent: 'Beim Kunden',
       decision: 'Entscheidung',
     },
-    backToList: 'Zurück zur Angebotsübersicht',
     documentLabel: 'Angebot',
     createdOn: 'erstellt am',
     grossTotal: 'Gesamtsumme (brutto)',
@@ -353,22 +244,15 @@ export const DE = {
     position: 'Pos.',
     subtotal: 'Zwischensumme',
     emptyTitle: 'Noch keine Positionen',
-    emptyBody: 'Legen Sie einen Abschnitt an und fügen Sie darin Leistungen hinzu.',
     emptyBodyRead: 'Für dieses Angebot wurden noch keine Positionen erfasst.',
     sectionEmpty: 'Dieser Abschnitt enthält noch keine Leistungen.',
 
-    addSection: 'Abschnitt hinzufügen',
     addSectionHint: 'Abschnitte gliedern das Angebot, z. B. „Baustelleneinrichtung“.',
     sectionTitle: 'Bezeichnung',
-    removeSection: 'Abschnitt entfernen',
     addItem: 'Leistung hinzufügen',
     addItemHint: 'Aus dem Katalog übernehmen oder frei erfassen.',
     specification: 'Beschreibung',
     fromCatalog: 'aus Katalog',
-    fromCatalogAction: 'Aus Katalog wählen',
-    linkedToCatalog: 'Mit Katalogeintrag verknüpft',
-    makeCustom: 'Verknüpfung lösen',
-    customItemHint: 'Freie Position — Bezeichnung und Einheit werden hier erfasst.',
     customUnit: 'Eigene Einheit',
     standardUnit: 'Standardeinheit',
     saveToCatalog: 'In Katalog übernehmen',
@@ -384,7 +268,6 @@ export const DE = {
       actions: 'Aktionen',
     },
 
-    submitForReview: 'Zur Prüfung einreichen',
     requestChanges: 'Änderungen anfordern',
     requestChangesHint:
       'Die Bauleitung erhält Ihren Kommentar und kann das Angebot danach wieder bearbeiten.',
@@ -407,10 +290,7 @@ export const DE = {
     changesRequestedTitle: 'Die Verwaltung hat Änderungen angefordert',
     changesRequestedBody:
       'Bitte prüfen Sie die Anmerkung und passen Sie das Angebot an. Anschließend reichen Sie es erneut zur Prüfung ein — auch dann, wenn Sie keine Änderung für nötig halten.',
-    latestComment: 'Aktuelle Anmerkung',
 
-    awaitingRework:
-      'Die Verwaltung hat Änderungen angefordert. Sobald Sie das Angebot bearbeiten, gilt es wieder als Entwurf und kann erneut eingereicht werden.',
     inReviewHint: 'Dieses Angebot liegt zur Prüfung bei der Verwaltung.',
 
     sectionAdded: 'Abschnitt hinzugefügt.',
@@ -461,7 +341,6 @@ export const DE = {
     duplicated: 'Neuer Entwurf wurde aus diesem Angebot erstellt.',
 
     confirm: {
-      submitTitle: 'Angebot einreichen?',
       submitBody:
         'Das Angebot geht zur Prüfung an die Verwaltung und kann bis zur Rückmeldung nicht mehr bearbeitet werden.',
       submitByAdminBody:
@@ -492,9 +371,6 @@ export const DE = {
     },
     sentOn: 'gesendet am',
     toProject: 'Zum Projekt',
-    renameSection: 'Umbenennen',
-    moveUp: 'Abschnitt nach oben',
-    moveDown: 'Abschnitt nach unten',
     sectionUpdated: 'Abschnitt gespeichert.',
     sectionMoved: 'Abschnitt verschoben.',
     removeSectionTitle: 'Abschnitt entfernen?',
@@ -505,18 +381,12 @@ export const DE = {
       '„{0}“ ({1} netto) wird aus dem Angebot entfernt und kann nicht wiederhergestellt werden.',
     quantityInvalid: 'Bitte eine Menge ab 0,01 mit höchstens zwei Nachkommastellen eingeben.',
     priceInvalid: 'Bitte einen Preis ab 0 € mit höchstens zwei Nachkommastellen eingeben.',
-    linkedHint:
-      'Bezeichnung, Beschreibung und Einheit kommen aus dem Katalog. Zum Ändern die Verknüpfung lösen.',
     duplicateSearch: 'Anfrage suchen',
   },
 
   /** Der Katalog-Auswahldialog (Wireframe D2). */
   catalog: {
-    pickerTitle: 'Katalog durchsuchen',
-    pickerHint: 'Bezeichnung, Einheit und Beschreibung werden aus dem Katalogeintrag übernommen.',
     search: 'Bezeichnung oder Beschreibung suchen',
-    searchPrompt: 'Geben Sie einen Suchbegriff ein.',
-    noResults: 'Keine passenden Katalogeinträge gefunden.',
 
     // Die Katalogverwaltung (Wireframe F1). Beide Rollen lesen, nur die Verwaltung pflegt.
     title: 'Katalog',
@@ -912,10 +782,6 @@ export const DE = {
     kind: { NewLead: 'Neue Anfrage', AngebotAccepted: 'Angebot angenommen' },
     empty: 'Noch nichts Neues',
     emptyBody: 'Neue Anfragen und angenommene Angebote erscheinen hier.',
-    banner: 'Es gibt Neuigkeiten',
-    bannerLeads: 'Neue Anfragen: {0}',
-    bannerAcceptances: 'Angenommene Angebote: {0}',
-    open: 'Ansehen',
   },
 
   mailStatus: {
@@ -1180,7 +1046,7 @@ export const DE = {
 
   titles: {
     login: 'Anmelden',
-    cockpit: 'Cockpit',
+    cockpit: 'Übersicht',
     leads: 'Anfragen',
     notebook: 'Notizbuch',
     inspections: 'Besichtigungen',
@@ -1261,4 +1127,6 @@ export const DE = {
     nothing: 'Nichts gefunden zu „{0}“.',
     showAll: 'Alle {0} anzeigen',
   },
+
+  ...BOARD_DE,
 } as const;

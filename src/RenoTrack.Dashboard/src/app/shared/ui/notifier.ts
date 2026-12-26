@@ -102,62 +102,49 @@ export class Notifier {
   styles: `
     .notices {
       position: fixed;
-      right: var(--rt-space-5);
-      bottom: var(--rt-space-5);
+      left: 50%;
+      bottom: calc(env(safe-area-inset-bottom) + var(--rt-space-5));
       z-index: 20;
       display: flex;
       flex-direction: column;
       gap: var(--rt-space-2);
-      max-width: min(420px, calc(100vw - 2 * var(--rt-space-4)));
+      width: max-content;
+      max-width: min(560px, calc(100vw - 2 * var(--rt-space-4)));
+      transform: translateX(-50%);
     }
     .notice {
       display: flex;
-      align-items: flex-start;
+      align-items: center;
       gap: var(--rt-space-3);
-      padding: var(--rt-space-3) var(--rt-space-4);
-      background: var(--rt-surface-inverse);
-      color: var(--rt-text-inverse);
-      border-radius: var(--rt-radius-md);
-      box-shadow: var(--rt-shadow-3);
-      font-size: 13.5px;
-      /* The tone is carried by a bar, not by the whole surface — a wall of red is alarming out of
-         proportion to a failed request that can simply be retried. */
-      border-left: 3px solid var(--rt-success);
+      padding: 14px 16px 14px 26px;
+      background: var(--rt-ink);
+      color: var(--rt-on-dark);
+      border-radius: 28px;
+      font-size: 17px;
+      font-weight: 600;
     }
     .notice--error {
-      border-left-color: var(--rt-danger);
+      background: var(--rt-overdue);
     }
     .notice__text {
       flex: 1;
     }
     .notice__close {
       flex: none;
-      min-width: 28px;
-      min-height: 28px;
+      min-width: 44px;
+      min-height: 44px;
+      margin: -8px 0;
       background: transparent;
       border: 0;
       color: inherit;
       font: inherit;
-      font-size: 18px;
+      font-size: 24px;
       line-height: 1;
       cursor: pointer;
       opacity: 0.7;
     }
     .notice__close:hover {
       opacity: 1;
-    }
-    /* Above the navigation at the foot of the screen, which must stay usable. */
-    @media (max-width: 899px) {
-      .notices {
-        bottom: calc(var(--rt-tabbar-height) + env(safe-area-inset-bottom) + var(--rt-space-3));
-      }
-    }
-    @media (max-width: 599px) {
-      .notices {
-        right: var(--rt-space-4);
-        left: var(--rt-space-4);
-        max-width: none;
-      }
     }
   `,
 })

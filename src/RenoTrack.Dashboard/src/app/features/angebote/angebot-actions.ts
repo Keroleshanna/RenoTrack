@@ -10,15 +10,17 @@ import { RenoTrackApi } from '../../core/api/renotrack-api';
 import { Auth } from '../../core/auth/auth';
 import { I18n } from '../../core/i18n/i18n';
 import { ActionRunner } from '../../shared/ui/action-runner';
+import { ConfirmButton } from '../../shared/ui/confirm-button';
 import { Dialog } from '../../shared/ui/dialog';
 import { DocumentDownload, fileNameFromContentDisposition } from '../../shared/ui/document-download';
+import { MoreMenu } from '../../shared/ui/more-menu';
 import { Notifier } from '../../shared/ui/notifier';
+import { BoardText } from '../board/board-text';
 import { capabilitiesFor } from './angebot-capabilities';
 import { DuplicateDialog } from './duplicate-dialog';
 
 /** Actions with a consequence outside this screen. Each is confirmed first (D83). */
 type Confirmable =
-  | 'submit'
   | 'approve'
   | 'returnForCorrection'
   | 'send'
@@ -43,17 +45,30 @@ export interface LeadContact {
 @Component({
   selector: 'app-angebot-actions',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink, Dialog, DuplicateDialog],
+  imports: [ReactiveFormsModule, RouterLink, ConfirmButton, Dialog, DuplicateDialog, MoreMenu],
   templateUrl: './angebot-actions.html',
   styles: `
-    // The primary action comes last in the document and is shown first, at full width.
+    :host {
+      display: block;
+    }
     .actions {
       display: flex;
-      flex-direction: column-reverse;
+      flex-wrap: wrap;
+      align-items: center;
       gap: var(--rt-space-2);
     }
-    .actions .rt-button {
-      width: 100%;
+    .actions > .rt-button {
+      flex: 1 1 auto;
+    }
+    /* The one step forward comes first and takes the whole row. */
+    .actions > .rt-button--primary,
+    .submit {
+      flex: 1 1 100%;
+      order: -1;
+    }
+    .rt-step__hint {
+      margin-top: var(--rt-space-3);
+      font-size: 15px;
     }
   `,
 })
@@ -67,6 +82,9 @@ export class AngebotActions {
    */
   readonly authorName = input<string | null>(null);
 
+  /** Why the quote cannot be handed over yet, in the button's own words. */
+  readonly blocked = input<string | null>(null);
+
   /** The quote was changed, or an action was refused because it had moved on: read it again. */
   readonly changed = output<void>();
 
@@ -75,7 +93,8 @@ export class AngebotActions {
   private readonly auth = inject(Auth);
   private readonly documentDownload = inject(DocumentDownload);
   private readonly errors = inject(ErrorMessages);
-  private readonly i18n = inject(I18n);
+  protected readonly i18n = inject(I18n);
+  private readonly text = inject(BoardText);
   private readonly notifier = inject(Notifier);
   private readonly router = inject(Router);
 
@@ -83,6 +102,8 @@ export class AngebotActions {
   protected readonly busy = this.actions.busy;
   protected readonly commentMax = REVIEW_COMMENT_MAX;
   protected readonly capabilities = computed(() => capabilitiesFor(this.auth.role(), this.angebot().status));
+
+  protected readonly total = computed(() => this.text.money(this.angebot().grossTotal));
 
   protected readonly confirming = signal<Confirmable | null>(null);
   protected readonly changesDialogOpen = signal(false);
@@ -122,11 +143,7 @@ export class AngebotActions {
 
     const t = this.t().angebotDetail;
     const author = this.authorName() ?? t.authorFallback;
-    // An Admin submitting someone else's quote is told whose it is, and that no email goes out: only an
-    // Inspector's submission triggers one (SRS FR-9.2).
-    return action === 'submit' && this.auth.role() === 'admin'
-      ? this.i18n.format(t.confirm.submitByAdminBody, author)
-      : this.i18n.format(t.confirm[`${action}Body`], author);
+    return this.i18n.format(t.confirm[`${action}Body`], author);
   }
 
   protected runConfirmed(): void {
@@ -135,8 +152,6 @@ export class AngebotActions {
     const contact = this.leadContact();
 
     switch (this.confirming()) {
-      case 'submit':
-        return this.write(this.api.submitAngebotForReview(id, version), t.submitted);
       case 'approve':
         // The version this Admin looked at: a quote changed in the meantime is refused, not approved
         // unseen (D115).
@@ -160,6 +175,23 @@ export class AngebotActions {
           ? this.refuse(t.convertNeedsContact)
           : this.open(this.api.convertAngebotToProject(id), t.converted, '/projekte');
     }
+  }
+
+  /** Asked in place by its button, with the consequence written beneath it. */
+  protected submit(): void {
+    const { id, version } = this.angebot();
+    this.write(this.api.submitAngebotForReview(id, version), this.t().angebotDetail.submitted);
+  }
+
+  /**
+   * An Admin submitting someone else's quote is told whose it is, and that no email goes out: only an
+   * Inspector's submission triggers one (SRS FR-9.2).
+   */
+  protected submitHint(): string {
+    const t = this.t().angebotDetail;
+    return this.auth.role() === 'admin'
+      ? this.i18n.format(t.confirm.submitByAdminBody, this.authorName() ?? t.authorFallback)
+      : t.confirm.submitBody;
   }
 
   // ---- Actions with input ------------------------------------------------------------------------

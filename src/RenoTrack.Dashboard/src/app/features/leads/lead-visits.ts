@@ -45,16 +45,16 @@ import { I18n } from '../../core/i18n/i18n';
       padding: var(--rt-space-3) var(--rt-space-2);
       border-radius: var(--rt-radius-sm);
       color: inherit;
-      font-size: 13.5px;
+      font-size: 15px;
       text-decoration: none;
     }
 
     .visit:hover {
-      background: var(--rt-surface-sunken);
+      background: var(--rt-note);
     }
 
     .visit__when {
-      color: var(--rt-brand);
+      color: var(--rt-road);
       font-weight: 650;
       font-variant-numeric: tabular-nums;
     }
