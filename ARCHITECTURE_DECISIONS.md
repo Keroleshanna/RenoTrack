@@ -4093,7 +4093,7 @@ Rejected: showing every Project but hiding the amounts. It is a second rule besi
 - **The Website reaches the API through a second nginx address on the loopback interface.** It passes on the visitor's address the Website sends; the public address replaces it. With one address for both, either every customer would share one rate limit, or anyone could choose their own.
 - **nginx logs no requests and no errors that quote one**, for the reason IIS's log is off.
 - **The copy outside the server is optional in code and loud when missing.** It uses `rclone copy`, never `sync`, so an emptied folder cannot empty the other side.
-- **CI's `linux-rehearsal` job runs all of it from the package on a clean Ubuntu**: installation, sign-in, both kinds of backup, the restore test, an update, a failed update and starting empty again. It cannot prove the order of a Let's Encrypt certificate, which needs a real domain.
+- **CI's `linux-rehearsal` job runs all of it from the package on a clean Ubuntu**: installation, sign-in, both kinds of backup, the restore test, an update, a failed update and starting empty again. It cannot prove the order of a Let's Encrypt certificate, which needs a real domain. Since 2026-12-26 that Ubuntu is a container with systemd and a network of its own (`rehearsal-linux.Dockerfile`), because GitHub's runner began to occupy port 443. It is for the rehearsal only; nothing is deployed from it.
 
 **Rejected:** a container image (a second way to run and update everything, for one server), and a second server for the database.
 
