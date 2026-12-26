@@ -4,7 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 
 import { ApiError } from '../../core/api/api-error';
-import { AngebotDetailDto, REVIEW_COMMENT_MAX } from '../../core/api/contracts';
+import { AngebotDetailDto, DeliveryChannelDto, REVIEW_COMMENT_MAX } from '../../core/api/contracts';
 import { ErrorMessages } from '../../core/api/error-messages';
 import { RenoTrackApi } from '../../core/api/renotrack-api';
 import { Auth } from '../../core/auth/auth';
@@ -15,6 +15,8 @@ import { Dialog } from '../../shared/ui/dialog';
 import { DocumentDownload, fileNameFromContentDisposition } from '../../shared/ui/document-download';
 import { MoreMenu } from '../../shared/ui/more-menu';
 import { Notifier } from '../../shared/ui/notifier';
+import { WhatsApp } from '../../shared/ui/whatsapp';
+import { WhatsAppButton } from '../../shared/ui/whatsapp-button';
 import { BoardText } from '../board/board-text';
 import { capabilitiesFor } from './angebot-capabilities';
 import { DuplicateDialog } from './duplicate-dialog';
@@ -45,7 +47,7 @@ export interface LeadContact {
 @Component({
   selector: 'app-angebot-actions',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink, ConfirmButton, Dialog, DuplicateDialog, MoreMenu],
+  imports: [ReactiveFormsModule, RouterLink, ConfirmButton, Dialog, DuplicateDialog, MoreMenu, WhatsAppButton],
   templateUrl: './angebot-actions.html',
   styles: `
     :host {
@@ -98,6 +100,7 @@ export class AngebotActions {
   private readonly text = inject(BoardText);
   private readonly notifier = inject(Notifier);
   private readonly router = inject(Router);
+  private readonly whatsApp = inject(WhatsApp);
 
   protected readonly t = this.i18n.t;
   protected readonly busy = this.actions.busy;
@@ -107,6 +110,10 @@ export class AngebotActions {
   protected readonly total = computed(() => this.text.money(this.angebot().grossTotal));
 
   protected readonly confirming = signal<Confirmable | null>(null);
+  /** Sending asks how, instead of only whether (D163). */
+  protected readonly choosingChannel = computed(() => this.confirming() === 'send' || this.confirming() === 'resend');
+  protected readonly noEmail = computed(() => this.leadContact()?.hasEmail === false);
+  protected readonly message = computed(() => this.api.angebotWhatsAppMessage(this.angebot().id));
   protected readonly changesDialogOpen = signal(false);
   protected readonly rejectDialogOpen = signal(false);
   protected readonly duplicateOpen = signal(false);
@@ -159,12 +166,6 @@ export class AngebotActions {
         return this.write(this.api.approveAngebot(id, version), t.approved);
       case 'returnForCorrection':
         return this.write(this.api.returnAngebotForCorrection(id, version), t.returnedForCorrection);
-      case 'send':
-        return contact && !contact.hasEmail
-          ? this.refuse(t.sendNeedsEmail)
-          : this.write(this.api.sendAngebot(id), t.sent);
-      case 'resend':
-        return this.write(this.api.resendAngebot(id), t.resent);
       case 'markSent':
         return this.write(this.api.markAngebotSent(id), t.markedSent);
       case 'customerApproved':
@@ -172,9 +173,22 @@ export class AngebotActions {
       case 'revise':
         return this.open(this.api.reviseAngebot(id), t.revised, '/angebote');
       case 'convert':
-        return contact && !(contact.hasEmail && contact.hasPhone)
+        return contact && !contact.hasPhone
           ? this.refuse(t.convertNeedsContact)
           : this.open(this.api.convertAngebotToProject(id), t.converted, '/projekte');
+    }
+  }
+
+  /** The first send, or a new link in place of the old one. */
+  protected sendBy(channel: DeliveryChannelDto): void {
+    const { id } = this.angebot();
+    const again = this.confirming() === 'resend';
+    const request = again ? this.api.resendAngebot(id, channel) : this.api.sendAngebot(id, channel);
+
+    if (channel === 'WhatsApp') {
+      this.write(this.whatsApp.deliver(request, () => this.message()), this.t().whatsApp.quoteReady);
+    } else {
+      this.write(request, again ? this.t().angebotDetail.resent : this.t().angebotDetail.sent);
     }
   }
 

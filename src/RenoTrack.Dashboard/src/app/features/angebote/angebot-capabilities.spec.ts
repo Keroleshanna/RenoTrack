@@ -55,6 +55,7 @@ describe('Angebot capabilities', () => {
         expect(capabilities.canReturnForCorrection).toBeFalse();
         expect(capabilities.canSend).toBeFalse();
         expect(capabilities.canResend).toBeFalse();
+        expect(capabilities.canOpenWhatsApp).toBeFalse();
       expect(capabilities.canMarkSent).toBeFalse();
       expect(capabilities.canRecordDecision).toBeFalse();
         expect(capabilities.canRevise).toBeFalse();
@@ -126,6 +127,7 @@ describe('Angebot capabilities', () => {
     });
 
     it('re-issues the link only while Sent — the one window a link exists undecided (D99)', () => {
+      expect(OTHER.filter((status) => capabilitiesFor('admin', status).canOpenWhatsApp)).toEqual(['Sent']);
       const resendable = OTHER.filter((status) => capabilitiesFor('admin', status).canResend);
 
       expect(resendable).toEqual(['Sent']);

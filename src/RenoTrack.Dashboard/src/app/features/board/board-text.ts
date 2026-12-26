@@ -74,10 +74,18 @@ export class BoardText {
         return item.amount === null ? '' : this.i18n.wholeEuros(item.amount);
       case 'MissedVisit':
       case 'CompleteVisit':
-        return item.scheduledAt ? this.visitTag(item.scheduledAt) : '';
+        return item.scheduledAt ? this.visitTag(item) : '';
       default:
         return item.since ? this.age(item.since) : '';
     }
+  }
+
+  /** The day beside a small mark that stands for a visit: "heute 17:00", "Do 31.". */
+  appointment(item: BoardItemDto): string {
+    if (item.station !== 'Visit' || !item.scheduledAt) {
+      return '';
+    }
+    return item.isVisitToday ? this.todayAt(item.scheduledAt) : this.format(item.scheduledAt, this.dayPattern(item.scheduledAt));
   }
 
   /** One sentence that says why this customer stands here. */
@@ -172,13 +180,21 @@ export class BoardText {
     return days < 1 ? t.todayTag : days === 1 ? t.oneDay : this.i18n.format(t.days, days);
   }
 
-  private visitTag(local: string): string {
-    const days = this.daysAgo(local);
-    return days === 0
-      ? this.format(local, this.t().formats.time)
-      : days === 1
+  private visitTag({ scheduledAt, isVisitToday }: BoardItemDto): string {
+    return isVisitToday
+      ? this.todayAt(scheduledAt!)
+      : this.daysAgo(scheduledAt) === 1
         ? this.t().board.yesterday
-        : this.format(local, this.t().board.dayFormat);
+        : this.format(scheduledAt!, this.dayPattern(scheduledAt!));
+  }
+
+  private todayAt(local: string): string {
+    return `${this.t().board.todayTag} ${this.format(local, this.t().formats.time)}`;
+  }
+
+  /** "Do 31." says which day only within a week of today; further away the month belongs to it. */
+  private dayPattern(local: string): string {
+    return Math.abs(this.daysAgo(local)) < 7 ? this.t().board.dayFormat : this.t().board.dayMonthFormat;
   }
 
   /** Calendar days, not periods of 24 hours: yesterday evening is yesterday. */

@@ -103,7 +103,7 @@ public sealed class BoardQueries(RenoTrackDbContext dbContext) : IBoardQueries
                                   project.Id,
                                   AngebotId = angebot.Id,
                                   Customer = new BoardCustomer(
-                                      angebot.LeadId, customer.Name, customer.Phone != "", customer.Email != ""),
+                                      angebot.LeadId, customer.Name, customer.Phone != "", customer.Email != null),
                                   project.Status,
                                   project.CreatedAt,
                                   AgreedTotal = project.AgreedTotal.Amount,
@@ -133,7 +133,7 @@ public sealed class BoardQueries(RenoTrackDbContext dbContext) : IBoardQueries
                select new InvoiceFact(
                    invoice.Id,
                    project.Id,
-                   new BoardCustomer(angebot.LeadId, customer.Name, customer.Phone != "", customer.Email != ""),
+                   new BoardCustomer(angebot.LeadId, customer.Name, customer.Phone != "", customer.Email != null),
                    invoice.Status,
                    invoice.IssueDate,
                    invoice.DueDate,

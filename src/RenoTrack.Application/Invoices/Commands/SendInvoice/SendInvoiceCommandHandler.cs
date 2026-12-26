@@ -78,6 +78,7 @@ public sealed class SendInvoiceCommandHandler(
     InvoiceCalendar invoiceCalendar,
     IUnitOfWork unitOfWork,
     IAuditService auditService,
+    IWhatsAppMessageComposer whatsApp,
     IEmailSender emailSender,
     ILogger<SendInvoiceCommandHandler> logger) : ICommandHandler<SendInvoiceCommand, InvoiceDto>
 {
@@ -97,6 +98,18 @@ public sealed class SendInvoiceCommandHandler(
 
         var customer = await customerRepository.GetByIdAsync(project.CustomerId, cancellationToken)
             ?? throw new NotFoundException(nameof(Customer), project.CustomerId);
+
+        // Before the invoice is issued, because neither can be put right afterwards (D163).
+        if (command.Channel == DeliveryChannel.WhatsApp)
+        {
+            whatsApp.EnsureConfigured();
+        }
+        else if (customer.Email is null)
+        {
+            throw new ConflictException(
+                $"Invoice {invoice.InvoiceNumber} cannot be emailed: the Customer has no email address. Send it by WhatsApp.",
+                ConflictReason.CustomerHasNoEmail);
+        }
 
         // Pure string computation: the key never names the invoice number, the customer or anything a
         // caller supplied, so it cannot be steered and discloses nothing (D113).
@@ -149,22 +162,28 @@ public sealed class SendInvoiceCommandHandler(
             entityId: invoice.Id,
             action: AuditAction.InvoiceSent,
             performedByUserId: command.SentByAdminId,
-            details: $"Invoice {invoice.InvoiceNumber} sent to the customer.",
+            details: command.Channel == DeliveryChannel.WhatsApp
+                ? $"Invoice {invoice.InvoiceNumber} given out to be sent to the customer by WhatsApp."
+                : $"Invoice {invoice.InvoiceNumber} sent to the customer.",
             cancellationToken);
 
         // After the commit, never before (CLAUDE.md §11) — this email hands the customer a working
         // credential and the issued document, so it must never describe a state that failed to persist.
-        await emailSender.SendInvoiceReadyNotificationAsync(
-            new InvoiceReadyNotification(
-                invoice.Id,
-                invoice.InvoiceNumber,
-                customer.Name,
-                customer.Email,
-                invoice.GrossAmount.Amount,
-                invoice.DueDate,
-                generated.Token,
-                pdf),
-            cancellationToken);
+        // By WhatsApp the Admin sends it: GetInvoiceWhatsAppMessageQuery gives them the text (D163).
+        if (command.Channel == DeliveryChannel.Email)
+        {
+            await emailSender.SendInvoiceReadyNotificationAsync(
+                new InvoiceReadyNotification(
+                    invoice.Id,
+                    invoice.InvoiceNumber,
+                    customer.Name,
+                    customer.Email!,
+                    invoice.GrossAmount.Amount,
+                    invoice.DueDate,
+                    generated.Token,
+                    pdf),
+                cancellationToken);
+        }
 
         return invoice.ToDto();
     }

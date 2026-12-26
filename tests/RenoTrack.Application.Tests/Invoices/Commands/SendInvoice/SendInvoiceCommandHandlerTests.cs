@@ -37,6 +37,7 @@ public class SendInvoiceCommandHandlerTests
     private readonly FakeUnitOfWork _unitOfWork = new();
     private readonly FakeAuditService _auditService = new();
     private readonly FakeEmailSender _emailSender = new();
+    private readonly FakeWhatsAppMessageComposer _whatsApp = new();
     private readonly CapturingLogger<SendInvoiceCommandHandler> _logger = new();
     private readonly SendInvoiceCommandHandler _handler;
 
@@ -54,14 +55,15 @@ public class SendInvoiceCommandHandlerTests
             InvoiceCalendar.ForEuropeBerlin(),
             _unitOfWork,
             _auditService,
+            _whatsApp,
             _emailSender,
             _logger);
     }
 
-    private Invoice SeedDraftInvoice(decimal gross = 8_000.00m, string? customerAddress = CustomerAddress)
+    private Invoice SeedDraftInvoice(decimal gross = 8_000.00m, string? customerAddress = CustomerAddress, string? customerEmail = "m.klein@example.com")
     {
         var customer = _customerRepository.Seed(
-            Customer.Create(leadId: 1, "M. Klein", "m.klein@example.com", "0176 1234567", customerAddress));
+            Customer.Create(leadId: 1, "M. Klein", customerEmail, "0176 1234567", customerAddress));
 
         _projectRepository.Seed(
             Project.Create(customer.Id, angebotId: 3, Money.FromExact(25_673.36m)), ProjectId);
@@ -539,4 +541,44 @@ public class SendInvoiceCommandHandlerTests
     }
 
     private sealed class RenderFaultForTest : Exception;
+
+    // ---- By WhatsApp (D163) ---------------------------------------------
+
+    [Fact]
+    public async Task ByWhatsApp_TheInvoiceIsIssuedAndArchivedButNotEmailed()
+    {
+        var invoice = SeedDraftInvoice(customerEmail: null);
+
+        await _handler.HandleAsync(Command with { Channel = DeliveryChannel.WhatsApp }, CancellationToken.None);
+
+        Assert.Equal(InvoiceStatus.Sent, invoice.Status);
+        Assert.Single(_fileStorage.SavedFiles);
+        Assert.Single(_tokenLinkRepository.AddedTokenLinks);
+        Assert.Empty(_emailSender.InvoiceReadyNotifications);
+        Assert.Contains("WhatsApp", Assert.Single(_auditService.Calls).Details);
+    }
+
+    [Fact]
+    public async Task ByEmail_ToACustomerWithoutAnAddress_NothingIsIssued()
+    {
+        var invoice = SeedDraftInvoice(customerEmail: null);
+
+        var refusal = await Assert.ThrowsAsync<ConflictException>(() => _handler.HandleAsync(Command, CancellationToken.None));
+
+        Assert.Equal(ConflictReason.CustomerHasNoEmail, refusal.Reason);
+        Assert.Equal(InvoiceStatus.Draft, invoice.Status);
+        AssertNothingWasIssued();
+    }
+
+    [Fact]
+    public async Task ByWhatsApp_WhereNoLinkCanBeWritten_NothingIsIssued()
+    {
+        SeedDraftInvoice();
+        _whatsApp.NotConfigured = new NotSupportedException();
+
+        await Assert.ThrowsAsync<NotSupportedException>(() =>
+            _handler.HandleAsync(Command with { Channel = DeliveryChannel.WhatsApp }, CancellationToken.None));
+
+        AssertNothingWasIssued();
+    }
 }

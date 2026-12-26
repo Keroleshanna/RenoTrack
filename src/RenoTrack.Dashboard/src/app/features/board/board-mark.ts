@@ -28,11 +28,17 @@ import { BoardText } from './board-text';
         <span class="name">{{ item().customerName }}</span>
         <span class="tag">{{ text.tag(item()) }}</span>
       } @else {
-        <span class="pill">
+        <span class="pill" [class.pill--today]="item().isVisitToday">
+          @if (item().isVisitToday) {
+            <app-icon name="house" />
+          }
           @if (item().isOnHold) {
             <app-icon name="pause" />
           }
           <span class="pill__name">{{ item().customerName }}</span>
+          @if (text.appointment(item()); as appointment) {
+            <span class="pill__when">{{ appointment }}</span>
+          }
           @if (share(); as share) {
             <span class="bar"><span class="bar__fill" [style.width.%]="share.percent"></span></span>
           }
@@ -126,7 +132,27 @@ import { BoardText } from './board-text';
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-    .mark--Team:hover .pill {
+    .pill__when {
+      flex: none;
+      font-size: calc(14 * var(--u));
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    /* Today's visit: still the team's green, but the full tone, so nobody takes a later one for it (D163). */
+    .pill--today {
+      border-color: var(--rt-road);
+      background: var(--rt-road);
+      color: var(--rt-on-dark);
+      font-weight: 800;
+    }
+    .pill--today .pill__when {
+      font-weight: 800;
+    }
+    .mark--Team:hover .pill--today {
+      border-color: var(--rt-road-strong);
+      background: var(--rt-road-strong);
+    }
+    .mark--Team:hover .pill:not(.pill--today) {
       border-color: var(--rt-road);
     }
     .mark--Others .pill {

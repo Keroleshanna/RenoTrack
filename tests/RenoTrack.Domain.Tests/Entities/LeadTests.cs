@@ -78,16 +78,7 @@ public class LeadTests
 
         Assert.Null(lead.Phone);
         Assert.Null(lead.Email);
-        Assert.False(lead.HasContactDetails);
         Assert.Equal(LeadSource.Kleinanzeigen, lead.Source);
-    }
-
-    [Fact]
-    public void HasContactDetails_NeedsBothPhoneAndEmail()
-    {
-        Assert.True(Lead.Create(ValidName, ValidPhone, ValidEmail, LeadSource.Phone).HasContactDetails);
-        Assert.False(Lead.Create(ValidName, ValidPhone, null, LeadSource.Phone).HasContactDetails);
-        Assert.False(Lead.Create(ValidName, null, ValidEmail, LeadSource.Phone).HasContactDetails);
     }
 
     // ---- Field lengths (Phase 13 Slice 7) ------------------------------
@@ -319,7 +310,6 @@ public class LeadTests
 
         Assert.Equal("+49 151 1", lead.Phone);
         Assert.Equal("a@example.de", lead.Email);
-        Assert.True(lead.HasContactDetails);
     }
 
     [Fact]

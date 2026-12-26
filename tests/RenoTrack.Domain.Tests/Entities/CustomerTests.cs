@@ -83,12 +83,10 @@ public class CustomerTests
     [InlineData("")]
     [InlineData("   ")]
     [InlineData(null)]
-    public void Create_RejectsMissingEmail(string? email)
+    public void Create_AcceptsACustomerWithoutAnEmailAddress(string? email)
     {
-        var ex = Assert.Throws<ArgumentException>(
-            () => Customer.Create(ValidLeadId, ValidName, email!, ValidPhone));
-
-        Assert.Equal("email", ex.ParamName);
+        // Some customers only use the telephone and WhatsApp (D163).
+        Assert.Null(Customer.Create(ValidLeadId, ValidName, email, ValidPhone).Email);
     }
 
     [Theory]

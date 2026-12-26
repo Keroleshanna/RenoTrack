@@ -25,6 +25,7 @@ using RenoTrack.Application.Angebote.Commands.SubmitAngebotForReview;
 using RenoTrack.Application.Angebote.Dtos;
 using RenoTrack.Application.Angebote.Queries.GetAngebotById;
 using RenoTrack.Application.Angebote.Queries.GetAngebotDocument;
+using RenoTrack.Application.Angebote.Queries.GetAngebotWhatsAppMessage;
 using RenoTrack.Application.Angebote.Queries.GetAngebote;
 using RenoTrack.Application.Angebote.Queries.GetAngebotReviewComments;
 using RenoTrack.Application.Angebote.Queries.GetLeadAngebote;
@@ -100,7 +101,8 @@ public sealed class AngeboteController(
     ICommandHandler<MarkAngebotSentCommand, AngebotDto> markSentHandler,
     ICommandHandler<ReviseAngebotCommand, AngebotDto> reviseHandler,
     ICommandHandler<RecordAngebotDecisionByStaffCommand, AngebotDto> recordDecisionHandler,
-    IQueryHandler<GetAngebotDocumentQuery, RenderedDocumentFile> getAngebotDocumentHandler) : ControllerBase
+    IQueryHandler<GetAngebotDocumentQuery, RenderedDocumentFile> getAngebotDocumentHandler,
+    IQueryHandler<GetAngebotWhatsAppMessageQuery, WhatsAppMessageDto> getWhatsAppMessageHandler) : ControllerBase
 {
     /// <summary>
     /// Creates a Draft Angebot for a Lead (SRS FR-4.1). Owning Inspector only.
@@ -667,14 +669,35 @@ public sealed class AngeboteController(
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> Send(int id, CancellationToken cancellationToken)
+    public async Task<IActionResult> Send(
+        int id,
+        [FromQuery] DeliveryChannel channel = DeliveryChannel.Email,
+        CancellationToken cancellationToken = default)
     {
         var angebot = await sendHandler.HandleAsync(
-            new SendAngebotCommand(id, SentByAdminId: CurrentUserId()),
+            new SendAngebotCommand(id, SentByAdminId: CurrentUserId(), channel),
             cancellationToken);
 
         return Ok(angebot);
     }
+
+    /// <summary>
+    /// The WhatsApp message with the customer's link, for the Admin to send themselves (<b>D163</b>). Admin
+    /// only.
+    /// </summary>
+    /// <remarks>
+    /// <b>The one response that carries a customer's credential</b>, because the sender is a person here. It
+    /// changes nothing and makes no new link. 409 (<c>CustomerLinkUnavailable</c>) when the
+    /// Angebot is not <c>Sent</c> or its link has expired; <c>resend</c> makes a new one.
+    /// </remarks>
+    [HttpGet("{id:int}/whatsapp-message")]
+    [Authorize(Roles = Roles.Admin)]
+    [ProducesResponseType<WhatsAppMessageDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> GetWhatsAppMessage(int id, CancellationToken cancellationToken) =>
+        Ok(await getWhatsAppMessageHandler.HandleAsync(new GetAngebotWhatsAppMessageQuery(id), cancellationToken));
 
     /// <summary>
     /// Re-issues the customer's token link (SRS FR-6.1a, <b>D99</b>). Admin only, "F".
@@ -703,10 +726,13 @@ public sealed class AngeboteController(
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> Resend(int id, CancellationToken cancellationToken)
+    public async Task<IActionResult> Resend(
+        int id,
+        [FromQuery] DeliveryChannel channel = DeliveryChannel.Email,
+        CancellationToken cancellationToken = default)
     {
         var angebot = await resendHandler.HandleAsync(
-            new ResendAngebotCommand(id, ResentByAdminId: CurrentUserId()),
+            new ResendAngebotCommand(id, ResentByAdminId: CurrentUserId(), channel),
             cancellationToken);
 
         return Ok(angebot);

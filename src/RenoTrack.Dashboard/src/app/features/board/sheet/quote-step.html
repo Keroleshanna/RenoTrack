@@ -28,6 +28,9 @@
 
   @if (angebot().status === 'Sent') {
     <app-mail-status entityType="Angebot" [entityId]="angebot().id" [state]="angebot().status" />
+    @if (can().canOpenWhatsApp) {
+      <app-whatsapp-button [message]="message()" />
+    }
   }
 
   @if (writing() === 'back') {
@@ -66,12 +69,12 @@
       }
     </div>
     <div class="rt-step__buttons">
-      <app-confirm-button
-        [label]="contact.blocker() ?? t().sheet.sendQuote"
-        [question]="i18n.format(t().sheet.sendQuoteConfirm, total(), data().lead.name)"
-        [disabled]="contact.blocker() !== null"
+      <app-send-choice
+        [amount]="total()"
+        [customer]="data().lead.name"
+        [emailBlocker]="contact.blocker()"
         [busy]="busy()"
-        (confirmed)="send()"
+        (chosen)="send($event)"
       />
       @if (can().canReview) {
         <button type="button" class="rt-button rt-button--tall" [disabled]="busy()" (click)="write('back')">

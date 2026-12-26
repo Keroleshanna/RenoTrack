@@ -6,6 +6,7 @@ import { provideRouter } from '@angular/router';
 
 import { confirmInPlace } from '../../../../testing/confirm-in-place';
 import { mapApiErrors } from '../../../../testing/map-api-errors';
+import { whatsAppTab } from '../../../../testing/whatsapp-tab';
 import { Auth, Role } from '../../../core/auth/auth';
 import { addDays, isoDate } from '../../../core/format/calendar';
 import { DE } from '../../../core/i18n/de';
@@ -54,6 +55,7 @@ describe('Customer sheet', () => {
     Array.from(host().querySelectorAll('button')).find((candidate) => candidate.textContent?.trim().startsWith(label))!;
   const main = () => host().querySelector<HTMLButtonElement>('.rt-step__buttons app-confirm-button .main')!;
   const confirm = () => confirmInPlace(main, () => fixture.detectChanges());
+  const byWhatsApp = () => confirmInPlace(() => host().querySelectorAll<HTMLButtonElement>('app-send-choice .main, app-send-choice button')[1], () => fixture.detectChanges());
   function type(selector: string, value: string): void {
     const field = host().querySelector<HTMLInputElement>(selector)!;
     field.value = value;
@@ -66,12 +68,12 @@ describe('Customer sheet', () => {
     answer('/leads/3', { ...lead, status: 'AngebotInProgress', ...contact });
     answer('/leads/3/inspections', [visit]);
   }
-  function openProject(): void {
+  function openProject(customer: object = {}): void {
     open('admin', 'projekt-4');
     answer('/projects/4', project);
     answer('/leads/3', { ...lead, status: 'Won' });
     answer('/leads/3/inspections', [visit]);
-    answer('/customers/2', { id: 2, address: 'Weg 1' });
+    answer('/customers/2', { id: 2, address: 'Weg 1', hasEmail: true, ...customer });
   }
   function writeInvoice(): void {
     button('30 %').click();
@@ -103,8 +105,7 @@ describe('Customer sheet', () => {
 
   it('asks for a missing email address before it approves anything', () => {
     openQuote('admin', {}, { email: null });
-    expect(main().disabled).toBeTrue();
-    expect(main().textContent).toContain('fehlt');
+    expect(button('E-Mail fehlt').disabled).toBeTrue();
 
     type('#gap-email', 'neu@example.test');
     confirm();
@@ -115,6 +116,38 @@ describe('Customer sheet', () => {
     contact.flush({});
     answer('/angebote/1/approve', {});
     answer('/angebote/1/send', {});
+  });
+
+  it('sends a quote by WhatsApp to a customer without an email address (D163)', () => {
+    const tab = whatsAppTab();
+    openQuote('admin', {}, { email: null });
+    byWhatsApp();
+    http.expectNone('/api/v1/leads/3');
+    answer('/angebote/1/approve', {});
+    const sending = http.expectOne(({ url }) => url === '/api/v1/angebote/1/send');
+    expect(sending.request.params.get('channel')).toBe('WhatsApp');
+    sending.flush({});
+    answer('/angebote/1/whatsapp-message', { phone: '0151 0000000', text: 'Hallo' });
+
+    expect(tab.location.href).toBe('https://wa.me/491510000000?text=Hallo');
+    expect(notifier.success).toHaveBeenCalledWith(DE.whatsApp.quoteReady);
+    expect(finished).toBe(1);
+  });
+
+  it('creates an invoice and sends it by WhatsApp, the only way for a customer without email (D163)', () => {
+    const tab = whatsAppTab();
+    openProject({ hasEmail: false });
+    writeInvoice();
+    expect(button(DE.whatsApp.noEmail).disabled).toBeTrue();
+    byWhatsApp();
+    answer('/projects/4/invoices', { id: 9 });
+    const sending = http.expectOne(({ url }) => url === '/api/v1/invoices/9/send');
+    expect(sending.request.params.get('channel')).toBe('WhatsApp');
+    sending.flush({ id: 9 });
+    answer('/invoices/9/whatsapp-message', { phone: '0151 0000000', text: 'Hallo' });
+
+    expect(tab.location.href).toContain('https://wa.me/491510000000');
+    expect(finished).toBe(1);
   });
 
   it('offers the Bauleitung no approval of its own quote (§3)', () => {

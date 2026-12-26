@@ -33,9 +33,16 @@ public sealed class TokenLinkRepository(RenoTrackDbContext dbContext) : ITokenLi
     /// order arbitrarily, and "which link is current" must never be arbitrary. This mirrors the
     /// ordering <c>NotificationRetryExecutor</c> already uses for the same reason.
     /// </remarks>
-    public async Task<TokenLink?> FindCurrentForAngebotAsync(int angebotId, CancellationToken cancellationToken) =>
+    public Task<TokenLink?> FindCurrentForAngebotAsync(int angebotId, CancellationToken cancellationToken) =>
+        FindCurrentAsync(TokenLinkEntityType.Angebot, angebotId, cancellationToken);
+
+    public Task<TokenLink?> FindCurrentForInvoiceAsync(int invoiceId, CancellationToken cancellationToken) =>
+        FindCurrentAsync(TokenLinkEntityType.Invoice, invoiceId, cancellationToken);
+
+    private async Task<TokenLink?> FindCurrentAsync(
+        TokenLinkEntityType entityType, int entityId, CancellationToken cancellationToken) =>
         await dbContext.TokenLinks
-            .Where(t => t.EntityType == TokenLinkEntityType.Angebot && t.EntityId == angebotId)
+            .Where(t => t.EntityType == entityType && t.EntityId == entityId)
             .OrderByDescending(t => t.CreatedAt)
             .ThenByDescending(t => t.Id)
             .FirstOrDefaultAsync(cancellationToken);

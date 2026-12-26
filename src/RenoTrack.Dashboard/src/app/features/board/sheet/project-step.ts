@@ -4,7 +4,7 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { Router } from '@angular/router';
 import { switchMap, tap } from 'rxjs';
 
-import { INVOICE_DESCRIPTION_MAX, ProjectInvoiceDto } from '../../../core/api/contracts';
+import { DeliveryChannelDto, INVOICE_DESCRIPTION_MAX, ProjectInvoiceDto } from '../../../core/api/contracts';
 import { RenoTrackApi } from '../../../core/api/renotrack-api';
 import { Auth } from '../../../core/auth/auth';
 import { addDays, isoDate } from '../../../core/format/calendar';
@@ -14,6 +14,8 @@ import { ActionRunner } from '../../../shared/ui/action-runner';
 import { ConfirmButton } from '../../../shared/ui/confirm-button';
 import { Icon } from '../../../shared/ui/icons';
 import { Notifier } from '../../../shared/ui/notifier';
+import { SendChoice } from '../../../shared/ui/send-choice';
+import { WhatsApp } from '../../../shared/ui/whatsapp';
 import {
   PAYMENT_TERM_DAYS,
   invoiceDescriptionValidator,
@@ -31,7 +33,7 @@ const SHARES = [30, 50] as const;
 @Component({
   selector: 'app-project-step',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, ConfirmButton, ContactGap, Icon],
+  imports: [ReactiveFormsModule, ConfirmButton, ContactGap, Icon, SendChoice],
   providers: [ActionRunner],
   templateUrl: './project-step.html',
   styleUrl: './project-step.scss',
@@ -47,6 +49,7 @@ export class ProjectStep {
   private readonly actions = inject(ActionRunner);
   private readonly notifier = inject(Notifier);
   private readonly router = inject(Router);
+  private readonly whatsApp = inject(WhatsApp);
   protected readonly i18n = inject(I18n);
   protected readonly text = inject(BoardText);
   protected readonly t = this.i18n.t;
@@ -142,7 +145,7 @@ export class ProjectStep {
    * Creates the invoice and sends it. When only the sending fails, the invoice exists and is a draft on
    * the board; the sheet closes, so that a second press cannot create a second one.
    */
-  protected send(): void {
+  protected send(channel: DeliveryChannelDto): void {
     const { amount, ...fields } = this.form.getRawValue();
     let created = false;
 
@@ -156,11 +159,16 @@ export class ProjectStep {
           ),
         ),
         tap(() => (created = true)),
-        switchMap(({ id }) => this.api.sendInvoice(id)),
+        switchMap(({ id }) => this.api.sendInvoice(id, channel)),
       );
 
-    this.actions.run(request, {
-      success: this.t().projectDetail.invoiceSent,
+    const byWhatsApp = channel === 'WhatsApp';
+    const delivery = byWhatsApp
+      ? this.whatsApp.deliver(request, ({ id }) => this.api.invoiceWhatsAppMessage(id))
+      : request;
+
+    this.actions.run(delivery, {
+      success: byWhatsApp ? this.t().whatsApp.invoiceReady : this.t().projectDetail.invoiceSent,
       close: () => this.finished.emit(),
       refused: () => {
         if (created) {

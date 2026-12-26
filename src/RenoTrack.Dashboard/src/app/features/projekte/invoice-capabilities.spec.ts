@@ -22,6 +22,12 @@ describe('Invoice capabilities', () => {
       expect(payable).toEqual(['Sent', 'Overdue']);
     });
 
+    it('opens the WhatsApp message while the customer’s link is of use, which is until it is paid (D163)', () => {
+      const open = ALL.filter((status) => invoiceCapabilitiesFor('admin', status).canOpenWhatsApp);
+
+      expect(open).toEqual(['Sent', 'Overdue']);
+    });
+
     it('voids anything not already settled, and never a settled Invoice', () => {
       const voidable = ALL.filter((status) => invoiceCapabilitiesFor('admin', status).canVoid);
 
@@ -41,6 +47,7 @@ describe('Invoice capabilities', () => {
       expect(capabilities.canSend).toBeFalse();
       expect(capabilities.canMarkPaid).toBeFalse();
       expect(capabilities.canVoid).toBeFalse();
+      expect(capabilities.canOpenWhatsApp).toBeFalse();
     }
   });
 

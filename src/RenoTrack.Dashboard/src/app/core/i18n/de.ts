@@ -106,9 +106,11 @@ export const DE = {
     reference: 'Referenz für die Administration: {0}',
     conflicts: {
       LeadHasActiveAngebot: 'Für diese Anfrage gibt es bereits ein offenes Angebot.',
-      LeadHasNoEmail: 'Der Kunde hat keine E-Mail-Adresse. Bitte zuerst in der Anfrage ergänzen.',
-      LeadContactMissing:
-        'Es fehlen Kontaktdaten des Kunden. Bitte zuerst Telefon und E-Mail in der Anfrage ergänzen.',
+      LeadHasNoEmail: 'Der Kunde hat keine E-Mail-Adresse. Bitte in der Anfrage ergänzen oder per WhatsApp senden.',
+      LeadContactMissing: 'Die Telefonnummer des Kunden fehlt. Bitte zuerst in der Anfrage ergänzen.',
+      CustomerHasNoEmail: 'Der Kunde hat keine E-Mail-Adresse. Bitte per WhatsApp senden.',
+      CustomerLinkUnavailable:
+        'Es gibt keinen gültigen Link für den Kunden. Beim Angebot bitte „Link erneut senden“ wählen, eine Rechnung bitte als PDF schicken.',
       AngebotAlreadyConverted: 'Zu diesem Angebot gibt es bereits ein Projekt.',
       ProjectNotReadyToComplete:
         'Es sind noch Rechnungen offen, oder das Projekt ist noch nicht vollständig abgerechnet.',
@@ -306,10 +308,8 @@ export const DE = {
     changesRequested: 'Änderungen wurden angefordert.',
     converted: 'Projekt wurde angelegt.',
     markSent: 'Als versendet markieren',
-    sendNeedsEmail:
-      'Für diese Anfrage ist keine E-Mail-Adresse hinterlegt. Bitte dort ergänzen oder das PDF selbst schicken und „Als versendet markieren“ nutzen.',
     convertNeedsContact:
-      'Telefon und E-Mail des Kunden fehlen noch. Bitte zuerst in der Anfrage ergänzen, dann in ein Projekt umwandeln.',
+      'Die Telefonnummer des Kunden fehlt noch. Bitte zuerst in der Anfrage ergänzen, dann in ein Projekt umwandeln.',
     markedSent: 'Das Angebot ist als versendet markiert.',
     revise: 'Angebot überarbeiten',
     revised: 'Die Überarbeitung ist angelegt. Ändern Sie die Positionen und reichen Sie sie zur Prüfung ein.',
@@ -352,10 +352,10 @@ export const DE = {
       approveBody: 'Nach der Freigabe kann das Angebot an den Kunden gesendet werden.',
       sendTitle: 'Angebot an Kunden senden?',
       sendBody:
-        'Der Kunde erhält eine E-Mail mit einem persönlichen Link zur Zusage oder Absage. Dieser Schritt kann nicht rückgängig gemacht werden.',
+        'Der Kunde bekommt einen persönlichen Link zur Zusage oder Absage: per E-Mail mit dem PDF, oder als Nachricht, die Sie in WhatsApp selbst abschicken. Dieser Schritt kann nicht rückgängig gemacht werden.',
       resendTitle: 'Link erneut senden?',
       resendBody:
-        'Der Kunde erhält eine neue E-Mail mit einem neuen Link. Der bisherige Link wird dabei ungültig — falls der Kunde ihn noch geöffnet hat, funktioniert er nicht mehr.',
+        'Der Kunde bekommt einen neuen Link, per E-Mail oder per WhatsApp. Der bisherige Link wird dabei ungültig — falls der Kunde ihn noch geöffnet hat, funktioniert er nicht mehr.',
       convertTitle: 'Projekt anlegen?',
       convertBody:
         'Aus dem angenommenen Angebot wird ein Projekt mit dem vereinbarten Auftragswert erstellt.',
@@ -611,7 +611,7 @@ export const DE = {
     send: 'Senden',
     sendInvoiceTitle: 'Rechnung an Kunden senden?',
     sendInvoiceBody:
-      'Die Rechnung wird als PDF erstellt und archiviert. Der Kunde erhält eine E-Mail mit dem PDF im Anhang und einem persönlichen Link zur Rechnung. Die versendete Rechnung kann danach nicht mehr geändert werden.',
+      'Die Rechnung wird als PDF erstellt und archiviert. Per E-Mail bekommt der Kunde das PDF und einen persönlichen Link, per WhatsApp den Link in einer Nachricht, die Sie dort selbst abschicken. Die versendete Rechnung kann danach nicht mehr geändert werden.',
     // Phase 14 Slice 3a (D113) — the archived invoice PDF.
     sendRefused:
       'Die Rechnung konnte nicht versendet werden. Bitte prüfen Sie, ob eine Rechnungsanschrift hinterlegt ist und die Rechnung noch nicht versendet wurde.',
@@ -782,6 +782,19 @@ export const DE = {
     kind: { NewLead: 'Neue Anfrage', AngebotAccepted: 'Angebot angenommen' },
     empty: 'Noch nichts Neues',
     emptyBody: 'Neue Anfragen und angenommene Angebote erscheinen hier.',
+  },
+
+  whatsApp: {
+    byEmail: 'Per E-Mail senden',
+    byEmailConfirm: 'Ja, {0} per E-Mail an {1}',
+    byWhatsApp: 'Per WhatsApp senden',
+    byWhatsAppConfirm: 'Ja, {0} per WhatsApp an {1}',
+    noEmail: 'Keine E-Mail-Adresse',
+    open: 'WhatsApp öffnen',
+    opening: 'WhatsApp wird geöffnet …',
+    quoteReady: 'Der Link ist bereit. Bitte die Nachricht jetzt in WhatsApp abschicken.',
+    invoiceReady: 'Die Rechnung ist ausgestellt. Bitte die Nachricht jetzt in WhatsApp abschicken.',
+    notOpened: 'WhatsApp konnte nicht geöffnet werden. Bitte „WhatsApp öffnen“ beim Dokument drücken.',
   },
 
   mailStatus: {

@@ -37,6 +37,7 @@ export const BOARD_EN = {
     week: 'Visits this week',
     today: 'Today',
     dayFormat: 'EEE d',
+    dayMonthFormat: 'd MMM',
     visitDone: 'done',
     weekFailed: 'The visits could not be loaded.',
     newCustomer: 'Customer',
@@ -114,8 +115,6 @@ export const BOARD_EN = {
     pdf: 'Get PDF',
     correct: 'Correct it myself',
     correctConfirm: 'Yes, open it for changes',
-    sendQuote: 'Send to customer',
-    sendQuoteConfirm: 'Yes, send {0} to {1}',
     approvedNotSent: 'The quote is approved but was not sent. Please send it again.',
     sentMyself: 'Sent it myself',
     sentMyselfConfirm: 'Yes, I have sent it',
@@ -133,7 +132,7 @@ export const BOARD_EN = {
     officeComment: 'The office writes',
 
     missing: 'Something is missing',
-    missingFor: { quote: 'The quote cannot be sent without an email address.', project: 'The site needs a phone number and an email address.', invoice: 'The invoice cannot be sent without an address.' },
+    missingFor: { quote: 'There is no address to send an email to. WhatsApp works without one.', project: 'The site needs a phone number.', invoice: 'The invoice cannot be sent without an address.' },
     missingValue: '{0} is missing',
     billingAddress: 'Billing address',
 
@@ -150,8 +149,6 @@ export const BOARD_EN = {
     due: 'Due on',
     moreFields: 'More fields',
     tooMuch: 'More than agreed. Please check.',
-    sendInvoice: 'Send invoice {0}',
-    sendInvoiceConfirm: 'Yes, send {0} to {1}',
     createdNotSent: 'The invoice was created but not sent. You find it under “Invoice” now.',
     openInvoices: 'Open invoices',
     completeSite: 'Site is finished',
@@ -161,7 +158,7 @@ export const BOARD_EN = {
     paidConfirm: 'Yes, {0} has arrived',
     paidHow: 'How was it paid?',
     paidWhen: 'When?',
-    invoiceMail: 'The customer receives the invoice as a PDF by email.',
+    invoiceMail: 'By email the customer gets the invoice as a PDF, by WhatsApp a link to it.',
 
     visitDone: 'Visit is done',
     visitDoneConfirm: 'Yes, complete the visit',

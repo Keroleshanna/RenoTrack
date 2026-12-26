@@ -28,6 +28,7 @@ import {
   ResetStaffPasswordRequestDto,
   StaffAccountDto,
   CustomerDto,
+  DeliveryChannelDto,
   CreateInvoiceRequestDto,
   PAGE_SIZE_DEFAULT,
   InspectionDetailDto,
@@ -54,6 +55,7 @@ import {
   SectionDto,
   UserSummaryDto,
   VatRateDto,
+  WhatsAppMessageDto,
 } from './contracts';
 
 /**
@@ -395,16 +397,25 @@ export class RenoTrackApi {
   }
 
   /** Issues the customer's token link and emails it. No value is returned that reveals the token. */
-  sendAngebot(id: number): Observable<AngebotHeaderDto> {
-    return this.http.post<AngebotHeaderDto>(`/api/v1/angebote/${id}/send`, {});
+  sendAngebot(id: number, channel: DeliveryChannelDto): Observable<AngebotHeaderDto> {
+    return this.http.post<AngebotHeaderDto>(`/api/v1/angebote/${id}/send`, {}, { params: { channel } });
+  }
+
+  /** The message with the customer's current link, Admin only (D163). 409 once there is no usable link. */
+  angebotWhatsAppMessage(id: number): Observable<WhatsAppMessageDto> {
+    return this.http.get<WhatsAppMessageDto>(`/api/v1/angebote/${id}/whatsapp-message`);
+  }
+
+  /** As {@link angebotWhatsAppMessage}, for an invoice that awaits payment. */
+  invoiceWhatsAppMessage(id: number): Observable<WhatsAppMessageDto> {
+    return this.http.get<WhatsAppMessageDto>(`/api/v1/invoices/${id}/whatsapp-message`);
   }
 
   /**
    * Re-issues the customer's token link (FR-6.1a, **D99**).
    *
-   * The response carries the Angebot header and **no token** — the credential reaches the customer
-   * only by email, so there is nothing here for a screen to display and nothing to keep out of the
-   * browser's memory.
+   * The response carries the Angebot header and **no token**: only the WhatsApp message contains one
+   * (D163).
    */
   /**
    * "Als versendet markieren": the Admin sent the PDF from the company mailbox. The same move to
@@ -434,8 +445,8 @@ export class RenoTrackApi {
     });
   }
 
-  resendAngebot(id: number): Observable<AngebotHeaderDto> {
-    return this.http.post<AngebotHeaderDto>(`/api/v1/angebote/${id}/resend`, {});
+  resendAngebot(id: number, channel: DeliveryChannelDto): Observable<AngebotHeaderDto> {
+    return this.http.post<AngebotHeaderDto>(`/api/v1/angebote/${id}/resend`, {}, { params: { channel } });
   }
 
   angebotReviewComments(id: number): Observable<readonly AngebotReviewCommentDto[]> {
@@ -545,8 +556,8 @@ export class RenoTrackApi {
    * token link and emails both (Phase 14 Slice 3a, D113). The archived PDF is the issued invoice and
    * is never regenerated.
    */
-  sendInvoice(id: number): Observable<InvoiceDto> {
-    return this.http.post<InvoiceDto>(`/api/v1/invoices/${id}/send`, {});
+  sendInvoice(id: number, channel: DeliveryChannelDto): Observable<InvoiceDto> {
+    return this.http.post<InvoiceDto>(`/api/v1/invoices/${id}/send`, {}, { params: { channel } });
   }
 
   /**

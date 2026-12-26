@@ -34,6 +34,7 @@ const item = (id: number, change: Partial<BoardItemDto> = {}): BoardItemDto => (
   hasPhone: true,
   hasEmail: true,
   isOnHold: false,
+  isVisitToday: false,
   ...change,
 });
 
@@ -62,6 +63,26 @@ describe('marksOf', () => {
 
   it('has more room for the others when little is to be done', () => {
     expect(marksOf(station('Site', many(10, 'Team'))).small.length).toBe(MAX_SMALL);
+  });
+});
+
+describe('BoardText.appointment (D163)', () => {
+  const at = (days: number, time = '17:00') => `${isoDate(addDays(new Date(), days))}T${time}:00`;
+  const text = () => {
+    TestBed.configureTestingModule({ providers: [{ provide: Auth, useValue: { role: signal('admin') } }] });
+    return TestBed.inject(BoardText);
+  };
+
+  it('says "heute" only for the visit the server calls today’s, and names the day of every other', () => {
+    const words = text();
+    expect(words.appointment(item(1, { station: 'Visit', scheduledAt: at(0), isVisitToday: true }))).toBe('heute 17:00');
+    expect(words.appointment(item(1, { station: 'Visit', scheduledAt: at(3) }))).toMatch(/^(Mo|Di|Mi|Do|Fr|Sa|So)\.? \d+\.$/);
+    // A week later the weekday alone would name the wrong day.
+    expect(words.appointment(item(1, { station: 'Visit', scheduledAt: at(12) }))).toMatch(/^\d+\. \p{L}+\.?$/u);
+  });
+
+  it('says nothing where there is no visit to come', () => {
+    expect(text().appointment(item(1))).toBe('');
   });
 });
 

@@ -257,7 +257,7 @@ public sealed class CustomerEndpointsTests(RenoTrackApiFactory factory)
         var corrected = await (await admin.PutAsJsonAsync($"/api/v1/customers/{customerId}/address", new { address = Corrected }))
             .Content.ReadFromJsonAsync<JsonElement>();
 
-        string[] expected = ["id", "leadId", "name", "address"];
+        string[] expected = ["id", "leadId", "name", "address", "hasEmail"];
         Assert.Equal(expected, read.EnumerateObject().Select(p => p.Name).ToArray());
         Assert.Equal(expected, corrected.EnumerateObject().Select(p => p.Name).ToArray());
     }

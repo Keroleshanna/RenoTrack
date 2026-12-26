@@ -53,6 +53,8 @@ using RenoTrack.Application.Invoices.Queries.GetInvoiceDocument;
 using RenoTrack.Application.Common.Documents;
 using RenoTrack.Application.Invoices.Queries.GetInvoiceDraftDocument;
 using RenoTrack.Application.Angebote.Queries.GetAngebotDocument;
+using RenoTrack.Application.Angebote.Queries.GetAngebotWhatsAppMessage;
+using RenoTrack.Application.Invoices.Queries.GetInvoiceWhatsAppMessage;
 using RenoTrack.Application.Invoices.Queries.GetInvoices;
 using RenoTrack.Application.Invoices.Queries.GetReceivables;
 using RenoTrack.Application.Invoices.Queries.GetPublicInvoiceByToken;
@@ -262,6 +264,8 @@ public static class DependencyInjection
         services.AddScoped<IValidator<GetInvoiceDocumentQuery>, GetInvoiceDocumentQueryValidator>();
         services.AddScoped<IValidator<GetInvoiceDraftDocumentQuery>, GetInvoiceDraftDocumentQueryValidator>();
         services.AddScoped<IValidator<GetAngebotDocumentQuery>, GetAngebotDocumentQueryValidator>();
+        services.AddScoped<IValidator<GetAngebotWhatsAppMessageQuery>, GetAngebotWhatsAppMessageQueryValidator>();
+        services.AddScoped<IValidator<GetInvoiceWhatsAppMessageQuery>, GetInvoiceWhatsAppMessageQueryValidator>();
         services.AddScoped<IValidator<GetPublicInvoiceDocumentByTokenQuery>, GetPublicInvoiceDocumentByTokenQueryValidator>();
     }
 
@@ -399,6 +403,8 @@ public static class DependencyInjection
         services.AddScoped<IQueryHandler<GetInvoiceDocumentQuery, InvoiceDocumentFile>, GetInvoiceDocumentQueryHandler>();
         services.AddScoped<IQueryHandler<GetInvoiceDraftDocumentQuery, RenderedDocumentFile>, GetInvoiceDraftDocumentQueryHandler>();
         services.AddScoped<IQueryHandler<GetAngebotDocumentQuery, RenderedDocumentFile>, GetAngebotDocumentQueryHandler>();
+        services.AddScoped<IQueryHandler<GetAngebotWhatsAppMessageQuery, WhatsAppMessageDto>, GetAngebotWhatsAppMessageQueryHandler>();
+        services.AddScoped<IQueryHandler<GetInvoiceWhatsAppMessageQuery, WhatsAppMessageDto>, GetInvoiceWhatsAppMessageQueryHandler>();
         services.AddScoped<IQueryHandler<GetPublicInvoiceByTokenQuery, PublicInvoiceDto>, GetPublicInvoiceByTokenQueryHandler>();
 
         // The customer's download of the same archive through their token link (Phase 14 Slice 3b, D114).

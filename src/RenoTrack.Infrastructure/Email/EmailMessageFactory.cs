@@ -126,7 +126,7 @@ public sealed class EmailMessageFactory(EmailOptions options, TokenLinkOptions t
                 vielen Dank für Ihr Interesse. Ihr Angebot {notification.AngebotNumber} finden Sie als PDF im Anhang.
 
                 Sie können es auch hier ansehen und direkt zu- oder absagen:
-                {AngebotUrl(notification.Token)}
+                {tokenLinkOptions.AngebotUrl(notification.Token)}
 
                 Der Link ist persönlich für Sie bestimmt – bitte geben Sie ihn nicht weiter.
                 Wenn Sie den Link nicht nutzen möchten, rufen Sie uns einfach an.
@@ -163,7 +163,7 @@ public sealed class EmailMessageFactory(EmailOptions options, TokenLinkOptions t
                 Fällig am:       {notification.DueDate.ToString("d", German)}
 
                 Sie können die Rechnung hier ansehen:
-                {InvoiceUrl(notification.Token)}
+                {tokenLinkOptions.InvoiceUrl(notification.Token)}
 
                 Mit freundlichen Grüßen
                 {options.FromDisplayName}
@@ -195,16 +195,6 @@ public sealed class EmailMessageFactory(EmailOptions options, TokenLinkOptions t
         message.Body = new Multipart("mixed") { message.Body!, attachment };
         return message;
     }
-
-    /// <summary>
-    /// The paths are <c>/angebot/</c> and <c>/invoice/</c> exactly as <c>Sequence Diagram.md</c> §6
-    /// and §9 write them (D4.1) — note the second is English while the customer-facing copy says
-    /// "Rechnung". The target is the public Website origin, never the API. The token is already
-    /// URL-safe base64 (<c>TokenLinkService</c>), so no escaping is introduced here.
-    /// </summary>
-    private string AngebotUrl(string token) => $"{tokenLinkOptions.NormalizedPublicBaseUrl}/angebot/{token}";
-
-    private string InvoiceUrl(string token) => $"{tokenLinkOptions.NormalizedPublicBaseUrl}/invoice/{token}";
 
     private MimeMessage CreateForAdmins(string subject, string body) =>
         Create(options.AdminRecipients.Select(MailboxAddress.Parse).ToArray(), subject, body);

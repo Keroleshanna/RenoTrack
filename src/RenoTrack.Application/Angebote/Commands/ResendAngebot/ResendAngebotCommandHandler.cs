@@ -40,6 +40,7 @@ public sealed class ResendAngebotCommandHandler(
     IUnitOfWork unitOfWork,
     IAuditService auditService,
     AngebotPdfRenderer pdfRenderer,
+    IWhatsAppMessageComposer whatsApp,
     IEmailSender emailSender) : ICommandHandler<ResendAngebotCommand, AngebotDto>
 {
     public async Task<AngebotDto> HandleAsync(ResendAngebotCommand command, CancellationToken cancellationToken)
@@ -67,7 +68,11 @@ public sealed class ResendAngebotCommandHandler(
             ?? throw new NotFoundException(nameof(Lead), angebot.LeadId);
 
         // As with the first send: no address, no email (the Admin can add one to the Lead first).
-        if (string.IsNullOrWhiteSpace(lead.Email))
+        if (command.Channel == DeliveryChannel.WhatsApp)
+        {
+            whatsApp.EnsureConfigured();
+        }
+        else if (string.IsNullOrWhiteSpace(lead.Email))
         {
             throw new ConflictException(
                 $"The link for Angebot {angebot.AngebotNumber} cannot be emailed: the Lead has no email address.",
@@ -108,14 +113,17 @@ public sealed class ResendAngebotCommandHandler(
             entityId: angebot.Id,
             action: AuditAction.AngebotLinkReissued,
             performedByUserId: command.ResentByAdminId,
-            details: $"The customer's link for Angebot {angebot.AngebotNumber} was re-issued; the previous link was superseded.",
+            details: $"The customer's link for Angebot {angebot.AngebotNumber} was re-issued{(command.Channel == DeliveryChannel.WhatsApp ? " to be sent by WhatsApp" : string.Empty)}; the previous link was superseded.",
             cancellationToken);
 
         // The same notification the original send used — Q3 required no second email mechanism, and
         // there is none. It carries only the new token; the superseded one is never re-sent.
-        await emailSender.SendAngebotReadyNotificationAsync(
-            new AngebotReadyNotification(angebot.Id, angebot.AngebotNumber, lead.Name, lead.Email!, generated.Token, pdf.Content),
-            cancellationToken);
+        if (command.Channel == DeliveryChannel.Email)
+        {
+            await emailSender.SendAngebotReadyNotificationAsync(
+                new AngebotReadyNotification(angebot.Id, angebot.AngebotNumber, lead.Name, lead.Email!, generated.Token, pdf.Content),
+                cancellationToken);
+        }
 
         return angebot.ToDto();
     }

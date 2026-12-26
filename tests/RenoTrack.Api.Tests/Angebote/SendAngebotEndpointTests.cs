@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using RenoTrack.Domain.Entities;
 using RenoTrack.Domain.Enums;
+using RenoTrack.Infrastructure.Persistence.Entities;
 using RenoTrack.Infrastructure.Persistence;
 
 namespace RenoTrack.Api.Tests.Angebote;
@@ -68,6 +69,80 @@ public sealed class SendAngebotEndpointTests(RenoTrackApiFactory factory)
 
         Assert.DoesNotContain(token, raw, StringComparison.Ordinal);
         Assert.Null(response.Headers.Location);
+    }
+
+    // ---- By WhatsApp (D163) ------------------------------------------------
+
+    /// <summary>
+    /// Sent like any other, without an email, and the link is read afterwards from the one endpoint that
+    /// may answer with it.
+    /// </summary>
+    [Fact]
+    public async Task By_whatsapp_it_is_sent_and_the_admin_reads_the_message_with_the_link()
+    {
+        var (angebotId, leadId) = await ApprovedAngebotAsync();
+        using var admin = await AdminClientAsync();
+
+        var response = await admin.PostAsync($"/api/v1/angebote/{angebotId}/send?channel=WhatsApp", content: null);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        using var scope = factory.Services.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<RenoTrackDbContext>();
+        var token = (await context.TokenLinks.SingleAsync(t => t.EntityId == angebotId)).Token;
+        Assert.DoesNotContain(token, await response.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        Assert.False(await context.NotificationDeliveries.AnyAsync(
+            d => d.EntityType == nameof(Angebot) && d.EntityId == angebotId && d.NotificationType == NotificationType.AngebotReady));
+
+        var answer = await admin.GetAsync($"/api/v1/angebote/{angebotId}/whatsapp-message");
+        Assert.True(answer.Headers.CacheControl!.NoStore);
+        var message = await answer.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Contains($"{RenoTrackApiFactory.PublicBaseUrl}/angebot/{token}", message.GetProperty("text").GetString());
+        Assert.Equal((await context.Leads.SingleAsync(l => l.Id == leadId)).Phone, message.GetProperty("phone").GetString());
+    }
+
+    [Fact]
+    public async Task An_unknown_channel_is_a_400_and_sends_nothing()
+    {
+        var (angebotId, _) = await ApprovedAngebotAsync();
+        using var admin = await AdminClientAsync();
+
+        foreach (var channel in new[] { "Fax", "7" })
+        {
+            var response = await admin.PostAsync($"/api/v1/angebote/{angebotId}/send?channel={channel}", content: null);
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        }
+
+        using var scope = factory.Services.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<RenoTrackDbContext>();
+        Assert.False(await context.TokenLinks.AnyAsync(t => t.EntityId == angebotId));
+    }
+
+    /// <summary>The message holds the customer's credential, so the role gate has to stand before everything else.</summary>
+    [Fact]
+    public async Task An_inspector_never_reads_the_message()
+    {
+        var (angebotId, _) = await ApprovedAngebotAsync();
+        using var admin = await AdminClientAsync();
+        await admin.PostAsync($"/api/v1/angebote/{angebotId}/send?channel=WhatsApp", content: null);
+        using var inspector = await InspectorClientAsync();
+
+        var response = await inspector.GetAsync($"/api/v1/angebote/{angebotId}/whatsapp-message");
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Empty(await response.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task Before_it_is_sent_there_is_no_message_but_a_409_with_its_reason()
+    {
+        var (angebotId, _) = await ApprovedAngebotAsync();
+        using var admin = await AdminClientAsync();
+
+        var response = await admin.GetAsync($"/api/v1/angebote/{angebotId}/whatsapp-message");
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("CustomerLinkUnavailable", body.GetProperty("code").GetString());
     }
 
     /// <summary>

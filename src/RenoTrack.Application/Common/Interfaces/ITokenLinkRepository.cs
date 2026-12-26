@@ -3,9 +3,10 @@ using RenoTrack.Domain.Entities;
 namespace RenoTrack.Application.Common.Interfaces;
 
 /// <summary>
-/// Three methods, each with a named consumer: <see cref="AddAsync"/> for <c>SendAngebotCommand</c>
+/// Four methods, each with a named consumer: <see cref="AddAsync"/> for <c>SendAngebotCommand</c>
 /// and <c>ResendAngebotCommand</c>, <see cref="FindByTokenAsync"/> for the public read and decision
-/// endpoints, and <see cref="FindCurrentForAngebotAsync"/> for the re-issue (Phase 11 Slice 6).
+/// endpoints, and the two "current" lookups for the re-issue (Phase 11 Slice 6) and the WhatsApp
+/// messages (D163).
 /// Nothing speculative — there is deliberately no <c>GetByIdAsync</c>, because a token link is
 /// otherwise only ever reached by its token: an id-based lookup has no caller and would model the
 /// wrong access path (CLAUDE.md §4).
@@ -43,4 +44,7 @@ public interface ITokenLinkRepository
     /// </para>
     /// </remarks>
     Task<TokenLink?> FindCurrentForAngebotAsync(int angebotId, CancellationToken cancellationToken);
+
+    /// <summary>The link this Invoice's customer holds, or null when it was never sent (D163).</summary>
+    Task<TokenLink?> FindCurrentForInvoiceAsync(int invoiceId, CancellationToken cancellationToken);
 }

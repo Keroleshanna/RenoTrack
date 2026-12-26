@@ -15,6 +15,7 @@ export const CONFIRM_DELAY_MS = 400;
 @Component({
   selector: 'app-confirm-button',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[class.armed]': 'armed()' },
   template: `
     <div class="row">
       <button

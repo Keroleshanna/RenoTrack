@@ -16,6 +16,7 @@ using RenoTrack.Application.Invoices.Queries.GetInvoiceDraftDocument;
 using RenoTrack.Application.Invoices.Queries.GetInvoiceDocument;
 using RenoTrack.Application.Invoices.Queries.GetInvoiceExport;
 using RenoTrack.Application.Invoices.Queries.GetInvoices;
+using RenoTrack.Application.Invoices.Queries.GetInvoiceWhatsAppMessage;
 using RenoTrack.Application.Invoices.Queries.GetReceivables;
 
 namespace RenoTrack.Api.Controllers;
@@ -68,7 +69,8 @@ public sealed class InvoicesController(
     IQueryHandler<GetReceivablesQuery, ReceivablesSummaryDto> getReceivablesHandler,
     IQueryHandler<GetInvoiceDocumentQuery, InvoiceDocumentFile> getInvoiceDocumentHandler,
     IQueryHandler<GetInvoiceDraftDocumentQuery, RenderedDocumentFile> getInvoiceDraftDocumentHandler,
-    IQueryHandler<GetInvoiceExportQuery, RenderedDocumentFile> getInvoiceExportHandler) : ControllerBase
+    IQueryHandler<GetInvoiceExportQuery, RenderedDocumentFile> getInvoiceExportHandler,
+    IQueryHandler<GetInvoiceWhatsAppMessageQuery, WhatsAppMessageDto> getWhatsAppMessageHandler) : ControllerBase
 {
     /// <summary>
     /// The Invoice list, filterable by status, Project and due date. Admin only (§5).
@@ -205,8 +207,8 @@ public sealed class InvoicesController(
     /// <remarks>
     /// <para>
     /// **No request body** — the Invoice id comes from the route and the Admin from the token's
-    /// subject claim (D61), so there is no value a caller could legitimately supply. In particular
-    /// the token and its expiry are generated server-side.
+    /// subject claim (D61). The caller chooses the channel only (D163); the token and its expiry are
+    /// generated server-side.
     /// </para>
     /// <para>
     /// **Sending issues the invoice (Phase 14 Slice 3a, D113, BR-15):** its PDF is rendered once,
@@ -231,14 +233,34 @@ public sealed class InvoicesController(
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> Send(int id, CancellationToken cancellationToken)
+    public async Task<IActionResult> Send(
+        int id,
+        [FromQuery] DeliveryChannel channel = DeliveryChannel.Email,
+        CancellationToken cancellationToken = default)
     {
         var invoice = await sendInvoiceHandler.HandleAsync(
-            new SendInvoiceCommand(id, SentByAdminId: CurrentUserId()),
+            new SendInvoiceCommand(id, SentByAdminId: CurrentUserId(), channel),
             cancellationToken);
 
         return Ok(invoice);
     }
+
+    /// <summary>
+    /// The WhatsApp message with the customer's link, for the Admin to send themselves (<b>D163</b>). Admin
+    /// only.
+    /// </summary>
+    /// <remarks>
+    /// <b>The one response that carries a customer's credential</b>, because the sender is a person here. It
+    /// changes nothing and makes no new link. 409 (<c>CustomerLinkUnavailable</c>) when the
+    /// Invoice is not awaiting payment or its link has expired.
+    /// </remarks>
+    [HttpGet("{id:int}/whatsapp-message")]
+    [ProducesResponseType<WhatsAppMessageDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> GetWhatsAppMessage(int id, CancellationToken cancellationToken) =>
+        Ok(await getWhatsAppMessageHandler.HandleAsync(new GetInvoiceWhatsAppMessageQuery(id), cancellationToken));
 
     /// <summary>
     /// The archived PDF of an issued Invoice (SRS FR-11.2, Phase 14 Slice 3a, D113). Admin only.

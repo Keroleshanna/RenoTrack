@@ -361,7 +361,7 @@ public sealed class NotificationRetryExecutor(
             invoice.Id,
             invoice.InvoiceNumber,
             customer.Name,
-            customer.Email,
+            customer.Email ?? throw Vanished($"The email address of Customer {customer.Id}"),
             invoice.GrossAmount.Amount,
             invoice.DueDate,
             link.Token,

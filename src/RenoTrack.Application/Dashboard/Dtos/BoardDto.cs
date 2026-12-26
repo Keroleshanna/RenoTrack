@@ -94,4 +94,5 @@ public sealed record BoardItemDto(
     decimal? InvoicedAmount,
     bool HasPhone,
     bool HasEmail,
-    bool IsOnHold);
+    bool IsOnHold,
+    bool IsVisitToday);

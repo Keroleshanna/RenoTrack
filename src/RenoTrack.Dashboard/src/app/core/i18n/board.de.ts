@@ -37,6 +37,7 @@ export const BOARD_DE = {
     week: 'Besuche in dieser Woche',
     today: 'Heute',
     dayFormat: 'EEEEEE d.',
+    dayMonthFormat: 'd. MMM',
     visitDone: 'erledigt',
     weekFailed: 'Besuche konnten nicht geladen werden.',
     newCustomer: 'Kunde',
@@ -114,8 +115,6 @@ export const BOARD_DE = {
     pdf: 'PDF laden',
     correct: 'Selbst korrigieren',
     correctConfirm: 'Ja, zum Ändern öffnen',
-    sendQuote: 'An Kunden senden',
-    sendQuoteConfirm: 'Ja, {0} an {1} senden',
     approvedNotSent: 'Das Angebot ist freigegeben, wurde aber nicht gesendet. Bitte noch einmal senden.',
     sentMyself: 'Selbst verschickt',
     sentMyselfConfirm: 'Ja, ich habe es verschickt',
@@ -133,7 +132,7 @@ export const BOARD_DE = {
     officeComment: 'Das Büro schreibt',
 
     missing: 'Es fehlt noch etwas',
-    missingFor: { quote: 'Ohne E-Mail-Adresse kann das Angebot nicht gesendet werden.', project: 'Für die Baustelle brauchen wir Telefon und E-Mail.', invoice: 'Ohne Anschrift kann die Rechnung nicht gesendet werden.' },
+    missingFor: { quote: 'Für den Versand per E-Mail fehlt die Adresse. Per WhatsApp geht es auch ohne.', project: 'Für die Baustelle brauchen wir eine Telefonnummer.', invoice: 'Ohne Anschrift kann die Rechnung nicht gesendet werden.' },
     missingValue: '{0} fehlt',
     billingAddress: 'Rechnungsanschrift',
 
@@ -150,8 +149,6 @@ export const BOARD_DE = {
     due: 'Fällig am',
     moreFields: 'Mehr Angaben',
     tooMuch: 'Mehr als vereinbart. Bitte prüfen.',
-    sendInvoice: 'Rechnung {0} senden',
-    sendInvoiceConfirm: 'Ja, {0} an {1} senden',
     createdNotSent: 'Die Rechnung ist angelegt, wurde aber nicht gesendet. Sie liegt jetzt unter „Rechnung“.',
     openInvoices: 'Offene Rechnungen',
     completeSite: 'Baustelle ist fertig',
@@ -161,7 +158,7 @@ export const BOARD_DE = {
     paidConfirm: 'Ja, {0} ist da',
     paidHow: 'Wie bezahlt?',
     paidWhen: 'Wann?',
-    invoiceMail: 'Der Kunde bekommt die Rechnung als PDF per E-Mail.',
+    invoiceMail: 'Per E-Mail bekommt der Kunde die Rechnung als PDF, per WhatsApp einen Link dazu.',
 
     visitDone: 'Besuch ist fertig',
     visitDoneConfirm: 'Ja, Besuch abschließen',

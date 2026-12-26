@@ -26,7 +26,8 @@ namespace RenoTrack.Infrastructure.Persistence.Configurations;
 /// <para>
 /// <b><c>Address</c> is nullable</b>, matching the Domain property and ERD.md's corrected diagram.
 /// The public contact form does not collect an address, so a required column here would make
-/// conversion of a website-sourced Lead impossible.
+/// conversion of a website-sourced Lead impossible. <b><c>Email</c> is nullable</b> too since <b>D163</b>:
+/// some customers only use the telephone and WhatsApp.
 /// </para>
 /// </summary>
 public sealed class CustomerConfiguration : IEntityTypeConfiguration<Customer>
@@ -38,7 +39,7 @@ public sealed class CustomerConfiguration : IEntityTypeConfiguration<Customer>
 
         builder.Property(c => c.LeadId).IsRequired();
         builder.Property(c => c.Name).IsRequired().HasMaxLength(200);
-        builder.Property(c => c.Email).IsRequired().HasMaxLength(320);
+        builder.Property(c => c.Email).HasMaxLength(320);
         builder.Property(c => c.Phone).IsRequired().HasMaxLength(50);
         builder.Property(c => c.Address).HasMaxLength(Customer.MaxAddressLength);
 

@@ -433,16 +433,29 @@ public class ConvertAngebotToProjectCommandHandlerTests
 
     // ---- Lead without contact details (Kleinanzeigen) ----------------------
 
+    /// <summary>D163: some customers only phone. Their invoice goes out by WhatsApp.</summary>
     [Fact]
-    public async Task ALeadWithoutPhoneAndEmailCannotBecomeACustomerYet()
+    public async Task ALeadWithoutAnEmailAddressBecomesACustomerWithoutOne()
     {
         var (angebot, lead) = SeedCustomerApproved();
-        lead.UpdateContactDetails(lead.Name, null, null, lead.Address);
+        lead.UpdateContactDetails(lead.Name, lead.Phone, null, lead.Address);
+
+        await _handler.HandleAsync(CommandFor(angebot), CancellationToken.None);
+
+        Assert.Null(Assert.Single(_customerRepository.AddedCustomers).Email);
+    }
+
+    [Fact]
+    public async Task ALeadWithoutAPhoneNumberCannotBecomeACustomerYet()
+    {
+        var (angebot, lead) = SeedCustomerApproved();
+        lead.UpdateContactDetails(lead.Name, null, lead.Email, lead.Address);
 
         var ex = await Assert.ThrowsAsync<ConflictException>(
             () => _handler.HandleAsync(CommandFor(angebot), CancellationToken.None));
 
-        Assert.Contains("phone and email", ex.Message);
+        Assert.Contains("phone number", ex.Message);
+        Assert.Equal(ConflictReason.LeadContactMissing, ex.Reason);
         Assert.Empty(_customerRepository.AddedCustomers);
     }
 }

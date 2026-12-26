@@ -50,6 +50,9 @@
       {{ t().angebotDetail.send }}
     </button>
   }
+  @if (capabilities().canOpenWhatsApp) {
+    <app-whatsapp-button [message]="message()" />
+  }
   <!-- Sent outside RenoTrack: the Admin emailed the PDF from the company mailbox. -->
   @if (capabilities().canMarkSent) {
     <button type="button" class="rt-button" [disabled]="busy()" (click)="confirm('markSent')">
@@ -198,14 +201,18 @@
     <button type="button" class="rt-button" (click)="confirming.set(null)">
       {{ t().actions.cancel }}
     </button>
-    <button
-      type="button"
-      class="rt-button rt-button--primary"
-      [disabled]="busy()"
-      (click)="runConfirmed()"
-    >
-      {{ t().actions.confirm }}
-    </button>
+    @if (choosingChannel()) {
+      <button type="button" class="rt-button" [class.rt-button--primary]="noEmail()" [disabled]="busy()" (click)="sendBy('WhatsApp')">
+        {{ t().whatsApp.byWhatsApp }}
+      </button>
+      <button type="button" class="rt-button" [class.rt-button--primary]="!noEmail()" [disabled]="busy() || noEmail()" (click)="sendBy('Email')">
+        {{ noEmail() ? t().whatsApp.noEmail : t().whatsApp.byEmail }}
+      </button>
+    } @else {
+      <button type="button" class="rt-button rt-button--primary" [disabled]="busy()" (click)="runConfirmed()">
+        {{ t().actions.confirm }}
+      </button>
+    }
   </ng-container>
 </app-dialog>
 

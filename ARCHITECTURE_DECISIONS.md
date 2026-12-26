@@ -4241,3 +4241,32 @@ On site nobody fills in a form. The Inspector writes and photographs as it comes
 **In-place confirmation.** `ConfirmButton` asks where it was pressed and names what will happen; the second press on the same button does it. A second press within 400 ms is ignored, so a double click confirms nothing, and any change to what it is about asks again. Actions on the full pages keep their dialogs.
 
 **Rejected:** a new UI library (D75), drag and drop between stations (a station follows from what was done, it is not something to set), and keeping the old design as an option.
+
+---
+
+## D163 — An Angebot or Invoice Can Go Out by WhatsApp, and Today's Visits Stand Out
+
+**Date:** 2026-12-26. **Status:** Accepted, asked for by the Product Owner while testing: some customers only phone and use no email; and on the board a visit on the 31st looked like one of today. **Extends** FR-6.1, FR-6.1a, FR-8.3 and FR-9.1. **Narrows** D4.1's and D99's "the link reaches the customer only by email". Contains migration `MakeCustomerEmailOptional`.
+
+### Sending
+
+- **`POST /angebote/{id}/send`, `/angebote/{id}/resend` and `/invoices/{id}/send` take `?channel=Email|WhatsApp`**, `Email` when it is left out. Everything else is the same for both: the guards, the transitions, the token link, the archived invoice PDF (BR-15) and the audit entry, whose details name the channel. By WhatsApp no email leaves the system, so no `NotificationDeliveries` row exists.
+- **The Admin sends the message, not RenoTrack.** The Dashboard opens `https://wa.me/<number>?text=…` with the finished text; pressing "send" stays with the person. RenoTrack therefore never says that a WhatsApp message was sent, only that it is ready.
+- **`GET /angebote/{id}/whatsapp-message` and `GET /invoices/{id}/whatsapp-message` return the phone number and the text, Admin only.** They change nothing and make no link. The message can be opened again for as long as the link is of use; otherwise 409 with `CustomerLinkUnavailable`.
+- **These two answers are the only ones that carry a customer's credential.** That is unavoidable when a person passes it on. The send and resend answers still carry none (D99), the endpoints are `no-store` (D146), and the token is never logged.
+- **A WhatsApp link carries text only.** The PDF is not attached; the page behind the link offers it. The text does not promise an attachment.
+- **A number that is not certain is left out** (`whatsAppNumber`), and WhatsApp asks for the contact. A guess could hand an Angebot to a stranger.
+- **`TokenLink:PublicBaseUrl` is checked before anything is committed.** A missing value is a deployment defect, so it is a 500 and not a 409 (D113).
+
+### A customer without an email address
+
+- **`Customer.Email` is optional.** Otherwise a customer who only phones could accept an Angebot and never become a Project or receive an invoice. Conversion needs the phone number only (`LeadContactMissing`).
+- Emailing an invoice to such a customer is refused with `CustomerHasNoEmail` before anything is rendered or archived. Emailing an Angebot still needs the Lead's address.
+- The migration only allows `NULL` in `Customers.Email`. No row changes.
+
+### The board
+
+- **`BoardItemDto.IsVisitToday` is decided on the server** (`BoardRules.IsToday`, the day in Germany, D124). Today's open visit is drawn in the full green with a house and "heute 17:00"; every later one names its day. It is the same turn as before, so the colour keeps its meaning (D162): the tone, the icon and the words set it apart. For the Inspector today's visit was already a large yellow circle; its line now says "heute" too.
+- **The date on the five day cards stands on a surface of its own**, today's in green, so it no longer reads like one of the names. A day with one or two visits gives each name its own line.
+
+**Rejected:** the WhatsApp Business API (a contract with Meta, approved templates, a price per message, and a company number that then stops working in the ordinary app), attaching the PDF by the browser's share dialog (not available on a computer), and marking today's visits yellow for the Admin, whose move they are not.

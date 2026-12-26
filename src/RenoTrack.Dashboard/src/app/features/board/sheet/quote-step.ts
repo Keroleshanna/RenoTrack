@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, output, si
 import { Router, RouterLink } from '@angular/router';
 import { Observable, switchMap, tap } from 'rxjs';
 
-import { REVIEW_COMMENT_MAX, VAT_PERCENT } from '../../../core/api/contracts';
+import { DeliveryChannelDto, REVIEW_COMMENT_MAX, VAT_PERCENT } from '../../../core/api/contracts';
 import { RenoTrackApi } from '../../../core/api/renotrack-api';
 import { Auth } from '../../../core/auth/auth';
 import { I18n } from '../../../core/i18n/i18n';
@@ -10,6 +10,9 @@ import { ActionRunner } from '../../../shared/ui/action-runner';
 import { ConfirmButton } from '../../../shared/ui/confirm-button';
 import { Notifier } from '../../../shared/ui/notifier';
 import { PdfButton } from '../../../shared/ui/pdf-button';
+import { SendChoice } from '../../../shared/ui/send-choice';
+import { WhatsApp } from '../../../shared/ui/whatsapp';
+import { WhatsAppButton } from '../../../shared/ui/whatsapp-button';
 import { capabilitiesFor } from '../../angebote/angebot-capabilities';
 import { MailStatus } from '../../notifications/mail-status';
 import { BoardText } from '../board-text';
@@ -20,7 +23,7 @@ import { SheetData } from './sheet-data';
 @Component({
   selector: 'app-quote-step',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, ConfirmButton, ContactGap, MailStatus, PdfButton],
+  imports: [RouterLink, ConfirmButton, ContactGap, MailStatus, PdfButton, SendChoice, WhatsAppButton],
   providers: [ActionRunner],
   templateUrl: './quote-step.html',
   styleUrl: './quote-step.scss',
@@ -34,6 +37,7 @@ export class QuoteStep {
   private readonly actions = inject(ActionRunner);
   private readonly notifier = inject(Notifier);
   private readonly router = inject(Router);
+  private readonly whatsApp = inject(WhatsApp);
   protected readonly i18n = inject(I18n);
   protected readonly text = inject(BoardText);
   protected readonly t = this.i18n.t;
@@ -52,6 +56,8 @@ export class QuoteStep {
   protected readonly total = computed(() => this.text.money(this.angebot().grossTotal));
   protected readonly document = computed(() => this.api.angebotDocument(this.angebot().id));
 
+  protected readonly message = computed(() => this.api.angebotWhatsAppMessage(this.angebot().id));
+
   protected write(kind: 'back' | 'no' | null): void {
     this.comment.set('');
     this.writing.set(kind);
@@ -63,7 +69,7 @@ export class QuoteStep {
    * Two requests behind one button: when only the second one fails, the quote is approved, and that is
    * said. It then stands on the board as "not sent yet", so nothing is approved a second time.
    */
-  protected send(): void {
+  protected send(channel: DeliveryChannelDto): void {
     const { id, status, version } = this.angebot();
     let approved = false;
 
@@ -74,13 +80,16 @@ export class QuoteStep {
           status === 'InReview'
             ? this.api.approveAngebot(id, version).pipe(
                 tap(() => (approved = true)),
-                switchMap(() => this.api.sendAngebot(id)),
+                switchMap(() => this.api.sendAngebot(id, channel)),
               )
-            : this.api.sendAngebot(id),
+            : this.api.sendAngebot(id, channel),
         ),
       );
 
-    this.run(request, this.t().angebotDetail.sent, () => {
+    const byWhatsApp = channel === 'WhatsApp';
+    const delivery = byWhatsApp ? this.whatsApp.deliver(request, () => this.message()) : request;
+
+    this.run(delivery, byWhatsApp ? this.t().whatsApp.quoteReady : this.t().angebotDetail.sent, () => {
       if (approved) {
         this.notifier.error(this.t().sheet.approvedNotSent);
         this.finished.emit();

@@ -159,6 +159,7 @@ public static class DependencyInjection
         tokenLinkOptions.Validate();
         services.AddSingleton(tokenLinkOptions);
         services.AddScoped<ITokenLinkService, TokenLinkService>();
+        services.AddScoped<IWhatsAppMessageComposer, WhatsAppMessageComposer>();
 
         AddEmail(services, configuration, tokenLinkOptions);
 

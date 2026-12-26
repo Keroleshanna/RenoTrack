@@ -1,3 +1,5 @@
+using RenoTrack.Application.Common;
+
 namespace RenoTrack.Application.Angebote.Commands.ResendAngebot;
 
 /// <summary>
@@ -19,4 +21,7 @@ namespace RenoTrack.Application.Angebote.Commands.ResendAngebot;
 /// Who acted, from the JWT rather than the body (D61). Used for the audit entry only — sending is
 /// an <c>F</c> permission (PermissionMatrix §4), so it scopes nothing.
 /// </param>
-public sealed record ResendAngebotCommand(int AngebotId, int ResentByAdminId);
+public sealed record ResendAngebotCommand(
+    int AngebotId,
+    int ResentByAdminId,
+    DeliveryChannel Channel = DeliveryChannel.Email);

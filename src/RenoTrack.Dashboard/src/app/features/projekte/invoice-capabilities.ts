@@ -27,6 +27,8 @@ import { Role } from '../../core/auth/auth';
 export interface InvoiceCapabilities {
   readonly canSend: boolean;
   readonly canMarkPaid: boolean;
+  /** Opening the WhatsApp message with the customer's link (D163). Never for a settled invoice. */
+  readonly canOpenWhatsApp: boolean;
   readonly canVoid: boolean;
 }
 
@@ -52,6 +54,7 @@ export function invoiceCapabilitiesFor(
   return {
     canSend: isAdmin && status === 'Draft',
     canMarkPaid: isAdmin && (status === 'Sent' || status === 'Overdue'),
+    canOpenWhatsApp: isAdmin && (status === 'Sent' || status === 'Overdue'),
     canVoid: isAdmin && status !== 'Paid' && status !== 'Void',
   };
 }

@@ -584,6 +584,17 @@ export interface CustomerDto {
   readonly leadId: number;
   readonly name: string;
   readonly address: string | null;
+  /** False for a customer who only uses the telephone and WhatsApp (D163). */
+  readonly hasEmail: boolean;
+}
+
+/** How a document goes to the customer: RenoTrack sends the email, the user sends the WhatsApp message (D163). */
+export type DeliveryChannelDto = 'Email' | 'WhatsApp';
+
+/** `text` holds the customer's personal link, so it is passed on to WhatsApp and kept nowhere. */
+export interface WhatsAppMessageDto {
+  readonly phone: string | null;
+  readonly text: string;
 }
 
 /**
@@ -814,6 +825,8 @@ export interface BoardItemDto {
   readonly hasPhone: boolean;
   readonly hasEmail: boolean;
   readonly isOnHold: boolean;
+  /** An open visit that takes place today, by the server's calendar (D163). */
+  readonly isVisitToday: boolean;
 }
 
 export interface BoardStationDto {

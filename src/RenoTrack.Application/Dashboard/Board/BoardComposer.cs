@@ -46,6 +46,7 @@ public static class BoardComposer
             InspectionId = visit.InspectionId,
             ScheduledAt = visit.ScheduledAt,
             InspectorName = visit.InspectorName,
+            IsVisitToday = BoardRules.IsToday(visit.ScheduledAt, viewer),
         };
 
     private static BoardItemDto? FromLead(LeadFact lead, BoardViewer viewer) =>
@@ -112,5 +113,6 @@ public static class BoardComposer
             InvoicedAmount: null,
             customer.HasPhone,
             customer.HasEmail,
-            IsOnHold: false);
+            IsOnHold: false,
+            IsVisitToday: false);
 }

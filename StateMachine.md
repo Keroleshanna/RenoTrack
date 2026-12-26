@@ -105,7 +105,7 @@ stateDiagram-v2
 | `InReview` | `ReturnForCorrection` (Admin) | — | `Draft` | **Row added by D115** ("Zur Korrektur zurückholen", SRS FR-5.5). No comment, no notification, no `ReviewedByAdminId`; AuditLog entry `AngebotReturnedForCorrection`. The corrected Angebot must be submitted and approved again. No Lead-level change |
 | `ChangesRequested` | (Inspector or Admin edits items — no explicit state event) | — | `Draft` | Angebot moves back to Draft the moment editing resumes, so it must be resubmitted |
 | `ChangesRequested` | `SubmitForReview` (Inspector or Admin) | At least 1 section with at least 1 item | `InReview` | Notify Admin, only when an Inspector submits. **Row added in Phase 10** (`ARCHITECTURE_DECISIONS.md` **D94**) — see the note below |
-| `ApprovedInternally` | `Send` | Lead has a valid email address | `Sent` | TokenLink generated; email sent; `SentAt` timestamp set |
+| `ApprovedInternally` | `Send` | By email: the Lead has an email address. By WhatsApp: none (D163) | `Sent` | TokenLink generated; email sent, or a WhatsApp message prepared for the Admin (D163); `SentAt` timestamp set |
 | `Sent` | `ResendAngebot` | Angebot is `Sent`; the existing TokenLink has not carried a decision | **`Sent` (unchanged)** | **No transition.** The previous TokenLink is expired and a new one issued in the same transaction (FR-6.1a, **D99**); `SentAt` is deliberately *not* updated — it records the original send, and each re-issue appears in the audit trail. Listed here because silence would read as an omission rather than as a decision |
 | `Sent` | `RecordDecision(Approve)` | TokenLink valid, unused, not expired | `CustomerApproved` | `DecisionAt`/`DecisionResult` set; Lead → `Won`; notify Admin |
 | `Sent` | `RecordDecision(Reject)` | TokenLink valid, unused, not expired | `CustomerRejected` | `DecisionAt`/`DecisionResult` set; Lead → `Lost`; notify Admin |
@@ -157,7 +157,7 @@ stateDiagram-v2
 
 | From | Event | Guard | To | Side Effects |
 |---|---|---|---|---|
-| `Draft` | `Send` | Invoice has a valid GrossAmount > 0; the archived document's key is given (`Invoice.Send(documentFileUrl)`, D113) | `Sent` | PDF rendered once and archived as the issued invoice (BR-15); TokenLink created; email sent with the archived PDF attached. **Since Phase 14 Slice 3a** `Invoices.Status` is an optimistic-concurrency token, so a concurrent `Send`, `MarkPaid` or `Void` against the same row is refused (409) rather than overwritten |
+| `Draft` | `Send` | Invoice has a valid GrossAmount > 0; the archived document's key is given (`Invoice.Send(documentFileUrl)`, D113) | `Sent` | PDF rendered once and archived as the issued invoice (BR-15); TokenLink created; email sent with the archived PDF attached, or a WhatsApp message prepared for the Admin (D163); by email the Customer needs an address. **Since Phase 14 Slice 3a** `Invoices.Status` is an optimistic-concurrency token, so a concurrent `Send`, `MarkPaid` or `Void` against the same row is refused (409) rather than overwritten |
 | `Draft` | `Void` | Admin provides a reason | `Void` | Invoice number is retained (not reused) |
 | `Sent` | `MarkPaid` | — | `Paid` | Payment record created; Project balance recalculated |
 | `Sent` | *(scheduled check)* | `DueDate < today` and not yet Paid | `Overdue` | No customer-facing email required for v1 (dashboard flag only) |

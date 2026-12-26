@@ -13,5 +13,6 @@ public sealed class ResendAngebotCommandValidator : AbstractValidator<ResendAnge
     {
         RuleFor(c => c.AngebotId).GreaterThan(0);
         RuleFor(c => c.ResentByAdminId).GreaterThan(0);
+        RuleFor(c => c.Channel).IsInEnum();
     }
 }

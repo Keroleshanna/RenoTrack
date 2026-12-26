@@ -58,6 +58,8 @@ export interface AngebotCapabilities {
    * offered work that would be refused, not as the enforcement.
    */
   readonly canResend: boolean;
+  /** Opening the WhatsApp message with the customer's link (D163): while there is a link, so as `canResend`. */
+  readonly canOpenWhatsApp: boolean;
   /** "Als versendet markieren" — the PDF went out from the company mailbox. */
   readonly canMarkSent: boolean;
   /** "Kunde hat zugesagt / abgelehnt" — the answer came by phone, mail or in person. */
@@ -109,6 +111,7 @@ export function capabilitiesFor(
     canReturnForCorrection: isAdmin && status === 'InReview',
     canSend: isAdmin && status === 'ApprovedInternally',
     canResend: isAdmin && status === 'Sent',
+    canOpenWhatsApp: isAdmin && status === 'Sent',
     canMarkSent: isAdmin && status === 'ApprovedInternally',
     canRecordDecision: isAdmin && status === 'Sent',
     canRevise: isAdmin && (status === 'Sent' || status === 'CustomerRejected'),

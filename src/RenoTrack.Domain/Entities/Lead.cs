@@ -59,11 +59,6 @@ public sealed class Lead
     /// <summary>Optional, like <see cref="Phone"/>. Required before RenoTrack emails the customer.</summary>
     public string? Email { get; private set; }
 
-    /// <summary>
-    /// True once both phone and email are known. Sending the Angebot by RenoTrack's own email and
-    /// converting it to a Project (which creates the Customer) both need them.
-    /// </summary>
-    public bool HasContactDetails => !string.IsNullOrWhiteSpace(Phone) && !string.IsNullOrWhiteSpace(Email);
     public string? Address { get; private set; }
     public string? Notes { get; private set; }
     public LeadSource Source { get; private set; }

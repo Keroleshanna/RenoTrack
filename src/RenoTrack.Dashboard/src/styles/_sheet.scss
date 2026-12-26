@@ -20,6 +20,11 @@
   gap: 10px;
 }
 
+// Two ways to send stand side by side; the one that asks needs the whole row for its question.
+app-send-choice app-confirm-button.armed {
+  flex-basis: 100%;
+}
+
 .rt-step__hint {
   margin: 0;
   color: var(--rt-ink-soft);
