@@ -8,6 +8,7 @@ using RenoTrack.Infrastructure.Documents;
 using RenoTrack.Infrastructure.FileStorage;
 using RenoTrack.Infrastructure.Identity;
 using RenoTrack.Infrastructure.Persistence;
+using RenoTrack.Infrastructure.TokenLinks;
 
 namespace RenoTrack.Api.Tests;
 
@@ -39,6 +40,8 @@ public sealed class RenoTrackApiFactory : WebApplicationFactory<Program>, IAsync
     private const string ConnectionString =
         "Server=(localdb)\\MSSQLLocalDB;Database=RenoTrackApiTests;Trusted_Connection=True;TrustServerCertificate=True";
 
+    public const string PublicBaseUrl = "https://kunden.example.test";
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         // Development is what the real Program.cs gates MapOpenApi/MapScalarApiReference behind,
@@ -68,6 +71,9 @@ public sealed class RenoTrackApiFactory : WebApplicationFactory<Program>, IAsync
         builder.UseSetting($"{CompanyLegalIdentityOptions.SectionName}:{nameof(CompanyLegalIdentityOptions.PostalCode)}", "00000");
         builder.UseSetting($"{CompanyLegalIdentityOptions.SectionName}:{nameof(CompanyLegalIdentityOptions.Locality)}", "Testort");
         builder.UseSetting($"{CompanyLegalIdentityOptions.SectionName}:{nameof(CompanyLegalIdentityOptions.TaxNumber)}", "00/000/00000");
+
+        // A WhatsApp message carries the customer's link (D163), so it needs the customers' address.
+        builder.UseSetting($"{TokenLinkOptions.SectionName}:{nameof(TokenLinkOptions.PublicBaseUrl)}", PublicBaseUrl);
 
         // The public rate limiter partitions by client IP, and TestServer supplies none — so every
         // test in this collection shares one bucket. At the production limit of 30/minute the public

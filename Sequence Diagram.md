@@ -381,6 +381,7 @@ sequenceDiagram
     REPO->>DB: INSERT INTO TokenLinks
     APP->>REPO: Angebot.Status = Sent, Angebot.SentAt = now
     REPO->>DB: UPDATE Angebote
+    Note over APP,MAIL: By WhatsApp (D163) no email is sent: the Admin reads the message<br/>from GET /angebote/{id}/whatsapp-message and sends it from WhatsApp
     APP->>MAIL: SendAsync(template=AngebotReady, to=Lead.Email, link="https://.../angebot/{token}")
     MAIL-->>APP: Sent
     APP-->>API: OK
@@ -561,6 +562,7 @@ sequenceDiagram
     TOK->>DB: INSERT INTO TokenLinks
     APP->>REPO: Invoice.Status = Sent
     REPO->>DB: UPDATE Invoices
+    Note over APP,MAIL: By WhatsApp (D163) no email is sent: the Admin reads the message<br/>from GET /invoices/{id}/whatsapp-message and sends it from WhatsApp
     APP->>MAIL: SendAsync(to=Customer.Email, attachment=PDF, link="https://.../invoice/{token}")
     APP-->>API: OK
     API-->>DASH: 200 OK

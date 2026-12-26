@@ -69,6 +69,34 @@ public sealed partial class InvoiceEndpointsTests
         Assert.DoesNotContain(".pdf", raw, StringComparison.OrdinalIgnoreCase);
     }
 
+    // ---- By WhatsApp (D163) --------------------------------------------------
+
+    /// <summary>Issued exactly as by email, its PDF included. Only the email is missing.</summary>
+    [Fact]
+    public async Task By_whatsapp_the_invoice_is_issued_and_archived_and_its_message_carries_the_link()
+    {
+        var invoiceId = await DraftInvoiceAsync();
+        using var admin = await AdminClientAsync();
+
+        var response = await admin.PostAsync($"/api/v1/invoices/{invoiceId}/send?channel=WhatsApp", content: null);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Single(Directory.GetFiles(InvoiceDirectory(invoiceId)));
+
+        using var scope = factory.Services.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<RenoTrackDbContext>();
+        var token = (await context.TokenLinks.SingleAsync(
+            t => t.EntityType == TokenLinkEntityType.Invoice && t.EntityId == invoiceId)).Token;
+        Assert.DoesNotContain(token, await response.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+
+        var message = await admin.GetFromJsonAsync<JsonElement>($"/api/v1/invoices/{invoiceId}/whatsapp-message");
+        Assert.Contains($"{RenoTrackApiFactory.PublicBaseUrl}/invoice/{token}", message.GetProperty("text").GetString());
+
+        using var inspector = await InspectorClientAsync();
+        var refused = await inspector.GetAsync($"/api/v1/invoices/{invoiceId}/whatsapp-message");
+        Assert.Equal(HttpStatusCode.Forbidden, refused.StatusCode);
+        Assert.Empty(await refused.Content.ReadAsStringAsync());
+    }
+
     // ---- The Admin download --------------------------------------------------
 
     [Fact]

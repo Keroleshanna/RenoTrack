@@ -10,6 +10,7 @@ import { authInterceptor } from '../../core/auth/auth-interceptor';
 import { DE } from '../../core/i18n/de';
 import { DocumentDownload } from '../../shared/ui/document-download';
 import { Notifier } from '../../shared/ui/notifier';
+import { whatsAppTab } from '../../../testing/whatsapp-tab';
 import { AngebotDetailPage } from './angebot-detail-page';
 
 describe('Angebot detail — sent outside RenoTrack and the customer decision', () => {
@@ -186,19 +187,28 @@ describe('Angebot detail — sent outside RenoTrack and the customer decision', 
 
   // ---- A Lead without contact details (Kleinanzeigen) ----------------------
 
-  it('explains why it cannot email a quote whose Lead has no email address', () => {
-    render('admin', 'ApprovedInternally', { id: 3, name: 'Nur Name', phone: null, email: null });
+  it('offers only WhatsApp for a quote whose Lead has no email address (D163)', () => {
+    const tab = whatsAppTab();
+    render('admin', 'ApprovedInternally', { id: 3, name: 'Nur Name', phone: '+49 151 0000000', email: null });
 
     buttonLabelled(DE.angebotDetail.send)!.click();
     fixture.detectChanges();
-    confirmIn(DE.angebotDetail.confirm.sendTitle);
+    const dialog = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('dialog')).find(({ open }) => open)!;
+    const [, whatsApp, email] = Array.from(dialog.querySelectorAll<HTMLButtonElement>('button')).slice(-3);
+    expect(email.disabled).toBeTrue();
+    expect(email.textContent).toContain(DE.whatsApp.noEmail);
 
-    expect(notifier.error).toHaveBeenCalledWith(DE.angebotDetail.sendNeedsEmail);
-    http.expectNone('/api/v1/angebote/1/send');
+    whatsApp.click();
+    http.expectOne('/api/v1/angebote/1/send?channel=WhatsApp').flush({});
+    http.expectOne('/api/v1/angebote/1/whatsapp-message').flush({ phone: '+49 151 0000000', text: 'Hallo' });
+    flushDocument('Sent');
+
+    expect(tab.location.href).toBe('https://wa.me/491510000000?text=Hallo');
+    expect(notifier.success).toHaveBeenCalledWith(DE.whatsApp.quoteReady);
   });
 
-  it('explains why it cannot convert to a project while phone and email are missing', () => {
-    render('admin', 'CustomerApproved', { id: 3, name: 'Nur Name', phone: '+49 000 1', email: null });
+  it('explains why it cannot convert to a project while the phone number is missing', () => {
+    render('admin', 'CustomerApproved', { id: 3, name: 'Nur Name', phone: null, email: 'a@example.test' });
 
     buttonLabelled(DE.angebotDetail.convert)!.click();
     fixture.detectChanges();

@@ -7,9 +7,11 @@ import { Observable } from 'rxjs';
 
 import { ApiError } from '../../core/api/api-error';
 import {
+  DeliveryChannelDto,
   INVOICE_DESCRIPTION_MAX,
   ProjectDetailDto,
   ProjectInvoiceDto,
+  WhatsAppMessageDto,
 } from '../../core/api/contracts';
 import { ErrorMessages } from '../../core/api/error-messages';
 import { RenoTrackApi } from '../../core/api/renotrack-api';
@@ -22,6 +24,8 @@ import { Dialog } from '../../shared/ui/dialog';
 import { DocumentDownload, fileNameFromContentDisposition } from '../../shared/ui/document-download';
 import { Notifier } from '../../shared/ui/notifier';
 import { StatusChip } from '../../shared/ui/status-chip';
+import { WhatsApp } from '../../shared/ui/whatsapp';
+import { WhatsAppButton } from '../../shared/ui/whatsapp-button';
 import { MailStatus } from '../notifications/mail-status';
 import { canDownloadInvoiceDocument, invoiceCapabilitiesFor } from './invoice-capabilities';
 import { PaymentDialog } from './payment-dialog';
@@ -61,7 +65,7 @@ import {
 @Component({
   selector: 'app-project-invoices',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CurrencyPipe, DatePipe, ReactiveFormsModule, Dialog, MailStatus, PaymentDialog, StatusChip],
+  imports: [CurrencyPipe, DatePipe, ReactiveFormsModule, Dialog, MailStatus, PaymentDialog, StatusChip, WhatsAppButton],
   providers: [ActionRunner],
   templateUrl: './project-invoices.html',
   styleUrl: './project-invoices.scss',
@@ -79,6 +83,7 @@ export class ProjectInvoices {
   private readonly errors = inject(ErrorMessages);
   private readonly i18n = inject(I18n);
   private readonly notifier = inject(Notifier);
+  private readonly whatsApp = inject(WhatsApp);
 
   protected readonly t = this.i18n.t;
   protected readonly locale = this.i18n.locale;
@@ -131,6 +136,10 @@ export class ProjectInvoices {
     return invoiceCapabilitiesFor(this.auth.role(), invoice.status).canMarkPaid;
   }
 
+  protected canOpenWhatsApp(invoice: ProjectInvoiceDto): boolean {
+    return invoiceCapabilitiesFor(this.auth.role(), invoice.status).canOpenWhatsApp;
+  }
+
   protected canVoid(invoice: ProjectInvoiceDto): boolean {
     return invoiceCapabilitiesFor(this.auth.role(), invoice.status).canVoid;
   }
@@ -174,13 +183,21 @@ export class ProjectInvoices {
     );
   }
 
-  protected sendInvoice(): void {
-    this.actions.run(this.api.sendInvoice(this.sendingInvoice()!.id), {
-      success: this.t().projectDetail.invoiceSent,
+  protected sendInvoice(channel: DeliveryChannelDto): void {
+    const { id } = this.sendingInvoice()!;
+    const request = this.api.sendInvoice(id, channel);
+    const byWhatsApp = channel === 'WhatsApp';
+
+    this.actions.run(byWhatsApp ? this.whatsApp.deliver(request, () => this.api.invoiceWhatsAppMessage(id)) : request, {
+      success: byWhatsApp ? this.t().whatsApp.invoiceReady : this.t().projectDetail.invoiceSent,
       conflict: this.t().projectDetail.sendRefused,
       close: () => this.sendingInvoice.set(null),
       reload: () => this.changed.emit(),
     });
+  }
+
+  protected message(invoice: ProjectInvoiceDto): Observable<WhatsAppMessageDto> {
+    return this.api.invoiceWhatsAppMessage(invoice.id);
   }
 
   /** Downloads the archived PDF (D113). */

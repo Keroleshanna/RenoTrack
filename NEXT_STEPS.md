@@ -24,7 +24,7 @@
 
 ### Most likely to be asked for first
 
-- **A customer's name, email and phone cannot be corrected after conversion.** Only the address can (D112). Invoices go to `Customer.Email`, so a wrong address means sending the PDF by hand.
+- **A customer's name, email and phone cannot be corrected after conversion.** Only the address can (D112). Invoices go to `Customer.Email`, so with a wrong address the invoice goes out by WhatsApp (D163) or the PDF by hand.
 - **An invoice link expires after `TokenLink:LifetimeDays` (30) and cannot be sent again.** The customer still has the attached PDF. Angebot links can be sent again (D99).
 - **Moving a visit informs nobody** (D121), a visit cannot be cancelled without a new date, and there is one visit per Lead. A second one needs a decision about which visit an Angebot refers to.
 - **A Lead edit after conversion does not reach the Customer.** By design; the Dashboard says so.

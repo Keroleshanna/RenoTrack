@@ -40,6 +40,7 @@ public sealed class SendAngebotCommandHandler(
     IUnitOfWork unitOfWork,
     IAuditService auditService,
     AngebotPdfRenderer pdfRenderer,
+    IWhatsAppMessageComposer whatsApp,
     IEmailSender emailSender) : ICommandHandler<SendAngebotCommand, AngebotDto>
 {
     public async Task<AngebotDto> HandleAsync(SendAngebotCommand command, CancellationToken cancellationToken)
@@ -56,12 +57,16 @@ public sealed class SendAngebotCommandHandler(
         // Angebot.Send() self-guards Status == ApprovedInternally, Lead.MarkAngebotSent() guards
         // Status == AngebotInProgress. Nothing here is irreversible (the token is in-memory until
         // SaveChangesAsync), but the §12 ordering principle applies anyway — guards first.
-        // RenoTrack can only email a customer whose address it has. Without one, the Admin sends the
-        // PDF themselves and uses "Als versendet markieren" instead.
-        if (string.IsNullOrWhiteSpace(lead.Email))
+        // RenoTrack can only email a customer whose address it has. Without one, the Admin sends the link
+        // by WhatsApp, or the PDF themselves with "Als versendet markieren".
+        if (command.Channel == DeliveryChannel.WhatsApp)
+        {
+            whatsApp.EnsureConfigured();
+        }
+        else if (string.IsNullOrWhiteSpace(lead.Email))
         {
             throw new ConflictException(
-                $"Angebot {angebot.AngebotNumber} cannot be emailed: the Lead has no email address. Add it, or mark the Angebot as sent.",
+                $"Angebot {angebot.AngebotNumber} cannot be emailed: the Lead has no email address. Add it, or send the Angebot by WhatsApp.",
                 ConflictReason.LeadHasNoEmail);
         }
 
@@ -87,14 +92,20 @@ public sealed class SendAngebotCommandHandler(
             entityId: lead.Id,
             action: AuditAction.AngebotSent,
             performedByUserId: command.SentByAdminId,
-            details: $"Angebot {angebot.AngebotNumber} sent to the customer.",
+            details: command.Channel == DeliveryChannel.WhatsApp
+                ? $"Angebot {angebot.AngebotNumber} given out to be sent to the customer by WhatsApp."
+                : $"Angebot {angebot.AngebotNumber} sent to the customer.",
             cancellationToken);
 
         // After the commit, never before (CLAUDE.md §11) — this email hands the customer a working
         // credential, so it must never describe a state that failed to persist.
-        await emailSender.SendAngebotReadyNotificationAsync(
-            new AngebotReadyNotification(angebot.Id, angebot.AngebotNumber, lead.Name, lead.Email!, generated.Token, pdf.Content),
-            cancellationToken);
+        // By WhatsApp the Admin sends it: GetAngebotWhatsAppMessageQuery gives them the text (D163).
+        if (command.Channel == DeliveryChannel.Email)
+        {
+            await emailSender.SendAngebotReadyNotificationAsync(
+                new AngebotReadyNotification(angebot.Id, angebot.AngebotNumber, lead.Name, lead.Email!, generated.Token, pdf.Content),
+                cancellationToken);
+        }
 
         return angebot.ToDto();
     }

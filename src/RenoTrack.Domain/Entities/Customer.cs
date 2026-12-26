@@ -49,7 +49,7 @@ public sealed class Customer
     public int Id { get; private set; }
     public int LeadId { get; private set; }
     public string Name { get; private set; }
-    public string Email { get; private set; }
+    public string? Email { get; private set; }
     public string Phone { get; private set; }
     public string? Address { get; private set; }
 
@@ -59,7 +59,7 @@ public sealed class Customer
     /// would run on every read; keeping them in the factory is what stops a rule from being
     /// re-evaluated against a row that was legitimately created under it.
     /// </summary>
-    private Customer(int leadId, string name, string email, string phone, string? address)
+    private Customer(int leadId, string name, string? email, string phone, string? address)
     {
         LeadId = leadId;
         Name = name;
@@ -83,18 +83,16 @@ public sealed class Customer
     /// <paramref name="address"/> is optional for the same reason in reverse.
     /// </para>
     /// </summary>
-    public static Customer Create(int leadId, string name, string email, string phone, string? address = null)
+    public static Customer Create(int leadId, string name, string? email, string phone, string? address = null)
     {
         if (leadId <= 0)
             throw new ArgumentException("Lead id must be positive.", nameof(leadId));
         if (string.IsNullOrWhiteSpace(name))
             throw new ArgumentException("Customer name is required.", nameof(name));
-        if (string.IsNullOrWhiteSpace(email))
-            throw new ArgumentException("Customer email is required.", nameof(email));
         if (string.IsNullOrWhiteSpace(phone))
             throw new ArgumentException("Customer phone is required.", nameof(phone));
 
-        return new Customer(leadId, name.Trim(), email.Trim(), phone.Trim(), address?.Trim());
+        return new Customer(leadId, name.Trim(), string.IsNullOrWhiteSpace(email) ? null : email.Trim(), phone.Trim(), address?.Trim());
     }
 
     /// <summary>

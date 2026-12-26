@@ -1,4 +1,5 @@
 using FluentValidation;
+using RenoTrack.Application.Common;
 
 namespace RenoTrack.Application.Invoices.Commands.SendInvoice;
 
@@ -11,7 +12,10 @@ namespace RenoTrack.Application.Invoices.Commands.SendInvoice;
 /// input — the same shape <c>SendAngebotCommand</c> has.
 /// </para>
 /// </summary>
-public sealed record SendInvoiceCommand(int InvoiceId, int SentByAdminId);
+public sealed record SendInvoiceCommand(
+    int InvoiceId,
+    int SentByAdminId,
+    DeliveryChannel Channel = DeliveryChannel.Email);
 
 public sealed class SendInvoiceCommandValidator : AbstractValidator<SendInvoiceCommand>
 {
@@ -19,5 +23,6 @@ public sealed class SendInvoiceCommandValidator : AbstractValidator<SendInvoiceC
     {
         RuleFor(c => c.InvoiceId).GreaterThan(0);
         RuleFor(c => c.SentByAdminId).GreaterThan(0);
+        RuleFor(c => c.Channel).IsInEnum();
     }
 }

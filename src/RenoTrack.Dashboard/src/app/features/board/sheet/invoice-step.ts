@@ -1,12 +1,15 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, viewChild } from '@angular/core';
 import { switchMap } from 'rxjs';
 
+import { DeliveryChannelDto } from '../../../core/api/contracts';
 import { RenoTrackApi } from '../../../core/api/renotrack-api';
 import { Auth } from '../../../core/auth/auth';
 import { I18n } from '../../../core/i18n/i18n';
 import { ActionRunner } from '../../../shared/ui/action-runner';
-import { ConfirmButton } from '../../../shared/ui/confirm-button';
 import { PdfButton } from '../../../shared/ui/pdf-button';
+import { SendChoice } from '../../../shared/ui/send-choice';
+import { WhatsApp } from '../../../shared/ui/whatsapp';
+import { WhatsAppButton } from '../../../shared/ui/whatsapp-button';
 import { MailStatus } from '../../notifications/mail-status';
 import { canDownloadInvoiceDocument, invoiceCapabilitiesFor } from '../../projekte/invoice-capabilities';
 import { PaymentForm } from '../../projekte/payment-form';
@@ -18,7 +21,7 @@ import { SheetData } from './sheet-data';
 @Component({
   selector: 'app-invoice-step',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ConfirmButton, ContactGap, MailStatus, PaymentForm, PdfButton],
+  imports: [ContactGap, MailStatus, PaymentForm, PdfButton, SendChoice, WhatsAppButton],
   providers: [ActionRunner],
   template: `
     <div class="rt-step">
@@ -39,17 +42,21 @@ import { SheetData } from './sheet-data';
       @if (can().canSend) {
         <app-contact-gap #contact for="invoice" [lead]="data().lead" [customer]="data().customer" />
         <div class="rt-step__buttons">
-          <app-confirm-button
-            [label]="contact.blocker() ?? i18n.format(t().sheet.sendInvoice, amount())"
-            [question]="i18n.format(t().sheet.sendInvoiceConfirm, amount(), data().lead.name)"
-            [disabled]="contact.blocker() !== null"
+          <app-send-choice
+            [amount]="amount()"
+            [customer]="data().lead.name"
+            [blocker]="contact.blocker()"
+            [emailBlocker]="data().customer?.hasEmail === false ? t().whatsApp.noEmail : null"
             [busy]="actions.busy()"
-            (confirmed)="send()"
+            (chosen)="send($event)"
           />
         </div>
         <p class="rt-step__hint">{{ t().sheet.invoiceMail }}</p>
       } @else {
         <app-mail-status entityType="Invoice" [entityId]="invoice().id" [state]="invoice().status" />
+        @if (can().canOpenWhatsApp) {
+          <app-whatsapp-button [message]="message()" />
+        }
         @if (can().canMarkPaid) {
           <app-payment-form [invoice]="invoice()" (finished)="finished.emit()" />
         }
@@ -88,6 +95,7 @@ export class InvoiceStep {
 
   private readonly api = inject(RenoTrackApi);
   private readonly role = inject(Auth).role;
+  private readonly whatsApp = inject(WhatsApp);
   protected readonly actions = inject(ActionRunner);
   protected readonly i18n = inject(I18n);
   protected readonly text = inject(BoardText);
@@ -101,13 +109,17 @@ export class InvoiceStep {
   protected readonly preview = computed(() => this.api.invoicePreview(this.invoice().id));
   protected readonly document = computed(() => this.api.invoiceDocument(this.invoice().id));
 
-  protected send(): void {
+  protected readonly message = computed(() => this.api.invoiceWhatsAppMessage(this.invoice().id));
+
+  protected send(channel: DeliveryChannelDto): void {
     const request = this.gap()!
       .save()
-      .pipe(switchMap(() => this.api.sendInvoice(this.invoice().id)));
+      .pipe(switchMap(() => this.api.sendInvoice(this.invoice().id, channel)));
 
-    this.actions.run(request, {
-      success: this.t().projectDetail.invoiceSent,
+    const byWhatsApp = channel === 'WhatsApp';
+
+    this.actions.run(byWhatsApp ? this.whatsApp.deliver(request, () => this.message()) : request, {
+      success: byWhatsApp ? this.t().whatsApp.invoiceReady : this.t().projectDetail.invoiceSent,
       conflict: this.t().projectDetail.sendRefused,
       close: () => this.finished.emit(),
     });

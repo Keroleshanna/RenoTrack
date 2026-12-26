@@ -46,7 +46,7 @@ public sealed class TokenLinkOptions
     }
 
     /// <summary>
-    /// Called only when email delivery is enabled, since nothing else composes a link today.
+    /// Called at startup when email delivery is enabled, and before a WhatsApp message is composed (D163).
     /// Requires an absolute <c>https</c> origin: <c>Architecture.md</c> §12 states "HTTPS enforced
     /// everywhere (website, dashboard, API, token links)", and the link carries the credential that
     /// grants access to an Angebot or Invoice, so downgrading it to plaintext would put that
@@ -83,4 +83,14 @@ public sealed class TokenLinkOptions
     /// </summary>
     public string NormalizedPublicBaseUrl =>
         PublicBaseUrl is null ? string.Empty : PublicBaseUrl.TrimEnd('/');
+
+    /// <summary>
+    /// The paths are <c>/angebot/</c> and <c>/invoice/</c> exactly as <c>Sequence Diagram.md</c> §6
+    /// and §9 write them (D4.1) — note the second is English while the customer-facing copy says
+    /// "Rechnung". The target is the public Website origin, never the API. The token is already
+    /// URL-safe base64 (<c>TokenLinkService</c>), so no escaping is introduced here.
+    /// </summary>
+    public string AngebotUrl(string token) => $"{NormalizedPublicBaseUrl}/angebot/{token}";
+
+    public string InvoiceUrl(string token) => $"{NormalizedPublicBaseUrl}/invoice/{token}";
 }

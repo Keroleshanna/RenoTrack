@@ -62,10 +62,16 @@ public static class BoardRules
                 viewer.ForOffice ? BoardStep.MissedVisit : BoardStep.CompleteVisit);
         }
 
-        return !viewer.ForOffice && scheduledAt < viewer.Today.AddDays(1)
+        return !viewer.ForOffice && IsToday(scheduledAt, viewer)
             ? new(BoardStation.Visit, BoardTurn.Yours, BoardStep.CompleteVisit)
             : new(BoardStation.Visit, BoardTurn.Team);
     }
+
+    /// <summary>
+    /// Whether an open visit takes place today (<b>D163</b>). The board sets such a customer apart from
+    /// everybody who is visited later, for both roles. It changes neither the turn nor the step.
+    /// </summary>
+    public static bool IsToday(DateTime scheduledAt, BoardViewer viewer) => scheduledAt.Date == viewer.Today;
 
     /// <summary>A Lead that has neither an open visit nor an Angebot.</summary>
     public static BoardPlacement? PlaceLead(LeadStatus status, BoardViewer viewer) => (status, viewer.ForOffice) switch

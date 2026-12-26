@@ -22,7 +22,7 @@ test('the office takes one customer along the whole road without leaving the boa
   const leaves = () => expect(sheet).toBeHidden();
 
   await open('Angebot');
-  await confirmInPlace(page, 'An Kunden senden', `Ja, 237,88 € an ${name} senden`);
+  await confirmInPlace(page, 'Per E-Mail senden', `Ja, 237,88 € per E-Mail an ${name}`);
   await leaves();
 
   await open('Kunde überlegt');
@@ -36,7 +36,7 @@ test('the office takes one customer along the whole road without leaving the boa
   await open('Baustelle');
   await sheet.getByRole('button', { name: 'Rest' }).click();
   await sheet.getByLabel('Text auf der Rechnung').fill('Malerarbeiten');
-  await confirmInPlace(page, 'Rechnung 237,88 € senden', `Ja, 237,88 € an ${name} senden`);
+  await confirmInPlace(page, 'Per E-Mail senden', `Ja, 237,88 € per E-Mail an ${name}`);
   await leaves();
 
   await open('Rechnung');

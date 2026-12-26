@@ -7,10 +7,13 @@ import { I18n } from '../../../core/i18n/i18n';
 
 type Contact = 'phone' | 'email' | 'address';
 
-/** What each step cannot do without. The server has the last word; this only asks before it refuses. */
+/**
+ * What each step asks for. The server has the last word; this only asks before it refuses. A quote without
+ * an email address can still go out by WhatsApp (D163).
+ */
 const NEEDS: Readonly<Record<'quote' | 'project' | 'invoice', readonly Contact[]>> = {
   quote: ['email'],
-  project: ['phone', 'email'],
+  project: ['phone'],
   invoice: ['address'],
 };
 
@@ -102,9 +105,9 @@ export class ContactGap {
     });
   }
 
-  /** Saves what was typed. Every other contact field goes back exactly as it was read. */
+  /** Saves what was typed, and nothing where nothing usable was. Every other contact field goes back exactly as it was read. */
   save(): Observable<unknown> {
-    const missing = this.missing();
+    const missing = this.missing().filter((field) => this.given(field));
     const typed = this.typed();
     const { id, name, phone, email, address } = this.lead();
     const customer = this.customer();

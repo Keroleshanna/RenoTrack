@@ -99,7 +99,7 @@ test('an enquiry becomes a visit, a quote, a project and a paid invoice', async 
     await expect(row).toContainText('100,01 €');
 
     await row.getByRole('button', { name: 'Senden' }).click();
-    await office.getByRole('dialog').getByRole('button', { name: 'Bestätigen' }).click();
+    await office.getByRole('dialog').getByRole('button', { name: 'Per E-Mail senden' }).click();
     const download = office.waitForEvent('download');
     await row.getByRole('button', { name: 'PDF herunterladen' }).click();
     expect((await download).suggestedFilename()).toMatch(/\.pdf$/);

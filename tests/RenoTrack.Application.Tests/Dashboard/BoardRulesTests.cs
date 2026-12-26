@@ -34,6 +34,19 @@ public sealed class BoardRulesTests
         Assert.Equal(At(BoardStation.Visit, BoardTurn.Team), BoardRules.PlaceVisit(tomorrow, Inspector));
     }
 
+    /// <summary>D163: today and no other day, whatever the hour, for both roles.</summary>
+    [Fact]
+    public void Only_a_visit_of_today_is_todays()
+    {
+        foreach (var viewer in new[] { Office, Inspector })
+        {
+            Assert.True(BoardRules.IsToday(Today, viewer));
+            Assert.True(BoardRules.IsToday(Today.AddHours(23).AddMinutes(59), viewer));
+            Assert.False(BoardRules.IsToday(Today.AddMinutes(-1), viewer));
+            Assert.False(BoardRules.IsToday(Today.AddDays(1), viewer));
+        }
+    }
+
     public static TheoryData<LeadStatus, BoardPlacement?, BoardPlacement?> LeadCases => new()
     {
         { LeadStatus.New, At(BoardStation.New, BoardTurn.Yours, BoardStep.ScheduleVisit), At(BoardStation.Visit, BoardTurn.Others) },

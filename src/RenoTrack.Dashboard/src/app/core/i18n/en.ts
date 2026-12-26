@@ -100,9 +100,11 @@ export const EN: Strings = {
     reference: 'Reference for your administrator: {0}',
     conflicts: {
       LeadHasActiveAngebot: 'This enquiry already has an open quote.',
-      LeadHasNoEmail: 'The customer has no email address. Add one to the enquiry first.',
-      LeadContactMissing:
-        'The customer\'s contact details are incomplete. Add phone and email to the enquiry first.',
+      LeadHasNoEmail: 'The customer has no email address. Add one to the enquiry, or send it by WhatsApp.',
+      LeadContactMissing: 'The customer has no phone number. Add one to the enquiry first.',
+      CustomerHasNoEmail: 'The customer has no email address. Please send it by WhatsApp.',
+      CustomerLinkUnavailable:
+        'There is no valid link for the customer. For a quote choose “Send the link again”; send an invoice as a PDF.',
       AngebotAlreadyConverted: 'This quote already has a project.',
       ProjectNotReadyToComplete:
         'Some invoices are still open, or the project has not been invoiced in full.',
@@ -298,10 +300,8 @@ export const EN: Strings = {
     changesRequested: 'Changes were requested.',
     converted: 'Project created.',
     markSent: 'Mark as sent',
-    sendNeedsEmail:
-      'This enquiry has no email address. Add it there, or send the PDF yourself and use “Mark as sent”.',
     convertNeedsContact:
-      "The customer's phone and email are still missing. Add them to the enquiry first, then convert to a project.",
+      "The customer's phone number is still missing. Add it to the enquiry first, then convert to a project.",
     markedSent: 'The quote is marked as sent.',
     revise: 'Revise quote',
     revised: 'The revision is ready. Change the positions and submit it for review.',
@@ -343,10 +343,10 @@ export const EN: Strings = {
       approveBody: 'Once approved, the quote can be sent to the customer.',
       sendTitle: 'Send this quote to the customer?',
       sendBody:
-        'The customer receives an email with a personal link to accept or decline. This cannot be undone.',
+        'The customer gets a personal link to accept or decline: by email with the PDF, or in a message that you send in WhatsApp yourself. This cannot be undone.',
       resendTitle: 'Send the link again?',
       resendBody:
-        'The customer receives a new email with a new link. The previous link stops working immediately — if they still have it open, it will no longer work.',
+        'The customer gets a new link, by email or by WhatsApp. The previous link stops working immediately — if they still have it open, it will no longer work.',
       convertTitle: 'Create the project?',
       convertBody:
         'The accepted quote becomes a project with the agreed order value.',
@@ -594,7 +594,7 @@ export const EN: Strings = {
     send: 'Send',
     sendInvoiceTitle: 'Send this invoice to the customer?',
     sendInvoiceBody:
-      'The invoice is created as a PDF and archived. The customer receives an email with the PDF attached and a personal link to the invoice. The sent invoice cannot be changed afterwards.',
+      'The invoice is created as a PDF and archived. By email the customer gets the PDF and a personal link, by WhatsApp the link in a message that you send there yourself. The sent invoice cannot be changed afterwards.',
     // Phase 14 Slice 3a (D113) — the archived invoice PDF.
     sendRefused:
       'The invoice could not be sent. Please check that a billing address is on file and that the invoice has not already been sent.',
@@ -764,6 +764,19 @@ export const EN: Strings = {
     kind: { NewLead: 'New enquiry', AngebotAccepted: 'Quote accepted' },
     empty: 'Nothing new yet',
     emptyBody: 'New enquiries and accepted quotes appear here.',
+  },
+
+  whatsApp: {
+    byEmail: 'Send by email',
+    byEmailConfirm: 'Yes, email {0} to {1}',
+    byWhatsApp: 'Send by WhatsApp',
+    byWhatsAppConfirm: 'Yes, send {0} to {1} by WhatsApp',
+    noEmail: 'No email address',
+    open: 'Open WhatsApp',
+    opening: 'Opening WhatsApp …',
+    quoteReady: 'The link is ready. Please send the message in WhatsApp now.',
+    invoiceReady: 'The invoice is issued. Please send the message in WhatsApp now.',
+    notOpened: 'WhatsApp could not be opened. Please press “Open WhatsApp” at the document.',
   },
 
   mailStatus: {

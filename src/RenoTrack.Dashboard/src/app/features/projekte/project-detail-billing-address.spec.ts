@@ -39,7 +39,7 @@ describe('Project detail — billing address panel', () => {
     invoices: [],
   };
 
-  const customer: CustomerDto = { id: 7, leadId: 3, name: 'Erika Musterfrau', address: null };
+  const customer: CustomerDto = { id: 7, leadId: 3, name: 'Erika Musterfrau', address: null, hasEmail: true };
 
   let fixture: ComponentFixture<ProjectDetailPage>;
   let http: HttpTestingController;

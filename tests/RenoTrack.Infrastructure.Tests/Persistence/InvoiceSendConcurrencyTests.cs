@@ -104,6 +104,7 @@ public sealed class InvoiceSendConcurrencyTests(RenoTrackDbContextFixture fixtur
             InvoiceCalendar.ForEuropeBerlin(),
             new UnitOfWork(context),
             new AuditService(context, NullLogger<AuditService>.Instance),
+            new WhatsAppMessageComposer(new TokenLinkOptions { LifetimeDays = 30 }, FictionalIdentity()),
             new LoggingNoOpEmailSender(NullLogger<LoggingNoOpEmailSender>.Instance),
             NullLogger<SendInvoiceCommandHandler>.Instance);
 

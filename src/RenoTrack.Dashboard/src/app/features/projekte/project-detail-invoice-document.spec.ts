@@ -175,10 +175,10 @@ describe('Project detail — invoice document', () => {
     expect(dialog.textContent).toContain(DE.projectDetail.sendInvoiceBody);
 
     Array.from(dialog.querySelectorAll<HTMLButtonElement>('button'))
-      .find((button) => button.textContent?.trim() === DE.actions.confirm)!
+      .find((button) => button.textContent?.trim() === DE.whatsApp.byEmail)!
       .click();
 
-    const request = http.expectOne('/api/v1/invoices/12/send');
+    const request = http.expectOne('/api/v1/invoices/12/send?channel=Email');
     request.flush({ status: 409, title: 'Conflict' }, { status: 409, statusText: 'Conflict' });
     fixture.detectChanges();
 

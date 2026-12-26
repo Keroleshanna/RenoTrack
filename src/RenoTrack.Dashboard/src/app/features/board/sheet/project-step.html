@@ -84,13 +84,14 @@
         <app-contact-gap for="invoice" [lead]="data().lead" [customer]="data().customer" />
 
         <div class="rt-step__buttons">
-          <app-confirm-button
-            [label]="blocker() ?? i18n.format(t().sheet.sendInvoice, text.money(amount() ?? 0))"
-            [question]="i18n.format(t().sheet.sendInvoiceConfirm, text.money(amount() ?? 0), project.customerName)"
+          <app-send-choice
+            [amount]="text.money(amount() ?? 0)"
+            [customer]="project.customerName"
+            [blocker]="blocker()"
+            [emailBlocker]="data().customer?.hasEmail === false ? t().whatsApp.noEmail : null"
             [about]="typed()"
-            [disabled]="blocker() !== null"
             [busy]="busy()"
-            (confirmed)="send()"
+            (chosen)="send($event)"
           />
         </div>
         <p class="rt-step__hint">{{ t().sheet.invoiceMail }}</p>

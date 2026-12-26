@@ -22,6 +22,7 @@ public class SendAngebotCommandHandlerTests
     private readonly FakeUnitOfWork _unitOfWork = new();
     private readonly FakeAuditService _auditService = new();
     private readonly FakeEmailSender _emailSender = new();
+    private readonly FakeWhatsAppMessageComposer _whatsApp = new();
     private readonly FakePdfGenerator _pdfGenerator = new();
     private readonly SendAngebotCommandHandler _handler;
 
@@ -36,6 +37,7 @@ public class SendAngebotCommandHandlerTests
             _unitOfWork,
             _auditService,
             new AngebotPdfRenderer(_pdfGenerator, InvoiceCalendar.ForEuropeBerlin(), TimeProvider.System),
+            _whatsApp,
             _emailSender);
     }
 
@@ -294,5 +296,42 @@ public class SendAngebotCommandHandlerTests
         Assert.Equal(0, _unitOfWork.SaveChangesCallCount);
         Assert.Empty(_emailSender.AngebotReadyNotifications);
         Assert.Empty(_auditService.Calls);
+    }
+
+    // ---- By WhatsApp (D163) -------------------------------------------------------------------
+
+    [Fact]
+    public async Task ByWhatsApp_TheLinkIsMadeAndNoEmailIsSent()
+    {
+        var (angebot, lead) = SeedApprovedAngebotAndLead();
+        lead.UpdateContactDetails(lead.Name, lead.Phone, null, null);
+
+        var result = await _handler.HandleAsync(
+            new SendAngebotCommand(angebot.Id, AdminId, DeliveryChannel.WhatsApp), CancellationToken.None);
+
+        Assert.Equal(AngebotStatus.Sent, result.Status);
+        Assert.Single(_tokenLinkRepository.AddedTokenLinks);
+        Assert.Empty(_emailSender.AngebotReadyNotifications);
+        Assert.Contains("WhatsApp", Assert.Single(_auditService.Calls).Details);
+    }
+
+    [Fact]
+    public async Task ByWhatsApp_WhereNoLinkCanBeWritten_NothingIsSent()
+    {
+        var (angebot, _) = SeedApprovedAngebotAndLead();
+        _whatsApp.NotConfigured = new NotSupportedException();
+
+        await Assert.ThrowsAsync<NotSupportedException>(() => _handler.HandleAsync(
+            new SendAngebotCommand(angebot.Id, AdminId, DeliveryChannel.WhatsApp), CancellationToken.None));
+
+        Assert.Equal(AngebotStatus.ApprovedInternally, angebot.Status);
+        Assert.Equal(0, _unitOfWork.SaveChangesCallCount);
+    }
+
+    [Fact]
+    public async Task AnUnknownChannelIsRefused()
+    {
+        await Assert.ThrowsAsync<ValidationException>(() => _handler.HandleAsync(
+            new SendAngebotCommand(1, AdminId, (DeliveryChannel)9), CancellationToken.None));
     }
 }

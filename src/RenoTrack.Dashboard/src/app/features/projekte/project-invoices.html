@@ -89,6 +89,9 @@
                       {{ t().projectDetail.send }}
                     </button>
                   }
+                  @if (canOpenWhatsApp(invoice)) {
+                    <app-whatsapp-button [message]="message(invoice)" [small]="true" />
+                  }
                   @if (canMarkPaid(invoice)) {
                     <button
                       type="button"
@@ -249,13 +252,11 @@
     <button type="button" class="rt-button" (click)="sendingInvoice.set(null)">
       {{ t().actions.cancel }}
     </button>
-    <button
-      type="button"
-      class="rt-button rt-button--primary"
-      [disabled]="busy()"
-      (click)="sendInvoice()"
-    >
-      {{ t().actions.confirm }}
+    <button type="button" class="rt-button" [disabled]="busy()" (click)="sendInvoice('WhatsApp')">
+      {{ t().whatsApp.byWhatsApp }}
+    </button>
+    <button type="button" class="rt-button rt-button--primary" [disabled]="busy()" (click)="sendInvoice('Email')">
+      {{ t().whatsApp.byEmail }}
     </button>
   </ng-container>
 </app-dialog>

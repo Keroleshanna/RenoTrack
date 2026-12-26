@@ -34,6 +34,7 @@ public class ResendAngebotCommandHandlerTests
     private readonly FakeUnitOfWork _unitOfWork = new();
     private readonly FakeAuditService _auditService = new();
     private readonly FakeEmailSender _emailSender = new();
+    private readonly FakeWhatsAppMessageComposer _whatsApp = new();
     private readonly FakePdfGenerator _pdfGenerator = new();
     private readonly ResendAngebotCommandHandler _handler;
 
@@ -47,6 +48,7 @@ public class ResendAngebotCommandHandlerTests
             _unitOfWork,
             _auditService,
             new AngebotPdfRenderer(_pdfGenerator, InvoiceCalendar.ForEuropeBerlin(), TimeProvider.System),
+            _whatsApp,
             _emailSender);
 
     /// <summary>
@@ -94,6 +96,35 @@ public class ResendAngebotCommandHandlerTests
             .ToList();
         Assert.Single(usable);
         Assert.NotEqual(OriginalToken, usable[0].Token);
+    }
+
+    /// <summary>D163: a new link that the Admin sends by WhatsApp. No email leaves the system.</summary>
+    [Fact]
+    public async Task HandleAsync_ByWhatsApp_ReplacesTheLinkAndSendsNoEmail()
+    {
+        var (angebot, lead, original) = await SeedSentAngebotAsync();
+        lead.UpdateContactDetails(lead.Name, lead.Phone, null, lead.Address);
+
+        await _handler.HandleAsync(CommandFor(angebot) with { Channel = DeliveryChannel.WhatsApp }, CancellationToken.None);
+
+        Assert.True(original.IsExpired(DateTime.UtcNow));
+        Assert.Equal(2, _tokenLinkRepository.AddedTokenLinks.Count);
+        Assert.Empty(_emailSender.AngebotReadyNotifications);
+        Assert.Contains("WhatsApp", Assert.Single(_auditService.Calls).Details);
+    }
+
+    /// <summary>Refused before the old link is touched: otherwise the customer would hold no working link at all.</summary>
+    [Fact]
+    public async Task HandleAsync_ByWhatsApp_ChangesNothingWhenNoLinkCanBeComposed()
+    {
+        var (angebot, _, original) = await SeedSentAngebotAsync();
+        _whatsApp.NotConfigured = new InvalidOperationException("not configured");
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            _handler.HandleAsync(CommandFor(angebot) with { Channel = DeliveryChannel.WhatsApp }, CancellationToken.None));
+
+        Assert.False(original.IsExpired(DateTime.UtcNow));
+        Assert.Equal(0, _unitOfWork.SaveChangesCallCount);
     }
 
     /// <summary>

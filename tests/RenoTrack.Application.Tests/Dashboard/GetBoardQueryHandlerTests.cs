@@ -83,6 +83,26 @@ public sealed class GetBoardQueryHandlerTests
             board.Queue.Select(item => item.Step!.Value));
     }
 
+    /// <summary>D163: the board says which open visit is today's, so that a later one is not taken for it.</summary>
+    [Fact]
+    public async Task Only_todays_visit_is_marked_and_it_stands_before_the_later_ones()
+    {
+        _queries.Facts = new BoardFacts(
+            [
+                new VisitFact(1, Customer(1), GermanToday.AddDays(3).AddHours(8), "Bauleiter"),
+                new VisitFact(2, Customer(2), GermanToday.AddHours(17), "Bauleiter"),
+            ],
+            [NewLead(3, GermanToday)],
+            [],
+            [],
+            []);
+
+        var visits = (await BoardAsync()).Stations.Single(station => station.Station == BoardStation.Visit).Items;
+
+        Assert.Equal([2, 1], visits.Select(item => item.InspectionId!.Value));
+        Assert.Equal([true, false], visits.Select(item => item.IsVisitToday));
+    }
+
     [Fact]
     public async Task An_inspector_gets_their_four_stations_and_their_own_scope()
     {

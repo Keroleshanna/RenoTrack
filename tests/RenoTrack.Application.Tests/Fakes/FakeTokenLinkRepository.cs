@@ -27,8 +27,14 @@ public sealed class FakeTokenLinkRepository : ITokenLinkRepository
     /// identical for links created inside one test.
     /// </summary>
     public Task<TokenLink?> FindCurrentForAngebotAsync(int angebotId, CancellationToken cancellationToken) =>
+        FindCurrentAsync(TokenLinkEntityType.Angebot, angebotId);
+
+    public Task<TokenLink?> FindCurrentForInvoiceAsync(int invoiceId, CancellationToken cancellationToken) =>
+        FindCurrentAsync(TokenLinkEntityType.Invoice, invoiceId);
+
+    private Task<TokenLink?> FindCurrentAsync(TokenLinkEntityType entityType, int entityId) =>
         Task.FromResult(AddedTokenLinks
-            .Where(t => t.EntityType == TokenLinkEntityType.Angebot && t.EntityId == angebotId)
+            .Where(t => t.EntityType == entityType && t.EntityId == entityId)
             .OrderByDescending(t => t.Id)
             .FirstOrDefault());
 }

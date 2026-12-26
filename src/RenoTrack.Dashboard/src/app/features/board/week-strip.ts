@@ -53,9 +53,9 @@ export function weekOf(visits: readonly InspectionDetailDto[], now = new Date())
     <section class="week" [attr.aria-label]="t().board.week">
       @if (visits(); as visits) {
         @for (day of days(); track day.date.getTime()) {
-          <div class="day" [class.day--today]="day.today">
+          <div class="day" [class.day--today]="day.today" [class.day--roomy]="day.visits.length < 3">
             <h3 class="day__name">
-              {{ text.weekday(day.date) }}
+              <span class="day__date">{{ text.weekday(day.date) }}</span>
               @if (day.rest) {
                 <a class="day__rest" routerLink="/besichtigungen">+{{ day.rest }}</a>
               }
@@ -99,11 +99,24 @@ export function weekOf(visits: readonly InspectionDetailDto[], now = new Date())
     }
     .day__name {
       display: flex;
+      align-items: center;
       justify-content: space-between;
-      margin: 0 calc(7 * var(--u)) calc(2 * var(--u));
+      margin: 0 calc(3 * var(--u)) calc(3 * var(--u));
       font-size: calc(17 * var(--u));
       font-weight: 800;
       line-height: 1.3;
+    }
+    /* The date never looks like a customer's name (D163): it is the only thing here on a surface of its own. */
+    .day__date {
+      padding: calc(1 * var(--u)) calc(8 * var(--u));
+      border-radius: var(--rt-radius-pill);
+      background: var(--rt-surface);
+      color: var(--rt-road);
+      white-space: nowrap;
+    }
+    .day--today .day__date {
+      background: var(--rt-road);
+      color: var(--rt-on-dark);
     }
     .day__rest {
       color: var(--rt-ink);
@@ -143,6 +156,16 @@ export function weekOf(visits: readonly InspectionDetailDto[], now = new Date())
     .visit--done {
       color: var(--rt-ink-soft);
       text-decoration: line-through;
+    }
+    /* With room for it the name gets a line of its own: beside the time only three letters of it were left. */
+    @media (min-width: 900px) {
+      .day--roomy .visit {
+        flex-direction: column;
+        gap: 0;
+        align-items: stretch;
+        padding-block: calc(3 * var(--u));
+        line-height: 1.25;
+      }
     }
     .failed {
       display: grid;

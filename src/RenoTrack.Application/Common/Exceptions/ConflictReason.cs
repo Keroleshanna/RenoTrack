@@ -13,6 +13,8 @@ public enum ConflictReason
     LeadHasActiveAngebot,
     LeadHasNoEmail,
     LeadContactMissing,
+    CustomerHasNoEmail,
+    CustomerLinkUnavailable,
     AngebotAlreadyConverted,
     ProjectNotReadyToComplete,
     ProjectCompleted,
