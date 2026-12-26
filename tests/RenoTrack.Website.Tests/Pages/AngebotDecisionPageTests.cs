@@ -7,15 +7,14 @@ using RenoTrack.Website.PublicApi;
 namespace RenoTrack.Website.Tests.Pages;
 
 /// <summary>
-/// The two-step decision flow as it is actually served: the buttons on the document, the
-/// server-rendered confirmation, and the POST that finally records the answer.
+/// The customer's decision as it is actually served: accepting with one click from the document
+/// (D156), declining through a page with an optional reason, and the POST that records either.
 /// </summary>
 /// <remarks>
 /// <para>
 /// <b>The load-bearing test in this file is
-/// <see cref="The_confirmation_step_records_nothing"/>.</b> Everything else here checks that the
-/// flow works; that one checks that the first half of it cannot mutate, which is the property the
-/// two-step design exists for and the one that would be silently lost by a refactor.
+/// <see cref="A_get_records_nothing"/>.</b> Everything else here checks that the flow works; that one
+/// checks that following a link cannot answer an Angebot, which a mail scanner would otherwise do.
 /// </para>
 /// <para>
 /// No database and no API process, so this runs in CI's Linux job like the rest of the customer
@@ -53,7 +52,7 @@ public sealed partial class AngebotDecisionPageTests : IClassFixture<CustomerWeb
 
         var html = await client.GetStringAsync(DocumentUrl);
 
-        Assert.Contains("Angebot annehmen", html, StringComparison.Ordinal);
+        Assert.Contains("Angebot verbindlich annehmen", html, StringComparison.Ordinal);
         Assert.Contains("Angebot ablehnen", html, StringComparison.Ordinal);
         Assert.Contains(ApproveUrl, html, StringComparison.Ordinal);
         Assert.Contains(RejectUrl, html, StringComparison.Ordinal);
@@ -74,46 +73,67 @@ public sealed partial class AngebotDecisionPageTests : IClassFixture<CustomerWeb
         var html = await client.GetStringAsync(DocumentUrl);
 
         Assert.DoesNotContain("entscheidung", html, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("Angebot annehmen", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("verbindlich annehmen", html, StringComparison.Ordinal);
         Assert.DoesNotContain("Angebot ablehnen", html, StringComparison.Ordinal);
     }
 
-    // ---- Step two: the confirmation ----------------------------------------
-
-    [Theory]
-    [InlineData(ApproveUrl, "Annahme bestätigen")]
-    [InlineData(RejectUrl, "Ablehnung bestätigen")]
-    public async Task The_confirmation_names_the_angebot_and_offers_both_ways_out(
-        string url,
-        string confirmLabel)
+    /// <summary>Accepting is a form on the document itself, never a link (D156).</summary>
+    [Fact]
+    public async Task Accepting_is_a_form_and_declining_a_link()
     {
         using var client = CreateClient();
 
-        using var response = await client.GetAsync(url);
+        var html = await client.GetStringAsync(DocumentUrl);
+
+        Assert.Matches($"<form method=\"post\" action=\"{ApproveUrl}\"", html);
+        Assert.DoesNotContain($"href=\"{ApproveUrl}\"", html, StringComparison.Ordinal);
+        Assert.Contains($"href=\"{RejectUrl}\"", html, StringComparison.Ordinal);
+        TokenExposure.AssertOnlyInSameOriginLinks(html, Token);
+    }
+
+    // ---- Step two: the rejection's page ----------------------------------------
+
+    [Fact]
+    public async Task The_rejection_page_names_the_angebot_and_offers_both_ways_out()
+    {
+        using var client = CreateClient();
+
+        using var response = await client.GetAsync(RejectUrl);
         var html = await response.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Contains(CustomerAngebotBuilder.Number, html, StringComparison.Ordinal);
-        Assert.Contains(confirmLabel, html, StringComparison.Ordinal);
+        Assert.Contains("Ablehnung bestätigen", html, StringComparison.Ordinal);
         Assert.Contains("Abbrechen", html, StringComparison.Ordinal);
         Assert.Contains(DocumentUrl, html, StringComparison.Ordinal);
     }
 
     /// <summary>
-    /// <b>The reason the first step is a GET.</b> A customer who clicks "annehmen" and then walks
-    /// away, or refreshes, or is followed by a link-preview fetcher, must not have decided anything.
+    /// <b>The reason accepting is a POST.</b> A mail program's preview or a virus scanner that follows
+    /// every link must not have decided anything.
     /// </summary>
     [Theory]
     [InlineData(ApproveUrl)]
     [InlineData(RejectUrl)]
-    public async Task The_confirmation_step_records_nothing(string url)
+    public async Task A_get_records_nothing(string url)
     {
         using var client = CreateClient();
 
         using var response = await client.GetAsync(url);
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Empty(factory.RecordedDecisions);
+    }
+
+    /// <summary>A page opened before D156 still links to it. It leads back to the Angebot.</summary>
+    [Fact]
+    public async Task A_get_on_the_accepting_route_leads_back_to_the_angebot()
+    {
+        using var client = CreateClient();
+
+        using var response = await client.GetAsync(ApproveUrl);
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal(DocumentUrl, response.Headers.Location?.ToString());
     }
 
     /// <summary>Nothing is left to confirm, so the customer is sent to what was actually recorded.</summary>
@@ -269,8 +289,7 @@ public sealed partial class AngebotDecisionPageTests : IClassFixture<CustomerWeb
     // ---- Antiforgery and the token -----------------------------------------
 
     /// <summary>
-    /// The only form on any customer page, so this is the only place the protection applies — and
-    /// the only place it could be lost without anything else breaking.
+    /// Without it, any other site could post an answer in the customer's name.
     /// </summary>
     [Fact]
     public async Task A_post_without_an_antiforgery_token_is_refused()
@@ -290,14 +309,12 @@ public sealed partial class AngebotDecisionPageTests : IClassFixture<CustomerWeb
     /// never the POST body, never visible text — so the antiforgery token is the only hidden input
     /// this page carries.
     /// </summary>
-    [Theory]
-    [InlineData(ApproveUrl)]
-    [InlineData(RejectUrl)]
-    public async Task The_link_token_appears_only_where_it_must(string url)
+    [Fact]
+    public async Task The_link_token_appears_only_where_it_must()
     {
         using var client = CreateClient();
 
-        var html = await client.GetStringAsync(url);
+        var html = await client.GetStringAsync(RejectUrl);
 
         TokenExposure.AssertOnlyInSameOriginLinks(html, Token);
     }
@@ -312,7 +329,7 @@ public sealed partial class AngebotDecisionPageTests : IClassFixture<CustomerWeb
     {
         using var client = CreateClient();
 
-        using var response = await client.GetAsync(ApproveUrl);
+        using var response = await client.GetAsync(RejectUrl);
 
         Assert.Contains("no-store", response.Headers.CacheControl?.ToString() ?? string.Empty, StringComparison.Ordinal);
         Assert.Equal("noindex, nofollow, noarchive", Assert.Single(response.Headers.GetValues("X-Robots-Tag")));
@@ -325,7 +342,7 @@ public sealed partial class AngebotDecisionPageTests : IClassFixture<CustomerWeb
     {
         using var client = CreateClient();
 
-        var html = await client.GetStringAsync(ApproveUrl);
+        var html = await client.GetStringAsync(RejectUrl);
 
         Assert.DoesNotContain("<script", html, StringComparison.OrdinalIgnoreCase);
     }
@@ -333,15 +350,16 @@ public sealed partial class AngebotDecisionPageTests : IClassFixture<CustomerWeb
     // ---- Helpers -----------------------------------------------------------
 
     /// <summary>
-    /// Walks the flow as a browser does: GET the confirmation, take the antiforgery token the form
-    /// carries, POST it back. Cookies flow through the factory's own handler.
+    /// Walks the flow as a browser does: GET the page that holds the form (the Angebot for accepting,
+    /// the rejection's page for declining), take the antiforgery token it carries, and POST it. Cookies flow through the factory's own handler.
     /// </summary>
     private static async Task<HttpResponseMessage> PostConfirmationAsync(
         HttpClient client,
         string url,
         string? reason = null)
     {
-        var html = await client.GetStringAsync(url);
+        var isApproval = url.Contains("annehmen", StringComparison.OrdinalIgnoreCase);
+        var html = await client.GetStringAsync(isApproval ? DocumentUrl : url);
         var token = AntiforgeryField().Match(html);
         Assert.True(token.Success, "The confirmation form carried no antiforgery token.");
 
@@ -362,7 +380,7 @@ public sealed partial class AngebotDecisionPageTests : IClassFixture<CustomerWeb
     // ---- FR-6.3's optional reason (Slice 5, D98) ---------------------------
 
     /// <summary>
-    /// Offered on the Ablehnen confirmation only. The API refuses a reason sent with an approval,
+    /// Offered on the rejection's page only. The API refuses a reason sent with an approval,
     /// and this page does not rely on that refusal to keep the customer right — the field is simply
     /// not there, so the refusal is unreachable through the UI.
     /// </summary>
@@ -379,11 +397,11 @@ public sealed partial class AngebotDecisionPageTests : IClassFixture<CustomerWeb
     }
 
     [Fact]
-    public async Task The_approve_confirmation_offers_no_reason_field()
+    public async Task The_form_that_accepts_offers_no_reason_field()
     {
         using var client = CreateClient();
 
-        var html = await client.GetStringAsync(ApproveUrl);
+        var html = await client.GetStringAsync(DocumentUrl);
 
         Assert.DoesNotContain("<textarea", html, StringComparison.Ordinal);
         Assert.DoesNotContain("name=\"Reason\"", html, StringComparison.Ordinal);

@@ -112,23 +112,30 @@ public sealed class EmailMessageFactory(EmailOptions options, TokenLinkOptions t
     /// (decision 4 — the real expiry is <c>TokenLink.ExpiresAt</c>, which this notification does not
     /// carry, so any stated period could drift from the link it describes).
     /// </summary>
+    /// <remarks>
+    /// <b>The Angebot is attached as a PDF (D155)</b>, and the text says so and names the telephone,
+    /// because some customers will not open a link in an email. Staff record that answer themselves.
+    /// </remarks>
     public MimeMessage CreateAngebotReady(AngebotReadyNotification notification) =>
-        Create(
+        WithPdf(Create(
             recipients: [new MailboxAddress(notification.RecipientName, notification.RecipientEmail)],
             subject: $"Ihr Angebot {notification.AngebotNumber}",
             body: $"""
                 Guten Tag {notification.RecipientName},
 
-                vielen Dank für Ihr Interesse. Ihr Angebot {notification.AngebotNumber} steht für Sie bereit.
+                vielen Dank für Ihr Interesse. Ihr Angebot {notification.AngebotNumber} finden Sie als PDF im Anhang.
 
-                Sie können es hier ansehen und direkt zu- oder absagen:
+                Sie können es auch hier ansehen und direkt zu- oder absagen:
                 {AngebotUrl(notification.Token)}
 
                 Der Link ist persönlich für Sie bestimmt – bitte geben Sie ihn nicht weiter.
+                Wenn Sie den Link nicht nutzen möchten, rufen Sie uns einfach an.
 
                 Mit freundlichen Grüßen
                 {options.FromDisplayName}
-                """);
+                """),
+            notification.AngebotPdf,
+            AngebotDocumentFileName.For(notification.AngebotNumber, isDraft: false));
 
     /// <summary>
     /// Customer-facing. Carries no bank details, no payment instruction and no VAT rate (G-5): the
@@ -144,7 +151,7 @@ public sealed class EmailMessageFactory(EmailOptions options, TokenLinkOptions t
     /// </para>
     /// </summary>
     public MimeMessage CreateInvoiceReady(InvoiceReadyNotification notification) =>
-        WithAttachedInvoice(Create(
+        WithPdf(Create(
             recipients: [new MailboxAddress(notification.RecipientName, notification.RecipientEmail)],
             subject: $"Ihre Rechnung {notification.InvoiceNumber}",
             body: $"""
@@ -161,26 +168,27 @@ public sealed class EmailMessageFactory(EmailOptions options, TokenLinkOptions t
                 Mit freundlichen Grüßen
                 {options.FromDisplayName}
                 """),
-            notification);
+            notification.InvoicePdf,
+            InvoiceDocumentFileName.For(notification.InvoiceNumber));
 
     /// <summary>
     /// Turns the plaintext message into <c>multipart/mixed</c> — the unchanged text part first, then
-    /// the PDF as a base64 attachment named by <see cref="InvoiceDocumentFileName"/>, the same name
-    /// the Admin's download uses. Without a document the message is returned exactly as built.
+    /// the PDF as a base64 attachment under the same name the
+    /// Admin's download uses. Without a document the message is returned exactly as built.
     /// </summary>
-    private static MimeMessage WithAttachedInvoice(MimeMessage message, InvoiceReadyNotification notification)
+    private static MimeMessage WithPdf(MimeMessage message, byte[]? pdf, string fileName)
     {
-        if (notification.InvoicePdf is null)
+        if (pdf is null)
         {
             return message;
         }
 
         var attachment = new MimePart("application", "pdf")
         {
-            Content = new MimeContent(new MemoryStream(notification.InvoicePdf, writable: false)),
+            Content = new MimeContent(new MemoryStream(pdf, writable: false)),
             ContentDisposition = new ContentDisposition(ContentDisposition.Attachment),
             ContentTransferEncoding = ContentEncoding.Base64,
-            FileName = InvoiceDocumentFileName.For(notification.InvoiceNumber),
+            FileName = fileName,
         };
 
         // Create always sets the plaintext body, so it is never null here.

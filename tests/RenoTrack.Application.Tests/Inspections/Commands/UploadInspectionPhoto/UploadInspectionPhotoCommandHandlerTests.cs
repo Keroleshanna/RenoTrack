@@ -2,6 +2,7 @@ using FluentValidation;
 using Microsoft.Extensions.Logging.Abstractions;
 using RenoTrack.Application.Common;
 using RenoTrack.Application.Common.Exceptions;
+using RenoTrack.Application.Common.Photos;
 using RenoTrack.Application.Inspections.Commands.UploadInspectionPhoto;
 using RenoTrack.Application.Tests.Fakes;
 using RenoTrack.Domain.Entities;
@@ -29,10 +30,8 @@ public class UploadInspectionPhotoCommandHandlerTests
             new UploadInspectionPhotoCommandValidator(),
             _inspectionRepository,
             _leadRepository,
-            _fileStorage,
-            _unitOfWork,
-            new OwnershipValidator(),
-            NullLogger<UploadInspectionPhotoCommandHandler>.Instance);
+            new PhotoWriter(_fileStorage, _unitOfWork, NullLogger<PhotoWriter>.Instance),
+            new OwnershipValidator());
     }
 
     private Inspection SeedInspection() =>

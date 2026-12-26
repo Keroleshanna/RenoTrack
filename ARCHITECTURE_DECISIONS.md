@@ -4108,3 +4108,64 @@ Rejected: showing every Project but hiding the amounts. It is a second rule besi
 - **The Ubuntu installation creates the website key itself**, so the endpoint is never open to everyone on a new server. The company's website gets the same key when it is connected.
 
 **Rejected:** inventing an address on the website's side, which would later receive a customer's Angebot, and making the field compulsory on the website, which costs enquiries.
+
+---
+
+## D154 — Quote and Invoice Look Like the Trade's Own Documents, and an Invoice Carries a Payment Code
+
+**Date:** 2026-12-26. **Status:** Accepted. The Product Owner tested the customer's way through the system and asked for the layout of a sample Angebot from the trade, "in everything", font sizes included. **Revises D110's font.**
+
+- **One letter, two contents.** `LetterLayout` draws what both documents share (logo, sender line, address, data block, footer with the company's details); `AngebotLayout` and `InvoiceLayout` draw their own tables. Sizes and distances were measured in the sample.
+- **Open Sans (Apache 2.0) replaces Liberation Sans**, because the sample uses it. Still embedded, still the only family the resolver answers with, for the reason D110 gives.
+- **A sign the font does not have is left out.** Customers paste addresses with emoji such as a map pin, which printed as an empty box in front of the address.
+- **An invoice carries the banks' own QR code** (EPC069-12, "GiroCode"): account holder, IBAN, amount and the invoice number as the reference. The customer scans it in the banking app and types nothing, so the number arrives on the bank statement as it was written. It is left out when no IBAN is configured. It adds one MIT package, QRCoder.
+- **Two optional settings**: `CompanyLegalIdentity:Owner` (printed for a sole trader) and `:AccountHolder` (when the account is not in the company's name).
+
+**Rejected:** reading payments from the bank. It needs a licensed service and a contract; the code and D158 remove most of the work without either.
+
+---
+
+## D155 — The Customer Gets the Angebot as a PDF, by Email and on the Page
+
+**Date:** 2026-12-26. **Status:** Accepted, asked for by the Product Owner. Extends FR-6.1 and FR-6.2.
+
+- `GET /api/v1/public/angebote/{token}/document` and the Website's `/angebot/{token}/pdf` follow the invoice's download (D114) in everything: the same answers for an unknown and an expired link, buffered and checked, `no-store`, and it consumes nothing. It stays readable after the decision.
+- **The email carries the same PDF.** A retry renders it again.
+- **It is rendered, never archived**, unlike an issued invoice (BR-15). A sent Angebot cannot change, and it is no accounting document. `AngebotPdfRenderer` is the only class that renders one; readers take that class and not `IPdfGenerator`, so an invoice's readers still cannot render an invoice (D113).
+- **Consequence for the deployment: sending an Angebot now needs a complete `CompanyLegalIdentity`**, as sending an invoice does. Rendering happens before anything is committed, so a missing setting sends nothing and burns nothing.
+
+---
+
+## D156 — Accepting an Angebot Is One Click
+
+**Date:** 2026-12-26. **Status:** Accepted, decided by the Product Owner. **Replaces Phase 11 Slice 4's confirmation page for "Annehmen".**
+
+- The Angebot page posts the acceptance directly. **It is a form with an antiforgery token, never a link**: mail programs and virus scanners open links, and none of them may accept an Angebot.
+- Because nothing asks again, **the button itself says so**: "Angebot verbindlich annehmen", with a line on what to do after a mistake.
+- **"Ablehnen" keeps its page**, because it asks for the optional reason (FR-6.3, D98).
+- The token now also stands in a form's `action`. It is in no field, no text and no request body. Everything the API checks is unchanged (BR-4, D96).
+
+---
+
+## D157 — A Notebook for Every Lead
+
+**Date:** 2026-12-26. **Status:** Accepted, asked for by the Product Owner. New requirement FR-3.6.
+
+On site nobody fills in a form. The Inspector writes and photographs as it comes, and writes the visit and the Angebot from it later, often at home.
+
+- **`LeadNotebook` is an aggregate of its own**, one per Lead, created by the first write. It is working material, not evidence: text can be rewritten and photos removed. The Inspection stays what BR-10 says it is.
+- **Taking over copies.** `POST /api/v1/inspections/{id}/photos/from-notebook` copies the chosen files under the visit's own keys, so removing one from the notebook never touches the evidence. Text goes into the visit's form, where a person reads it before saving. For that, `Inspection.MaxNotesLength` rose from 2,000 to 10,000, the notebook's own limit.
+- **It saves itself, one request at a time.** `Version` counts text writes only and is sent back as `expectedVersion`: a photo taken while a text is on its way must not turn that text into a conflict. When two devices wrote, the person sees both texts and chooses. Text that has not reached the server is kept in the browser tab's storage and sent again. **Photos are not**: they need a connection.
+- **Scope as for the Lead:** Admin `F`, Inspector `S`. Taking photos over into a visit stays with the assigned Inspector, as uploading does. Refused on a disqualified Lead (BR-16). Nothing is audited: these are working notes (`CLAUDE.md` §10).
+- Storing and reading a photo exists once, in `PhotoWriter` and `StoredPhotoReader`, for visits and notebooks alike.
+
+**Rejected:** using the visit's own notes and photos. They belong to an appointment, they are evidence, and the Product Owner wants a place where nothing has to be in order.
+
+---
+
+## D158 — A Payment Is Recorded in the List of Invoices Too
+
+**Date:** 2026-12-26. **Status:** Accepted. **Revises D82** for this one action. Whoever records payments has a bank statement in hand, with an invoice number and an amount on it. The list is searched by exactly that number; the way through the Project was a search for a name and two pages.
+
+- "Als bezahlt buchen" stands on every sent, unpaid invoice in the list. The dialog names the invoice, the customer and the amount, to be compared with the statement.
+- **D82's reason still holds: one implementation.** `PaymentDialog` is used by both screens. Creating, sending and voiding stay on the Project screen, where the remaining balance is.

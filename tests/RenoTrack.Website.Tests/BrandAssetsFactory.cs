@@ -90,6 +90,9 @@ public sealed class BrandAssetsFactory : WebApplicationFactory<Program>
         public Task<CustomerAngebotResult> GetAngebotAsync(string token, CancellationToken cancellationToken) =>
             throw new InvalidOperationException("The brand-asset tests must not call the API.");
 
+        public Task<CustomerDocumentResult> GetAngebotDocumentAsync(string token, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
         public Task<CustomerDecisionOutcome> RecordDecisionAsync(
             string token,
             CustomerDecisionChoice choice,

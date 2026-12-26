@@ -1,7 +1,7 @@
 using FluentValidation;
 using RenoTrack.Application.Common;
 using RenoTrack.Application.Common.Exceptions;
-using RenoTrack.Application.Common.Interfaces;
+using RenoTrack.Application.Common.Photos;
 using RenoTrack.Application.Inspections.Dtos;
 using RenoTrack.Domain.Entities;
 
@@ -47,9 +47,6 @@ public sealed class GetInspectionPhotosQueryHandler(
 // One photo's picture
 // -------------------------------------------------------------------------------------------------
 
-/// <summary>The stored picture of one photo, as a stream, with its content type.</summary>
-public sealed record InspectionPhotoFile(Stream Content, string ContentType);
-
 public sealed record GetInspectionPhotoFileQuery(int InspectionId, int PhotoId, int? RequestingInspectorId);
 
 public sealed class GetInspectionPhotoFileQueryValidator : AbstractValidator<GetInspectionPhotoFileQuery>
@@ -64,9 +61,9 @@ public sealed class GetInspectionPhotoFileQueryValidator : AbstractValidator<Get
 public sealed class GetInspectionPhotoFileQueryHandler(
     IValidator<GetInspectionPhotoFileQuery> validator,
     IInspectionQueries inspectionQueries,
-    IFileStorage fileStorage) : IQueryHandler<GetInspectionPhotoFileQuery, InspectionPhotoFile>
+    StoredPhotoReader photos) : IQueryHandler<GetInspectionPhotoFileQuery, PhotoFile>
 {
-    public async Task<InspectionPhotoFile> HandleAsync(
+    public async Task<PhotoFile> HandleAsync(
         GetInspectionPhotoFileQuery query,
         CancellationToken cancellationToken)
     {
@@ -79,33 +76,6 @@ public sealed class GetInspectionPhotoFileQueryHandler(
                 cancellationToken)
             ?? throw new NotFoundException(nameof(InspectionPhoto), query.PhotoId);
 
-        try
-        {
-            var content = await fileStorage.OpenReadAsync(fileUrl, cancellationToken);
-            return new InspectionPhotoFile(content, PhotoContentType.Of(fileUrl));
-        }
-        catch (FileNotFoundException)
-        {
-            // The row survived but the file did not (e.g. a restored database without its files).
-            throw new NotFoundException(nameof(InspectionPhoto), query.PhotoId);
-        }
+        return await photos.OpenAsync(fileUrl, nameof(InspectionPhoto), query.PhotoId, cancellationToken);
     }
-}
-
-internal static class PhotoContentType
-{
-    // Uploads are JPEG, PNG or WebP since D126. Photos stored before that kept whatever extension they
-    // came with, so the other picture types stay listed; anything unknown is a plain download, never
-    // rendered.
-    public static string Of(string fileUrl) =>
-        Path.GetExtension(fileUrl).ToLowerInvariant() switch
-        {
-            ".jpg" or ".jpeg" => "image/jpeg",
-            ".png" => "image/png",
-            ".webp" => "image/webp",
-            ".gif" => "image/gif",
-            ".heic" => "image/heic",
-            ".avif" => "image/avif",
-            _ => "application/octet-stream",
-        };
 }

@@ -122,6 +122,43 @@ public sealed class PublicAngebotViewEndpointTests(RenoTrackApiFactory factory)
         Assert.Equal(19m, line.GetProperty("rate").GetDecimal());
     }
 
+    // ---- The quote as a PDF (D155) ------------------------------------------
+
+    [Fact]
+    public async Task The_customer_downloads_the_quote_as_a_pdf_without_logging_in()
+    {
+        var (token, angebotNumber) = await SentAngebotAsync();
+        using var anonymous = factory.CreateClient();
+
+        var response = await anonymous.GetAsync($"/api/v1/public/angebote/{token}/document");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("application/pdf", response.Content.Headers.ContentType?.MediaType);
+        Assert.Equal($"Angebot-{angebotNumber}.pdf", response.Content.Headers.ContentDisposition?.FileNameStar);
+        Assert.True(response.Headers.CacheControl?.NoStore);
+        Assert.True((await response.Content.ReadAsByteArrayAsync()).AsSpan().StartsWith("%PDF-"u8));
+    }
+
+    [Fact]
+    public async Task The_pdf_of_an_unknown_or_expired_link_is_refused_without_repeating_the_token()
+    {
+        var (expired, _) = await SentAngebotAsync();
+        await ExpireTokenAsync(expired);
+        using var anonymous = factory.CreateClient();
+
+        foreach (var (token, status) in new[]
+                 {
+                     (expired, HttpStatusCode.Gone),
+                     ("definitely-not-a-real-token", HttpStatusCode.NotFound),
+                 })
+        {
+            var response = await anonymous.GetAsync($"/api/v1/public/angebote/{token}/document");
+
+            Assert.Equal(status, response.StatusCode);
+            Assert.DoesNotContain(token, await response.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        }
+    }
+
     // ---- Sequence Diagram §12 ----------------------------------------------
 
     /// <summary>

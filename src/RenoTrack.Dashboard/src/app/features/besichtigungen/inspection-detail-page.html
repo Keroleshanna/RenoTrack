@@ -49,10 +49,31 @@
         -->
         <app-contact-actions [phone]="inspection.leadPhone" [address]="inspection.leadAddress" />
 
-        <a class="rt-button open-lead" [routerLink]="['/leads', inspection.leadId]">
-          {{ t().inspectionDetail.openLead }}
-        </a>
+        <p class="links">
+          <a class="rt-button" [routerLink]="['/leads', inspection.leadId, 'notizen']">{{ t().notebook.open }}</a>
+          <a class="rt-button" [routerLink]="['/leads', inspection.leadId]">
+            {{ t().inspectionDetail.openLead }}
+          </a>
+        </p>
       </section>
+
+      <!-- The record is written from the notebook (D157), as long as it can still be written at all. -->
+      @if (capabilities().canEditNotes) {
+        <section class="rt-panel block takeover">
+          <p>{{ t().notebook.writeUp }}</p>
+          <button type="button" class="rt-button" [disabled]="busy()" (click)="notebookOpen.set(true)">
+            {{ t().notebook.takeOver }}
+          </button>
+        </section>
+        <app-notebook-dialog
+          [open]="notebookOpen()"
+          [leadId]="inspection.leadId"
+          [inspectionId]="inspection.id"
+          (closed)="notebookOpen.set(false)"
+          (textTaken)="takeText($event)"
+          (photosTaken)="reload()"
+        />
+      }
 
       <section class="rt-panel block">
         <header class="rt-panel__head">
@@ -67,10 +88,10 @@
         </header>
 
         <!-- Admin and the assigned Inspector both page through the visit's photos here. -->
-        <app-photo-gallery [inspectionId]="inspection.id" [photoCount]="inspection.photoCount" />
+        <app-photo-gallery [source]="photos" [photoCount]="inspection.photoCount" />
 
         @if (capabilities().canUploadPhoto) {
-          <app-photo-upload [inspectionId]="inspection.id" [disabled]="busy()" (finished)="reload()" />
+          <app-photo-upload [source]="photos" [disabled]="busy()" (finished)="reload()" />
         }
       </section>
 

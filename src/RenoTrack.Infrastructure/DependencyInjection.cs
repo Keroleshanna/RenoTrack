@@ -95,6 +95,7 @@ public static class DependencyInjection
 
         services.AddScoped<ILeadRepository, LeadRepository>();
         services.AddScoped<IInspectionRepository, InspectionRepository>();
+        services.AddScoped<ILeadNotebookRepository, LeadNotebookRepository>();
         services.AddScoped<IAngebotRepository, AngebotRepository>();
         services.AddScoped<IAngebotReviewCommentRepository, AngebotReviewCommentRepository>();
         services.AddScoped<ITokenLinkRepository, TokenLinkRepository>();

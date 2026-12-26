@@ -4,6 +4,7 @@ import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 
+import { Auth } from '../../core/auth/auth';
 import { RenoTrackApi } from '../../core/api/renotrack-api';
 import {
   INVOICE_STATUSES,
@@ -18,6 +19,8 @@ import { DocumentDownload, fileNameFromContentDisposition } from '../../shared/u
 import { Notifier } from '../../shared/ui/notifier';
 import { ReceivablesPanel } from '../../shared/ui/receivables-panel';
 import { StatusChip } from '../../shared/ui/status-chip';
+import { invoiceCapabilitiesFor } from '../projekte/invoice-capabilities';
+import { PaymentDialog } from '../projekte/payment-dialog';
 import { FilterOption, WorkspaceChrome } from './workspace-chrome';
 import { ListQuery, WorkspacePage } from './workspace-page';
 
@@ -30,6 +33,9 @@ import { ListQuery, WorkspacePage } from './workspace-page';
  *
  * The receivables above the table are the point: a list says which invoices exist, the split says what
  * they mean. Which invoice is overdue is the server's answer.
+ *
+ * **A payment is recorded here** (D158): the bank statement names an invoice number, the search finds it,
+ * and the row takes the payment. Everything that needs the project stays on the project.
  */
 @Component({
   selector: 'app-invoices-page',
@@ -40,6 +46,7 @@ import { ListQuery, WorkspacePage } from './workspace-page';
     ReactiveFormsModule,
     RouterLink,
     Dialog,
+    PaymentDialog,
     ReceivablesPanel,
     StatusChip,
     WorkspaceChrome,
@@ -62,6 +69,13 @@ import { ListQuery, WorkspacePage } from './workspace-page';
       gap: var(--rt-space-4);
       grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
     }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: var(--rt-space-2) var(--rt-space-4);
+    }
     .row-link {
       color: var(--rt-brand);
       font-weight: 600;
@@ -74,6 +88,7 @@ import { ListQuery, WorkspacePage } from './workspace-page';
 })
 export class InvoicesPage extends WorkspacePage<InvoiceListItemDto> {
   private readonly api = inject(RenoTrackApi);
+  private readonly auth = inject(Auth);
   private readonly notifier = inject(Notifier);
   private readonly download = inject(DocumentDownload);
 
@@ -91,6 +106,8 @@ export class InvoicesPage extends WorkspacePage<InvoiceListItemDto> {
     })),
   ]);
 
+  protected readonly paying = signal<InvoiceListItemDto | null>(null);
+
   protected readonly exportOpen = signal(false);
   protected readonly exporting = signal(false);
 
@@ -104,10 +121,30 @@ export class InvoicesPage extends WorkspacePage<InvoiceListItemDto> {
     super();
     this.initialise();
 
+    this.loadReceivables();
+  }
+
+  protected canMarkPaid(invoice: InvoiceListItemDto): boolean {
+    return invoiceCapabilitiesFor(this.auth.role(), invoice.status).canMarkPaid;
+  }
+
+  /** A payment changes the row and the sums above it. */
+  protected paid(): void {
+    this.load();
+    this.loadReceivables();
+  }
+
+  private loadReceivables(): void {
     this.api.receivables().subscribe({
-      next: (summary) => this.receivables.set(summary),
+      next: (summary) => {
+        this.receivablesFailed.set(false);
+        this.receivables.set(summary);
+      },
       // The list is useful without the figures, so the page stays; but it says that they are missing.
-      error: () => this.receivablesFailed.set(true),
+      error: () => {
+        this.receivables.set(null);
+        this.receivablesFailed.set(true);
+      },
     });
   }
 

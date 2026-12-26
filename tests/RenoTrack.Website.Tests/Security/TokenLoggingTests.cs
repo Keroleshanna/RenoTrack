@@ -414,7 +414,8 @@ public sealed partial class TokenLoggingTests
     /// <summary>GET the confirmation, take its antiforgery token, POST it back — as a browser does.</summary>
     private static async Task PostConfirmationAsync(HttpClient client, string url, string? reason)
     {
-        var html = await client.GetStringAsync(url);
+        // Accepting is posted from the Angebot itself (D156).
+        var html = await client.GetStringAsync(url == ApproveUrl ? DocumentUrl : url);
         var antiforgery = AntiforgeryField().Match(html);
         Assert.True(antiforgery.Success, "The confirmation form carried no antiforgery token.");
 

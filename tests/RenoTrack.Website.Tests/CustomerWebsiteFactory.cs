@@ -34,6 +34,10 @@ public sealed class CustomerWebsiteFactory : WebApplicationFactory<Program>
     /// <summary>Every token the Website asked the API about.</summary>
     public List<string> RequestedTokens { get; } = [];
 
+    /// <summary>What the stubbed PDF download answers with (D155).</summary>
+    public CustomerDocumentResult DocumentResult { get; set; } =
+        CustomerDocumentResult.Of(CustomerDocumentOutcome.Unavailable);
+
     /// <summary>What the stubbed decision endpoint returns.</summary>
     public CustomerDecisionOutcome DecisionOutcome { get; set; } = CustomerDecisionOutcome.Recorded;
 
@@ -48,8 +52,8 @@ public sealed class CustomerWebsiteFactory : WebApplicationFactory<Program>
         CustomerInvoiceResult.Available(CustomerInvoiceBuilder.Open());
 
     /// <summary>What the stubbed invoice document download returns. Set per test.</summary>
-    public CustomerInvoiceDocumentResult InvoiceDocumentResult { get; set; } =
-        CustomerInvoiceDocumentResult.Available(CustomerInvoiceBuilder.Document());
+    public CustomerDocumentResult InvoiceDocumentResult { get; set; } =
+        CustomerDocumentResult.Available(CustomerInvoiceBuilder.Document());
 
     /// <summary>Every token the Website asked the API about on the invoice surface, read or download.</summary>
     public List<string> RequestedInvoiceTokens { get; } = [];
@@ -88,7 +92,7 @@ public sealed class CustomerWebsiteFactory : WebApplicationFactory<Program>
             return Task.FromResult(owner.InvoiceResult);
         }
 
-        public Task<CustomerInvoiceDocumentResult> GetInvoiceDocumentAsync(string token, CancellationToken cancellationToken)
+        public Task<CustomerDocumentResult> GetInvoiceDocumentAsync(string token, CancellationToken cancellationToken)
         {
             owner.RequestedInvoiceTokens.Add(token);
             return Task.FromResult(owner.InvoiceDocumentResult);
@@ -97,6 +101,12 @@ public sealed class CustomerWebsiteFactory : WebApplicationFactory<Program>
 
     private sealed class StubPublicAngebotClient(CustomerWebsiteFactory owner) : IPublicAngebotClient
     {
+        public Task<CustomerDocumentResult> GetAngebotDocumentAsync(string token, CancellationToken cancellationToken)
+        {
+            owner.RequestedTokens.Add(token);
+            return Task.FromResult(owner.DocumentResult);
+        }
+
         public Task<CustomerAngebotResult> GetAngebotAsync(string token, CancellationToken cancellationToken)
         {
             owner.RequestedTokens.Add(token);

@@ -10,7 +10,7 @@ namespace RenoTrack.Website.PublicApi;
 /// <b>An interface so a page can be tested without a server</b>, and so the boundary is a named
 /// thing rather than an <c>HttpClient</c> call buried in a page model. It grows one method per real
 /// use case, exactly as the repository interfaces do (<c>CLAUDE.md</c> §4): the read arrived with
-/// Slice 2, and Slice 4 added the decision — two methods, because two use cases exist.
+/// Slice 2, and Slice 4 added the decision, and D155 the PDF.
 /// </para>
 /// <para>
 /// <b>Every call is server-side</b> (D97). The token never reaches a browser script, there is no
@@ -29,6 +29,12 @@ public interface IPublicAngebotClient
     /// anything, and no path exists by which an API message becomes a customer-visible error.
     /// </remarks>
     Task<CustomerAngebotResult> GetAngebotAsync(string token, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Fetches the Angebot behind <paramref name="token"/> as a PDF (D155), read in full and checked
+    /// before anything is returned. <b>Never throws for a failure the customer could cause or observe.</b>
+    /// </summary>
+    Task<CustomerDocumentResult> GetAngebotDocumentAsync(string token, CancellationToken cancellationToken);
 
     /// <summary>
     /// Records the customer's answer against <paramref name="token"/> (SRS FR-6.3).

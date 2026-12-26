@@ -95,6 +95,8 @@ public static class InvoiceDocumentFactory
             DocumentFormatting.Money(invoice.VatAmount.Amount),
             DocumentFormatting.Money(invoice.GrossAmount.Amount),
             // "Ihre Kundennummer": the customer record's own id, so a payment can be matched to it.
-            customer.Id > 0 ? customer.Id.ToString(System.Globalization.CultureInfo.InvariantCulture) : null);
+            customer.Id > 0 ? customer.Id.ToString(System.Globalization.CultureInfo.InvariantCulture) : null,
+            // For the payment code, which a machine reads: the same stored figure, not formatted.
+            invoice.GrossAmount.Amount);
     }
 }

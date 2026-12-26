@@ -8,8 +8,6 @@ import { Observable } from 'rxjs';
 import { ApiError } from '../../core/api/api-error';
 import {
   INVOICE_DESCRIPTION_MAX,
-  PAYMENT_METHODS,
-  PaymentMethodDto,
   ProjectDetailDto,
   ProjectInvoiceDto,
 } from '../../core/api/contracts';
@@ -25,6 +23,7 @@ import { DocumentDownload, fileNameFromContentDisposition } from '../../shared/u
 import { Notifier } from '../../shared/ui/notifier';
 import { StatusChip } from '../../shared/ui/status-chip';
 import { canDownloadInvoiceDocument, invoiceCapabilitiesFor } from './invoice-capabilities';
+import { PaymentDialog } from './payment-dialog';
 import { projectCapabilitiesFor } from './project-capabilities';
 import { invoiceDescriptionValidator, servicePeriodValidator, toCreateInvoiceRequest } from './invoice-form';
 
@@ -37,7 +36,8 @@ const PAYMENT_TERM_DAYS = 14;
  * ## Why the invoice workflow lives here and not on the Rechnungen list
  *
  * `POST /api/v1/projects/{projectId}/invoices` is Project-scoped, and BR-3's *remaining balance* — the
- * one figure that tells an Admin what to invoice next — exists only in a Project's context (D82).
+ * one figure that tells an Admin what to invoice next — exists only in a Project's context (D82). Recording a payment
+ * needs no such figure, so that one action is offered in the list as well, through the same dialog (D158).
  *
  * ## Both roles read it; only Verwaltung acts
  *
@@ -58,7 +58,7 @@ const PAYMENT_TERM_DAYS = 14;
 @Component({
   selector: 'app-project-invoices',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CurrencyPipe, DatePipe, ReactiveFormsModule, Dialog, StatusChip],
+  imports: [CurrencyPipe, DatePipe, ReactiveFormsModule, Dialog, PaymentDialog, StatusChip],
   providers: [ActionRunner],
   templateUrl: './project-invoices.html',
   styleUrl: './project-invoices.scss',
@@ -114,16 +114,9 @@ export class ProjectInvoices {
   private readonly amount = toSignal(this.invoiceForm.controls.grossAmount.valueChanges, { initialValue: 0 });
   protected readonly exceedsRemaining = computed(() => (this.amount() ?? 0) > this.project().remaining);
 
-  protected readonly paymentForm = new FormGroup({
-    paidAt: new FormControl(today(), { nonNullable: true, validators: [Validators.required] }),
-    method: new FormControl<PaymentMethodDto>('BankTransfer', { nonNullable: true }),
-  });
-
   protected readonly voidForm = new FormGroup({
     reason: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
   });
-
-  protected readonly paymentMethods = PAYMENT_METHODS;
 
   // ---- Which action a given Invoice accepts (StateMachine.md §3.3) -------------------------------
 
@@ -202,25 +195,6 @@ export class ProjectInvoices {
     );
   }
 
-  protected openPayment(invoice: ProjectInvoiceDto): void {
-    this.paymentForm.reset({ paidAt: today(), method: 'BankTransfer' });
-    this.payingInvoice.set(invoice);
-  }
-
-  protected markPaid(): void {
-    if (this.paymentForm.invalid) {
-      this.paymentForm.markAllAsTouched();
-      return;
-    }
-
-    const { paidAt, method } = this.paymentForm.getRawValue();
-    this.actions.run(this.api.markInvoicePaid(this.payingInvoice()!.id, paidAt, method), {
-      success: this.t().projectDetail.invoicePaid,
-      close: () => this.payingInvoice.set(null),
-      reload: () => this.changed.emit(),
-    });
-  }
-
   protected openVoid(invoice: ProjectInvoiceDto): void {
     this.voidForm.reset({ reason: '' });
     this.voidingInvoice.set(invoice);
@@ -279,8 +253,4 @@ export class ProjectInvoices {
       ? this.t().projectDetail.documentDownloadFailed
       : this.errors.for(error);
   }
-}
-
-function today(): string {
-  return isoDate(new Date());
 }

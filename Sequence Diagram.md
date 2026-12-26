@@ -386,7 +386,7 @@ sequenceDiagram
     APP-->>API: OK
     API-->>DASH: 200 OK
     DASH-->>AD: Status → "Sent"
-    MAIL--)L: Email: "Your quote is ready — view here"
+    MAIL--)L: Email: "Your quote is ready — view here", with the PDF attached (D155)
 
     Note over L,WS: Customer opens the link (no login)
     L->>WS: GET /angebot/{token}
@@ -403,7 +403,7 @@ sequenceDiagram
         API-->>WS: 200 OK
         WS-->>L: Renders read-only Angebot (sections, VAT breakdown, grand total)
 
-        L->>WS: Click "Approve" or "Reject"
+        L->>WS: Click "Angebot verbindlich annehmen" (one click, D156), or reject with an optional reason
         WS->>API: POST /api/v1/public/angebote/{token}/decision { decision }
         API->>APP: Send(RecordAngebotDecisionCommand)
         APP->>REPO: TokenLink.MarkUsed() (BR-4 guard lives in the aggregate)

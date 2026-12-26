@@ -44,14 +44,14 @@ public sealed class AngebotPdfTests
             new DocumentSection(
                 "Badezimmer",
                 [
-                    new DocumentLine("1.1", "Fliesenarbeiten Wände", "Feinsteinzeug, 30x60", "10,5 m²", "45,00 €", "19 %", "472,50 €"),
-                    new DocumentLine("1.2", "Bodenaufbau", null, "10,5 m²", "20,00 €", "19 %", "210,00 €"),
+                    new DocumentLine("1.1", "Fliesenarbeiten Wände", "Feinsteinzeug, 30x60", "10,50 m²", "45,00 EUR", "19%", "472,50 EUR"),
+                    new DocumentLine("1.2", "Bodenaufbau", null, "10,50 m²", "20,00 EUR", "19%", "210,00 EUR"),
                 ],
-                "682,50 €"),
+                "682,50 EUR"),
         ],
-        VatBreakdown: [new DocumentVatLine("19 %", "682,50 €", "129,68 €")],
-        NetTotal: "682,50 €",
-        GrossTotal: "812,18 €");
+        VatBreakdown: [new DocumentVatLine("19%", "682,50 EUR", "129,68 EUR")],
+        NetTotal: "682,50 EUR",
+        GrossTotal: "812,18 EUR");
 
     private static string TextOf(byte[] pdf)
     {
@@ -106,10 +106,8 @@ public sealed class AngebotPdfTests
         Assert.Contains("Badezimmer", text, StringComparison.Ordinal);
         Assert.Contains("Fliesenarbeiten", text, StringComparison.Ordinal);
         Assert.Contains("Feinsteinzeug,", text, StringComparison.Ordinal);
-        Assert.Contains("1.1", text, StringComparison.Ordinal);
-        Assert.Contains("10,5", text, StringComparison.Ordinal);
+        Assert.Contains("10,50", text, StringComparison.Ordinal);
         Assert.Contains("472,50", text, StringComparison.Ordinal);
-        Assert.Contains("Zwischensumme", text, StringComparison.Ordinal);
     }
 
     /// <summary>
@@ -125,22 +123,21 @@ public sealed class AngebotPdfTests
         Assert.Contains("129,68", text, StringComparison.Ordinal);
         Assert.Contains("682,50", text, StringComparison.Ordinal);
         Assert.Contains("812,18", text, StringComparison.Ordinal);
-        Assert.Contains("Gesamtsumme", text, StringComparison.Ordinal);
+        Assert.Contains("Gesamtbetrag brutto", text, StringComparison.Ordinal);
     }
 
     /// <summary>
-    /// German text is the whole point of embedding a font: umlauts, ß and € must survive into the
+    /// German text is the whole point of embedding a font: umlauts and ß must survive into the
     /// file rather than being dropped or replaced by a fallback glyph.
     /// </summary>
     [Fact]
-    public void German_characters_and_the_euro_sign_survive_into_the_document()
+    public void German_characters_survive_into_the_document()
     {
         var text = TextOf(Render());
 
         Assert.Contains("Wände", text, StringComparison.Ordinal);
         Assert.Contains("Teststraße", text, StringComparison.Ordinal);
         Assert.Contains("m²", text, StringComparison.Ordinal);
-        Assert.Contains("€", text, StringComparison.Ordinal);
     }
 
     /// <summary>
@@ -232,10 +229,10 @@ public sealed class AngebotPdfTests
     public void The_draft_mark_is_on_every_page()
     {
         var many = Enumerable.Range(1, 80)
-            .Select(index => new DocumentLine($"1.{index}", $"Leistung {index}", null, "1 Stk", "10,00 €", "19 %", "10,00 €"))
+            .Select(index => new DocumentLine($"1.{index}", $"Leistung {index}", null, "1 Stk", "10,00 EUR", "19%", "10,00 EUR"))
             .ToList();
         var pdf = new MigraDocPdfGenerator(CompleteIdentity()).RenderAngebot(
-            SampleDocument() with { IsDraft = true, Sections = [new DocumentSection("Viele Positionen", many, "800,00 €")] });
+            SampleDocument() with { IsDraft = true, Sections = [new DocumentSection("Viele Positionen", many, "800,00 EUR")] });
 
         using var stream = new MemoryStream(pdf);
         using var document = PdfDocument.Open(stream);
@@ -245,28 +242,74 @@ public sealed class AngebotPdfTests
             Assert.Contains("ENTWURF", string.Join(" ", page.GetWords().Select(word => word.Text)), StringComparison.Ordinal));
     }
 
-    // ---- Trade-quote layout: letter, section bands, summary ---------------------------------------
+    // ---- The layout of the model trade quote (D154) ------------------------------------------------
 
     [Fact]
-    public void The_angebot_is_a_letter_with_section_bands_and_a_summary()
+    public void One_section_is_a_heading_above_the_table_and_its_lines_count_from_one()
     {
         var text = TextOf(Render());
 
         Assert.Contains("Angebots-Nr.", text, StringComparison.Ordinal);
         Assert.Contains("Sehr geehrte Damen und Herren,", text, StringComparison.Ordinal);
-        Assert.Contains("Pos. 1 Badezimmer", text, StringComparison.Ordinal);
-        Assert.Contains("Bezeichnung", text, StringComparison.Ordinal);
-        Assert.Contains("Einheitspreis", text, StringComparison.Ordinal);
-        Assert.Contains("Zusammenfassung", text, StringComparison.Ordinal);
-        Assert.Contains("Nettobetrag", text, StringComparison.Ordinal);
-        Assert.Contains("zzgl. 19 % MwSt.", text, StringComparison.Ordinal);
+        Assert.Contains("Badezimmer Pos. Beschreibung Menge Einzelpreis Gesamtpreis", text, StringComparison.Ordinal);
+        Assert.Contains("1. Fliesenarbeiten Wände", text, StringComparison.Ordinal);
+        Assert.Contains("2. Bodenaufbau", text, StringComparison.Ordinal);
+        Assert.Contains("Umsatzsteuer 19%", text, StringComparison.Ordinal);
         Assert.Contains("Mit freundlichen Grüßen", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("Zwischensumme", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Several_sections_each_carry_their_title_and_their_subtotal()
+    {
+        var kitchen = new DocumentSection(
+            "Küche", [new DocumentLine("2.1", "Fliesenspiegel", null, "3,00 m²", "10,00 EUR", "19%", "30,00 EUR")], "30,00 EUR");
+        var text = TextOf(new MigraDocPdfGenerator(CompleteIdentity())
+            .RenderAngebot(SampleDocument() with { Sections = [.. SampleDocument().Sections, kitchen] }));
+
+        Assert.Contains("1. Badezimmer", text, StringComparison.Ordinal);
+        Assert.Contains("1.2 Bodenaufbau", text, StringComparison.Ordinal);
+        Assert.Contains("Zwischensumme 682,50 EUR", text, StringComparison.Ordinal);
+        Assert.Contains("2. Küche", text, StringComparison.Ordinal);
+        Assert.Contains("Zwischensumme 30,00 EUR", text, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The sizes the Product Owner asked for are the model's: 9 pt text, a 12 pt title, 11 pt for the
+    /// number and 7 pt for the facts and the footer.
+    /// </summary>
+    [Theory]
+    [InlineData("Fliesenarbeiten", 9)]
+    [InlineData("geehrte", 9)]
+    [InlineData("Angebot", 12)]
+    [InlineData("Angebots-Nr.", 11)]
+    [InlineData("Datum", 7)]
+    [InlineData("Steuer-Nr.", 7)]
+    public void The_text_has_the_sizes_of_the_model(string word, double size)
+    {
+        using var document = PdfDocument.Open(Render());
+
+        var found = document.GetPage(1).GetWords().First(candidate => candidate.Text == word);
+
+        Assert.Equal(size, found.Letters[0].PointSize, precision: 1);
+    }
+
+    /// <summary>An address copied from a map application begins with a pin the font cannot draw.</summary>
+    [Fact]
+    public void A_character_without_a_glyph_is_left_out_instead_of_printed_as_a_box()
+    {
+        var text = TextOf(new MigraDocPdfGenerator(CompleteIdentity()).RenderAngebot(
+            SampleDocument() with { Customer = new DocumentRecipient("Testkundin", "\U0001F4CD\u200EMusterweg 7, 00001 Testort") }));
+
+        Assert.Contains("Testkundin", text, StringComparison.Ordinal);
+        Assert.Contains(" Musterweg 7 ", text, StringComparison.Ordinal);
+        Assert.Contains(" 00001 Testort", text, StringComparison.Ordinal);
     }
 
     [Fact]
     public void A_vat_column_appears_only_when_the_lines_carry_different_rates()
     {
-        Assert.DoesNotContain("MwSt. Gesamt", TextOf(Render()), StringComparison.Ordinal);
+        Assert.DoesNotContain("Menge MwSt.", TextOf(Render()), StringComparison.Ordinal);
 
         var mixed = SampleDocument() with
         {
@@ -275,19 +318,19 @@ public sealed class AngebotPdfTests
                 new DocumentSection(
                     "Badezimmer",
                     [
-                        new DocumentLine("1.1", "Fliesenarbeiten Wände", null, "10,5 m²", "45,00 €", "19 %", "472,50 €"),
-                        new DocumentLine("1.2", "Fliesenlieferung", null, "10,5 m²", "20,00 €", "7 %", "210,00 €"),
+                        new DocumentLine("1.1", "Fliesenarbeiten Wände", null, "10,50 m²", "45,00 EUR", "19%", "472,50 EUR"),
+                        new DocumentLine("1.2", "Fliesenlieferung", null, "10,50 m²", "20,00 EUR", "7%", "210,00 EUR"),
                     ],
-                    "682,50 €"),
+                    "682,50 EUR"),
             ],
-            VatBreakdown = [new DocumentVatLine("7 %", "210,00 €", "14,70 €"), new DocumentVatLine("19 %", "472,50 €", "89,78 €")],
+            VatBreakdown = [new DocumentVatLine("7%", "210,00 EUR", "14,70 EUR"), new DocumentVatLine("19%", "472,50 EUR", "89,78 EUR")],
         };
 
         var text = TextOf(new MigraDocPdfGenerator(CompleteIdentity()).RenderAngebot(mixed));
 
-        Assert.Contains("MwSt. Gesamt", text, StringComparison.Ordinal);
-        Assert.Contains("zzgl. 7 % MwSt. auf 210,00 €", text, StringComparison.Ordinal);
-        Assert.Contains("zzgl. 19 % MwSt. auf 472,50 €", text, StringComparison.Ordinal);
+        Assert.Contains("Menge MwSt.", text, StringComparison.Ordinal);
+        Assert.Contains("Umsatzsteuer 7% auf 210,00 EUR", text, StringComparison.Ordinal);
+        Assert.Contains("Umsatzsteuer 19% auf 472,50 EUR", text, StringComparison.Ordinal);
     }
 
     [Fact]

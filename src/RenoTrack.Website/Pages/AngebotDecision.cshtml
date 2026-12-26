@@ -5,16 +5,13 @@
 @{
     Layout = "_CustomerLayout";
     ViewData["Title"] = Model.FailureOutcome is null && Model.Angebot is not null
-        ? (Model.IsApproval ? "Angebot annehmen" : "Angebot ablehnen")
+        ? "Angebot ablehnen"
         : "Angebot";
 }
 @*
-    The confirmation step (D83): a customer decision is irreversible under BR-4, so it is confirmed
-    before it runs — server-rendered, with no JavaScript and no confirm() dialog.
-
-    This page is reached by GET, which is why it cannot record anything: the mutation is the POST
-    below, and nothing else on this route touches the TokenLink. The decision itself is the last
-    route segment, so no hidden field or query string carries it.
+    The page behind "Angebot ablehnen": the optional reason, and the POST that records the answer.
+    Accepting has no page of its own since D156. Its POST comes straight from the Angebot, and only
+    its failures are rendered here.
 *@
 
 @if (Model.FailureOutcome is CustomerAngebotOutcome.NotFound)
@@ -67,23 +64,11 @@ else
 {
     <article class="customer-card customer-confirm">
         <h1 class="customer-title">
-            @(Model.IsApproval ? "Angebot annehmen" : "Angebot ablehnen")
+            Angebot ablehnen
         </h1>
 
         <p class="customer-lead">
-            @if (Model.IsApproval)
-            {
-                <text>
-                    Sie sind dabei, das Angebot @Model.Angebot!.AngebotNumber über
-                    @CustomerFormatting.Money(Model.Angebot.GrossTotal) verbindlich anzunehmen.
-                </text>
-            }
-            else
-            {
-                <text>
-                    Sie sind dabei, das Angebot @Model.Angebot!.AngebotNumber abzulehnen.
-                </text>
-            }
+            Sie sind dabei, das Angebot @Model.Angebot!.AngebotNumber abzulehnen.
         </p>
 
         <p class="customer-hint">
@@ -100,41 +85,38 @@ else
         }
 
         @*
-            The only form on any customer page. The antiforgery token the tag helper emits is a
+            The antiforgery token the tag helper emits is a
             hidden field; the link token is not, and never is — it stays in the route.
         *@
         <form method="post">
-            @if (!Model.IsApproval)
-            {
-                @*
-                    FR-6.3's optional reason (D98), offered on this confirmation only — an approval
-                    has nothing to justify, and the API refuses one sent with it. maxlength rather
-                    than a live counter, because a counter needs JavaScript and no customer page
-                    runs any.
+            @*
+                FR-6.3's optional reason (D98), offered here only — an approval has
+                nothing to justify, and the API refuses one sent with it. maxlength rather
+                than a live counter, because a counter needs JavaScript and no customer page
+                runs any.
 
-                    The value is written back through Razor's encoding expression, so a hostile
-                    reason returns to the page inert. It is the customer's own unsaved input, not
-                    the persisted value — the API never sends that back (Q1).
-                *@
-                <div class="customer-field">
-                    <label class="customer-field-label" for="reason">
-                        Möchten Sie uns kurz sagen, warum? (optional)
-                    </label>
-                    <textarea class="customer-textarea"
-                              id="reason"
-                              name="Reason"
-                              rows="4"
-                              maxlength="@AngebotDecisionModel.MaxReasonLength"
-                              autocomplete="off">@Model.Reason</textarea>
-                    <p class="customer-field-hint">
-                        Ihre Rückmeldung hilft uns, Sie beim nächsten Mal besser zu beraten.
-                    </p>
-                </div>
-            }
+                The value is written back through Razor's encoding expression, so a hostile
+                reason returns to the page inert. It is the customer's own unsaved input, not
+                the persisted value — the API never sends that back (Q1).
+            *@
+            <div class="customer-field">
+                <label class="customer-field-label" for="reason">
+                    Möchten Sie uns kurz sagen, warum? (optional)
+                </label>
+                <textarea class="customer-textarea"
+                          id="reason"
+                          name="Reason"
+                          rows="4"
+                          maxlength="@AngebotDecisionModel.MaxReasonLength"
+                          autocomplete="off">@Model.Reason</textarea>
+                <p class="customer-field-hint">
+                    Ihre Rückmeldung hilft uns, Sie beim nächsten Mal besser zu beraten.
+                </p>
+            </div>
 
             <div class="customer-confirm-actions">
                 <button type="submit" class="customer-button customer-button-primary">
-                    @(Model.IsApproval ? "Annahme bestätigen" : "Ablehnung bestätigen")
+                    Ablehnung bestätigen
                 </button>
                 <a class="customer-button customer-button-quiet" href="@Model.DocumentUrl">Abbrechen</a>
             </div>

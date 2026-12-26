@@ -1,7 +1,7 @@
 namespace RenoTrack.Website.PublicApi;
 
 /// <summary>
-/// The name a downloaded invoice PDF is saved under, re-derived on this side from what the API
+/// The name a downloaded PDF is saved under, re-derived on this side from what the API
 /// declared.
 /// </summary>
 /// <remarks>
@@ -20,19 +20,16 @@ namespace RenoTrack.Website.PublicApi;
 /// </remarks>
 public static class CustomerDocumentFileName
 {
-    /// <summary>Used when the API declared no usable name.</summary>
-    public const string Fallback = "Rechnung.pdf";
-
     /// <summary>Generous for <c>Rechnung-{number}</c>, and short enough that no file system objects.</summary>
     public const int MaxStemLength = 100;
 
     private const string Extension = ".pdf";
 
-    public static string From(string? declared)
+    public static string From(string? declared, string fallback)
     {
         if (string.IsNullOrWhiteSpace(declared))
         {
-            return Fallback;
+            return fallback;
         }
 
         // ContentDispositionHeaderValue.FileName keeps the quotes of a quoted-string.
@@ -50,7 +47,7 @@ public static class CustomerDocumentFileName
 
         if (stem.Length == 0)
         {
-            return Fallback;
+            return fallback;
         }
 
         if (stem.Length > MaxStemLength)

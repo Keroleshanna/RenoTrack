@@ -16,9 +16,14 @@ namespace RenoTrack.Application.Common.Notifications;
 /// FR-9.2 notifications whose recipient is "whoever the Admin mailbox is" and therefore needs no
 /// address in the model.
 /// </param>
+/// <param name="AngebotPdf">
+/// The Angebot as a PDF, attached to the email (D155), so that a customer who will not open a link
+/// still has the whole offer and can answer by telephone.
+/// </param>
 public sealed record AngebotReadyNotification(
     int AngebotId,
     string AngebotNumber,
     string RecipientName,
     string RecipientEmail,
-    string Token);
+    string Token,
+    byte[] AngebotPdf);

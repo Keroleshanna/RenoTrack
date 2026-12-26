@@ -5,22 +5,24 @@ using RenoTrack.Website.PublicApi;
 namespace RenoTrack.Website.Pages;
 
 /// <summary>
-/// The customer's confirmation step and the decision itself (SRS FR-6.3, Wireframe A3's two
-/// buttons).
+/// The customer's decision (SRS FR-6.3, Wireframe A3's two buttons), and the page that asks for the
+/// optional reason before a rejection.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Two steps, and the first one cannot mutate.</b> The document page's buttons link here with
-/// <c>GET</c>, which renders a confirmation; only the <c>POST</c> from that page's Bestätigen
-/// button records anything. The first step is a GET precisely so that "the confirmation page
-/// consumes no token and records no decision" is a property of the HTTP method rather than of care
-/// taken inside a handler. A decision is irreversible under BR-4, which is exactly the case D83
-/// says must be confirmed before it runs.
+/// <b>Accepting is one step (D156).</b> The Angebot's own page posts here, and the answer is recorded
+/// at once: the Product Owner chose that over a confirmation page, because a customer who clicked by
+/// mistake calls. Declining keeps its page, which has something to ask.
+/// </para>
+/// <para>
+/// <b>A GET records nothing on either route.</b> Mail programs and virus scanners follow links, so
+/// only a POST with this site's antiforgery token can answer. A GET on <c>annehmen</c>, which older
+/// open pages still link to, leads back to the Angebot.
 /// </para>
 /// <para>
 /// <b>The decision travels in the route, like the token.</b> No hidden field, no query string, no
 /// cookie, no <c>TempData</c>, no session — so there is no client-supplied state a customer could
-/// edit into a different decision than the one whose confirmation page they read, and no
+/// edit into a different decision than the one whose button they pressed, and no
 /// JavaScript anywhere (D97).
 /// </para>
 /// <para>
@@ -53,9 +55,9 @@ public sealed class AngebotDecisionModel(IPublicAngebotClient client) : PageMode
     /// </summary>
     /// <remarks>
     /// <para>
-    /// <b>Offered on the Ablehnen confirmation only.</b> The API refuses a reason sent with an
+    /// <b>Offered on the Ablehnen page only.</b> The API refuses a reason sent with an
     /// approval, and this page does not rely on that refusal to keep the customer right: the field
-    /// simply is not on the Annehmen page, so the refusal is unreachable through the UI.
+    /// simply is not on the form that accepts, so the refusal is unreachable through the UI.
     /// </para>
     /// <para>
     /// <b>Re-rendered after a refusal, and that is the one place a customer's own words appear on
@@ -82,7 +84,7 @@ public sealed class AngebotDecisionModel(IPublicAngebotClient client) : PageMode
     /// </summary>
     public const int MaxReasonLength = 1000;
 
-    /// <summary>The decision this page is asking the customer to confirm.</summary>
+    /// <summary>The decision this route records.</summary>
     public CustomerDecisionChoice DecisionChoice => ChoiceFromRoute(Choice);
 
     public bool IsApproval => DecisionChoice == CustomerDecisionChoice.Approve;
@@ -91,10 +93,15 @@ public sealed class AngebotDecisionModel(IPublicAngebotClient client) : PageMode
     public string DocumentUrl => $"/angebot/{Uri.EscapeDataString(Token)}";
 
     /// <summary>
-    /// Renders the confirmation. Records nothing, consumes nothing, and calls no decision endpoint.
+    /// Renders the rejection's page. Records nothing, consumes nothing, and calls no decision endpoint.
     /// </summary>
     public async Task<IActionResult> OnGetAsync(CancellationToken cancellationToken)
     {
+        if (IsApproval)
+        {
+            return Redirect(DocumentUrl);
+        }
+
         var result = await client.GetAngebotAsync(Token, cancellationToken);
 
         switch (result.Outcome)
@@ -151,7 +158,7 @@ public sealed class AngebotDecisionModel(IPublicAngebotClient client) : PageMode
 
             // Re-offer the form with the text still in it, rather than replacing the page with an
             // error the customer cannot act on without retyping.
-            CustomerDecisionOutcome.Invalid => await RefusedAsync(cancellationToken),
+            CustomerDecisionOutcome.Invalid when !IsApproval => await RefusedAsync(cancellationToken),
 
             CustomerDecisionOutcome.NotFound => Failure(CustomerAngebotOutcome.NotFound),
             CustomerDecisionOutcome.Expired => Failure(CustomerAngebotOutcome.Expired),

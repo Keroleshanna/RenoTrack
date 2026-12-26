@@ -13,7 +13,7 @@
 
 @switch (Model.Outcome)
 {
-    case CustomerInvoiceDocumentOutcome.NotFound:
+    case CustomerDocumentOutcome.NotFound:
         <article class="customer-card customer-card-notice">
             <h1 class="customer-title">Dieser Link ist nicht gültig</h1>
             <p class="customer-lead">
@@ -26,7 +26,7 @@
         </article>
         break;
 
-    case CustomerInvoiceDocumentOutcome.Expired:
+    case CustomerDocumentOutcome.Expired:
         <article class="customer-card customer-card-notice">
             <h1 class="customer-title">Dieser Link ist abgelaufen</h1>
             <p class="customer-lead">
@@ -39,7 +39,7 @@
         </article>
         break;
 
-    case CustomerInvoiceDocumentOutcome.NoDocument:
+    case CustomerDocumentOutcome.NoDocument:
         <article class="customer-card customer-card-notice">
             <h1 class="customer-title">Kein PDF verfügbar</h1>
             <p class="customer-lead">Ein PDF dieser Rechnung ist hier nicht verfügbar.</p>

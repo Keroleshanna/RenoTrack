@@ -230,7 +230,7 @@ public sealed class PublicInvoiceClientTests
 
         var result = await ClientFor(handler).GetInvoiceDocumentAsync(Token, CancellationToken.None);
 
-        Assert.Equal(CustomerInvoiceDocumentOutcome.Available, result.Outcome);
+        Assert.Equal(CustomerDocumentOutcome.Available, result.Outcome);
         Assert.Equal(CustomerInvoiceBuilder.PdfBytes, result.Document!.Content);
         Assert.Equal("Rechnung-RE-2026-00017.pdf", result.Document.FileName);
     }
@@ -249,14 +249,14 @@ public sealed class PublicInvoiceClientTests
     }
 
     [Theory]
-    [InlineData(HttpStatusCode.NotFound, CustomerInvoiceDocumentOutcome.NotFound)]
-    [InlineData(HttpStatusCode.Gone, CustomerInvoiceDocumentOutcome.Expired)]
-    [InlineData(HttpStatusCode.Conflict, CustomerInvoiceDocumentOutcome.NoDocument)]
-    [InlineData(HttpStatusCode.BadRequest, CustomerInvoiceDocumentOutcome.Unavailable)]
-    [InlineData(HttpStatusCode.TooManyRequests, CustomerInvoiceDocumentOutcome.Unavailable)]
-    [InlineData(HttpStatusCode.InternalServerError, CustomerInvoiceDocumentOutcome.Unavailable)]
-    [InlineData(HttpStatusCode.BadGateway, CustomerInvoiceDocumentOutcome.Unavailable)]
-    public async Task Each_document_status_maps_to_one_outcome(HttpStatusCode status, CustomerInvoiceDocumentOutcome expected)
+    [InlineData(HttpStatusCode.NotFound, CustomerDocumentOutcome.NotFound)]
+    [InlineData(HttpStatusCode.Gone, CustomerDocumentOutcome.Expired)]
+    [InlineData(HttpStatusCode.Conflict, CustomerDocumentOutcome.NoDocument)]
+    [InlineData(HttpStatusCode.BadRequest, CustomerDocumentOutcome.Unavailable)]
+    [InlineData(HttpStatusCode.TooManyRequests, CustomerDocumentOutcome.Unavailable)]
+    [InlineData(HttpStatusCode.InternalServerError, CustomerDocumentOutcome.Unavailable)]
+    [InlineData(HttpStatusCode.BadGateway, CustomerDocumentOutcome.Unavailable)]
+    public async Task Each_document_status_maps_to_one_outcome(HttpStatusCode status, CustomerDocumentOutcome expected)
     {
         var handler = StubHttpMessageHandler.Responding(status, "{}");
 
@@ -280,7 +280,7 @@ public sealed class PublicInvoiceClientTests
 
         var result = await ClientFor(handler).GetInvoiceDocumentAsync(Token, CancellationToken.None);
 
-        Assert.Equal(CustomerInvoiceDocumentOutcome.Unavailable, result.Outcome);
+        Assert.Equal(CustomerDocumentOutcome.Unavailable, result.Outcome);
         Assert.Null(result.Document);
     }
 
@@ -295,27 +295,27 @@ public sealed class PublicInvoiceClientTests
 
         var result = await ClientFor(handler).GetInvoiceDocumentAsync(Token, CancellationToken.None);
 
-        Assert.Equal(CustomerInvoiceDocumentOutcome.Unavailable, result.Outcome);
+        Assert.Equal(CustomerDocumentOutcome.Unavailable, result.Outcome);
     }
 
     [Fact]
     public async Task A_document_at_exactly_the_limit_is_accepted()
     {
-        var body = new byte[CustomerInvoiceDocument.MaxBytes];
+        var body = new byte[CustomerDocument.MaxBytes];
         "%PDF-"u8.CopyTo(body);
         var handler = Pdf(body);
 
         var result = await ClientFor(handler).GetInvoiceDocumentAsync(Token, CancellationToken.None);
 
-        Assert.Equal(CustomerInvoiceDocumentOutcome.Available, result.Outcome);
-        Assert.Equal(CustomerInvoiceDocument.MaxBytes, result.Document!.Content.Length);
+        Assert.Equal(CustomerDocumentOutcome.Available, result.Outcome);
+        Assert.Equal(CustomerDocument.MaxBytes, result.Document!.Content.Length);
     }
 
     /// <summary>The bound is enforced on the bytes themselves, whatever length is declared.</summary>
     [Fact]
     public async Task A_document_over_the_limit_is_an_outage_even_with_no_declared_length()
     {
-        var body = new byte[CustomerInvoiceDocument.MaxBytes + 1];
+        var body = new byte[CustomerDocument.MaxBytes + 1];
         "%PDF-"u8.CopyTo(body);
         var handler = new StubHttpMessageHandler((_, _) =>
         {
@@ -326,24 +326,24 @@ public sealed class PublicInvoiceClientTests
 
         var result = await ClientFor(handler).GetInvoiceDocumentAsync(Token, CancellationToken.None);
 
-        Assert.Equal(CustomerInvoiceDocumentOutcome.Unavailable, result.Outcome);
+        Assert.Equal(CustomerDocumentOutcome.Unavailable, result.Outcome);
         Assert.Null(result.Document);
     }
 
     [Fact]
     public async Task A_declared_length_over_the_limit_is_refused()
     {
-        var handler = Pdf(CustomerInvoiceBuilder.PdfBytes, declaredLength: CustomerInvoiceDocument.MaxBytes + 1L);
+        var handler = Pdf(CustomerInvoiceBuilder.PdfBytes, declaredLength: CustomerDocument.MaxBytes + 1L);
 
         var result = await ClientFor(handler).GetInvoiceDocumentAsync(Token, CancellationToken.None);
 
-        Assert.Equal(CustomerInvoiceDocumentOutcome.Unavailable, result.Outcome);
+        Assert.Equal(CustomerDocumentOutcome.Unavailable, result.Outcome);
     }
 
     [Fact]
     public void The_limit_is_ten_mebibytes()
     {
-        Assert.Equal(10 * 1024 * 1024, CustomerInvoiceDocument.MaxBytes);
+        Assert.Equal(10 * 1024 * 1024, CustomerDocument.MaxBytes);
     }
 
     /// <summary>The API's declared name is re-derived, never trusted. See CustomerDocumentFileNameTests.</summary>
@@ -368,7 +368,7 @@ public sealed class PublicInvoiceClientTests
 
         var result = await ClientFor(handler).GetInvoiceDocumentAsync(Token, CancellationToken.None);
 
-        Assert.Equal(CustomerInvoiceDocumentOutcome.Unavailable, result.Outcome);
+        Assert.Equal(CustomerDocumentOutcome.Unavailable, result.Outcome);
     }
 
     public static TheoryData<Exception> TransportFailures =>
@@ -390,7 +390,7 @@ public sealed class PublicInvoiceClientTests
 
         var result = await ClientFor(handler).GetInvoiceDocumentAsync(Token, CancellationToken.None);
 
-        Assert.Equal(CustomerInvoiceDocumentOutcome.Unavailable, result.Outcome);
+        Assert.Equal(CustomerDocumentOutcome.Unavailable, result.Outcome);
         Assert.Null(result.Document);
     }
 
@@ -403,7 +403,7 @@ public sealed class PublicInvoiceClientTests
 
         var result = await ClientFor(handler).GetInvoiceDocumentAsync(token, CancellationToken.None);
 
-        Assert.Equal(CustomerInvoiceDocumentOutcome.NotFound, result.Outcome);
+        Assert.Equal(CustomerDocumentOutcome.NotFound, result.Outcome);
         Assert.Empty(handler.Requests);
     }
 
@@ -411,7 +411,7 @@ public sealed class PublicInvoiceClientTests
     public void An_available_result_cannot_be_built_without_a_document()
     {
         Assert.Throws<ArgumentException>(
-            () => CustomerInvoiceDocumentResult.Of(CustomerInvoiceDocumentOutcome.Available));
+            () => CustomerDocumentResult.Of(CustomerDocumentOutcome.Available));
     }
 
     /// <summary>A stream that cannot report its length, so the size bound must come from the bytes read.</summary>

@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams, HttpResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 
 import { isoDate } from '../format/calendar';
 import {
@@ -8,6 +8,7 @@ import {
   GlobalSearchResultDto,
   LeadTimelineEntryDto,
   InspectionPhotoDto,
+  LeadNotebookDto,
   BackupStatusDto,
   AddAngebotItemResult,
   AngebotDetailDto,
@@ -650,6 +651,38 @@ export class RenoTrackApi {
     return this.http.get<InspectionDetailDto>(`/api/v1/inspections/${id}`);
   }
 
+  // ---- The notebook of one Lead (D157) ------------------------------------------------------------
+
+  notebook(leadId: number): Observable<LeadNotebookDto> {
+    return this.http.get<LeadNotebookDto>(`/api/v1/leads/${leadId}/notebook`);
+  }
+
+  notebookPhotos(leadId: number): Observable<readonly InspectionPhotoDto[]> {
+    return this.notebook(leadId).pipe(map(({ photos }) => photos));
+  }
+
+  /** Refused with a 409 when the text was changed since `expectedVersion` was read. */
+  saveNotebookText(leadId: number, text: string, expectedVersion: number): Observable<LeadNotebookDto> {
+    return this.http.put<LeadNotebookDto>(`/api/v1/leads/${leadId}/notebook`, { text, expectedVersion });
+  }
+
+  uploadNotebookPhoto(leadId: number, file: File, caption: string | null): Observable<unknown> {
+    return this.http.post(`/api/v1/leads/${leadId}/notebook/photos`, photoForm(file, caption));
+  }
+
+  removeNotebookPhoto(leadId: number, photoId: number): Observable<LeadNotebookDto> {
+    return this.http.delete<LeadNotebookDto>(`/api/v1/leads/${leadId}/notebook/photos/${photoId}`);
+  }
+
+  notebookPhoto(leadId: number, photoId: number, size: 'file' | 'thumbnail'): Observable<Blob> {
+    return this.http.get(`/api/v1/leads/${leadId}/notebook/photos/${photoId}/${size}`, { responseType: 'blob' });
+  }
+
+  /** Copies photos of the Lead's notebook into the visit; the notebook keeps its own. */
+  addPhotosFromNotebook(inspectionId: number, photoIds: readonly number[]): Observable<unknown> {
+    return this.http.post(`/api/v1/inspections/${inspectionId}/photos/from-notebook`, { photoIds });
+  }
+
   /** The photos of one visit, oldest first. */
   inspectionPhotos(id: number): Observable<InspectionPhotoDto[]> {
     return this.http.get<InspectionPhotoDto[]>(`/api/v1/inspections/${id}/photos`);
@@ -683,11 +716,7 @@ export class RenoTrackApi {
    * itself, and naming the header here would produce a boundary-less type the model binder rejects.
    */
   uploadInspectionPhoto(id: number, file: File, caption: string | null): Observable<unknown> {
-    const body = new FormData();
-    body.append('File', file);
-    if (caption) {
-      body.append('Caption', caption);
-    }
+    const body = photoForm(file, caption);
 
     return this.http.post(`/api/v1/inspections/${id}/photos`, body);
   }
@@ -884,4 +913,13 @@ export function clampPageSize(value: unknown): number {
   }
 
   return Math.min(Math.max(Math.trunc(requested), 1), PAGE_SIZE_MAX);
+}
+
+function photoForm(file: File, caption: string | null): FormData {
+  const body = new FormData();
+  body.append('File', file);
+  if (caption) {
+    body.append('Caption', caption);
+  }
+  return body;
 }

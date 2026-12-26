@@ -29,6 +29,9 @@ public sealed class AngebotModelTests
 
         // This model never records a decision — that is AngebotDecisionModel's job — so reaching
         // this is a defect, and it says so rather than quietly returning a plausible outcome.
+        public Task<CustomerDocumentResult> GetAngebotDocumentAsync(string token, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
         public Task<CustomerDecisionOutcome> RecordDecisionAsync(
             string token,
             CustomerDecisionChoice choice,

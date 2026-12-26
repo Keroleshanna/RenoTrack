@@ -33,15 +33,18 @@ using RenoTrack.Application.Angebote.Queries.GetLeadAngebote;
 using RenoTrack.Application.Angebote.Queries.GetPublicAngebotByToken;
 using RenoTrack.Application.Angebote.Commands.SubmitAngebotForReview;
 using RenoTrack.Application.Angebote.Dtos;
+using RenoTrack.Application.Angebote.Queries.GetPublicAngebotDocumentByToken;
 using RenoTrack.Application.CatalogItems.Commands.CreateCatalogItem;
 using RenoTrack.Application.CatalogItems.Commands.RetireCatalogItem;
 using RenoTrack.Application.CatalogItems.Commands.SaveAngebotItemAsCatalogItem;
 using RenoTrack.Application.CatalogItems.Commands.UpdateCatalogItem;
 using RenoTrack.Application.CatalogItems.Dtos;
 using RenoTrack.Application.CatalogItems.Queries.SearchCatalogItems;
+using RenoTrack.Application.Common.Photos;
 using RenoTrack.Application.Customers.Commands.CorrectCustomerAddress;
 using RenoTrack.Application.Customers.Dtos;
 using RenoTrack.Application.Customers.Queries.GetCustomerById;
+using RenoTrack.Application.Inspections.Commands.AddPhotosFromNotebook;
 using RenoTrack.Application.Invoices.Commands.CreateInvoice;
 using RenoTrack.Application.Invoices.Commands.RecordPayment;
 using RenoTrack.Application.Invoices.Commands.SendInvoice;
@@ -55,6 +58,13 @@ using RenoTrack.Application.Invoices.Queries.GetReceivables;
 using RenoTrack.Application.Invoices.Queries.GetPublicInvoiceByToken;
 using RenoTrack.Application.Invoices.Queries.GetPublicInvoiceDocumentByToken;
 using RenoTrack.Application.Invoices.Dtos;
+using RenoTrack.Application.Notebooks;
+using RenoTrack.Application.Notebooks.Commands.AddNotebookPhoto;
+using RenoTrack.Application.Notebooks.Commands.RemoveNotebookPhoto;
+using RenoTrack.Application.Notebooks.Commands.SaveNotebookText;
+using RenoTrack.Application.Notebooks.Dtos;
+using RenoTrack.Application.Notebooks.Queries.GetLeadNotebook;
+using RenoTrack.Application.Notebooks.Queries.GetNotebookPhoto;
 using RenoTrack.Application.Projects;
 using RenoTrack.Application.Projects.Commands.CompleteProject;
 using RenoTrack.Application.Projects.Commands.ConvertAngebotToProject;
@@ -200,6 +210,10 @@ public static class DependencyInjection
         services.AddScoped<IValidator<ScheduleInspectionCommand>, ScheduleInspectionCommandValidator>();
         services.AddScoped<IValidator<CompleteInspectionCommand>, CompleteInspectionCommandValidator>();
         services.AddScoped<IValidator<UploadInspectionPhotoCommand>, UploadInspectionPhotoCommandValidator>();
+        services.AddScoped<IValidator<AddPhotosFromNotebookCommand>, AddPhotosFromNotebookCommandValidator>();
+        services.AddScoped<IValidator<SaveNotebookTextCommand>, SaveNotebookTextCommandValidator>();
+        services.AddScoped<IValidator<AddNotebookPhotoCommand>, AddNotebookPhotoCommandValidator>();
+        services.AddScoped<IValidator<RemoveNotebookPhotoCommand>, RemoveNotebookPhotoCommandValidator>();
         services.AddScoped<IValidator<UpdateInspectionNotesCommand>, UpdateInspectionNotesCommandValidator>();
 
         services.AddScoped<IValidator<CreateAngebotCommand>, CreateAngebotCommandValidator>();
@@ -220,6 +234,7 @@ public static class DependencyInjection
         services.AddScoped<IValidator<RecordAngebotDecisionByStaffCommand>, RecordAngebotDecisionByStaffCommandValidator>();
         services.AddScoped<IValidator<ResendAngebotCommand>, ResendAngebotCommandValidator>();
         services.AddScoped<IValidator<GetPublicAngebotByTokenQuery>, GetPublicAngebotByTokenQueryValidator>();
+        services.AddScoped<IValidator<GetPublicAngebotDocumentByTokenQuery>, GetPublicAngebotDocumentByTokenQueryValidator>();
         services.AddScoped<IValidator<RecordAngebotDecisionCommand>, RecordAngebotDecisionCommandValidator>();
 
         services.AddScoped<IValidator<CreateCatalogItemCommand>, CreateCatalogItemCommandValidator>();
@@ -272,6 +287,10 @@ public static class DependencyInjection
         services.AddScoped<ICommandHandler<ScheduleInspectionCommand, InspectionDto>, ScheduleInspectionCommandHandler>();
         services.AddScoped<ICommandHandler<CompleteInspectionCommand, InspectionDto>, CompleteInspectionCommandHandler>();
         services.AddScoped<ICommandHandler<UploadInspectionPhotoCommand, PhotoDto>, UploadInspectionPhotoCommandHandler>();
+        services.AddScoped<ICommandHandler<AddPhotosFromNotebookCommand, IReadOnlyList<PhotoDto>>, AddPhotosFromNotebookCommandHandler>();
+        services.AddScoped<ICommandHandler<SaveNotebookTextCommand, LeadNotebookDto>, SaveNotebookTextCommandHandler>();
+        services.AddScoped<ICommandHandler<AddNotebookPhotoCommand, NotebookPhotoDto>, AddNotebookPhotoCommandHandler>();
+        services.AddScoped<ICommandHandler<RemoveNotebookPhotoCommand, LeadNotebookDto>, RemoveNotebookPhotoCommandHandler>();
         services.AddScoped<ICommandHandler<UpdateInspectionNotesCommand, InspectionDto>, UpdateInspectionNotesCommandHandler>();
         services.AddScoped<ICommandHandler<ReassignInspectionCommand, InspectionDto>, ReassignInspectionCommandHandler>();
         services.AddScoped<ICommandHandler<RescheduleInspectionCommand, InspectionDto>, RescheduleInspectionCommandHandler>();
@@ -346,6 +365,7 @@ public static class DependencyInjection
         // Last in the Angebot group, matching the workflow rule above: the customer's read is the
         // final step, after the document has been built, reviewed and sent.
         services.AddScoped<IQueryHandler<GetPublicAngebotByTokenQuery, PublicAngebotDto>, GetPublicAngebotByTokenQueryHandler>();
+        services.AddScoped<IQueryHandler<GetPublicAngebotDocumentByTokenQuery, RenderedDocumentFile>, GetPublicAngebotDocumentByTokenQueryHandler>();
 
         services.AddScoped<IQueryHandler<SearchCatalogItemsQuery, PagedResult<CatalogItemDto>>, SearchCatalogItemsQueryHandler>();
 
@@ -360,8 +380,10 @@ public static class DependencyInjection
         services.AddScoped<IQueryHandler<GetInvoicesQuery, PagedResult<InvoiceListItemDto>>, GetInvoicesQueryHandler>();
         services.AddScoped<IQueryHandler<GetInspectionByIdQuery, InspectionDetailDto>, GetInspectionByIdQueryHandler>();
         services.AddScoped<IQueryHandler<GetInspectionPhotosQuery, IReadOnlyList<InspectionPhotoDto>>, GetInspectionPhotosQueryHandler>();
-        services.AddScoped<IQueryHandler<GetInspectionPhotoFileQuery, InspectionPhotoFile>, GetInspectionPhotoFileQueryHandler>();
-        services.AddScoped<IQueryHandler<GetInspectionPhotoThumbnailQuery, InspectionPhotoFile>, GetInspectionPhotoThumbnailQueryHandler>();
+        services.AddScoped<IQueryHandler<GetInspectionPhotoFileQuery, PhotoFile>, GetInspectionPhotoFileQueryHandler>();
+        services.AddScoped<IQueryHandler<GetInspectionPhotoThumbnailQuery, PhotoFile>, GetInspectionPhotoThumbnailQueryHandler>();
+        services.AddScoped<IQueryHandler<GetLeadNotebookQuery, LeadNotebookDto>, GetLeadNotebookQueryHandler>();
+        services.AddScoped<IQueryHandler<GetNotebookPhotoQuery, PhotoFile>, GetNotebookPhotoQueryHandler>();
         services.AddScoped<IQueryHandler<GetInspectionScheduleQuery, IReadOnlyList<InspectionDetailDto>>, GetInspectionScheduleQueryHandler>();
         services.AddScoped<IQueryHandler<GetOverdueInspectionsQuery, IReadOnlyList<InspectionDetailDto>>, GetOverdueInspectionsQueryHandler>();
         services.AddScoped<IQueryHandler<GetLeadInspectionsQuery, IReadOnlyList<InspectionDetailDto>>, GetLeadInspectionsQueryHandler>();
@@ -388,6 +410,10 @@ public static class DependencyInjection
     private static void AddServices(IServiceCollection services)
     {
         services.AddScoped<IOwnershipValidator, OwnershipValidator>();
+        services.AddScoped<AngebotPdfRenderer>();
+        services.AddScoped<StoredPhotoReader>();
+        services.AddScoped<PhotoWriter>();
+        services.AddScoped<NotebookAccess>();
         services.AddScoped<ProjectAccess>();
 
         // D111 Part 6. Resolved here, while the container is composed, so a host without the

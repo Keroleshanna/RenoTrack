@@ -5,6 +5,8 @@ using RenoTrack.Api.ErrorHandling;
 using RenoTrack.Api.Inspections.Dtos;
 using RenoTrack.Application.Common;
 using RenoTrack.Application.Common.Exceptions;
+using RenoTrack.Application.Common.Photos;
+using RenoTrack.Application.Inspections.Commands.AddPhotosFromNotebook;
 using RenoTrack.Application.Inspections.Commands.CompleteInspection;
 using RenoTrack.Application.Inspections.Commands.ReassignInspection;
 using RenoTrack.Application.Inspections.Commands.ReopenInspection;
@@ -35,6 +37,7 @@ namespace RenoTrack.Api.Controllers;
 public sealed class InspectionsController(
     ICommandHandler<ScheduleInspectionCommand, InspectionDto> scheduleInspectionHandler,
     ICommandHandler<UploadInspectionPhotoCommand, PhotoDto> uploadPhotoHandler,
+    ICommandHandler<AddPhotosFromNotebookCommand, IReadOnlyList<PhotoDto>> addPhotosFromNotebookHandler,
     ICommandHandler<CompleteInspectionCommand, InspectionDto> completeInspectionHandler,
     ICommandHandler<UpdateInspectionNotesCommand, InspectionDto> updateNotesHandler,
     ICommandHandler<ReassignInspectionCommand, InspectionDto> reassignInspectionHandler,
@@ -45,8 +48,8 @@ public sealed class InspectionsController(
     IQueryHandler<GetOverdueInspectionsQuery, IReadOnlyList<InspectionDetailDto>> getOverdueHandler,
     IQueryHandler<GetLeadInspectionsQuery, IReadOnlyList<InspectionDetailDto>> getForLeadHandler,
     IQueryHandler<GetInspectionPhotosQuery, IReadOnlyList<InspectionPhotoDto>> getPhotosHandler,
-    IQueryHandler<GetInspectionPhotoFileQuery, InspectionPhotoFile> getPhotoFileHandler,
-    IQueryHandler<GetInspectionPhotoThumbnailQuery, InspectionPhotoFile> getPhotoThumbnailHandler)
+    IQueryHandler<GetInspectionPhotoFileQuery, PhotoFile> getPhotoFileHandler,
+    IQueryHandler<GetInspectionPhotoThumbnailQuery, PhotoFile> getPhotoThumbnailHandler)
     : ControllerBase
 {
     /// <summary>What a multipart request adds around the file and its caption.</summary>
@@ -116,7 +119,7 @@ public sealed class InspectionsController(
 
     // Never kept by the browser (D123): the pictures show customers' homes, and a cached copy stayed
     // readable on a shared device after signing out. The gallery keeps what it has already loaded.
-    private FileStreamResult Picture(InspectionPhotoFile photo)
+    private FileStreamResult Picture(PhotoFile photo)
     {
         Response.Headers.CacheControl = "no-store";
         Response.Headers.XContentTypeOptions = "nosniff";
@@ -272,6 +275,24 @@ public sealed class InspectionsController(
 
         return StatusCode(StatusCodes.Status201Created, photo);
     }
+
+    /// <summary>Copies pictures from the Lead's notebook into the visit (<b>D157</b>).</summary>
+    [HttpPost("{id:int}/photos/from-notebook")]
+    [Authorize(Roles = Roles.Inspector)]
+    [ProducesResponseType<IReadOnlyList<PhotoDto>>(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> AddPhotosFromNotebook(
+        int id,
+        AddPhotosFromNotebookRequest request,
+        CancellationToken cancellationToken) =>
+        StatusCode(
+            StatusCodes.Status201Created,
+            await addPhotosFromNotebookHandler.HandleAsync(
+                new AddPhotosFromNotebookCommand(id, request.PhotoIds, AddedByInspectorId: CurrentUserId()),
+                cancellationToken));
 
     /// <summary>
     /// Records or revises an Inspection's notes (SRS FR-3.3, Sequence Diagram §3 Step B).

@@ -39,6 +39,9 @@ public sealed class GetPublicAngebotByTokenQueryHandler(
     ITokenLinkRepository tokenLinkRepository,
     IAngebotRepository angebotRepository) : IQueryHandler<GetPublicAngebotByTokenQuery, PublicAngebotDto>
 {
+    /// <summary>The 404's text, shared with the PDF download so the two answer identically.</summary>
+    internal const string NotValidMessage = "This link is not valid.";
+
     public async Task<PublicAngebotDto> HandleAsync(
         GetPublicAngebotByTokenQuery query,
         CancellationToken cancellationToken)
@@ -53,7 +56,7 @@ public sealed class GetPublicAngebotByTokenQueryHandler(
         {
             // Message-only overload: the "id" here is the token, and a mapped exception's message
             // becomes both the ProblemDetails detail and a Warning log entry (D59).
-            throw new NotFoundException("This link is not valid.");
+            throw new NotFoundException(NotValidMessage);
         }
 
         if (tokenLink.IsExpired(DateTime.UtcNow))

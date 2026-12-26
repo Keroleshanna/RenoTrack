@@ -1,7 +1,7 @@
-namespace RenoTrack.Application.Inspections.Commands.UploadInspectionPhoto;
+namespace RenoTrack.Application.Common.Photos;
 
 /// <summary>
-/// Which pictures an Inspection accepts, decided from the bytes (<b>D126</b>).
+/// Which pictures a visit or a notebook accepts, decided from the bytes (<b>D126</b>).
 /// </summary>
 /// <remarks>
 /// <para>

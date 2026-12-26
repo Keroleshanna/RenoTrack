@@ -20,10 +20,10 @@ public sealed class InvoicePdfPageTests : IClassFixture<CustomerWebsiteFactory>
     {
         this.factory = factory;
         factory.RequestedInvoiceTokens.Clear();
-        factory.InvoiceDocumentResult = CustomerInvoiceDocumentResult.Available(CustomerInvoiceBuilder.Document());
+        factory.InvoiceDocumentResult = CustomerDocumentResult.Available(CustomerInvoiceBuilder.Document());
     }
 
-    private async Task<HttpResponseMessage> GetAsync(CustomerInvoiceDocumentResult result)
+    private async Task<HttpResponseMessage> GetAsync(CustomerDocumentResult result)
     {
         factory.InvoiceDocumentResult = result;
         using var client = factory.CreateClient();
@@ -35,7 +35,7 @@ public sealed class InvoicePdfPageTests : IClassFixture<CustomerWebsiteFactory>
     [Fact]
     public async Task The_pdf_is_served_byte_for_byte_as_an_attachment()
     {
-        using var response = await GetAsync(CustomerInvoiceDocumentResult.Available(CustomerInvoiceBuilder.Document()));
+        using var response = await GetAsync(CustomerDocumentResult.Available(CustomerInvoiceBuilder.Document()));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("application/pdf", response.Content.Headers.ContentType!.MediaType);
@@ -54,7 +54,7 @@ public sealed class InvoicePdfPageTests : IClassFixture<CustomerWebsiteFactory>
     [Fact]
     public async Task The_pdf_response_carries_the_token_route_headers()
     {
-        using var response = await GetAsync(CustomerInvoiceDocumentResult.Available(CustomerInvoiceBuilder.Document()));
+        using var response = await GetAsync(CustomerDocumentResult.Available(CustomerInvoiceBuilder.Document()));
 
         Assert.Contains("no-store", Header(response, "Cache-Control"), StringComparison.Ordinal);
         Assert.Contains("noindex", Header(response, "X-Robots-Tag"), StringComparison.Ordinal);
@@ -66,7 +66,7 @@ public sealed class InvoicePdfPageTests : IClassFixture<CustomerWebsiteFactory>
     [Fact]
     public async Task No_header_of_the_pdf_response_carries_the_token_or_the_api()
     {
-        using var response = await GetAsync(CustomerInvoiceDocumentResult.Available(CustomerInvoiceBuilder.Document()));
+        using var response = await GetAsync(CustomerDocumentResult.Available(CustomerInvoiceBuilder.Document()));
 
         var headers = string.Join('\n', response.Headers.Concat(response.Content.Headers)
             .Select(h => $"{h.Key}: {string.Join(',', h.Value)}"));
@@ -78,14 +78,14 @@ public sealed class InvoicePdfPageTests : IClassFixture<CustomerWebsiteFactory>
     // ---- Failure states ------------------------------------------------------------------
 
     [Theory]
-    [InlineData(CustomerInvoiceDocumentOutcome.NotFound, HttpStatusCode.NotFound, "Dieser Link ist nicht gültig")]
-    [InlineData(CustomerInvoiceDocumentOutcome.Expired, HttpStatusCode.Gone, "Dieser Link ist abgelaufen")]
-    [InlineData(CustomerInvoiceDocumentOutcome.NoDocument, HttpStatusCode.NotFound, "Kein PDF verfügbar")]
-    [InlineData(CustomerInvoiceDocumentOutcome.Unavailable, HttpStatusCode.ServiceUnavailable, "Das PDF ist gerade nicht abrufbar")]
+    [InlineData(CustomerDocumentOutcome.NotFound, HttpStatusCode.NotFound, "Dieser Link ist nicht gültig")]
+    [InlineData(CustomerDocumentOutcome.Expired, HttpStatusCode.Gone, "Dieser Link ist abgelaufen")]
+    [InlineData(CustomerDocumentOutcome.NoDocument, HttpStatusCode.NotFound, "Kein PDF verfügbar")]
+    [InlineData(CustomerDocumentOutcome.Unavailable, HttpStatusCode.ServiceUnavailable, "Das PDF ist gerade nicht abrufbar")]
     public async Task Each_failure_renders_the_websites_own_page_with_its_own_status(
-        CustomerInvoiceDocumentOutcome outcome, HttpStatusCode expected, string heading)
+        CustomerDocumentOutcome outcome, HttpStatusCode expected, string heading)
     {
-        using var response = await GetAsync(CustomerInvoiceDocumentResult.Of(outcome));
+        using var response = await GetAsync(CustomerDocumentResult.Of(outcome));
         var html = await response.Content.ReadAsStringAsync();
 
         Assert.Equal(expected, response.StatusCode);
@@ -98,7 +98,7 @@ public sealed class InvoicePdfPageTests : IClassFixture<CustomerWebsiteFactory>
     [Fact]
     public async Task The_no_document_page_uses_the_approved_copy()
     {
-        using var response = await GetAsync(CustomerInvoiceDocumentResult.Of(CustomerInvoiceDocumentOutcome.NoDocument));
+        using var response = await GetAsync(CustomerDocumentResult.Of(CustomerDocumentOutcome.NoDocument));
         var html = await response.Content.ReadAsStringAsync();
 
         Assert.Contains("Ein PDF dieser Rechnung ist hier nicht verfügbar.", html, StringComparison.Ordinal);
@@ -108,7 +108,7 @@ public sealed class InvoicePdfPageTests : IClassFixture<CustomerWebsiteFactory>
     [Fact]
     public async Task The_expired_page_promises_no_new_link()
     {
-        using var response = await GetAsync(CustomerInvoiceDocumentResult.Of(CustomerInvoiceDocumentOutcome.Expired));
+        using var response = await GetAsync(CustomerDocumentResult.Of(CustomerDocumentOutcome.Expired));
         var html = await response.Content.ReadAsStringAsync();
 
         Assert.Contains("Bitte wenden Sie sich an uns, wenn Sie die Rechnung erneut benötigen.", html, StringComparison.Ordinal);
@@ -116,14 +116,14 @@ public sealed class InvoicePdfPageTests : IClassFixture<CustomerWebsiteFactory>
     }
 
     [Theory]
-    [InlineData(CustomerInvoiceDocumentOutcome.NotFound)]
-    [InlineData(CustomerInvoiceDocumentOutcome.Expired)]
-    [InlineData(CustomerInvoiceDocumentOutcome.NoDocument)]
-    [InlineData(CustomerInvoiceDocumentOutcome.Unavailable)]
+    [InlineData(CustomerDocumentOutcome.NotFound)]
+    [InlineData(CustomerDocumentOutcome.Expired)]
+    [InlineData(CustomerDocumentOutcome.NoDocument)]
+    [InlineData(CustomerDocumentOutcome.Unavailable)]
     public async Task Every_failure_page_carries_the_token_route_headers_and_keeps_the_token_in_links_only(
-        CustomerInvoiceDocumentOutcome outcome)
+        CustomerDocumentOutcome outcome)
     {
-        using var response = await GetAsync(CustomerInvoiceDocumentResult.Of(outcome));
+        using var response = await GetAsync(CustomerDocumentResult.Of(outcome));
         var html = await response.Content.ReadAsStringAsync();
 
         Assert.Contains("no-store", Header(response, "Cache-Control"), StringComparison.Ordinal);
@@ -140,7 +140,7 @@ public sealed class InvoicePdfPageTests : IClassFixture<CustomerWebsiteFactory>
     [Fact]
     public async Task The_pdf_segment_matches_case_insensitively()
     {
-        factory.InvoiceDocumentResult = CustomerInvoiceDocumentResult.Available(CustomerInvoiceBuilder.Document());
+        factory.InvoiceDocumentResult = CustomerDocumentResult.Available(CustomerInvoiceBuilder.Document());
         using var client = factory.CreateClient();
 
         using var response = await client.GetAsync($"/invoice/{Token}/PDF");

@@ -1,4 +1,4 @@
-using RenoTrack.Application.Inspections.Commands.UploadInspectionPhoto;
+using RenoTrack.Application.Common.Photos;
 
 namespace RenoTrack.Api.Branding;
 

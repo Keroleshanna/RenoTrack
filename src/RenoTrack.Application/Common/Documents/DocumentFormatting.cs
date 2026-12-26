@@ -22,9 +22,20 @@ public static class DocumentFormatting
 {
     private static readonly CultureInfo German = CultureInfo.GetCultureInfo("de-DE");
 
-    /// <summary>A money amount as printed, e.g. <c>1.234,56 €</c>.</summary>
-    public static string Money(decimal amount) => amount.ToString("N2", German) + " €";
+    /// <summary>A money amount as printed, e.g. <c>1.234,56 EUR</c>.</summary>
+    public static string Money(decimal amount) => amount.ToString("N2", German) + " EUR";
 
-    /// <summary>A VAT rate as printed, e.g. <c>19 %</c>, <c>0 %</c>.</summary>
-    public static string VatRate(VatRate rate) => rate.ToPercentage().ToString("0.##", German) + " %";
+    /// <summary>A VAT rate as printed, e.g. <c>19%</c>, <c>0%</c>.</summary>
+    public static string VatRate(VatRate rate) => rate.ToPercentage().ToString("0.##", German) + "%";
+
+    /// <summary><c>128,00 Std</c>: two decimals, a third only when there is one.</summary>
+    public static string Quantity(decimal quantity, string unitCode) =>
+        $"{quantity.ToString("0.00#", German)} {UnitLabel(unitCode)}";
+
+    private static string UnitLabel(string code) => code switch
+    {
+        "m2" => "m²",
+        "pauschal" => "psch.",
+        _ => code,
+    };
 }

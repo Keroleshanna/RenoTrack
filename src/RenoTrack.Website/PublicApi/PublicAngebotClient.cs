@@ -126,6 +126,9 @@ public sealed class PublicAngebotClient(
         }
     }
 
+    public Task<CustomerDocumentResult> GetAngebotDocumentAsync(string token, CancellationToken cancellationToken) =>
+        PublicDocumentReader.GetAsync(httpClient, logger, "angebote", token, "Angebot.pdf", cancellationToken);
+
     public async Task<CustomerDecisionOutcome> RecordDecisionAsync(
         string token,
         CustomerDecisionChoice choice,

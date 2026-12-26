@@ -35,7 +35,7 @@ public sealed class InvoicePdfModel(IPublicInvoiceClient client) : PageModel
     [FromRoute]
     public string Token { get; set; } = string.Empty;
 
-    public CustomerInvoiceDocumentOutcome Outcome { get; private set; } = CustomerInvoiceDocumentOutcome.Unavailable;
+    public CustomerDocumentOutcome Outcome { get; private set; } = CustomerDocumentOutcome.Unavailable;
 
     /// <summary>The invoice page for this link, offered from the states where it can still help.</summary>
     public string InvoiceUrl => $"/invoice/{Uri.EscapeDataString(Token)}";
@@ -49,21 +49,21 @@ public sealed class InvoicePdfModel(IPublicInvoiceClient client) : PageModel
 
         Outcome = result.Outcome;
 
-        if (result.Outcome == CustomerInvoiceDocumentOutcome.Available)
+        if (result.Outcome == CustomerDocumentOutcome.Available)
         {
             // An attachment, as the email's was, under the name the email used. The headers that keep
             // it out of caches and indexes are added by CustomerSecurityHeaders on the way out.
-            return File(result.Document!.Content, CustomerInvoiceDocument.PdfContentType, result.Document.FileName);
+            return File(result.Document!.Content, CustomerDocument.PdfContentType, result.Document.FileName);
         }
 
         Response.StatusCode = result.Outcome switch
         {
-            CustomerInvoiceDocumentOutcome.NotFound => StatusCodes.Status404NotFound,
-            CustomerInvoiceDocumentOutcome.Expired => StatusCodes.Status410Gone,
+            CustomerDocumentOutcome.NotFound => StatusCodes.Status404NotFound,
+            CustomerDocumentOutcome.Expired => StatusCodes.Status410Gone,
 
             // The approved answer for a valid link with no archived document: this Website's own
             // "no PDF available" page, as a 404 for the document that does not exist.
-            CustomerInvoiceDocumentOutcome.NoDocument => StatusCodes.Status404NotFound,
+            CustomerDocumentOutcome.NoDocument => StatusCodes.Status404NotFound,
             _ => StatusCodes.Status503ServiceUnavailable,
         };
 

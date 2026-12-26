@@ -1,5 +1,6 @@
 using RenoTrack.Application.Angebote.Queries.GetAngebotDocument;
 using RenoTrack.Application.Common;
+using RenoTrack.Application.Common.Documents;
 using RenoTrack.Application.Common.Exceptions;
 using RenoTrack.Application.Tests.Fakes;
 using RenoTrack.Domain.Entities;
@@ -26,9 +27,7 @@ public class GetAngebotDocumentQueryHandlerTests
             _angebotRepository,
             _leadRepository,
             new OwnershipValidator(),
-            _pdfGenerator,
-            InvoiceCalendar.ForEuropeBerlin(),
-            _clock);
+            new AngebotPdfRenderer(_pdfGenerator, InvoiceCalendar.ForEuropeBerlin(), _clock));
     }
 
     private Angebot SeedAngebot()
@@ -50,7 +49,7 @@ public class GetAngebotDocumentQueryHandlerTests
         return angebot;
     }
 
-    private Task<Application.Common.Documents.RenderedDocumentFile> Download(Angebot angebot, int? inspectorId = null) =>
+    private Task<RenderedDocumentFile> Download(Angebot angebot, int? inspectorId = null) =>
         _handler.HandleAsync(new GetAngebotDocumentQuery(angebot.Id, inspectorId), CancellationToken.None);
 
     [Fact]
@@ -68,11 +67,11 @@ public class GetAngebotDocumentQueryHandlerTests
 
         var firstLine = document.Sections[0].Lines[0];
         Assert.Equal("1.1", firstLine.Position);
-        Assert.Equal("10,5 m²", firstLine.Quantity);
-        Assert.Equal("45,00 €", firstLine.UnitPrice);
-        Assert.Equal("472,50 €", firstLine.LineTotal);
+        Assert.Equal("10,50 m²", firstLine.Quantity);
+        Assert.Equal("45,00 EUR", firstLine.UnitPrice);
+        Assert.Equal("472,50 EUR", firstLine.LineTotal);
         Assert.Equal("Feinsteinzeug 30x60", firstLine.Specification);
-        Assert.Equal("1 pauschal", document.Sections[0].Lines[1].Quantity);
+        Assert.Equal("1,00 psch.", document.Sections[0].Lines[1].Quantity);
 
         Assert.Equal(DocumentFormattingOf(angebot.NetTotal.Amount), document.NetTotal);
         Assert.Equal(DocumentFormattingOf(angebot.GrossTotal.Amount), document.GrossTotal);

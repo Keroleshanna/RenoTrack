@@ -31,25 +31,42 @@
         await Html.RenderPartialAsync("_AngebotDocument", Model.Angebot!);
 
         @*
-            The decision actions, and deliberately not part of the document partial: the partial is
-            the priced document the customer reads and prints, while these are navigation. Keeping
-            them out of it is also why the print stylesheet needs no rule to hide them.
+            The actions, and deliberately not part of the document partial: that is the document the
+            customer reads and prints. The answers are offered only while the decision is open; the
+            PDF always.
 
-            Offered only while the decision is still open — an answered Angebot has a banner instead,
-            and no reopen path exists (BR-4).
+            Accepting is one click (D156). It is a form and never a link, because a mail program or a
+            virus scanner that follows links must not be able to accept an Angebot. The button says
+            that the acceptance is binding, since nothing asks again. Declining is a link to the page
+            with the optional reason.
 
-            Two links, not two forms, because the first step must not be able to record anything:
-            each leads to a server-rendered confirmation whose POST performs the decision (D83).
-            The decision is the last route segment, so nothing on this page carries it as state.
+            The token stays in the route: no field on this page carries it.
         *@
         if (Model.Angebot!.Decision == CustomerAngebotDecision.Pending)
         {
-            <nav class="customer-actions" aria-label="Ihre Entscheidung">
-                <a class="customer-button customer-button-primary"
-                   href="@Model.DecisionUrl(approve: true)">Angebot annehmen</a>
+            <section class="customer-actions" aria-label="Ihre Entscheidung">
+                <form method="post" action="@Model.DecisionUrl(approve: true)" class="customer-accept">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="customer-button customer-button-primary">Angebot verbindlich annehmen</button>
+                </form>
                 <a class="customer-button customer-button-secondary"
                    href="@Model.DecisionUrl(approve: false)">Angebot ablehnen</a>
-            </nav>
+                <a class="customer-button customer-button-quiet"
+                   href="@Model.PdfUrl"
+                   type="application/pdf">Angebot als PDF herunterladen</a>
+            </section>
+            <p class="customer-hint customer-actions-hint">
+                Mit einem Klick auf „Angebot verbindlich annehmen“ ist Ihre Zusage bei uns. Haben Sie noch
+                Fragen oder sich verklickt? Dann rufen Sie uns bitte einfach an.
+            </p>
+        }
+        else
+        {
+            <div class="customer-actions">
+                <a class="customer-button customer-button-secondary"
+                   href="@Model.PdfUrl"
+                   type="application/pdf">Angebot als PDF herunterladen</a>
+            </div>
         }
         break;
 
