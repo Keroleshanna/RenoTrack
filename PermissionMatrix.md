@@ -144,7 +144,7 @@ All rows here are `F` or `—`, so no `IOwnershipValidator` call applies (`Archi
 > **Access-token tail (accepted by decision):** a reset, an own change and a deactivation revoke refresh tokens immediately. **Access tokens already issued stay valid until they expire** (`Jwt:AccessTokenMinutes`, 15 by default). A deactivated or reset user can therefore keep acting for at most that long. This is tested, not assumed.
 
 
-**Reads that span several sections (D129, D134).** The Cockpit summary (`GET /api/v1/dashboard/summary`) and the search (`GET /api/v1/search`) grant nothing of their own. Each part is scoped by the section it belongs to: an Inspector's Leads, visits and Angebote are their own, Projects are those of their own Leads (**D150**), and every invoice figure is absent for them.
+**Reads that span several sections (D129, D134, D162).** The summary (`GET /api/v1/dashboard/summary`), the station board (`GET /api/v1/dashboard/board`, `…/board/{station}`) and the search (`GET /api/v1/search`) grant nothing of their own. Each part is scoped by the section it belongs to: an Inspector's Leads, visits and Angebote are their own, Projects are those of their own Leads (**D150**), and every invoice figure is absent for them.
 
 **Backups:** creating one and seeing its state is Admin `F`, Inspector `—` (`/api/v1/backup`, **D136**). Nobody can restore from the Dashboard.
 

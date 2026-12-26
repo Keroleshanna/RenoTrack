@@ -4206,3 +4206,38 @@ On site nobody fills in a form. The Inspector writes and photographs as it comes
 - An Angebot and each sent invoice show their last customer email: sent, when and to whom, or not sent with "Erneut senden". `GET /api/v1/notification-deliveries` takes `entityType` and `entityId` for it. The Cockpit lists failed emails first.
 - **It says "Gesendet", never "Zugestellt".** What RenoTrack knows is that the mail server accepted the email. Delivery to the mailbox happens afterwards and is reported to nobody, so the former wording promised too much.
 - D70 is unchanged: resending is manual and offered only for an email that did not go out.
+
+---
+
+## D162 — The Dashboard Is a Station Board
+
+**Date:** 2026-12-26. **Status:** Accepted, asked for by the Product Owner, who found the former design tiring to look at and handed over a new one with leave to improve it. **Replaces the look and layout of D72's Cockpit, D140's bottom bar and the Lead columns.** **Reads D83 more widely** for confirmations. No permission, business rule or state changes, and there is no migration.
+
+### What it is
+
+- **`/cockpit` is a road with six stations:** *Neu, Besuch, Angebot, Kunde überlegt, Baustelle, Rechnung*. Every customer whose work is open stands at one. "Als Nächstes" offers one step at a time, the most urgent first.
+- **A colour is a turn:** yellow yours, green the team's, white with a dashed edge the customer's, red late. Size, edge, icon and a text for screen readers say the same.
+- **Pressing a customer opens a sheet with the one step that is due**: book the visit, complete it, send the Angebot, record the answer, create the Project, invoice, record the payment. The pages behind it stay for everything else.
+- **The quote builder** has Catalog tiles beside the lines, quantities and prices typed into the line, and a queue that saves by itself, one write at a time, each with the latest `version` (D115). What was typed while the connection was down is sent when it returns.
+- **Navigation** is a slim header: tabs, the search and a menu. The board itself has no tabs, because the board is the way in.
+
+### What the server does
+
+- `GET /dashboard/board` and `/dashboard/board/{station}`. **`BoardRules` is the only place that decides station, turn and step.** The browser derives none of it from a status, and the server's own refusals are untouched (D78, §23).
+- `GET /catalog-items?sort=MostUsed`, for the tiles. The tile's picture is chosen in the browser from words in the title; it is decoration and needs no column.
+- `GET /dashboard/summary` (D129) stays, and no screen of the Dashboard reads it any more. Removing it is a separate decision.
+
+### Where it differs from the design that was handed over
+
+| Handed over | Built | Why |
+|---|---|---|
+| A red number in the menu for failed emails and an overdue backup | They are steps in "Als Nächstes", for the Admin; a red number counts only new website enquiries and accepted Angebote | D160 |
+| Large red surfaces for late work | Red circles and figures, the surface behind them is tinted lightly | The former design was tiring to look at |
+| `IconKey` on Catalog items, with a migration and a picker | The picture follows from words in the title | Decoration needs no column and no work from the staff |
+| "Yes" larger than "No" when recording an answer | Both the same | The office records the customer's answer and must not be nudged |
+| A fixed name and logo | `<app-brand>` | D145 |
+| A directive sets `zoom` on every resize | One CSS unit with a lower and an upper bound | No script |
+
+**In-place confirmation.** `ConfirmButton` asks where it was pressed and names what will happen; the second press on the same button does it. A second press within 400 ms is ignored, so a double click confirms nothing, and any change to what it is about asks again. Actions on the full pages keep their dialogs.
+
+**Rejected:** a new UI library (D75), drag and drop between stations (a station follows from what was done, it is not something to set), and keeping the old design as an option.
