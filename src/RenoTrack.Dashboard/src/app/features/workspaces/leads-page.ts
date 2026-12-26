@@ -90,18 +90,24 @@ import { ListQuery, WorkspacePage } from './workspace-page';
                   }
                 </td>
                 <td [attr.data-label]="t().leads.columns.contact">
-                  @if (lead.phone || lead.email) {
-                    <span class="rt-table__primary">{{ lead.phone ?? '—' }}</span>
-                    <span class="rt-table__secondary">{{ lead.email ?? '—' }}</span>
-                  } @else {
-                    <span class="missing">{{ t().leads.contactMissing }}</span>
-                  }
+                  <div class="contact">
+                    <span class="contact__text">
+                      @if (lead.phone || lead.email) {
+                        <span class="rt-table__primary">{{ lead.phone ?? lead.email }}</span>
+                        @if (lead.phone && lead.email) {
+                          <span class="rt-table__secondary">{{ lead.email }}</span>
+                        }
+                      } @else {
+                        <span class="missing">{{ t().leads.contactMissing }}</span>
+                      }
+                    </span>
                   <app-contact-actions
                     [compact]="true"
                     [phone]="lead.phone"
                     [email]="lead.email"
                     [address]="lead.address"
                   />
+                  </div>
                 </td>
                 <td [attr.data-label]="t().leads.columns.source">{{ t().leadSource[lead.source] }}</td>
                 <td [attr.data-label]="t().leads.columns.status"><app-status-chip kind="lead" [value]="lead.status" /></td>
@@ -113,7 +119,7 @@ import { ListQuery, WorkspacePage } from './workspace-page';
                   -->
                   @if (visitFor(lead.id); as visit) {
                     <!-- The way to a visit missed before this week, which the schedule leaves out (D121). -->
-                    <a class="row-link" [routerLink]="['/besichtigungen', visit.id]">
+                    <a class="row-link rt-when" [routerLink]="['/besichtigungen', visit.id]">
                       {{ visit.scheduledAt | date: t().formats.date : undefined : locale() }}
                     </a>
                     <span class="rt-table__secondary">
@@ -128,7 +134,7 @@ import { ListQuery, WorkspacePage } from './workspace-page';
                     <span class="rt-muted">{{ lead.status === 'New' ? t().leads.noVisit : '—' }}</span>
                   }
                 </td>
-                <td class="rt-numeric" [attr.data-label]="t().leads.columns.created">
+                <td class="rt-numeric rt-when" [attr.data-label]="t().leads.columns.created">
                   {{ lead.createdAt | date: t().formats.date : undefined : locale() }}
                 </td>
               </tr>
@@ -148,17 +154,34 @@ import { ListQuery, WorkspacePage } from './workspace-page';
     }
     .row-link {
       display: block;
-      color: var(--rt-road);
-      font-weight: 600;
+      font-weight: 700;
       text-decoration: none;
+    }
+    .row-link:not(.rt-when) {
+      color: var(--rt-road);
     }
     .row-link:hover {
       text-decoration: underline;
     }
+    /* The buttons stand beside the number they dial, so that a row stays two lines high. */
+    .contact {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--rt-space-1) var(--rt-space-4);
+    }
+    .contact__text {
+      flex: 1 1 150px;
+      min-width: 0;
+    }
     app-contact-actions {
-      display: block;
-      margin-top: 6px;
-      --contact-size: 44px;
+      flex: none;
+      --contact-size: 40px;
+    }
+    @media (pointer: coarse), (max-width: 799px) {
+      app-contact-actions {
+        --contact-size: 44px;
+      }
     }
     .missing {
       color: var(--rt-ink);

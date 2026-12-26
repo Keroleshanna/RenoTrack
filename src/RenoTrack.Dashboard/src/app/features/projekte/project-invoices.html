@@ -44,11 +44,11 @@
                   <app-mail-status entityType="Invoice" [entityId]="invoice.id" [state]="invoice.status" />
                 }
               </td>
-              <td class="rt-numeric" [attr.data-label]="t().invoices.columns.due">
+              <td class="rt-numeric rt-when" [attr.data-label]="t().invoices.columns.due">
                 @if (invoice.isOverdue) {
                   <span class="rt-table__alert">{{ t().receivables.overdue }}</span>
                 }
-                {{ invoice.dueDate | date: t().formats.date : undefined : locale() }}
+                <span class="rt-when">{{ invoice.dueDate | date: t().formats.date : undefined : locale() }}</span>
               </td>
               <td class="rt-numeric strong" [attr.data-label]="t().invoices.columns.gross">
                 {{ invoice.grossAmount | currency: 'EUR' : 'symbol' : '1.2-2' : locale() }}
@@ -90,7 +90,7 @@
                     </button>
                   }
                   @if (canOpenWhatsApp(invoice)) {
-                    <app-whatsapp-button [message]="message(invoice)" [small]="true" />
+                    <app-whatsapp-button [parcel]="parcel(invoice)" [small]="true" />
                   }
                   @if (canMarkPaid(invoice)) {
                     <button

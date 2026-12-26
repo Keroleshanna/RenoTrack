@@ -184,9 +184,14 @@ export class QuoteLine {
       computation: ({ item, generation }, before) =>
         before && before.source.generation === generation && parseDecimal(before.value) !== before.source.item[name]
           ? before.value
-          : decimalText(item[name]),
+          : name === 'unitPrice' ? priceText(item.unitPrice) : decimalText(item[name]),
     });
   }
+}
+
+/** A price always shows its cents, so that the prices of a section stand under each other. */
+function priceText(value: number): string {
+  return hasCentsAtMost(value) ? decimalText(value.toFixed(2)) : decimalText(value);
 }
 
 /** The number, or null when it is none, has a third decimal, or is out of the server's range. */

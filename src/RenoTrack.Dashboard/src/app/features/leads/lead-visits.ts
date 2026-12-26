@@ -18,7 +18,7 @@ import { I18n } from '../../core/i18n/i18n';
     @if (visits(); as all) {
       @for (visit of all; track visit.id) {
         <a class="visit" [routerLink]="['/besichtigungen', visit.id]">
-          <span class="visit__when">
+          <span class="rt-when">
             {{ visit.scheduledAt | date: t().formats.dateTime : undefined : locale() }}
           </span>
           <span>{{ visit.inspectorName }}</span>
@@ -26,7 +26,7 @@ import { I18n } from '../../core/i18n/i18n';
             {{ visit.photoCount }}
             {{ visit.photoCount === 1 ? t().inspections.photo : t().inspections.photos }}
           </span>
-          <span class="visit__state">
+          <span class="rt-state" [class.rt-state--done]="visit.completedAt">
             {{ visit.completedAt ? t().inspections.done : t().inspections.open }}
           </span>
         </a>
@@ -41,6 +41,7 @@ import { I18n } from '../../core/i18n/i18n';
     .visit {
       display: grid;
       grid-template-columns: minmax(150px, auto) 1fr auto auto;
+      align-items: center;
       gap: var(--rt-space-2) var(--rt-space-5);
       padding: var(--rt-space-3) var(--rt-space-2);
       border-radius: var(--rt-radius-sm);
@@ -51,16 +52,6 @@ import { I18n } from '../../core/i18n/i18n';
 
     .visit:hover {
       background: var(--rt-note);
-    }
-
-    .visit__when {
-      color: var(--rt-road);
-      font-weight: 650;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .visit__state {
-      font-weight: 650;
     }
 
     @media (max-width: 599px) {

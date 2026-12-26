@@ -5,7 +5,8 @@
 
 :host {
   display: block;
-  max-width: var(--rt-content-max);
+  // One column of a document's width: a line of text is not read across 1400 pixels.
+  max-width: var(--rt-record-max);
   margin: 0 auto;
   padding-bottom: var(--rt-space-16);
 }
@@ -13,29 +14,14 @@
 .head {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 14px 20px;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px 24px;
   margin-bottom: 22px;
 }
 
-.back {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 58px;
-  height: 58px;
-  border-radius: 50%;
-  background: var(--rt-ink);
-  color: var(--rt-on-dark);
-  --icon-size: 26px;
-}
-
-.back:hover {
-  background: var(--rt-road-strong);
-}
-
 .head__text {
-  flex: 0 1 auto;
+  flex: 1 1 380px;
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -44,9 +30,13 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 2px 14px;
-  margin: 4px 0 0;
+  gap: 6px 16px;
+  margin: 8px 0 0;
   color: var(--rt-ink-soft);
+}
+
+.head__number {
+  color: var(--rt-ink);
   font-weight: 600;
 }
 
@@ -59,60 +49,40 @@
   text-decoration: underline;
 }
 
-.visit {
+.head__links {
   display: flex;
-  flex: 1 1 340px;
-  align-items: center;
-  gap: 6px 18px;
-  min-width: 0;
-  min-height: 52px;
-  padding: 10px 24px;
-  border-radius: 26px;
+  flex-wrap: wrap;
+  gap: 10px;
+  --icon-size: 19px;
+}
+
+.visit {
+  margin-bottom: 20px;
+  padding: 16px 28px;
+  border-radius: var(--rt-radius-md);
   background: var(--rt-others);
 }
 
+.visit__title {
+  margin: 0 0 2px;
+  color: var(--rt-ink-soft);
+  font-size: 14px;
+  font-weight: 600;
+}
+
 .visit__note {
-  flex: 1;
-  max-height: 78px;
-  min-width: 0;
+  max-height: 128px;
   margin: 0;
   overflow-y: auto;
   overflow-wrap: anywhere;
   white-space: pre-line;
 }
 
-.visit__links {
-  display: flex;
-  flex: none;
-  flex-wrap: wrap;
-  gap: 2px 16px;
+.review {
+  margin-top: 20px;
 }
 
-.visit__link {
-  min-height: 34px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--rt-ink);
-  font: inherit;
-  font-weight: 700;
-  text-decoration: underline;
-  cursor: pointer;
-}
-
-.after {
-  max-width: 760px;
-  margin-top: 24px;
-}
-
-// ---- Workspace: the paper on the left, the side panel on the right ---------------------------
-
-.workspace {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 320px;
-  align-items: start;
-  gap: var(--rt-space-5);
-}
+// ---- The quote as a document ------------------------------------------------------------------
 
 // The quote laid out like the page the customer receives: a white sheet, a letterhead rule, the
 // positions, and the totals at the foot.
@@ -161,34 +131,37 @@
   font-weight: 700;
 }
 
-.side {
-  position: sticky;
-  top: var(--rt-space-6);
-  display: flex;
-  flex-direction: column;
-  gap: var(--rt-space-4);
-}
-
-.side-card {
-  padding: var(--rt-space-5);
-  background: var(--rt-surface);
-  border-radius: var(--rt-radius-lg);
-}
-
 .status-card {
+  margin-bottom: 20px;
+  padding: 24px 28px;
+  border-radius: var(--rt-radius-lg);
+  background: var(--rt-surface);
+}
+
+.status-card__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 28px;
+}
+
+.status-card__sum {
   display: flex;
   flex-direction: column;
+  margin: 0;
 }
 
 .status-card__total {
-  margin: 2px 0 var(--rt-space-5);
-  font-size: 28px;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
 }
 
-// The workflow as a vertical stepper: green ticks behind, the current step ringed in orange.
+// The workflow from left to right, as on the customer's sheet: ticks behind, the current step in yellow.
 .steps {
+  display: flex;
   margin: 0 0 var(--rt-space-5);
   padding: 0;
   list-style: none;
@@ -197,37 +170,44 @@
 .step {
   position: relative;
   display: flex;
+  flex: 1;
+  flex-direction: column;
   align-items: center;
-  gap: var(--rt-space-3);
-  padding-bottom: 14px;
+  gap: 6px;
+  min-width: 0;
   color: var(--rt-ink-soft);
   font-size: 15px;
-  font-weight: 600;
+  text-align: center;
 }
 
-.step:not(:last-child)::after {
-  content: '';
+.step:not(:first-child)::before {
   position: absolute;
-  top: 26px;
-  bottom: 2px;
-  left: 11px;
-  width: 2px;
+  inset: 15px 50% auto -50%;
+  height: 4px;
   background: var(--rt-line);
+  content: '';
+}
+
+.step--done:not(:first-child)::before,
+.step--current:not(:first-child)::before {
+  background: var(--rt-road);
 }
 
 .step__dot {
+  position: relative;
+  z-index: 1;
   display: grid;
   place-items: center;
-  flex: none;
-  width: 24px;
-  height: 24px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
-  background: var(--rt-note);
-  font-size: 14px;
-  font-weight: 800;
+  background: var(--rt-line);
+  font-size: 15px;
+  font-weight: 700;
 }
 
-.step--done {
+.step--done,
+.step--current {
   color: var(--rt-ink);
 }
 
@@ -236,19 +216,13 @@
   color: var(--rt-on-dark);
 }
 
-.step--done:not(:last-child)::after {
-  background: var(--rt-road);
-}
-
 .step--current {
-  color: var(--rt-ink);
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .step--current .step__dot {
   background: var(--rt-yours);
   color: var(--rt-ink);
-  box-shadow: 0 0 0 5px var(--rt-yours-soft);
 }
 
 // Explains a state whose next step is not a button — never a disabled control with no account of why.
@@ -316,7 +290,7 @@
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 0 var(--rt-space-6);
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .summary__row dt,
@@ -326,8 +300,6 @@
 
 .summary__row dd {
   margin-left: auto;
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
 }
 
 .summary__row--muted {
@@ -339,7 +311,11 @@
   padding-top: var(--rt-space-3);
   border-top: 2px solid var(--rt-ink);
   font-size: 22px;
-  font-weight: 800;
+}
+
+.summary__row--total dt,
+.summary__row--total dd {
+  font-weight: 700;
 }
 
 // ---- Review ---------------------------------------------------------------------------------
@@ -371,45 +347,46 @@
   white-space: pre-wrap;
 }
 
-@media (max-width: 1099px) {
-  .workspace {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  // On a narrower screen the status and actions come first: they are what the page is opened for.
-  .side {
-    position: static;
-    order: -1;
-  }
-}
-
 @media (max-width: 599px) {
-  .back {
-    width: 48px;
-    height: 48px;
+  .head__links .rt-button {
+    flex: 1 1 auto;
   }
 
-  .head__text {
-    flex: 1;
-  }
-
-  .visit {
-    flex-wrap: wrap;
-    padding-inline: 18px;
-  }
-
+  .visit,
+  .status-card,
   .paper {
-    padding: var(--rt-space-5);
+    padding: 18px;
   }
+
+  // Five names do not fit beside each other: the current one is read, the others are heard.
+  .step:not(.step--current) .step__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .step__label {
+    white-space: nowrap;
+  }
+
+  .status-card__foot {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
   .paper__letterhead {
     flex-direction: column;
     align-items: flex-start;
   }
+
   .paper__recipient {
     align-items: flex-start;
     text-align: left;
   }
+
   .summary__list {
     min-width: 100%;
   }
 }
-

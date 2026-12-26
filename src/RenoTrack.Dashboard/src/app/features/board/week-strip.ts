@@ -7,7 +7,8 @@ import { addDays, isoDate } from '../../core/format/calendar';
 import { I18n } from '../../core/i18n/i18n';
 import { BoardText } from './board-text';
 
-const VISITS_PER_DAY = 3;
+/** Two, each with the name on a line of its own: three beside their times left three letters of every name. */
+const VISITS_PER_DAY = 2;
 
 export interface WeekDay {
   readonly date: Date;
@@ -24,7 +25,7 @@ export function weekOf(visits: readonly InspectionDetailDto[], now = new Date())
   for (let offset = 0; working < 5; offset++) {
     const date = addDays(now, offset);
     const key = isoDate(date);
-    // What still has to be driven to comes first: only three fit, and a finished visit needs nobody.
+    // What still has to be driven to comes first: only two fit, and a finished visit needs nobody.
     const onDay = visits
       .filter(({ scheduledAt }) => scheduledAt.slice(0, 10) === key)
       .sort((a, b) => Number(!!a.completedAt) - Number(!!b.completedAt) || a.scheduledAt.localeCompare(b.scheduledAt));
@@ -53,7 +54,7 @@ export function weekOf(visits: readonly InspectionDetailDto[], now = new Date())
     <section class="week" [attr.aria-label]="t().board.week">
       @if (visits(); as visits) {
         @for (day of days(); track day.date.getTime()) {
-          <div class="day" [class.day--today]="day.today" [class.day--roomy]="day.visits.length < 3">
+          <div class="day" [class.day--today]="day.today">
             <h3 class="day__name">
               <span class="day__date">{{ text.weekday(day.date) }}</span>
               @if (day.rest) {
@@ -62,7 +63,7 @@ export function weekOf(visits: readonly InspectionDetailDto[], now = new Date())
             </h3>
             @for (visit of day.visits; track visit.id) {
               <button type="button" class="visit" [class.visit--done]="visit.completedAt" [title]="visit.leadName" (click)="opened.emit(visit)">
-                <span class="visit__time">{{ visit.scheduledAt | date: t().formats.time : undefined : locale() }}</span>
+                <span class="visit__time rt-when">{{ visit.scheduledAt | date: t().formats.time : undefined : locale() }}</span>
                 <span class="visit__name">{{ visit.leadName }}</span>
                 @if (visit.completedAt) {
                   <span class="rt-visually-hidden">, {{ t().board.visitDone }}</span>
@@ -101,25 +102,26 @@ export function weekOf(visits: readonly InspectionDetailDto[], now = new Date())
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin: 0 calc(3 * var(--u)) calc(3 * var(--u));
+      margin: 0 0 calc(3 * var(--u));
       font-size: calc(17 * var(--u));
       font-weight: 800;
       line-height: 1.3;
     }
     /* The date never looks like a customer's name (D163): it is the only thing here on a surface of its own. */
     .day__date {
-      padding: calc(1 * var(--u)) calc(8 * var(--u));
+      padding: calc(1 * var(--u)) calc(7 * var(--u));
       border-radius: var(--rt-radius-pill);
       background: var(--rt-surface);
-      color: var(--rt-road);
+      color: var(--rt-when);
       white-space: nowrap;
     }
     .day--today .day__date {
-      background: var(--rt-road);
+      background: var(--rt-when);
       color: var(--rt-on-dark);
     }
     .day__rest {
       color: var(--rt-ink);
+      font-size: calc(15 * var(--u));
       font-weight: 700;
     }
     .visit {
@@ -146,20 +148,23 @@ export function weekOf(visits: readonly InspectionDetailDto[], now = new Date())
       outline-offset: 0;
     }
     .visit__time {
-      font-weight: 800;
+      font-weight: 700;
     }
     .visit__name {
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-    .visit--done {
+    .visit--done,
+    .visit--done .visit__time {
       color: var(--rt-ink-soft);
-      text-decoration: line-through;
+      font-weight: 400;
     }
-    /* With room for it the name gets a line of its own: beside the time only three letters of it were left. */
+    .visit--done .visit__time::before {
+      content: '✓ ';
+    }
     @media (min-width: 900px) {
-      .day--roomy .visit {
+      .visit {
         flex-direction: column;
         gap: 0;
         align-items: stretch;

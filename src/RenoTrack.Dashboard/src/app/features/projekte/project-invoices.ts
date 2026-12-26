@@ -11,8 +11,7 @@ import {
   INVOICE_DESCRIPTION_MAX,
   ProjectDetailDto,
   ProjectInvoiceDto,
-  WhatsAppMessageDto,
-} from '../../core/api/contracts';
+  } from '../../core/api/contracts';
 import { ErrorMessages } from '../../core/api/error-messages';
 import { RenoTrackApi } from '../../core/api/renotrack-api';
 import { Auth } from '../../core/auth/auth';
@@ -24,7 +23,7 @@ import { Dialog } from '../../shared/ui/dialog';
 import { DocumentDownload, fileNameFromContentDisposition } from '../../shared/ui/document-download';
 import { Notifier } from '../../shared/ui/notifier';
 import { StatusChip } from '../../shared/ui/status-chip';
-import { WhatsApp } from '../../shared/ui/whatsapp';
+import { WhatsApp, WhatsAppParcel } from '../../shared/ui/whatsapp';
 import { WhatsAppButton } from '../../shared/ui/whatsapp-button';
 import { MailStatus } from '../notifications/mail-status';
 import { canDownloadInvoiceDocument, invoiceCapabilitiesFor } from './invoice-capabilities';
@@ -184,11 +183,11 @@ export class ProjectInvoices {
   }
 
   protected sendInvoice(channel: DeliveryChannelDto): void {
-    const { id } = this.sendingInvoice()!;
+    const { id, invoiceNumber } = this.sendingInvoice()!;
     const request = this.api.sendInvoice(id, channel);
     const byWhatsApp = channel === 'WhatsApp';
 
-    this.actions.run(byWhatsApp ? this.whatsApp.deliver(request, () => this.api.invoiceWhatsAppMessage(id)) : request, {
+    this.actions.run(byWhatsApp ? this.whatsApp.deliver(request, () => this.whatsApp.invoice(id, invoiceNumber)) : request, {
       success: byWhatsApp ? this.t().whatsApp.invoiceReady : this.t().projectDetail.invoiceSent,
       conflict: this.t().projectDetail.sendRefused,
       close: () => this.sendingInvoice.set(null),
@@ -196,8 +195,8 @@ export class ProjectInvoices {
     });
   }
 
-  protected message(invoice: ProjectInvoiceDto): Observable<WhatsAppMessageDto> {
-    return this.api.invoiceWhatsAppMessage(invoice.id);
+  protected parcel({ id, invoiceNumber, hasDocument }: ProjectInvoiceDto): WhatsAppParcel {
+    return this.whatsApp.invoice(id, invoiceNumber, hasDocument);
   }
 
   /** Downloads the archived PDF (D113). */

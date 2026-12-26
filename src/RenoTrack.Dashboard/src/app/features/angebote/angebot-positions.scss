@@ -43,7 +43,7 @@
 }
 
 .section__subtotal {
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -69,8 +69,8 @@
   background: var(--rt-team-soft);
   border-radius: var(--rt-radius-pill);
   color: var(--rt-ink);
-  font-size: 10.5px;
-  font-weight: 650;
+  font-size: 13px;
+  font-weight: 500;
 }
 
 @media (max-width: 599px) {
@@ -84,5 +84,42 @@
   .row-actions {
     justify-content: flex-start;
     flex-wrap: wrap;
+  }
+}
+
+// Every section is a table of its own; fixed columns keep the figures of all of them under each other.
+@media (min-width: 900px) {
+  .document__table {
+    table-layout: fixed;
+  }
+  .document__table td {
+    overflow-wrap: break-word;
+  }
+  .document__table th:first-child,
+  .document__table td:first-child {
+    padding-left: 0;
+  }
+  .document__table th:last-child,
+  .document__table td:last-child {
+    padding-right: 0;
+  }
+  .document__table th {
+    background: none;
+  }
+  .col-quantity {
+    width: 100px;
+  }
+  .col-unit {
+    width: 110px;
+  }
+  .col-price,
+  .col-total {
+    width: 136px;
+  }
+  .col-vat {
+    width: 86px;
+  }
+  .col-actions {
+    width: 190px;
   }
 }

@@ -56,7 +56,7 @@ export class QuoteStep {
   protected readonly total = computed(() => this.text.money(this.angebot().grossTotal));
   protected readonly document = computed(() => this.api.angebotDocument(this.angebot().id));
 
-  protected readonly message = computed(() => this.api.angebotWhatsAppMessage(this.angebot().id));
+  protected readonly parcel = computed(() => this.whatsApp.quote(this.angebot().id, this.angebot().angebotNumber));
 
   protected write(kind: 'back' | 'no' | null): void {
     this.comment.set('');
@@ -87,7 +87,7 @@ export class QuoteStep {
       );
 
     const byWhatsApp = channel === 'WhatsApp';
-    const delivery = byWhatsApp ? this.whatsApp.deliver(request, () => this.message()) : request;
+    const delivery = byWhatsApp ? this.whatsApp.deliver(request, () => this.parcel()) : request;
 
     this.run(delivery, byWhatsApp ? this.t().whatsApp.quoteReady : this.t().angebotDetail.sent, () => {
       if (approved) {

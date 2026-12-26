@@ -45,7 +45,7 @@ import { PhotoSource } from './photo-source';
             {{ i18n.format(t().inspectionDetail.gallery.position, (index() ?? 0) + 1, photos().length) }}
           </span>
           <span class="viewer__meta">
-            {{ photo.uploadedAt | date: t().formats.dateTime : undefined : locale() }}
+            <span class="rt-when">{{ photo.uploadedAt | date: t().formats.dateTime : undefined : locale() }}</span>
             @if (photo.caption) {
               · {{ photo.caption }}
             }

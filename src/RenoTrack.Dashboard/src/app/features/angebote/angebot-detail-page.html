@@ -9,8 +9,8 @@
   }
   @default {
     @if (detail(); as angebot) {
+      <a class="rt-back-link" routerLink="/cockpit">← {{ t().board.heading }}</a>
       <header class="head">
-        <a class="back" routerLink="/cockpit" [attr.aria-label]="t().board.heading"><app-icon name="back" /></a>
         <div class="head__text">
           <h1 class="rt-display">
             @if (leadName(); as name) {
@@ -20,16 +20,16 @@
             }
           </h1>
           <p class="head__sub">
-            <span>{{ angebot.angebotNumber }}</span>
             <app-status-chip kind="angebot" [value]="angebot.status" />
+            <span class="head__number">{{ angebot.angebotNumber }}</span>
             <span>
               {{ t().angebotDetail.createdOn }}
-              {{ angebot.createdAt | date: t().formats.date : undefined : locale() }}
+              <span class="rt-when">{{ angebot.createdAt | date: t().formats.date : undefined : locale() }}</span>
             </span>
             @if (angebot.sentAt) {
               <span>
                 {{ t().angebotDetail.sentOn }}
-                {{ angebot.sentAt | date: t().formats.date : undefined : locale() }}
+                <span class="rt-when">{{ angebot.sentAt | date: t().formats.date : undefined : locale() }}</span>
               </span>
             }
             <!-- "Angebot überarbeiten": the chain between a replaced quote and its revision. -->
@@ -51,21 +51,25 @@
           }
         </div>
 
-        <!-- The quote is priced from what was seen on site, so nobody has to change pages for it (D157, D162). -->
-        <section class="visit" [attr.aria-label]="t().builder.visit">
-          @if (visit()?.notes; as notes) {
-            <p class="visit__note">{{ notes }}</p>
+        <div class="head__links">
+          @if (visit()?.photoCount; as count) {
+            <button type="button" class="rt-button" (click)="photosOpen.set(true)">
+              <app-icon name="camera" /> {{ i18n.format(t().sheet.photos, count) }}
+            </button>
           }
-          <span class="visit__links">
-            @if (visit()?.photoCount; as count) {
-              <button type="button" class="visit__link" (click)="photosOpen.set(true)">
-                {{ i18n.format(t().sheet.photos, count) }}
-              </button>
-            }
-            <button type="button" class="visit__link" (click)="notebookOpen.set(true)">{{ t().notebook.view }}</button>
-          </span>
-        </section>
+          <button type="button" class="rt-button" (click)="notebookOpen.set(true)">
+            <app-icon name="pen" /> {{ t().notebook.view }}
+          </button>
+        </div>
       </header>
+
+      <!-- The quote is priced from what was seen on site, so nobody has to change pages for it (D157, D162). -->
+      @if (visit()?.notes; as notes) {
+        <section class="visit">
+          <h2 class="visit__title">{{ t().builder.visit }}</h2>
+          <p class="visit__note">{{ notes }}</p>
+        </section>
+      }
       <app-notebook-dialog [open]="notebookOpen()" [leadId]="angebot.leadId" (closed)="notebookOpen.set(false)" />
       @if (photos(); as source) {
         <app-dialog [open]="photosOpen()" [heading]="t().sheet.notes" (closed)="photosOpen.set(false)">
@@ -97,7 +101,7 @@
               <blockquote class="rt-body">{{ comment.comment }}</blockquote>
               <figcaption class="rt-caption">
                 {{ t().angebotDetail.byAdmin }} ·
-                {{ comment.createdAt | date: t().formats.dateTime : undefined : locale() }}
+                <span class="rt-when">{{ comment.createdAt | date: t().formats.dateTime : undefined : locale() }}</span>
               </figcaption>
             </figure>
           }
@@ -136,80 +140,79 @@
           (changed)="reload()"
         />
         @if (comments().length) {
-          <div class="after"><ng-container [ngTemplateOutlet]="history" /></div>
+          <ng-container [ngTemplateOutlet]="history" />
         }
       } @else {
-        <div class="workspace">
-          <!-- The quote itself, laid out like the page the customer receives. -->
-          <div class="paper">
-            <div class="paper__letterhead">
-              <div>
-                <span class="paper__label">{{ t().angebotDetail.documentLabel }}</span>
-                <span class="paper__number">{{ angebot.angebotNumber }}</span>
-              </div>
-              <div class="paper__recipient">
-                @if (leadName(); as name) {
-                  <span class="paper__customer">{{ name }}</span>
-                }
-                <span class="rt-caption">{{ angebot.createdAt | date: t().formats.date : undefined : locale() }}</span>
-              </div>
-            </div>
-            <app-angebot-positions [angebot]="angebot" (changed)="reload()" />
-            <!-- The summary block, exactly as the printed document reads it (Architecture.md §6.1). -->
-            <section class="summary">
-              <h2 class="rt-visually-hidden">{{ t().angebotDetail.summary }}</h2>
-              <dl class="summary__list">
-                <div class="summary__row">
-                  <dt>{{ t().angebotDetail.netTotal }}</dt>
-                  <dd>{{ angebot.netTotal | currency: 'EUR' : 'symbol' : '1.2-2' : locale() }}</dd>
-                </div>
-                @for (line of angebot.vatBreakdown; track line.rate) {
-                  <div class="summary__row summary__row--muted">
-                    <dt>{{ vatLabel(line.rate) }}</dt>
-                    <dd>{{ line.vatAmount | currency: 'EUR' : 'symbol' : '1.2-2' : locale() }}</dd>
-                  </div>
-                }
-                <div class="summary__row summary__row--total">
-                  <dt>{{ t().angebotDetail.grossTotal }}</dt>
-                  <dd>{{ angebot.grossTotal | currency: 'EUR' : 'symbol' : '1.2-2' : locale() }}</dd>
-                </div>
-              </dl>
-            </section>
-          </div>
+        <!-- Where this quote stands, what it is worth, and the actions this role may take now. -->
+        <section class="status-card">
+          <h2 class="rt-visually-hidden">{{ t().angebotDetail.progress }}</h2>
+          <ol class="steps">
+            @for (step of steps(); track step.id) {
+              <li
+                class="step"
+                [class]="'step--' + step.state"
+                [attr.aria-current]="step.state === 'current' ? 'step' : null"
+              >
+                <span class="step__dot" aria-hidden="true">{{ step.state === 'done' ? '✓' : $index + 1 }}</span>
+                <span class="step__label">{{ step.label }}</span>
+              </li>
+            }
+          </ol>
 
-          <aside class="side">
-            <!-- Where this quote stands, what it is worth, and the actions this role may take now. -->
-            <section class="side-card status-card">
+          <div class="status-card__foot">
+            <p class="status-card__sum">
               <span class="rt-caption">{{ t().angebotDetail.grossTotal }}</span>
               <span class="status-card__total">{{
                 angebot.grossTotal | currency: 'EUR' : 'symbol' : '1.2-2' : locale()
               }}</span>
+            </p>
+            <app-angebot-actions
+              [angebot]="angebot"
+              [leadContact]="leadContact()"
+              [authorName]="authorName()"
+              (changed)="reload()"
+            />
+          </div>
+        </section>
 
-              <h2 class="rt-visually-hidden">{{ t().angebotDetail.progress }}</h2>
-              <ol class="steps">
-                @for (step of steps(); track step.id) {
-                  <li
-                    class="step"
-                    [class]="'step--' + step.state"
-                    [attr.aria-current]="step.state === 'current' ? 'step' : null"
-                  >
-                    <span class="step__dot" aria-hidden="true">{{ step.state === 'done' ? '✓' : $index + 1 }}</span>
-                    <span class="step__label">{{ step.label }}</span>
-                  </li>
-                }
-              </ol>
-
-              <app-angebot-actions
-                [angebot]="angebot"
-                [leadContact]="leadContact()"
-                [authorName]="authorName()"
-                (changed)="reload()"
-              />
-            </section>
-
-            <ng-container [ngTemplateOutlet]="history" />
-          </aside>
+        <!-- The quote itself, laid out like the page the customer receives. -->
+        <div class="paper">
+          <div class="paper__letterhead">
+            <div>
+              <span class="paper__label">{{ t().angebotDetail.documentLabel }}</span>
+              <span class="paper__number">{{ angebot.angebotNumber }}</span>
+            </div>
+            <div class="paper__recipient">
+              @if (leadName(); as name) {
+                <span class="paper__customer">{{ name }}</span>
+              }
+              <span class="rt-when">{{ angebot.createdAt | date: t().formats.date : undefined : locale() }}</span>
+            </div>
+          </div>
+          <app-angebot-positions [angebot]="angebot" (changed)="reload()" />
+          <!-- The summary block, exactly as the printed document reads it (Architecture.md §6.1). -->
+          <section class="summary">
+            <h2 class="rt-visually-hidden">{{ t().angebotDetail.summary }}</h2>
+            <dl class="summary__list">
+              <div class="summary__row">
+                <dt>{{ t().angebotDetail.netTotal }}</dt>
+                <dd>{{ angebot.netTotal | currency: 'EUR' : 'symbol' : '1.2-2' : locale() }}</dd>
+              </div>
+              @for (line of angebot.vatBreakdown; track line.rate) {
+                <div class="summary__row summary__row--muted">
+                  <dt>{{ vatLabel(line.rate) }}</dt>
+                  <dd>{{ line.vatAmount | currency: 'EUR' : 'symbol' : '1.2-2' : locale() }}</dd>
+                </div>
+              }
+              <div class="summary__row summary__row--total">
+                <dt>{{ t().angebotDetail.grossTotal }}</dt>
+                <dd>{{ angebot.grossTotal | currency: 'EUR' : 'symbol' : '1.2-2' : locale() }}</dd>
+              </div>
+            </dl>
+          </section>
         </div>
+
+        <ng-container [ngTemplateOutlet]="history" />
       }
     }
   }
@@ -217,7 +220,7 @@
 
 <ng-template #history>
   <!-- The internal review log (FR-5.4). Readable by both roles; only an Admin ever writes one. -->
-  <section class="side-card review">
+  <section class="rt-panel review">
     <header class="rt-panel__head">
       <div>
         <h2 class="rt-subtitle">{{ t().angebotDetail.reviewHistory }}</h2>
@@ -234,7 +237,7 @@
             <p class="comment__meta rt-caption">
               {{ t().angebotDetail.byAdmin }}
               <span aria-hidden="true"> · </span>
-              {{ comment.createdAt | date: t().formats.dateTime : undefined : locale() }}
+              <span class="rt-when">{{ comment.createdAt | date: t().formats.dateTime : undefined : locale() }}</span>
             </p>
             <p class="comment__text">{{ comment.comment }}</p>
           </li>

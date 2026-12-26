@@ -4254,7 +4254,7 @@ On site nobody fills in a form. The Inspector writes and photographs as it comes
 - **The Admin sends the message, not RenoTrack.** The Dashboard opens `https://wa.me/<number>?text=…` with the finished text; pressing "send" stays with the person. RenoTrack therefore never says that a WhatsApp message was sent, only that it is ready.
 - **`GET /angebote/{id}/whatsapp-message` and `GET /invoices/{id}/whatsapp-message` return the phone number and the text, Admin only.** They change nothing and make no link. The message can be opened again for as long as the link is of use; otherwise 409 with `CustomerLinkUnavailable`.
 - **These two answers are the only ones that carry a customer's credential.** That is unavoidable when a person passes it on. The send and resend answers still carry none (D99), the endpoints are `no-store` (D146), and the token is never logged.
-- **A WhatsApp link carries text only.** The PDF is not attached; the page behind the link offers it. The text does not promise an attachment.
+- **A WhatsApp link carries text only.** The page behind the link offers the PDF, and the text does not promise an attachment. *(Since **D164** the Dashboard hands the PDF over beside the message.)*
 - **A number that is not certain is left out** (`whatsAppNumber`), and WhatsApp asks for the contact. A guess could hand an Angebot to a stranger.
 - **`TokenLink:PublicBaseUrl` is checked before anything is committed.** A missing value is a deployment defect, so it is a 500 and not a 409 (D113).
 
@@ -4269,4 +4269,36 @@ On site nobody fills in a form. The Inspector writes and photographs as it comes
 - **`BoardItemDto.IsVisitToday` is decided on the server** (`BoardRules.IsToday`, the day in Germany, D124). Today's open visit is drawn in the full green with a house and "heute 17:00"; every later one names its day. It is the same turn as before, so the colour keeps its meaning (D162): the tone, the icon and the words set it apart. For the Inspector today's visit was already a large yellow circle; its line now says "heute" too.
 - **The date on the five day cards stands on a surface of its own**, today's in green, so it no longer reads like one of the names. A day with one or two visits gives each name its own line.
 
-**Rejected:** the WhatsApp Business API (a contract with Meta, approved templates, a price per message, and a company number that then stops working in the ordinary app), attaching the PDF by the browser's share dialog (not available on a computer), and marking today's visits yellow for the Admin, whose move they are not.
+**Rejected:** the WhatsApp Business API (a contract with Meta, approved templates, a price per message, and a company number that then stops working in the ordinary app), attaching the PDF by the browser's share dialog (not available on a computer; **D164** uses it on phones and saves the file on a computer), and marking today's visits yellow for the Admin, whose move they are not.
+
+---
+
+## D164 — One Page per Quote, a Colour for Dates, and the PDF Beside the WhatsApp Message
+
+**Date:** 2026-12-26. **Status:** Accepted, asked for by the Product Owner: criticise the Dashboard's colours, type, dates, inner pages and the two-part quote builder, fix what is found, and send the PDF along by WhatsApp if possible. **Replaces** D162's "tiles beside the lines". **Refines** D162's tokens and D163's "the PDF is not attached". Dashboard only: no permission, business rule, endpoint or migration changes.
+
+### What was wrong, and what it is now
+
+| Found | Now |
+|---|---|
+| Text, links, dates and surfaces were all shades of one green | Text is nearly black (`--rt-ink`), the ground is a quieter grey-green. Green is left for links, the road and the team's turn |
+| Dates looked like names | **`--rt-when`, a blue used for dates and times and for nothing else** (`.rt-when`). On a coloured pill the date stands on white |
+| Almost everything was bold, so nothing was | Figtree 400 is added and is the default; 600 and up is for what is looked for |
+| The quote was split in two: tiles left, one section at a time right, 130 px for a description | **One page, 1120 px wide.** All sections under each other, the Catalog opens inside the section being written, the totals at the foot, and a bar with total, state and *Zur Prüfung geben* that stays in view (not on a phone, where the keyboard needs the height) |
+| The columns of a sent quote moved from section to section | Fixed columns; the workflow runs from left to right above the document |
+| An enquiry, a visit, a project and a quote each had a width and a way back of their own | One width (`--rt-record-max`), one back button, one list of facts (`.rt-facts`) |
+| Two yellow buttons on the Project page | One. Completing a project is a plain button and is still confirmed |
+| Finished visits in the week strip were struck through and cut to three letters | Two visits a day, each name on its own line, finished ones light with a tick |
+
+The date colour is deliberately outside the turn colours (D162): it says *when*, never *whose move*. Every text colour is checked for contrast in `_tokens.scss`.
+
+### The PDF with WhatsApp
+
+`wa.me` takes a phone number and a text and cannot take a file. So the Dashboard hands the file over beside it, and the person still presses "send" (D163):
+
+- **On a phone or tablet** that can share files, the message and the PDF are fetched, then a dialog asks for one more press, *PDF und Nachricht teilen*, and the system's share menu passes both to WhatsApp. The extra press is needed: a browser opens the share menu only while it handles one. The contact is picked in WhatsApp, so the dialog shows the number. Whether WhatsApp keeps the text beside a file is up to WhatsApp, so the message has a button of its own there.
+- **On a computer** the chat opens as before, and the PDF is saved to the downloads with a note to drag it into the chat.
+- **A PDF that cannot be read never holds the message back**: it is said, and the link in the message still leads to the document.
+- It is the same PDF as everywhere: the rendered Angebot (D155) and the archived invoice (D113), through the endpoints that already exist.
+
+**Rejected:** the WhatsApp Business API (as in D163), which alone could attach the file without a person; promising the attachment in the message text, because RenoTrack cannot know whether it was sent along; and collapsible sections in the builder, which would bring back the hidden half.

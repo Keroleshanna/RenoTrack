@@ -186,6 +186,19 @@
   background: var(--rt-day);
 }
 
+// A tablet or half a screen: the days get a row of their own, or every time and name is cut off.
+@media (min-width: 900px) and (max-width: 1199px) {
+  .top {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .week {
+    grid-column: 1 / -1;
+    order: 1;
+    min-height: calc(124 * var(--u));
+  }
+}
+
 @media (max-width: 899px) {
   :host {
     --u: 1px;

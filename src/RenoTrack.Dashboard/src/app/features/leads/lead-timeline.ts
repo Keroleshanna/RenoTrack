@@ -51,7 +51,7 @@ const COLLAPSED = 6;
             </p>
             @if (entry.visitMovedFrom && entry.visitMovedTo) {
               <p class="event__note">
-                {{ entry.visitMovedFrom | date: t().formats.dateTime : undefined : locale() }} →
+                <span class="rt-when">{{ entry.visitMovedFrom | date: t().formats.dateTime : undefined : locale() }}</span> →
                 {{ entry.visitMovedTo | date: t().formats.dateTime : undefined : locale() }}
               </p>
             }
@@ -59,7 +59,7 @@ const COLLAPSED = 6;
               <p class="event__note">„{{ entry.note }}“</p>
             }
             <p class="rt-caption">
-              {{ entry.at | date: t().formats.dateTime : undefined : locale() }} ·
+              <span class="rt-when">{{ entry.at | date: t().formats.dateTime : undefined : locale() }}</span> ·
               {{ actor(entry) }}
             </p>
           </li>

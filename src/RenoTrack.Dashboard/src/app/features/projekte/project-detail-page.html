@@ -45,58 +45,61 @@
             project.remaining | currency: 'EUR' : 'symbol' : '1.2-2' : locale()
           }}</span>
         </div>
+        <!-- The same two figures as a picture; the words above say them already. -->
+        <div class="progress" aria-hidden="true"><span class="progress__fill" [style.width.%]="invoicedPercent()"></span></div>
       </section>
 
       @if (overInvoiced()) {
         <p class="banner">{{ t().projectDetail.overInvoiced }}</p>
       }
 
-      @if (canSeeAddress()) {
-        <app-billing-address-panel [customerId]="project.customerId" />
-      }
-
       <app-project-invoices [project]="project" (changed)="reload()" />
 
-      @if (isAdmin() && project.status !== 'Completed') {
-        <section class="rt-panel status" aria-labelledby="project-status-title">
-          <h2 id="project-status-title" class="rt-subtitle">{{ t().projectDetail.statusActions }}</h2>
-          <div class="status__actions">
-            <!--
-              §5, Admin only. Pausing and resuming are two named actions rather than one status
-              control — BR-7's reasoning for Leads applies here too, and each is offered only from
-              the state StateMachine §4.3 allows it from, so neither invites a refusal.
-            -->
-            @if (can().canHold) {
-              <button type="button" class="rt-button" [disabled]="busy()" (click)="askHold()">
-                {{ t().projectDetail.putOnHold }}
-              </button>
-            }
-            @if (can().canResume) {
-              <button type="button" class="rt-button" [disabled]="busy()" (click)="askResume()">
-                {{ t().projectDetail.resume }}
-              </button>
-            }
-            @if (can().canComplete) {
-              <button
-                type="button"
-                class="rt-button rt-button--primary"
-                [disabled]="busy()"
-                (click)="completeDialogOpen.set(true)"
-              >
-                {{ t().projectDetail.completeProject }}
-              </button>
-            }
-          </div>
-
-        <!--
-          A paused project has no Complete button, because §4.2 draws no edge from OnHold to
-          Completed. Saying why beats a disabled control the reader has to guess about.
-        -->
-        @if (project.status === 'OnHold') {
-          <p class="rt-caption">{{ t().projectDetail.onHoldHint }}</p>
+      <div class="aside">
+        @if (canSeeAddress()) {
+          <app-billing-address-panel [customerId]="project.customerId" />
         }
-        </section>
-      }
+        @if (isAdmin() && project.status !== 'Completed') {
+          <section class="rt-panel status" aria-labelledby="project-status-title">
+            <h2 id="project-status-title" class="rt-subtitle">{{ t().projectDetail.statusActions }}</h2>
+            <div class="status__actions">
+              <!--
+                §5, Admin only. Pausing and resuming are two named actions rather than one status
+                control — BR-7's reasoning for Leads applies here too, and each is offered only from
+                the state StateMachine §4.3 allows it from, so neither invites a refusal.
+              -->
+              @if (can().canHold) {
+                <button type="button" class="rt-button" [disabled]="busy()" (click)="askHold()">
+                  {{ t().projectDetail.putOnHold }}
+                </button>
+              }
+              @if (can().canResume) {
+                <button type="button" class="rt-button" [disabled]="busy()" (click)="askResume()">
+                  {{ t().projectDetail.resume }}
+                </button>
+              }
+              @if (can().canComplete) {
+                <button
+                  type="button"
+                  class="rt-button"
+                  [disabled]="busy()"
+                  (click)="completeDialogOpen.set(true)"
+                >
+                  {{ t().projectDetail.completeProject }}
+                </button>
+              }
+            </div>
+
+          <!--
+            A paused project has no Complete button, because §4.2 draws no edge from OnHold to
+            Completed. Saying why beats a disabled control the reader has to guess about.
+          -->
+          @if (project.status === 'OnHold') {
+            <p class="rt-caption">{{ t().projectDetail.onHoldHint }}</p>
+          }
+          </section>
+        }
+      </div>
 
       <!-- ---- Dialogs -------------------------------------------------------------------------- -->
 

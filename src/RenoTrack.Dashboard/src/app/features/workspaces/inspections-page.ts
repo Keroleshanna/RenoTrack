@@ -69,7 +69,7 @@ type State =
             <button type="button" class="rt-button" (click)="moveWeek(-1)" [attr.aria-label]="t().inspections.previousWeek">
               ‹
             </button>
-            <span class="weeks__label" aria-live="polite">
+            <span class="weeks__label rt-when" aria-live="polite">
               {{ query().monday | date: t().formats.date : undefined : locale() }} –
               {{ sunday() | date: t().formats.date : undefined : locale() }}
             </span>
@@ -93,7 +93,7 @@ type State =
 
       @for (day of days(); track day.key) {
         <div class="day">
-          <h2 class="day__label">
+          <h2 class="day__label rt-when">
             {{ day.date | date: t().formats.weekday : undefined : locale() }}
           </h2>
           @for (item of day.items; track item.id) {
@@ -102,7 +102,7 @@ type State =
               [class.visit--done]="item.completedAt"
               [routerLink]="['/besichtigungen', item.id]"
             >
-              <span class="visit__time">
+              <span class="visit__time rt-when">
                 {{ item.scheduledAt | date: t().formats.time : undefined : locale() }}
               </span>
               <span class="visit__body">
@@ -122,7 +122,7 @@ type State =
                 @if (query().view === 'overdue') {
                   <span class="visit__late">{{ i18n.format(t().inspections.overdueSince, daysLate(item)) }}</span>
                 } @else {
-                  <span class="visit__status">
+                  <span class="rt-state" [class.rt-state--done]="item.completedAt">
                     {{ item.completedAt ? t().inspections.done : t().inspections.open }}
                   </span>
                 }
@@ -153,9 +153,7 @@ type State =
     }
     .weeks__label {
       flex: 1 1 190px;
-      font-weight: 650;
       text-align: center;
-      font-variant-numeric: tabular-nums;
     }
     .who {
       margin-left: auto;
@@ -168,9 +166,11 @@ type State =
       margin-top: var(--rt-space-5);
     }
     .day__label {
-      margin: 0 0 var(--rt-space-3);
-      color: var(--rt-ink-soft);
-      font-size: 13px;
+      margin: 0 0 var(--rt-space-2);
+      padding: var(--rt-space-2) var(--rt-space-4);
+      border-radius: var(--rt-radius-md);
+      background: var(--rt-when-soft);
+      font-size: 16px;
       font-weight: 700;
     }
     /* A whole-row link: an appointment is a destination — the on-site screen (C3) — so it is a real
@@ -180,9 +180,8 @@ type State =
       grid-template-columns: 56px 1fr auto;
       align-items: center;
       gap: var(--rt-space-4);
-      padding: var(--rt-space-3) var(--rt-space-2);
+      padding: var(--rt-space-3) var(--rt-space-4);
       border-bottom: 1px solid var(--rt-line);
-      border-radius: var(--rt-radius-sm);
       color: inherit;
       text-decoration: none;
     }
@@ -190,16 +189,13 @@ type State =
       background: var(--rt-note);
     }
     /* A completed visit stays on the plan, and recedes through weight, not opacity: it must stay readable. */
-    .visit--done .visit__time,
     .visit--done .visit__customer {
       color: var(--rt-ink-soft);
-      font-weight: 500;
+      font-weight: 400;
     }
     .visit__time {
-      font-size: 15px;
+      font-size: 17px;
       font-weight: 700;
-      font-variant-numeric: tabular-nums;
-      color: var(--rt-road);
     }
     .visit__body {
       display: flex;
@@ -208,8 +204,9 @@ type State =
       min-width: 0;
     }
     .visit__customer {
-      font-size: 15px;
-      font-weight: 600;
+      font-size: 17px;
+      font-weight: 700;
+      overflow-wrap: anywhere;
     }
     .visit__address {
       color: var(--rt-ink-soft);
@@ -221,9 +218,6 @@ type State =
       gap: var(--rt-space-3);
       color: var(--rt-ink-soft);
       font-size: 14px;
-    }
-    .visit__status {
-      font-weight: 650;
     }
     @media (max-width: 599px) {
       .visit {

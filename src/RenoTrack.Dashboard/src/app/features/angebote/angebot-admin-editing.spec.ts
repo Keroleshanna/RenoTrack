@@ -142,7 +142,7 @@ describe('Angebot detail — Admin editing and expectedVersion (D115)', () => {
     render('admin', 'Draft');
 
     expect(buttonLabelled(DE.builder.submit)).toBeDefined();
-    expect(element().querySelector(`[aria-label="${DE.builder.addRoom}"]`)).not.toBeNull();
+    expect(buttonLabelled(DE.builder.addRoom)).toBeDefined();
   });
 
   it('names the author beside the Admin’s submit, asks once more and sends the read version', () => {

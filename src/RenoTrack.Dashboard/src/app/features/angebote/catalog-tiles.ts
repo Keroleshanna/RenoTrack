@@ -7,13 +7,15 @@ import { RenoTrackApi } from '../../core/api/renotrack-api';
 import { I18n } from '../../core/i18n/i18n';
 import { Icon } from '../../shared/ui/icons';
 import { SearchField } from '../../shared/ui/search-field';
+import { UnitLabelPipe } from '../../shared/ui/unit-label';
+import { BoardText } from '../board/board-text';
 import { catalogIcon } from './catalog-icon';
 
-/** What a screen of tiles holds. Everything else is found by searching. */
+/** What is offered without a search. Everything else is found by searching. */
 const TILES = 24;
 
 /**
- * The Catalog as tiles, the services quoted most often first (Wireframe D2, D162).
+ * The Catalog inside the section being written, the services quoted most often first (Wireframe D2, D164).
  *
  * Retired entries never appear, and there is no switch to include them: BR-12 makes retirement a rule
  * about what can be found, and a line already built from such an entry keeps working (BR-14).
@@ -21,7 +23,7 @@ const TILES = 24;
 @Component({
   selector: 'app-catalog-tiles',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icon, SearchField],
+  imports: [Icon, SearchField, UnitLabelPipe],
   templateUrl: './catalog-tiles.html',
   styleUrl: './catalog-tiles.scss',
 })
@@ -29,12 +31,11 @@ export class CatalogTiles {
   /** The ids of the services the open section holds already. */
   readonly used = input.required<ReadonlySet<number>>();
   readonly pressed = output<CatalogItemDto>();
-  /** A line written by hand. */
-  readonly own = output<void>();
 
   private readonly api = inject(RenoTrackApi);
   protected readonly i18n = inject(I18n);
   protected readonly t = this.i18n.t;
+  protected readonly text = inject(BoardText);
   protected readonly icon = catalogIcon;
 
   protected readonly term = signal('');

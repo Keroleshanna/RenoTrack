@@ -776,6 +776,13 @@ export const EN: Strings = {
     opening: 'Opening WhatsApp …',
     quoteReady: 'The link is ready. Please send the message in WhatsApp now.',
     invoiceReady: 'The invoice is issued. Please send the message in WhatsApp now.',
+    pdfSaved: 'The PDF is in your downloads. Please drag it into the chat and send it along.',
+    pdfFailed: 'The PDF could not be loaded. The message with the link still works.',
+    shareTitle: 'Send to the customer',
+    shareHint: 'Choose WhatsApp, then the customer. If the text is missing there, send it with the second button.',
+    sharePdf: 'Share PDF and message',
+    openMessage: 'Open the message only',
+    shareFailed: 'The PDF could not be shared. Please send the message only.',
     notOpened: 'WhatsApp could not be opened. Please press “Open WhatsApp” at the document.',
   },
 

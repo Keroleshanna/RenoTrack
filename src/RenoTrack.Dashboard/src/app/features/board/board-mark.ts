@@ -26,7 +26,7 @@ import { BoardText } from './board-text';
       @if (large()) {
         <span class="circle"><app-icon [name]="text.icon(item())" /></span>
         <span class="name">{{ item().customerName }}</span>
-        <span class="tag">{{ text.tag(item()) }}</span>
+        <span class="tag" [class.rt-when]="item().station === 'Visit' && item().scheduledAt">{{ text.tag(item()) }}</span>
       } @else {
         <span class="pill" [class.pill--today]="item().isVisitToday">
           @if (item().isVisitToday) {
@@ -37,7 +37,7 @@ import { BoardText } from './board-text';
           }
           <span class="pill__name">{{ item().customerName }}</span>
           @if (text.appointment(item()); as appointment) {
-            <span class="pill__when">{{ appointment }}</span>
+            <span class="pill__when rt-when">{{ appointment }}</span>
           }
           @if (share(); as share) {
             <span class="bar"><span class="bar__fill" [style.width.%]="share.percent"></span></span>
@@ -96,7 +96,7 @@ import { BoardText } from './board-text';
       max-width: 100%;
       overflow: hidden;
       font-size: calc(17 * var(--u));
-      font-weight: 800;
+      font-weight: 700;
       line-height: 1.18;
       hyphens: auto;
       overflow-wrap: anywhere;
@@ -105,7 +105,7 @@ import { BoardText } from './board-text';
     }
     .tag {
       font-size: calc(16 * var(--u));
-      font-weight: 600;
+      font-weight: 500;
       line-height: 1.35;
     }
     .pill {
@@ -116,7 +116,7 @@ import { BoardText } from './board-text';
       column-gap: 5px;
       max-width: 100%;
       min-height: calc(38 * var(--u));
-      padding: calc(3 * var(--u)) calc(15 * var(--u));
+      padding: calc(3 * var(--u)) calc(12 * var(--u));
       border: 2px solid var(--rt-team);
       border-radius: calc(20 * var(--u));
       background: var(--rt-team);
@@ -134,8 +134,11 @@ import { BoardText } from './board-text';
     }
     .pill__when {
       flex: none;
+      margin-right: calc(-6 * var(--u));
+      padding: calc(1 * var(--u)) calc(8 * var(--u));
+      border-radius: var(--rt-radius-pill);
+      background: var(--rt-surface);
       font-size: calc(14 * var(--u));
-      font-weight: 500;
       white-space: nowrap;
     }
     /* Today's visit: still the team's green, but the full tone, so nobody takes a later one for it (D163). */

@@ -78,7 +78,7 @@ import { ListQuery, WorkspacePage } from './workspace-page';
                 <td class="rt-numeric strong" [attr.data-label]="t().projects.columns.agreed">
                   {{ project.agreedTotal | currency: 'EUR' : 'symbol' : '1.2-2' : locale() }}
                 </td>
-                <td class="rt-numeric" [attr.data-label]="t().projects.columns.created">
+                <td class="rt-numeric rt-when" [attr.data-label]="t().projects.columns.created">
                   {{ project.createdAt | date: t().formats.date : undefined : locale() }}
                 </td>
               </tr>

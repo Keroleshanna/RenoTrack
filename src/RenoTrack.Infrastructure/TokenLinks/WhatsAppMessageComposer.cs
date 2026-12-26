@@ -9,8 +9,8 @@ namespace RenoTrack.Infrastructure.TokenLinks;
 /// The WhatsApp counterpart of <c>EmailMessageFactory</c>'s two customer emails (<b>D163</b>).
 /// </summary>
 /// <remarks>
-/// It never says that a PDF is attached: a WhatsApp link can carry text only. The page behind the link
-/// offers the PDF.
+/// It never says that a PDF is attached: a WhatsApp link can carry text only, and whether the person
+/// sends the file along (D164) is not known here. The page behind the link offers the PDF.
 /// </remarks>
 public sealed class WhatsAppMessageComposer(TokenLinkOptions tokenLinks, CompanyLegalIdentityOptions company)
     : IWhatsAppMessageComposer

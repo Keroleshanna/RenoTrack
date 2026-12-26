@@ -212,7 +212,7 @@ Legend: `[ Button ]` = action button, `( )` = input field, `[v]` = dropdown, `�
 ### D1 — Angebot Builder (Inspector)
 **Roles:** Inspector (own drafts) · **Covers:** FR-4.1–FR-4.11
 
-> **Since D162** Catalog items are tiles beside the lines instead of the D2 window, and quantities and prices are typed into the line itself and saved at once.
+> **Since D162** Catalog items are tiles beside the lines instead of the D2 window, and quantities and prices are typed into the line itself and saved at once. **Since D164** the quote is one page: all sections under each other, and the Catalog opens inside the section being written.
 
 ```
 ┌───────────────────────────────────────────────────────────┐

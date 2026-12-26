@@ -44,7 +44,7 @@ import { EmptyState, ErrorState, Skeleton } from '../../shared/ui/state-panels';
                   @if (item.isNew) {
                     <span class="new">{{ t().news.new }}</span>
                   }
-                  <span class="when">{{ item.occurredAt | date: t().formats.dateTime : undefined : locale() }}</span>
+                  <span class="when rt-when">{{ item.occurredAt | date: t().formats.dateTime : undefined : locale() }}</span>
                 </a>
               </li>
             }
@@ -116,9 +116,22 @@ import { EmptyState, ErrorState, Skeleton } from '../../shared/ui/state-panels';
       font-weight: 700;
     }
     .when {
-      color: var(--rt-ink-soft);
       font-size: 14px;
       white-space: nowrap;
+    }
+    @media (max-width: 599px) {
+      .item {
+        position: relative;
+        padding-left: 30px;
+      }
+      .dot {
+        position: absolute;
+        top: 18px;
+        left: 11px;
+      }
+      .what {
+        flex-basis: 100%;
+      }
     }
   `,
 })

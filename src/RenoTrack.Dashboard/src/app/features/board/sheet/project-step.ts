@@ -164,7 +164,7 @@ export class ProjectStep {
 
     const byWhatsApp = channel === 'WhatsApp';
     const delivery = byWhatsApp
-      ? this.whatsApp.deliver(request, ({ id }) => this.api.invoiceWhatsAppMessage(id))
+      ? this.whatsApp.deliver(request, ({ id, invoiceNumber }) => this.whatsApp.invoice(id, invoiceNumber))
       : request;
 
     this.actions.run(delivery, {

@@ -20,7 +20,8 @@ body {
   background: var(--rt-ground);
   color: var(--rt-ink);
   font-family: Figtree, 'Segoe UI', system-ui, sans-serif;
-  font-weight: 500;
+  // Regular for what is read along, 600 and up for what is looked for: a screen in bold has no bold.
+  font-weight: 400;
   // Figures of one width, so amounts align in a column and a total does not jump while it changes.
   font-feature-settings: 'tnum';
   font-size: 16px;
@@ -107,6 +108,13 @@ body {
   white-space: nowrap;
 }
 
+// A date or a time. One colour for "when" on every page, so that it is never read as a name (D164).
+.rt-when {
+  color: var(--rt-when);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
 // ---- Surfaces -----------------------------------------------------------------------------------
 //
 // Panels are separated by TONE, never by borders or shadows: white on the green ground is enough.
@@ -136,7 +144,7 @@ dialog {
 
 .rt-panel__sub {
   margin: 4px 0 0;
-  max-width: 48ch;
+  max-width: 72ch;
   color: var(--rt-ink-soft);
   font-size: 14px;
   line-height: 1.45;
@@ -230,8 +238,12 @@ dialog {
 
 .rt-table a {
   color: var(--rt-road);
-  font-weight: 600;
+  font-weight: 700;
   text-decoration: none;
+}
+
+.rt-table a.rt-when {
+  color: var(--rt-when);
 }
 
 .rt-table a:hover {
@@ -451,15 +463,51 @@ dialog {
 // ---- Misc ---------------------------------------------------------------------------------------
 
 .rt-back-link {
-  display: inline-block;
+  display: inline-flex;
+  align-self: start;
+  justify-self: start;
+  align-items: center;
+  min-height: 40px;
   margin-bottom: var(--rt-space-4);
-  color: var(--rt-ink-soft);
+  padding: 0 var(--rt-space-4);
+  border-radius: var(--rt-radius-pill);
+  background: var(--rt-surface);
+  color: var(--rt-ink);
+  font-size: 15px;
+  font-weight: 600;
   text-decoration: none;
-  font-size: 14px;
 }
 
 .rt-back-link:hover {
+  background: var(--rt-day);
+}
+
+// What is known about one record, beside each other as far as there is room.
+.rt-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+  gap: var(--rt-space-4) var(--rt-space-6);
+  margin: var(--rt-space-4) 0 0;
+}
+
+.rt-facts dt {
+  color: var(--rt-ink-soft);
+  font-size: 14px;
+}
+
+.rt-facts dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.rt-facts a {
   color: var(--rt-road);
+  text-decoration: none;
+}
+
+.rt-facts a:hover {
+  text-decoration: underline;
 }
 
 // Visible to screen readers only. Needed wherever an icon carries the whole meaning of a control.
@@ -491,4 +539,20 @@ dialog {
   .rt-textarea {
     font-size: 17px;
   }
+}
+
+// Whether a visit still has to be made. Not one of the board's colours: it says nothing about a turn.
+.rt-state {
+  padding: 3px 12px;
+  border: 1px solid var(--rt-field-border);
+  border-radius: var(--rt-radius-pill);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.rt-state--done {
+  border-color: transparent;
+  background: var(--rt-day);
+  color: var(--rt-ink-soft);
 }

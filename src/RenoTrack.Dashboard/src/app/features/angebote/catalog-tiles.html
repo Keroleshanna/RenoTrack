@@ -10,14 +10,11 @@
         [attr.aria-label]="i18n.format(used().has(tile.id) ? t().builder.tileGo : t().builder.tileAdd, tile.title)"
         (click)="pressed.emit(tile)"
       >
-        <app-icon [name]="icon(tile.title)" />
+        <span class="tile__icon"><app-icon [name]="used().has(tile.id) ? 'check' : icon(tile.title)" /></span>
         <span class="tile__name">{{ tile.title }}</span>
+        <span class="tile__price">{{ text.money(tile.suggestedUnitPrice) }}<span class="tile__unit">/ {{ tile.defaultUnit | unitLabel: t() }}</span></span>
       </button>
     }
-    <button type="button" class="tile tile--own" [attr.aria-label]="t().builder.ownTitle" (click)="own.emit()">
-      <app-icon name="plus" />
-      <span class="tile__name">{{ t().builder.own }}</span>
-    </button>
   </div>
   @if (!tiles.length && !loading()) {
     <p class="rt-muted">{{ t().builder.noTiles }}</p>

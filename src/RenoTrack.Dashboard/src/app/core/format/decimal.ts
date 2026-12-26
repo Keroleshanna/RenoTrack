@@ -21,7 +21,7 @@ export function parseDecimal(text: string): number | null {
 }
 
 /** For an input field: a comma, no thousands, and only the decimals there are. */
-export function decimalText(value: number): string {
+export function decimalText(value: number | string): string {
   return String(value).replace('.', ',');
 }
 

@@ -55,7 +55,7 @@ import { SheetData } from './sheet-data';
       } @else {
         <app-mail-status entityType="Invoice" [entityId]="invoice().id" [state]="invoice().status" />
         @if (can().canOpenWhatsApp) {
-          <app-whatsapp-button [message]="message()" />
+          <app-whatsapp-button [parcel]="parcel()" />
         }
         @if (can().canMarkPaid) {
           <app-payment-form [invoice]="invoice()" (finished)="finished.emit()" />
@@ -109,7 +109,10 @@ export class InvoiceStep {
   protected readonly preview = computed(() => this.api.invoicePreview(this.invoice().id));
   protected readonly document = computed(() => this.api.invoiceDocument(this.invoice().id));
 
-  protected readonly message = computed(() => this.api.invoiceWhatsAppMessage(this.invoice().id));
+  protected readonly parcel = computed(() => {
+    const { id, invoiceNumber, hasDocument } = this.invoice();
+    return this.whatsApp.invoice(id, invoiceNumber, hasDocument);
+  });
 
   protected send(channel: DeliveryChannelDto): void {
     const request = this.gap()!
@@ -118,7 +121,7 @@ export class InvoiceStep {
 
     const byWhatsApp = channel === 'WhatsApp';
 
-    this.actions.run(byWhatsApp ? this.whatsApp.deliver(request, () => this.message()) : request, {
+    this.actions.run(byWhatsApp ? this.whatsApp.deliver(request, ({ id, invoiceNumber }) => this.whatsApp.invoice(id, invoiceNumber)) : request, {
       success: byWhatsApp ? this.t().whatsApp.invoiceReady : this.t().projectDetail.invoiceSent,
       conflict: this.t().projectDetail.sendRefused,
       close: () => this.finished.emit(),

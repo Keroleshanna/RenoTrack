@@ -2,13 +2,22 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
+  padding: 16px;
+  border-radius: var(--rt-radius-md);
+  background: var(--rt-note);
   --search-field-width: none;
 }
 
+// A service with its price beside its name: two services of the same trade differ in the price first.
 .tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  gap: 8px;
+  max-height: 420px;
+  // Room for the focus ring inside the scroll container.
+  margin: -5px;
+  padding: 5px;
+  overflow-y: auto;
 }
 
 .tiles--loading {
@@ -17,66 +26,81 @@
 
 .tile {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 10px;
+  gap: 12px;
   min-width: 0;
-  min-height: 126px;
-  padding: 12px 8px;
+  min-height: 60px;
+  padding: 8px 16px 8px 8px;
   border: 2px solid transparent;
-  border-radius: 28px;
+  border-radius: 18px;
   background: var(--rt-surface);
   color: var(--rt-ink);
   font: inherit;
+  text-align: left;
   cursor: pointer;
-  --icon-size: 40px;
+}
+
+.tile:focus-visible {
+  outline-offset: 0;
 }
 
 .tile:hover {
   border-color: var(--rt-road);
 }
 
-.tile--used {
+.tile__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--rt-ground);
+  --icon-size: 24px;
+}
+
+// In the section already: pressing it again leads to its line.
+.tile--used .tile__icon {
   background: var(--rt-road);
   color: var(--rt-on-dark);
 }
 
-.tile--used:hover {
-  background: var(--rt-road-strong);
-}
-
-.tile--own {
-  border: 2px dashed var(--rt-others-border);
-  background: none;
-}
-
 .tile__name {
   display: -webkit-box;
-  max-width: 100%;
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
-  font-size: 15px;
-  font-weight: 700;
+  font-size: 16px;
+  font-weight: 600;
   hyphens: auto;
   line-height: 1.2;
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 2;
+}
+
+.tile__price {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  font-size: 15px;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.tile__unit {
+  color: var(--rt-ink-soft);
+  font-size: 14px;
 }
 
 @media (max-width: 599px) {
+  :host {
+    margin-inline: -8px;
+    padding: 12px;
+  }
+
   .tiles {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-  }
-
-  .tile {
-    min-height: 104px;
-    border-radius: 22px;
-    --icon-size: 32px;
-  }
-
-  .tile__name {
-    font-size: 14px;
+    max-height: none;
   }
 }

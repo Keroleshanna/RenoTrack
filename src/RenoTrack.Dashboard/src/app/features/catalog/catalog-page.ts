@@ -82,7 +82,7 @@ import { UnitLabelPipe } from '../../shared/ui/unit-label';
                 <td class="rt-numeric" [attr.data-label]="t().catalog.columns.price">
                   {{ item.suggestedUnitPrice | currency: 'EUR' : 'symbol' : '1.2-2' : locale() }}
                 </td>
-                <td class="rt-numeric" [attr.data-label]="t().catalog.columns.created">
+                <td class="rt-numeric rt-when" [attr.data-label]="t().catalog.columns.created">
                   {{ item.createdAt | date: t().formats.date : undefined : locale() }}
                 </td>
                 @if (isAdmin()) {

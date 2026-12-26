@@ -171,14 +171,14 @@ export interface FilterOption {
       }
     }
     .filters__chip {
-      min-height: 44px;
-      padding: 0 18px;
+      min-height: 40px;
+      padding: 0 15px;
       background: var(--rt-ground);
       border: 0;
       border-radius: var(--rt-radius-pill);
       font: inherit;
-      font-size: 16px;
-      font-weight: 700;
+      font-size: 15px;
+      font-weight: 500;
       color: var(--rt-ink);
       cursor: pointer;
     }
@@ -189,6 +189,12 @@ export interface FilterOption {
     .filters__chip--active:hover {
       background: var(--rt-ink);
       color: var(--rt-on-dark);
+      font-weight: 700;
+    }
+    @media (pointer: coarse) {
+      .filters__chip {
+        min-height: 44px;
+      }
     }
     .paging {
       display: flex;

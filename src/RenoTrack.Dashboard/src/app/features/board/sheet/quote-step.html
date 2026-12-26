@@ -29,7 +29,7 @@
   @if (angebot().status === 'Sent') {
     <app-mail-status entityType="Angebot" [entityId]="angebot().id" [state]="angebot().status" />
     @if (can().canOpenWhatsApp) {
-      <app-whatsapp-button [message]="message()" />
+      <app-whatsapp-button [parcel]="parcel()" />
     }
   }
 

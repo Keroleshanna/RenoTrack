@@ -51,7 +51,7 @@
     </button>
   }
   @if (capabilities().canOpenWhatsApp) {
-    <app-whatsapp-button [message]="message()" />
+    <app-whatsapp-button [parcel]="parcel()" />
   }
   <!-- Sent outside RenoTrack: the Admin emailed the PDF from the company mailbox. -->
   @if (capabilities().canMarkSent) {
@@ -102,7 +102,7 @@
     </button>
   }
   @if (capabilities().canDuplicate || capabilities().canRevise || capabilities().canResend) {
-    <app-more-menu [label]="t().builder.more">
+    <app-more-menu [label]="t().builder.more" [class.up]="capabilities().canEdit">
       <!-- Not a primary button: this is the way out when a link never arrived (FR-6.1a, D99). -->
       @if (capabilities().canResend) {
         <button
@@ -131,10 +131,10 @@
       }
     </app-more-menu>
   }
+  @if (capabilities().canSubmitForReview) {
+    <p class="hint">{{ submitHint() }}</p>
+  }
 </div>
-@if (capabilities().canSubmitForReview) {
-  <p class="rt-step__hint">{{ submitHint() }}</p>
-}
 
 <app-dialog
   [open]="changesDialogOpen()"
