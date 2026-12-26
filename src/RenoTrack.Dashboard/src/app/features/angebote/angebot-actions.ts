@@ -60,18 +60,44 @@ export interface LeadContact {
       align-items: center;
       gap: var(--rt-space-2);
     }
-    .actions > .rt-button {
-      flex: 1 1 auto;
+    /* From the least to the most: what changes nothing, then a No, then the step forward. */
+    .actions > .rt-button--danger {
+      order: 1;
     }
-    /* The one step forward comes first and takes the whole row. */
-    .actions > .rt-button--primary,
+    .actions > .rt-button--primary {
+      order: 2;
+    }
+    /* What handing it over means stands right beside the button that does it. */
+    .hint {
+      flex: 1 1 260px;
+      order: 2;
+      margin: 0 var(--rt-space-2);
+      color: var(--rt-ink-soft);
+      font-size: 14px;
+      line-height: 1.35;
+      text-align: right;
+    }
     .submit {
-      flex: 1 1 100%;
-      order: -1;
+      flex: 0 1 auto;
+      order: 3;
+      --confirm-height: 56px;
+      --confirm-size: 18px;
     }
-    .rt-step__hint {
-      margin-top: var(--rt-space-3);
-      font-size: 15px;
+    @media (max-width: 799px) {
+      .actions > .rt-button {
+        flex: 1 1 auto;
+      }
+      /* The one step forward comes first and takes the whole row. */
+      .actions > .rt-button--primary,
+      .submit {
+        flex: 1 1 100%;
+        order: -1;
+      }
+      .hint {
+        flex-basis: 100%;
+        margin: var(--rt-space-2) 0 0;
+        text-align: left;
+      }
     }
   `,
 })
@@ -113,7 +139,7 @@ export class AngebotActions {
   /** Sending asks how, instead of only whether (D163). */
   protected readonly choosingChannel = computed(() => this.confirming() === 'send' || this.confirming() === 'resend');
   protected readonly noEmail = computed(() => this.leadContact()?.hasEmail === false);
-  protected readonly message = computed(() => this.api.angebotWhatsAppMessage(this.angebot().id));
+  protected readonly parcel = computed(() => this.whatsApp.quote(this.angebot().id, this.angebot().angebotNumber));
   protected readonly changesDialogOpen = signal(false);
   protected readonly rejectDialogOpen = signal(false);
   protected readonly duplicateOpen = signal(false);
@@ -186,7 +212,7 @@ export class AngebotActions {
     const request = again ? this.api.resendAngebot(id, channel) : this.api.sendAngebot(id, channel);
 
     if (channel === 'WhatsApp') {
-      this.write(this.whatsApp.deliver(request, () => this.message()), this.t().whatsApp.quoteReady);
+      this.write(this.whatsApp.deliver(request, () => this.parcel()), this.t().whatsApp.quoteReady);
     } else {
       this.write(request, again ? this.t().angebotDetail.resent : this.t().angebotDetail.sent);
     }

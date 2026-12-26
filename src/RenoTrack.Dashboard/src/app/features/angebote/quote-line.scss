@@ -1,14 +1,14 @@
 :host {
   display: block;
-  padding: 8px 0;
-  border-bottom: 2px solid var(--rt-ground);
+  padding: 12px 0;
+  border-bottom: 1px solid var(--rt-line);
 }
 
 .line {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 152px 126px 84px 108px 44px;
+  grid-template-columns: var(--rt-quote-columns);
   align-items: center;
-  gap: 8px;
+  gap: 12px;
 }
 
 .what {
@@ -45,8 +45,9 @@
   font-size: 15px;
   line-height: 1.3;
   overflow-wrap: anywhere;
+  white-space: pre-line;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 4;
 }
 
 .keep {
@@ -69,15 +70,17 @@
 
 .number {
   flex: none;
-  width: 74px;
+  width: 84px;
   min-width: 0;
   padding-inline: 10px;
-  font-weight: 700;
+  font-size: 16px;
+  font-weight: 600;
+  scroll-margin-bottom: var(--under-bar, 0);
   text-align: right;
 }
 
 .number--price {
-  width: 100px;
+  width: 108px;
 }
 
 .number--wrong {
@@ -92,11 +95,12 @@
 
 .vat {
   padding-inline: 8px 4px;
-  font-weight: 600;
+  scroll-margin-bottom: var(--under-bar, 0);
 }
 
 .total {
-  font-weight: 800;
+  font-size: 17px;
+  font-weight: 700;
   text-align: right;
   white-space: nowrap;
 }
@@ -140,8 +144,7 @@
   }
 
   .vat {
-    justify-self: end;
-    width: 88px;
+    width: 100px;
   }
 
   .total {

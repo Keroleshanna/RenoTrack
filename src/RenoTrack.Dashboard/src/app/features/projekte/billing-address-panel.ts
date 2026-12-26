@@ -114,7 +114,9 @@ import { customerAddressValidator, toCorrectCustomerAddressRequest } from './cus
   styles: `
     :host {
       display: block;
-      margin-bottom: var(--rt-space-5);
+    }
+    .billing-address {
+      height: 100%;
     }
     /* Keeps the line breaks it was entered with, which is how the invoice prints it. */
     .billing-address__value {

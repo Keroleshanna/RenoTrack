@@ -73,7 +73,13 @@ describe('Angebot detail — building the quote', () => {
     flushQuote(change);
     http.expectOne('/api/v1/leads/3').flush({ id: 3, name: 'Erika Musterfrau', email: null, phone: null });
     http.match((request) => request.url === '/api/v1/users').forEach((request) => request.flush([]));
-    http.match((request) => request.url === '/api/v1/catalog-items').forEach((request) => request.flush(tiles(tile)));
+    fixture.detectChanges();
+  }
+
+  /** Opens the Catalog inside a section. */
+  function openCatalog(section = 0): void {
+    click(DE.builder.addService, host(), section);
+    http.expectOne((request) => request.url === '/api/v1/catalog-items').flush(tiles(tile));
     fixture.detectChanges();
   }
 
@@ -298,6 +304,7 @@ describe('Angebot detail — building the quote', () => {
 
   it('adds a service with one press on its tile, once, and never removes it that way', () => {
     render('inspector');
+    openCatalog();
     click('Abdichten hinzufügen');
     click('Abdichten hinzufügen');
 
@@ -321,8 +328,46 @@ describe('Angebot detail — building the quote', () => {
     http.expectNone((r) => r.method !== 'GET');
   });
 
-  it('survives a catalog that does not answer: the search can be repeated, own lines still work', fakeAsync(() => {
+  it('shows every section at once, and opens the catalog only where it is asked for', () => {
     render('inspector');
+    expect(Array.from(host().querySelectorAll('.room__title')).map((title) => title.textContent!.trim())).toEqual(['1 Bad', '2 Küche']);
+    expect(host().querySelector('app-catalog-tiles')).toBeNull();
+
+    openCatalog(1);
+    expect(host().querySelectorAll('.room')[1].querySelector('app-catalog-tiles')).not.toBeNull();
+    click('Abdichten hinzufügen');
+    const request = http.expectOne('/api/v1/angebote/1/items');
+    expect(request.request.body.sectionId).toBe(12);
+    request.flush({});
+    flushSaved();
+
+    click(DE.builder.closeCatalog);
+    expect(host().querySelector('app-catalog-tiles')).toBeNull();
+  });
+
+  it('opens the catalog by itself in a quote whose only section is empty', () => {
+    render('inspector', { sections: [{ ...quote.sections[1] }] });
+    http.expectOne((request) => request.url === '/api/v1/catalog-items').flush(tiles(tile));
+    expect(host().querySelector('app-catalog-tiles')).not.toBeNull();
+  });
+
+  it('writes an own line into the section whose button was pressed, and shows prices with their cents', () => {
+    render('inspector');
+    expect(field(PRICE).value).toBe('50,00');
+
+    click(DE.builder.ownTitle, host(), 1);
+    type('#item-description', 'Streichen');
+    type('#item-price', '12.5');
+    click(DE.actions.save, dialog()!);
+    const request = http.expectOne('/api/v1/angebote/1/items');
+    expect(request.request.body.sectionId).toBe(12);
+    request.flush({});
+    flushQuote();
+  });
+
+  it('survives a catalog that does not answer: the search can be repeated, the lines stay', fakeAsync(() => {
+    render('inspector');
+    openCatalog();
     const search = host().querySelector<HTMLInputElement>('app-catalog-tiles input')!;
     const catalog = () => http.expectOne((request) => request.url === '/api/v1/catalog-items');
     search.value = 'Abd';
@@ -339,7 +384,7 @@ describe('Angebot detail — building the quote', () => {
     expect(request.request.params.get('sort')).toBe('MostUsed');
     request.flush(tiles(tile));
     fixture.detectChanges();
-    expect(pick.querySelectorAll('.tile:not(.tile--own)').length).toBe(1);
+    expect(pick.querySelectorAll('.tile').length).toBe(1);
   }));
 
   it('copies onto an enquiry found by searching, never onto its own', fakeAsync(() => {

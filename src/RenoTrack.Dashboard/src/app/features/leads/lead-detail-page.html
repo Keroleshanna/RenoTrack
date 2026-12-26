@@ -18,10 +18,23 @@
           <p class="rt-body rt-muted head__sub">
             {{ t().leadSource[lead.source] }}
             <span aria-hidden="true"> · </span>
-            {{ lead.createdAt | date: t().formats.date : undefined : locale() }}
+            <span class="rt-when">{{ lead.createdAt | date: t().formats.date : undefined : locale() }}</span>
           </p>
         </div>
-        <app-status-chip kind="lead" [value]="lead.status" />
+        <!-- The step that moves the enquiry on stands at the top, apart from what only corrects it. -->
+        <div class="head__end">
+          <app-status-chip kind="lead" [value]="lead.status" />
+          @if (canSchedule()) {
+            <button type="button" class="rt-button rt-button--primary" [disabled]="busy()" (click)="openSchedule()">
+              {{ t().leadDetail.scheduleInspection }}
+            </button>
+          }
+          @if (canCreateAngebot()) {
+            <button type="button" class="rt-button rt-button--primary" [disabled]="busy()" (click)="createAngebot()">
+              {{ t().leadDetail.createAngebot }}
+            </button>
+          }
+        </div>
       </header>
 
       @if (lead.status === 'Disqualified') {
@@ -31,7 +44,7 @@
             <p class="rt-caption">
               {{ t().leadDetail.disqualifyReason }}: {{ t().leadDisqualificationReason[reason] }}
               <span aria-hidden="true"> · </span>
-              {{ lead.disqualifiedAt | date: t().formats.date : undefined : locale() }}
+              <span class="rt-when">{{ lead.disqualifiedAt | date: t().formats.date : undefined : locale() }}</span>
             </p>
           }
         </section>
@@ -39,8 +52,8 @@
 
       <section class="rt-panel contact">
         <h2 class="rt-subtitle">{{ t().leadDetail.contact }}</h2>
-        <dl class="facts">
-          <div class="facts__row">
+        <dl class="rt-facts">
+          <div>
             <dt>{{ t().leadDetail.phone }}</dt>
             <dd>
               @if (lead.phone) {
@@ -50,7 +63,7 @@
               }
             </dd>
           </div>
-          <div class="facts__row">
+          <div>
             <dt>{{ t().leadDetail.email }}</dt>
             <dd>
               @if (lead.email) {
@@ -60,11 +73,11 @@
               }
             </dd>
           </div>
-          <div class="facts__row">
+          <div>
             <dt>{{ t().leadDetail.address }}</dt>
             <dd>{{ lead.address ?? '—' }}</dd>
           </div>
-          <div class="facts__row">
+          <div>
             <dt>{{ t().leadDetail.inspector }}</dt>
             <dd>{{ assignedInspectorName() }}</dd>
           </div>
@@ -119,33 +132,10 @@
             </button>
           }
 
-          @if (canSchedule() || canCreateAngebot()) {
-            @if (canSchedule()) {
-              <button
-                type="button"
-                class="rt-button rt-button--primary"
-                [disabled]="busy()"
-                (click)="openSchedule()"
-              >
-                {{ t().leadDetail.scheduleInspection }}
-              </button>
-            }
-            @if (canCreateAngebot()) {
-              <button
-                type="button"
-                class="rt-button rt-button--primary"
-                [disabled]="busy()"
-                (click)="createAngebot()"
-              >
-                {{ t().leadDetail.createAngebot }}
-              </button>
-            }
-          }
-
           @if (canDisqualify()) {
             <button
               type="button"
-              class="rt-button rt-button--danger"
+              class="rt-button rt-button--danger contact__end"
               [disabled]="busy()"
               (click)="openDisqualify()"
             >

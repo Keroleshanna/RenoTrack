@@ -103,7 +103,7 @@ import { NewsPanel } from './news-panel';
                 </td>
                 <td [attr.data-label]="t().notifications.columns.status"><app-status-chip kind="notification" [value]="row.status" /></td>
                 <td class="rt-numeric" [attr.data-label]="t().notifications.columns.attempts">{{ row.attemptCount }}</td>
-                <td class="rt-numeric" [attr.data-label]="t().notifications.columns.lastAttempt">
+                <td class="rt-numeric rt-when" [attr.data-label]="t().notifications.columns.lastAttempt">
                   @if (row.lastAttemptAt) {
                     {{ row.lastAttemptAt | date: t().formats.dateTime : undefined : locale() }}
                   } @else {

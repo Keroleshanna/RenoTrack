@@ -1,10 +1,10 @@
 // Wireframe C3 — the on-site screen. The one genuinely mobile-first surface in this application
-// (SRS §2.4 calls it out for this screen and no other), so the column is narrow by default and the
-// controls are full-width and thumb-sized rather than laid out for a pointer.
+// (SRS §2.4 calls it out for this screen and no other): one column in the order of the visit, with
+// controls that are full-width and thumb-sized on a phone.
 
 :host {
   display: block;
-  max-width: 720px;
+  max-width: var(--rt-record-max);
   margin: 0 auto;
   padding-bottom: var(--rt-space-16);
 }
@@ -17,52 +17,14 @@
   margin-bottom: var(--rt-space-5);
 }
 
-.head__sub {
-  margin-top: var(--rt-space-2);
-}
-
-.state {
-  padding: 3px var(--rt-space-3);
-  background: var(--rt-yours-soft);
-  border: 1px solid var(--rt-yours);
-  border-radius: var(--rt-radius-pill);
-  color: var(--rt-ink);
-  font-size: 14px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.state--done {
-  background: var(--rt-team-soft);
-  border-color: var(--rt-team);
-  color: var(--rt-ink);
+// The first thing asked on the way there.
+.head__when {
+  margin: var(--rt-space-2) 0 0;
+  font-size: 20px;
 }
 
 .block {
   margin-bottom: var(--rt-space-4);
-}
-
-.facts {
-  display: flex;
-  flex-direction: column;
-  gap: var(--rt-space-3);
-  margin: var(--rt-space-4) 0 0;
-}
-
-.facts__row dt {
-  color: var(--rt-ink-soft);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.facts__row dd {
-  margin: 2px 0 0;
-  font-size: 16px;
-}
-
-.facts__row a {
-  color: var(--rt-road);
-  text-decoration: none;
 }
 
 .links {
@@ -93,6 +55,10 @@
   margin-top: var(--rt-space-4);
 }
 
+.notes-form .rt-textarea {
+  min-height: 180px;
+}
+
 .notes__text {
   margin: var(--rt-space-3) 0 0;
   font-size: 16px;
@@ -119,29 +85,8 @@
 @media (max-width: 599px) {
   .actions button,
   .notes-form button,
-  .links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--rt-space-3);
-  margin: var(--rt-space-4) 0 0;
-}
-
-.takeover {
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--rt-space-3) var(--rt-space-5);
-}
-
-.takeover p {
-  flex: 1 1 260px;
-  margin: 0;
-}
-
-  .actions button,
-  .notes-form button {
-    min-height: 44px;
+  .links .rt-button {
+    width: 100%;
   }
 }
 

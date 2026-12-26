@@ -2,14 +2,14 @@
 
 :host {
   display: block;
-  max-width: var(--rt-content-max);
+  max-width: var(--rt-record-max);
   margin: 0 auto;
   padding-bottom: var(--rt-space-16);
 }
 
 .head {
   display: flex;
-  align-items: flex-start;
+  align-items: flex-end;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: var(--rt-space-4);
@@ -20,35 +20,15 @@
   margin-top: var(--rt-space-2);
 }
 
+.head__end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--rt-space-3) var(--rt-space-4);
+}
+
 .contact {
   margin-bottom: var(--rt-space-5);
-}
-
-.facts {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--rt-space-4);
-  margin: var(--rt-space-4) 0 0;
-}
-
-.facts__row dt {
-  color: var(--rt-ink-soft);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.facts__row dd {
-  margin: 2px 0 0;
-  font-size: 15px;
-}
-
-.facts__row a {
-  color: var(--rt-road);
-  text-decoration: none;
-}
-
-.facts__row a:hover {
-  text-decoration: underline;
 }
 
 .notes {
@@ -59,7 +39,6 @@
 
 .notes__text {
   margin: var(--rt-space-2) 0 0;
-  font-size: 15px;
   white-space: pre-wrap;
 }
 
@@ -72,6 +51,11 @@
   border-top: 1px solid var(--rt-line);
 }
 
+// Apart from the rest: it ends the enquiry.
+.contact__end {
+  margin-left: auto;
+}
+
 .schedule-form {
   display: flex;
   flex-direction: column;
@@ -79,10 +63,8 @@
 }
 
 @media (max-width: 599px) {
-  .facts {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .contact__actions .rt-button {
+  .contact__actions .rt-button,
+  .head__end .rt-button {
     width: 100%;
   }
 }

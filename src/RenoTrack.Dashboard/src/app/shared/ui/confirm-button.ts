@@ -45,13 +45,13 @@ export const CONFIRM_DELAY_MS = 400;
     }
     .main,
     .no {
-      min-height: 68px;
+      min-height: var(--confirm-height, 68px);
       padding: 8px 26px;
       border: 0;
       border-radius: 34px;
       color: var(--rt-ink);
       font: inherit;
-      font-size: 21px;
+      font-size: var(--confirm-size, 21px);
       font-weight: 800;
       line-height: 1.2;
       cursor: pointer;

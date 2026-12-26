@@ -15,11 +15,11 @@
         <div>
           <p class="rt-label">{{ t().inspectionDetail.label }}</p>
           <h1 class="rt-display">{{ inspection.leadName }}</h1>
-          <p class="rt-body rt-muted head__sub">
+          <p class="head__when rt-when">
             {{ inspection.scheduledAt | date: t().formats.dateTime : undefined : locale() }}
           </p>
         </div>
-        <span class="state" [class.state--done]="inspection.completedAt">
+        <span class="rt-state" [class.rt-state--done]="inspection.completedAt">
           @if (inspection.completedAt) {
             {{ t().inspections.done }}
           } @else if (inspection.leadStatus === 'Disqualified') {
@@ -32,12 +32,12 @@
 
       <section class="rt-panel block">
         <h2 class="rt-subtitle">{{ t().inspectionDetail.onSite }}</h2>
-        <dl class="facts">
-          <div class="facts__row">
+        <dl class="rt-facts">
+          <div>
             <dt>{{ t().leadDetail.address }}</dt>
             <dd>{{ inspection.leadAddress ?? '—' }}</dd>
           </div>
-          <div class="facts__row">
+          <div>
             <dt>{{ t().leadDetail.phone }}</dt>
             <dd>{{ inspection.leadPhone ?? '—' }}</dd>
           </div>

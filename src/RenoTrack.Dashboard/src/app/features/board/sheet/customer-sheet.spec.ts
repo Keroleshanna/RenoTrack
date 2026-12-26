@@ -6,7 +6,7 @@ import { provideRouter } from '@angular/router';
 
 import { confirmInPlace } from '../../../../testing/confirm-in-place';
 import { mapApiErrors } from '../../../../testing/map-api-errors';
-import { whatsAppTab } from '../../../../testing/whatsapp-tab';
+import { PDF, savedPdf, whatsAppTab } from '../../../../testing/whatsapp-tab';
 import { Auth, Role } from '../../../core/auth/auth';
 import { addDays, isoDate } from '../../../core/format/calendar';
 import { DE } from '../../../core/i18n/de';
@@ -120,6 +120,7 @@ describe('Customer sheet', () => {
 
   it('sends a quote by WhatsApp to a customer without an email address (D163)', () => {
     const tab = whatsAppTab();
+    const saved = savedPdf();
     openQuote('admin', {}, { email: null });
     byWhatsApp();
     http.expectNone('/api/v1/leads/3');
@@ -128,6 +129,8 @@ describe('Customer sheet', () => {
     expect(sending.request.params.get('channel')).toBe('WhatsApp');
     sending.flush({});
     answer('/angebote/1/whatsapp-message', { phone: '0151 0000000', text: 'Hallo' });
+    answer('/angebote/1/document', PDF);
+    expect(saved).toHaveBeenCalledTimes(1);
 
     expect(tab.location.href).toBe('https://wa.me/491510000000?text=Hallo');
     expect(notifier.success).toHaveBeenCalledWith(DE.whatsApp.quoteReady);
@@ -136,6 +139,7 @@ describe('Customer sheet', () => {
 
   it('creates an invoice and sends it by WhatsApp, the only way for a customer without email (D163)', () => {
     const tab = whatsAppTab();
+    const saved = savedPdf();
     openProject({ hasEmail: false });
     writeInvoice();
     expect(button(DE.whatsApp.noEmail).disabled).toBeTrue();
@@ -145,6 +149,8 @@ describe('Customer sheet', () => {
     expect(sending.request.params.get('channel')).toBe('WhatsApp');
     sending.flush({ id: 9 });
     answer('/invoices/9/whatsapp-message', { phone: '0151 0000000', text: 'Hallo' });
+    answer('/invoices/9/document', PDF);
+    expect(saved).toHaveBeenCalledTimes(1);
 
     expect(tab.location.href).toContain('https://wa.me/491510000000');
     expect(finished).toBe(1);

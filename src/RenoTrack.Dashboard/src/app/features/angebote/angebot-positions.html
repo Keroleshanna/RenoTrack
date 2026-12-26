@@ -30,17 +30,17 @@
 
       @if (section.items.length) {
         <div class="rt-table-wrap">
-          <table class="rt-table rt-table--cards">
+          <table class="rt-table rt-table--cards document__table">
             <thead>
               <tr>
                 <th>{{ t().angebotDetail.columns.description }}</th>
-                <th class="rt-numeric">{{ t().angebotDetail.columns.quantity }}</th>
-                <th>{{ t().angebotDetail.columns.unit }}</th>
-                <th class="rt-numeric">{{ t().angebotDetail.columns.unitPrice }}</th>
-                <th class="rt-numeric">{{ t().angebotDetail.columns.vat }}</th>
-                <th class="rt-numeric">{{ t().angebotDetail.columns.lineTotal }}</th>
+                <th class="rt-numeric col-quantity">{{ t().angebotDetail.columns.quantity }}</th>
+                <th class="col-unit">{{ t().angebotDetail.columns.unit }}</th>
+                <th class="rt-numeric col-price">{{ t().angebotDetail.columns.unitPrice }}</th>
+                <th class="rt-numeric col-vat">{{ t().angebotDetail.columns.vat }}</th>
+                <th class="rt-numeric col-total">{{ t().angebotDetail.columns.lineTotal }}</th>
                 @if (capabilities().canSaveCustomItemToCatalog) {
-                  <th><span class="rt-visually-hidden">{{ t().angebotDetail.columns.actions }}</span></th>
+                  <th class="col-actions"><span class="rt-visually-hidden">{{ t().angebotDetail.columns.actions }}</span></th>
                 }
               </tr>
             </thead>

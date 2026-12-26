@@ -10,7 +10,7 @@ import { authInterceptor } from '../../core/auth/auth-interceptor';
 import { DE } from '../../core/i18n/de';
 import { DocumentDownload } from '../../shared/ui/document-download';
 import { Notifier } from '../../shared/ui/notifier';
-import { whatsAppTab } from '../../../testing/whatsapp-tab';
+import { PDF, whatsAppTab } from '../../../testing/whatsapp-tab';
 import { AngebotDetailPage } from './angebot-detail-page';
 
 describe('Angebot detail — sent outside RenoTrack and the customer decision', () => {
@@ -201,7 +201,9 @@ describe('Angebot detail — sent outside RenoTrack and the customer decision', 
     whatsApp.click();
     http.expectOne('/api/v1/angebote/1/send?channel=WhatsApp').flush({});
     http.expectOne('/api/v1/angebote/1/whatsapp-message').flush({ phone: '+49 151 0000000', text: 'Hallo' });
+    http.expectOne('/api/v1/angebote/1/document').flush(PDF);
     flushDocument('Sent');
+    expect(download.save).toHaveBeenCalledTimes(1);
 
     expect(tab.location.href).toBe('https://wa.me/491510000000?text=Hallo');
     expect(notifier.success).toHaveBeenCalledWith(DE.whatsApp.quoteReady);

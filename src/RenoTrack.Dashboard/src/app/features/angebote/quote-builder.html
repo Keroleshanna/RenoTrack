@@ -1,83 +1,106 @@
-<div class="builder">
-  <div class="pick">
-    <div class="tabs" role="group" [attr.aria-label]="t().builder.rooms">
-      @for (section of angebot().sections; track section.id) {
-        <button type="button" class="tab" [class.tab--active]="section.id === activeId()" [attr.aria-pressed]="section.id === activeId()" (click)="activeId.set(section.id)">
-          {{ section.title }}
-        </button>
-      }
-      <button type="button" class="tab tab--add" [disabled]="busy()" [attr.aria-label]="t().builder.addRoom" (click)="openSectionDialog(null)">
-        <app-icon name="plus" />
-        @if (!angebot().sections.length) {
-          <span>{{ t().builder.addRoom }}</span>
-        }
-      </button>
-    </div>
-    <app-catalog-tiles [used]="used()" (pressed)="press($event)" (own)="openLineDialog(null)" />
-  </div>
+@for (section of angebot().sections; track section.id) {
+  <section class="room" [attr.aria-labelledby]="'room-' + section.id">
+    <header class="room__head">
+      <h2 class="room__title" [id]="'room-' + section.id">
+        <span class="room__number">{{ $index + 1 }}</span>
+        {{ section.title }}
+      </h2>
+      <strong class="room__sum" [class.old]="saving()">
+        <span class="rt-visually-hidden">{{ t().angebotDetail.subtotal }}</span> {{ money(section.subtotal) }}
+      </strong>
+      <app-more-menu icon="pen" [label]="i18n.format(t().builder.roomMenu, section.title)">
+        <button type="button" class="rt-button" [disabled]="busy()" (click)="openSectionDialog(section)">{{ t().builder.rename }}</button>
+        <button type="button" class="rt-button" [disabled]="busy() || $first" (click)="moveSection(section, -1)">{{ t().builder.moveUp }}</button>
+        <button type="button" class="rt-button" [disabled]="busy() || $last" (click)="moveSection(section, 1)">{{ t().builder.moveDown }}</button>
+        <button type="button" class="rt-button rt-button--danger" [disabled]="busy()" (click)="remove(section, null)">{{ t().builder.remove }}</button>
+      </app-more-menu>
+    </header>
 
-  <section class="sheet">
-    @for (section of angebot().sections; track section.id) {
-      <!-- Hidden rather than removed: a half-typed number must survive a look into another section. -->
-      <div [hidden]="section.id !== activeId()">
-        <header class="room">
-          <h2 class="room__title">{{ section.title }}</h2>
-          <app-more-menu icon="pen" [label]="i18n.format(t().builder.roomMenu, section.title)">
-            <button type="button" class="rt-button" [disabled]="busy()" (click)="openSectionDialog(section)">{{ t().builder.rename }}</button>
-            <button type="button" class="rt-button" [disabled]="busy() || $first" (click)="moveSection(section, -1)">{{ t().builder.moveUp }}</button>
-            <button type="button" class="rt-button" [disabled]="busy() || $last" (click)="moveSection(section, 1)">{{ t().builder.moveDown }}</button>
-            <button type="button" class="rt-button rt-button--danger" [disabled]="busy()" (click)="remove(section, null)">{{ t().builder.remove }}</button>
-          </app-more-menu>
-        </header>
-        @for (item of section.items; track item.id) {
-          <app-quote-line
-            [item]="item"
-            [generation]="generation()"
-            [busy]="busy()"
-            [focused]="focusItem() === item.id"
-            [canSaveToCatalog]="capabilities().canSaveCustomItemToCatalog"
-            (changed)="changeLine(item, $event)"
-            (edited)="openLineDialog(item)"
-            (removed)="remove(section, item)"
-            (kept)="saveToCatalog(item)"
-          />
-        } @empty {
-          <p class="empty">{{ t().builder.emptyRoom }}</p>
-        }
+    @if (section.items.length) {
+      <!-- For the eye only: every field already carries its own name. -->
+      <div class="columns" aria-hidden="true">
+        <span>{{ t().angebotDetail.columns.description }}</span>
+        <span>{{ t().angebotDetail.columns.quantity }}</span>
+        <span>{{ t().angebotDetail.columns.unitPrice }}</span>
+        <span>{{ t().angebotDetail.columns.vat }}</span>
+        <span class="columns__total">{{ t().angebotDetail.columns.lineTotal }}</span>
       </div>
+    }
+    @for (item of section.items; track item.id) {
+      <app-quote-line
+        [item]="item"
+        [generation]="generation()"
+        [busy]="busy()"
+        [focused]="focusItem() === item.id"
+        [canSaveToCatalog]="capabilities().canSaveCustomItemToCatalog"
+        (changed)="changeLine(item, $event)"
+        (edited)="openLineDialog(section, item)"
+        (removed)="remove(section, item)"
+        (kept)="saveToCatalog(item)"
+      />
     } @empty {
-      <p class="empty">{{ t().builder.firstRoom }}</p>
+      <p class="empty">{{ t().builder.emptyRoom }}</p>
     }
 
-    <div class="sums" [class.sums--old]="saving()">
-      <dl class="sums__list">
-        @for (section of angebot().sections; track section.id) {
-          <div><dt>{{ section.title }}</dt><dd>{{ money(section.subtotal) }}</dd></div>
-        }
-        @for (line of angebot().vatBreakdown; track line.rate) {
-          <div><dt>{{ i18n.format(t().angebotDetail.vatLine, percent[line.rate]) }}</dt><dd>{{ money(line.vatAmount) }}</dd></div>
-        }
-      </dl>
-      <p class="sums__total">
-        <span class="rt-visually-hidden">{{ t().builder.total }}</span> {{ money(angebot().grossTotal) }}
-      </p>
+    <div class="add">
+      <button
+        type="button"
+        class="rt-button add__open"
+        [attr.aria-expanded]="pickingId() === section.id"
+        [attr.aria-describedby]="'room-' + section.id"
+        (click)="togglePicker(section)"
+      >
+        <app-icon [name]="pickingId() === section.id ? 'close' : 'plus'" />
+        {{ pickingId() === section.id ? t().builder.closeCatalog : t().builder.addService }}
+      </button>
+      <button type="button" class="rt-button" [attr.aria-describedby]="'room-' + section.id" (click)="openLineDialog(section, null)">
+        <app-icon name="pen" /> {{ t().builder.ownTitle }}
+      </button>
     </div>
+    @if (pickingId() === section.id) {
+      <app-catalog-tiles [used]="usedIn(section)" (pressed)="press(section, $event)" />
+    }
+  </section>
+} @empty {
+  <p class="first">{{ t().builder.firstRoom }}</p>
+}
 
-    <p class="state" role="status">
+<button type="button" class="add-room" [disabled]="busy()" (click)="openSectionDialog(null)">
+  <app-icon name="plus" /> {{ t().builder.addRoom }}
+</button>
+
+@if (angebot().sections.length) {
+  <section class="sums" [class.old]="saving()" [attr.aria-label]="t().angebotDetail.summary">
+    <dl class="sums__list">
+      <div><dt>{{ t().angebotDetail.netTotal }}</dt><dd>{{ money(angebot().netTotal) }}</dd></div>
+      @for (line of angebot().vatBreakdown; track line.rate) {
+        <div><dt>{{ i18n.format(t().angebotDetail.vatLine, percent[line.rate]) }}</dt><dd>{{ money(line.vatAmount) }}</dd></div>
+      }
+      <div class="sums__total"><dt>{{ t().angebotDetail.grossTotal }}</dt><dd>{{ money(angebot().grossTotal) }}</dd></div>
+    </dl>
+  </section>
+}
+
+<!-- Always in reach: what the quote comes to, whether it is saved, and the step that hands it over. -->
+<div class="bar">
+  <div class="bar__sum">
+    <p class="bar__total" [class.old]="saving()">
+      <span class="rt-visually-hidden">{{ t().builder.total }}</span> {{ money(angebot().grossTotal) }}
+    </p>
+    <p class="state" [class.state--failed]="failed()" role="status">
       {{ state() }}
       @if (failed()) {
         <button type="button" class="rt-button rt-button--small" (click)="retry()">{{ t().actions.retry }}</button>
       }
     </p>
-
-    <app-angebot-actions
-      [angebot]="angebot()"
-      [leadContact]="leadContact()"
-      [authorName]="authorName()"
-      [blocked]="blocked()"
-      (changed)="changed.emit()"
-    />
-  </section>
+  </div>
+  <app-angebot-actions
+    [angebot]="angebot()"
+    [leadContact]="leadContact()"
+    [authorName]="authorName()"
+    [blocked]="blocked()"
+    (changed)="changed.emit()"
+  />
 </div>
 
 <app-dialog

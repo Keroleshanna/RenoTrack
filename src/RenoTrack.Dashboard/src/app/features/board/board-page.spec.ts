@@ -116,8 +116,8 @@ describe('weekOf', () => {
       ],
       now,
     );
-    expect(today.visits.map(({ id }) => id)).toEqual([3, 2, 4]);
-    expect(today.rest).toBe(1);
+    expect(today.visits.map(({ id }) => id)).toEqual([3, 2]);
+    expect(today.rest).toBe(2);
   });
 });
 

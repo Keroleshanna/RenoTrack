@@ -1,13 +1,11 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
-import { Observable } from 'rxjs';
 
-import { WhatsAppMessageDto } from '../../core/api/contracts';
 import { I18n } from '../../core/i18n/i18n';
 import { ActionRunner } from './action-runner';
 import { Icon } from './icons';
-import { WhatsApp } from './whatsapp';
+import { WhatsApp, WhatsAppParcel } from './whatsapp';
 
-/** Opens WhatsApp with the message for a document that has been sent. Changes nothing (D163). */
+/** Opens WhatsApp with the message and the PDF of a document that has been sent. Changes nothing (D163). */
 @Component({
   selector: 'app-whatsapp-button',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -28,7 +26,7 @@ import { WhatsApp } from './whatsapp';
   `,
 })
 export class WhatsAppButton {
-  readonly message = input.required<Observable<WhatsAppMessageDto>>();
+  readonly parcel = input.required<WhatsAppParcel>();
   readonly small = input(false);
 
   private readonly actions = inject(ActionRunner);
@@ -37,6 +35,6 @@ export class WhatsAppButton {
   protected readonly busy = this.actions.busy;
 
   protected open(): void {
-    this.actions.run(this.whatsApp.open(this.message()));
+    this.actions.run(this.whatsApp.open(this.parcel()));
   }
 }

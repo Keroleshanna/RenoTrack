@@ -78,6 +78,12 @@ export class ProjectDetailPage {
   /** BR-3's warning: invoiced beyond the agreed total. */
   protected readonly overInvoiced = computed(() => (this.project()?.remaining ?? 0) < 0);
 
+  /** How much of the agreed total has been invoiced: two server figures, drawn and not printed. */
+  protected readonly invoicedPercent = computed(() => {
+    const project = this.project();
+    return project?.agreedTotal ? Math.min(100, (project.alreadyInvoiced / project.agreedTotal) * 100) : 0;
+  });
+
   protected readonly completeDialogOpen = signal(false);
   protected readonly overrideDialogOpen = signal(false);
   protected readonly holdDialogOpen = signal(false);

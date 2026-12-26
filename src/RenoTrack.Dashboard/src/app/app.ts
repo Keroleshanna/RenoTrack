@@ -11,6 +11,7 @@ import { NO_CONNECTION_ROUTE } from './core/auth/auth-guard';
 import { UnsavedChanges } from './core/forms/unsaved-changes';
 import { Dialog } from './shared/ui/dialog';
 import { Notices, Notifier } from './shared/ui/notifier';
+import { WhatsAppShare } from './shared/ui/whatsapp-share';
 
 /**
  * The application shell: a slim header, then the routed workspace.
@@ -20,7 +21,7 @@ import { Notices, Notifier } from './shared/ui/notifier';
 @Component({
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, AppHeader, Dialog, Notices],
+  imports: [RouterOutlet, AppHeader, Dialog, Notices, WhatsAppShare],
   template: `
     <a class="skip-link" href="#main">{{ t().nav.skipToContent }}</a>
 
@@ -35,6 +36,7 @@ import { Notices, Notifier } from './shared/ui/notifier';
     <!-- Hosted once, above every screen: a write action's confirmation should not depend on which
          screen performed it, and a navigation away must not swallow the acknowledgement. -->
     <app-notices />
+    <app-whatsapp-share />
 
     <app-dialog
       [open]="unsaved.asking()"

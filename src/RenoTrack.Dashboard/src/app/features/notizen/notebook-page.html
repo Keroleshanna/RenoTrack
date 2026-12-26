@@ -44,7 +44,7 @@
               }
               @default {
                 @if (note.savedAt(); as at) {
-                  ✓ {{ t().notebook.saved }} {{ at | date: t().formats.dateTime : undefined : locale() }}
+                  ✓ {{ t().notebook.saved }} <span class="rt-when">{{ at | date: t().formats.dateTime : undefined : locale() }}</span>
                 } @else {
                   {{ t().notebook.savesItself }}
                 }

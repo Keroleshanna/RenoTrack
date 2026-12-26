@@ -1,97 +1,151 @@
-.builder {
-  display: grid;
-  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.15fr);
-  align-items: start;
-  gap: 24px;
-}
+// The quote as one page: its sections under each other, the totals at the foot, one bar that stays (D164).
 
-.pick {
+:host {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--rt-space-5);
+  // The bar must never cover the field the keyboard has just reached.
+  --under-bar: 170px;
 }
 
-.tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+.old {
+  opacity: 0.45;
 }
 
-.tab {
+.room {
+  min-width: 0;
+  padding: 22px 28px 26px;
+  border-radius: var(--rt-radius-lg);
+  background: var(--rt-surface);
+  --rt-button: var(--rt-ground);
+}
+
+.room__head {
   display: flex;
   align-items: center;
-  gap: 8px;
-  max-width: 100%;
-  min-height: 50px;
-  padding: 6px 22px;
-  border: 0;
-  border-radius: 25px;
-  background: var(--rt-surface);
+  gap: 8px 16px;
+  margin-bottom: 10px;
+}
+
+.room__title {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.room__number {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--rt-ground);
+  color: var(--rt-ink-soft);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.room__sum {
+  font-size: 20px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+// The same columns as `quote-line`.
+.columns {
+  display: grid;
+  grid-template-columns: var(--rt-quote-columns);
+  gap: 12px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--rt-line);
+  color: var(--rt-ink-soft);
+  font-size: 14px;
+}
+
+.columns__total {
+  text-align: right;
+}
+
+.empty {
+  margin: 0;
+  padding: 10px 0;
+  color: var(--rt-ink-soft);
+}
+
+.first {
+  margin: 0;
+  padding: 36px 28px 8px;
+  color: var(--rt-ink-soft);
+  font-size: 18px;
+  text-align: center;
+}
+
+.add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+  --icon-size: 18px;
+}
+
+.add .rt-button,
+.add-room {
+  scroll-margin-bottom: var(--under-bar);
+}
+
+.add__open {
+  background: var(--rt-team-soft);
+}
+
+.add__open:not(:disabled):hover {
+  background: var(--rt-team);
+}
+
+app-catalog-tiles {
+  margin-top: 16px;
+}
+
+.add-room {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 68px;
+  padding: 10px 24px;
+  border: 2px dashed var(--rt-others-border);
+  border-radius: var(--rt-radius-lg);
+  background: none;
   color: var(--rt-ink);
   font: inherit;
-  font-size: 18px;
-  font-weight: 700;
-  overflow-wrap: anywhere;
+  font-size: 17px;
+  font-weight: 600;
   cursor: pointer;
   --icon-size: 20px;
 }
 
-.tab:hover {
-  background: var(--rt-day);
-}
-
-.tab--active,
-.tab--active:hover {
-  background: var(--rt-ink);
-  color: var(--rt-on-dark);
-}
-
-.sheet {
-  position: sticky;
-  top: 16px;
-  min-width: 0;
-  padding: 22px 26px 26px;
-  border-radius: 34px;
-  background: var(--rt-surface);
-}
-
-.room {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.room__title {
-  margin: 0;
-  font-size: 22px;
-  font-weight: 800;
-  overflow-wrap: anywhere;
-}
-
-.empty {
-  padding: 18px 0;
-  color: var(--rt-ink-soft);
+.add-room:hover:not(:disabled) {
+  background: var(--rt-others);
 }
 
 .sums {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 10px 30px;
-  padding-top: 18px;
-}
-
-.sums--old {
-  opacity: 0.45;
+  padding: 20px 28px;
+  border-radius: var(--rt-radius-lg);
+  background: var(--rt-surface);
 }
 
 .sums__list {
   display: grid;
-  gap: 3px;
-  min-width: min(260px, 100%);
-  margin: 0;
+  gap: 6px;
+  width: min(420px, 100%);
+  margin: 0 0 0 auto;
 }
 
 .sums__list > div {
@@ -100,49 +154,118 @@
   gap: 24px;
 }
 
-.sums__list dt {
-  overflow-wrap: anywhere;
-}
-
 .sums__list dd {
   margin: 0;
   white-space: nowrap;
 }
 
-.sums__total {
-  margin: 0 0 0 auto;
-  font-size: 40px;
-  font-weight: 800;
-  line-height: 1.1;
+.sums__list dt {
+  color: var(--rt-ink-soft);
+}
+
+.sums__list .sums__total {
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 2px solid var(--rt-ink);
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.sums__total dt {
+  color: inherit;
+}
+
+.bar {
+  position: sticky;
+  bottom: 14px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 12px 28px;
+  padding: 14px 16px 14px 28px;
+  border-radius: var(--rt-radius-lg);
+  background: var(--rt-surface);
+  box-shadow: var(--rt-shadow-float);
+}
+
+.bar__sum {
+  flex: none;
+  min-width: 150px;
+}
+
+.bar__total {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.15;
   white-space: nowrap;
 }
 
 .state {
-  min-height: 24px;
-  margin: 6px 0;
+  min-height: 22px;
+  margin: 0;
   color: var(--rt-ink-soft);
   font-size: 15px;
+}
+
+.state--failed {
+  color: var(--rt-error);
   font-weight: 600;
-  text-align: right;
 }
 
-@media (max-width: 1099px) {
-  .builder {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .sheet {
-    position: static;
-  }
+app-angebot-actions {
+  flex: 1;
+  min-width: 0;
 }
 
-@media (max-width: 599px) {
-  .sheet {
+@media (max-width: 799px) {
+  .room {
     padding: 18px;
-    border-radius: 26px;
   }
 
-  .sums__total {
-    font-size: 32px;
+  .room__head {
+    flex-wrap: wrap;
+  }
+
+  // The name keeps the first row for itself and the menu; the sum follows beneath.
+  .room__title {
+    flex-basis: calc(100% - 70px);
+  }
+
+  .room__sum {
+    flex: 1;
+    order: 1;
+    padding-left: 46px;
+    font-size: 18px;
+  }
+
+  .columns {
+    display: none;
+  }
+
+  .add .rt-button {
+    flex: 1 1 auto;
+  }
+
+  .sums {
+    padding: 18px;
+  }
+
+  // On a phone the keyboard needs the height a bar would take.
+  .bar {
+    position: static;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 18px;
+    box-shadow: none;
+  }
+
+  // The total stands right above it there.
+  .bar__total {
+    display: none;
+  }
+
+  .state:empty {
+    min-height: 0;
   }
 }

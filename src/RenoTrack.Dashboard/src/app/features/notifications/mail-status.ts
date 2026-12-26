@@ -30,7 +30,7 @@ const CUSTOMER_MAILS: readonly NotificationTypeDto[] = ['AngebotReady', 'Invoice
       @if (mail.status === 'Sent') {
         <p class="rt-caption mail" [title]="t().mailStatus.sentHint">
           <span class="ok" aria-hidden="true">✓</span>
-          {{ t().mailStatus.sent }} {{ mail.sentAt | date: t().formats.dateTime : undefined : locale() }}
+          {{ t().mailStatus.sent }} <span class="rt-when">{{ mail.sentAt | date: t().formats.dateTime : undefined : locale() }}</span>
           @if (mail.recipient) {
             <span class="to">{{ mail.recipient }}</span>
           }

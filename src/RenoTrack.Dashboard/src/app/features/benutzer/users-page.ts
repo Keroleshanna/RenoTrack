@@ -101,7 +101,7 @@ type LoadState = 'loading' | 'error' | 'ready';
                     <span class="rt-table__secondary">{{ t().users.mustChange }}</span>
                   }
                 </td>
-                <td class="rt-numeric" [attr.data-label]="t().users.columns.created">
+                <td class="rt-numeric rt-when" [attr.data-label]="t().users.columns.created">
                   {{ row.account.createdAt | date: t().formats.date : undefined : locale() }}
                 </td>
                 <td>

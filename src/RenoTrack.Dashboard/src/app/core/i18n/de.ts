@@ -794,6 +794,13 @@ export const DE = {
     opening: 'WhatsApp wird geöffnet …',
     quoteReady: 'Der Link ist bereit. Bitte die Nachricht jetzt in WhatsApp abschicken.',
     invoiceReady: 'Die Rechnung ist ausgestellt. Bitte die Nachricht jetzt in WhatsApp abschicken.',
+    pdfSaved: 'Die PDF liegt in Ihren Downloads. Bitte in den Chat ziehen und mitschicken.',
+    pdfFailed: 'Die PDF konnte nicht geladen werden. Die Nachricht mit dem Link geht trotzdem.',
+    shareTitle: 'An den Kunden schicken',
+    shareHint: 'WhatsApp auswählen, dann den Kunden. Fehlt dort der Text, schicken Sie ihn mit dem zweiten Knopf nach.',
+    sharePdf: 'PDF und Nachricht teilen',
+    openMessage: 'Nur Nachricht im Chat öffnen',
+    shareFailed: 'Die PDF konnte nicht geteilt werden. Bitte nur die Nachricht schicken.',
     notOpened: 'WhatsApp konnte nicht geöffnet werden. Bitte „WhatsApp öffnen“ beim Dokument drücken.',
   },
 

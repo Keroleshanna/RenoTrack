@@ -2,7 +2,7 @@
 
 :host {
   display: block;
-  max-width: var(--rt-content-max);
+  max-width: var(--rt-record-max);
   margin: 0 auto;
   padding-bottom: var(--rt-space-16);
 }
@@ -31,9 +31,9 @@
 }
 
 .figures {
-  flex-direction: row;
-  flex-wrap: wrap;
-  gap: var(--rt-space-8);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--rt-space-5) var(--rt-space-6);
   margin-bottom: var(--rt-space-5);
 }
 
@@ -44,9 +44,32 @@
 }
 
 .figure__value {
-  font-size: 20px;
+  font-size: 28px;
   font-weight: 700;
+  line-height: 1.2;
   font-variant-numeric: tabular-nums;
+}
+
+.progress {
+  grid-column: 1 / -1;
+  height: 12px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--rt-ground);
+}
+
+.progress__fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--rt-road);
+}
+
+// The address and the status are looked up, not worked in: side by side below the invoices.
+.aside {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr));
+  gap: var(--rt-space-5);
 }
 
 // BR-3's warning, carried by colour *and* by the banner below — never by colour alone.
@@ -71,8 +94,18 @@
 
 @media (max-width: 599px) {
   .figures {
-    flex-direction: column;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--rt-space-4);
+  }
+
+  .figure {
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+
+  .figure__value {
+    font-size: 21px;
   }
   .status__actions button {
     width: 100%;

@@ -25,21 +25,31 @@
   --rt-radius-pill: 999px;
 
   // Only what floats above the page casts a shadow.
-  --rt-shadow-float: 0 12px 40px rgb(18 56 43 / 22%);
+  --rt-shadow-float: 0 12px 40px rgb(23 35 29 / 22%);
 
-  // ---- Surfaces. A soft green ground instead of a white screen: it is looked at all day. ----------
-  --rt-ground: #e3eee7;
+  // ---- Surfaces. A quiet grey-green ground instead of a white screen: it is looked at all day. ------
+  --rt-ground: #e9efeb;
   --rt-surface: #ffffff;
-  --rt-note: #f1f6f3;
-  --rt-day: #d3e4da;
-  --rt-line: #d5e4db;
-  --rt-field-border: #7d978a; // 3.15 on white (WCAG 1.4.11)
-  --rt-veil: rgb(18 56 43 / 62%);
+  --rt-note: #f4f7f5;
+  --rt-day: #dae4de;
+  --rt-line: #dbe4df;
+  --rt-field-border: #7f9088; // 3.36 on white (WCAG 1.4.11)
+  --rt-veil: rgb(23 35 29 / 60%);
 
-  // ---- Text ---------------------------------------------------------------------------------------
-  --rt-ink: #12382b; // 10.85 on the ground, 12.91 on white
-  --rt-ink-soft: #3f5e51; // 6.02 on the ground, 7.16 on white
-  --rt-ink-off: #4c6a5d; // a disabled main button, 5.00 on the ground
+  // ---- Text. Nearly black, not green: on a green screen a green word is just more green (D164). --------
+  --rt-ink: #17231d; // 13.91 on the ground, 16.22 on white
+  --rt-ink-soft: #4b5a52; // 6.25 on the ground, 7.28 on white
+  --rt-ink-off: #58665f; // a disabled main button, 5.17 on the ground
+
+  // When something is, was or is due: every date and time, and nothing else (D164). A name is never in it.
+  --rt-when: #1f5a8c; // 6.21 on the ground, 7.24 on white, 5.56 on a day card
+  --rt-when-soft: #e4eef7; // when on it 6.16
+
+  // One record on a page: a quote, an enquiry, a visit, a project. Lists take the full content width.
+  --rt-record-max: 1120px;
+
+  // The columns of a quote line and of the headings above it: text, quantity, price, VAT, total, remove.
+  --rt-quote-columns: minmax(0, 1fr) 172px 134px 88px 120px 44px;
   --rt-on-dark: #ffffff;
 
   // ---- The road, and everything that is done or confirmed --------------------------------------------
@@ -49,15 +59,15 @@
   // ---- Whose turn it is ------------------------------------------------------------------------------
   // The strong colour is for a mark or a button, the soft one for an area. A large area in full red or
   // yellow is an alarm that never stops, and that is what makes a screen tiring.
-  --rt-yours: #ffc83d; // ink on it 8.35
+  --rt-yours: #ffc83d; // ink on it 10.49
   --rt-yours-strong: #f5b81c;
-  --rt-yours-soft: #fff1c9; // ink on it 11.4
+  --rt-yours-soft: #fff1c9; // ink on it 14.43
   --rt-overdue: #c92a30; // white on it 5.44
   --rt-overdue-soft: #fbe6e4; // error on it 5.5
-  --rt-team: #9bd3b2; // ink on it 7.60
-  --rt-team-soft: #d9efe2; // ink on it 10.7
-  --rt-others: #f7faf8; // ink on it 12.29
-  --rt-others-border: #6f8c7e; // 3.08 on the ground
+  --rt-team: #9bd3b2; // ink on it 9.54
+  --rt-team-soft: #d9efe2; // ink on it 13.44
+  --rt-others: #f8faf9; // ink on it 15.47
+  --rt-others-border: #71857b; // 3.37 on the ground
 
   --rt-error: #a8202a; // 7.3 on white
 

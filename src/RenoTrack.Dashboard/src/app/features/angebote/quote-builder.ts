@@ -1,5 +1,5 @@
 import { formatCurrency } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, linkedSignal, output, signal, untracked, viewChildren } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, linkedSignal, output, signal, untracked, viewChild, viewChildren } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Observable, catchError, of, switchMap } from 'rxjs';
 
@@ -39,7 +39,8 @@ interface Removal {
 }
 
 /**
- * Writes a quote (Wireframe D1, D162): tiles from the Catalog on the left, the document on the right.
+ * Writes a quote as the one page it is (Wireframe D1, D164): every section with its lines, the totals at
+ * the foot. The Catalog opens inside the section that is being written.
  *
  * ## It saves itself, one write after the other
  *
@@ -79,21 +80,23 @@ export class QuoteBuilder {
   protected readonly titleMax = SECTION_TITLE_MAX;
   protected readonly capabilities = computed(() => capabilitiesFor(this.auth.role(), this.angebot().status));
 
-  // ---- Sections as tabs --------------------------------------------------------------------------
+  // ---- Sections ----------------------------------------------------------------------------------
 
-  /** Stays on its section while the document is read again, and goes to one that was just added. */
-  protected readonly activeId = linkedSignal<readonly SectionDetailDto[], number | null>({
+  /**
+   * The section whose Catalog is open. It stays open while the document is read again, and opens by
+   * itself where the next thing can only be a service: in a new section, and in a quote with one empty one.
+   */
+  protected readonly pickingId = linkedSignal<readonly SectionDetailDto[], number | null>({
     source: () => this.angebot().sections,
     computation: (sections, before) => {
       const added = before && sections.length > before.source.length
         ? sections.find(({ id }) => !before.source.some((known) => known.id === id))
         : undefined;
       const kept = sections.find(({ id }) => id === before?.value);
-      return (added ?? kept ?? sections[0])?.id ?? null;
+      const only = !before && sections.length === 1 && !sections[0].items.length ? sections[0] : undefined;
+      return (added ?? kept ?? only)?.id ?? null;
     },
   });
-  protected readonly active = computed(() => this.angebot().sections.find(({ id }) => id === this.activeId()) ?? null);
-  protected readonly activeIndex = computed(() => this.angebot().sections.findIndex(({ id }) => id === this.activeId()));
 
   protected readonly sectionDialogOpen = signal(false);
   /** The section being renamed, or null while adding one. */
@@ -101,11 +104,6 @@ export class QuoteBuilder {
   protected readonly sectionForm = new FormGroup({
     title: new FormControl('', { nonNullable: true, validators: [Validators.required, notBlank] }),
   });
-
-  /** Which services of the Catalog this section holds already. */
-  protected readonly used = computed(
-    () => new Set(this.active()?.items.flatMap(({ catalogItemId }) => (catalogItemId === null ? [] : [catalogItemId]))),
-  );
 
   // ---- Saving ------------------------------------------------------------------------------------
 
@@ -116,6 +114,7 @@ export class QuoteBuilder {
   protected readonly generation = signal(0);
   protected readonly focusItem = signal<number | null>(null);
   private readonly lines = viewChildren(QuoteLine);
+  private readonly picker = viewChild(CatalogTiles, { read: ElementRef<HTMLElement> });
 
   protected readonly saving = computed(() => this.jobs().length > 0 && !this.failed());
   protected readonly state = computed(() => {
@@ -134,6 +133,8 @@ export class QuoteBuilder {
 
   protected readonly lineDialogOpen = signal(false);
   protected readonly editing = signal<ItemDto | null>(null);
+  /** Where a new line goes. */
+  private readonly lineSectionId = signal<number | null>(null);
   protected readonly removing = signal<Removal | null>(null);
 
   constructor() {
@@ -148,18 +149,29 @@ export class QuoteBuilder {
     });
   }
 
-  // ---- Tiles -------------------------------------------------------------------------------------
+  // ---- Catalog -----------------------------------------------------------------------------------
+
+  protected togglePicker({ id }: SectionDetailDto): void {
+    const opening = this.pickingId() !== id;
+    this.pickingId.set(opening ? id : null);
+    if (opening) {
+      // It opens below the lines, where the bar at the foot would hide it.
+      setTimeout(() => this.picker()?.nativeElement.scrollIntoView({ block: 'center' }));
+    }
+  }
+
+  /** Which services of the Catalog a section holds already. */
+  protected usedIn({ items }: SectionDetailDto): ReadonlySet<number> {
+    return new Set(items.flatMap(({ catalogItemId }) => (catalogItemId === null ? [] : [catalogItemId])));
+  }
 
   /** Adds the service once. Pressed again it leads to its line, and it never takes anything away. */
-  protected press(tile: CatalogItemDto): void {
-    const line = this.active()?.items.find(({ catalogItemId }) => catalogItemId === tile.id);
-    const section = this.active();
+  protected press(section: SectionDetailDto, tile: CatalogItemDto): void {
+    const line = section.items.find(({ catalogItemId }) => catalogItemId === tile.id);
     if (line) {
       // Through null, so that pressing the same tile twice focuses twice.
       this.focusItem.set(null);
       setTimeout(() => this.focusItem.set(line.id));
-    } else if (!section) {
-      this.openSectionDialog(null);
     } else if (!this.jobs().some((job) => job.kind === 'tile' && job.tile.id === tile.id && job.sectionId === section.id)) {
       this.queue({ kind: 'tile', sectionId: section.id, tile });
     }
@@ -175,11 +187,8 @@ export class QuoteBuilder {
     this.queue({ kind: 'line', itemId, change });
   }
 
-  protected openLineDialog(item: ItemDto | null): void {
-    if (!this.active()) {
-      this.openSectionDialog(null);
-      return;
-    }
+  protected openLineDialog(section: SectionDetailDto, item: ItemDto | null): void {
+    this.lineSectionId.set(section.id);
     this.editing.set(item);
     this.lineDialogOpen.set(true);
   }
@@ -192,7 +201,7 @@ export class QuoteBuilder {
     this.write(
       item
         ? this.api.updateItem(id, version, item.id, line)
-        : this.api.addItem(id, version, { sectionId: this.active()!.id, catalogItemId: null, ...line }),
+        : this.api.addItem(id, version, { sectionId: this.lineSectionId()!, catalogItemId: null, ...line }),
       item ? t.itemUpdated : t.itemAdded,
       () => this.lineDialogOpen.set(false),
     );
@@ -207,7 +216,7 @@ export class QuoteBuilder {
     this.failed.set(false);
   }
 
-  // ---- Sections ----------------------------------------------------------------------------------
+  // ---- Writing sections --------------------------------------------------------------------------
 
   protected openSectionDialog(section: SectionDetailDto | null): void {
     this.renaming.set(section);

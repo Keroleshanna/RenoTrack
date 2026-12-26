@@ -77,6 +77,13 @@ import { Icon, IconName } from './icons';
       background: var(--rt-surface);
       box-shadow: var(--rt-shadow-float);
     }
+    /* At the foot of the screen there is only room above. */
+    :host(.up) .menu {
+      top: auto;
+      bottom: calc(100% + 6px);
+      right: auto;
+      left: 0;
+    }
     .menu[hidden] {
       display: none;
     }
