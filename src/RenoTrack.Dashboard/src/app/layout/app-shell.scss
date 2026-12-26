@@ -21,6 +21,7 @@
   gap: 4px;
 }
 .bar__link {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -164,6 +165,17 @@
 .bar__label--short {
   display: none;
 }
+.bar__bell {
+  display: none;
+}
+
+/* On the corner of the bell, as on an app's icon. It grows to the left, never over the name. */
+.bar__badge {
+  position: absolute;
+  top: 1px;
+  right: calc(100% - 44px);
+  display: block;
+}
 @media (max-width: 899px) {
   .bar {
     box-shadow: var(--rt-shadow-1);
@@ -222,6 +234,19 @@
   }
   .bar__more-button {
     display: flex;
+  }
+  .bar__bell {
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    color: var(--rt-text);
+  }
+  .bar__bell .bar__icon {
+    width: 24px;
+    height: 24px;
   }
 
   .bar__backdrop {

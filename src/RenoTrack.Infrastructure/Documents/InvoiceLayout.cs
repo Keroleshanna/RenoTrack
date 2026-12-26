@@ -1,5 +1,4 @@
 using MigraDoc.DocumentObjectModel;
-using MigraDoc.DocumentObjectModel.Shapes;
 using RenoTrack.Application.Common.Documents;
 
 namespace RenoTrack.Infrastructure.Documents;
@@ -14,7 +13,8 @@ internal sealed class InvoiceLayout(LetterLayout letter)
     public Document Build(InvoiceDocument document, bool isDraft)
     {
         var name = $"Rechnung {document.InvoiceNumber}";
-        var pdf = letter.NewDocument(isDraft ? $"{name} (Entwurf)" : name, isDraft);
+        var pdf = letter.NewDocument(
+            isDraft ? $"{name} (Entwurf)" : name, $"{name} vom {LetterLayout.Date(document.IssuedOn)}", isDraft);
         var section = pdf.LastSection;
 
         // Printed only when the Admin gave one, and never assumed: a single date (or a period that starts
@@ -41,29 +41,29 @@ internal sealed class InvoiceLayout(LetterLayout letter)
         LetterLayout.AddText(section, "Sehr geehrte Damen und Herren,");
         LetterLayout.AddText(section, "vielen Dank für Ihren Auftrag. Hiermit stellen wir Ihnen die folgenden Leistungen in Rechnung:");
 
-        AddPosition(section, document);
-        LetterLayout.AddTotals(section, Totals(document));
-        AddPayment(section, document, isDraft);
-        letter.AddRegards(section);
+        var table = AddPosition(section, document);
+        table.AddTotals(Totals(document));
+        table.KeepWithLastItem();
+
+        // Its own part: with a long description it moves to the next page as a whole, and the item and its
+        // total stay where they are.
+        var payment = new LetterTable(section, showVat: false, withHeading: false);
+        AddPayment(payment, document, isDraft);
+        letter.AddRegards(payment);
+        payment.KeepWithLastItem();
 
         return pdf;
     }
 
     /// <summary>One position: an invoice bills one described amount (SRS Q20), net of VAT.</summary>
-    private static void AddPosition(Section section, InvoiceDocument document)
+    private static LetterTable AddPosition(Section section, InvoiceDocument document)
     {
-        var table = LetterLayout.AddItemTable(section, showVat: false);
+        var table = new LetterTable(section, showVat: false);
 
         // The Admin's words, verbatim, with their own line breaks; the first line is the heading.
         var lines = document.Description.Split('\n');
-        var row = LetterLayout.AddRow(table, ["1.", lines[0], "1,00 psch.", document.NetTotal, document.NetTotal], shaded: false, bold: false);
-        row.BottomPadding = Unit.FromPoint(8);
-        ((Paragraph)row.Cells[1].Elements[0]!).Format.Font.Bold = true;
-
-        foreach (var line in lines.Skip(1))
-        {
-            LetterLayout.Spacing(LetterLayout.AddLine(row.Cells[1], line), 14.4);
-        }
+        table.AddItem("1.", lines[0], lines.Skip(1), "1,00 psch.", document.NetTotal, document.NetTotal);
+        return table;
     }
 
     /// <summary>
@@ -87,15 +87,14 @@ internal sealed class InvoiceLayout(LetterLayout letter)
         return lines;
     }
 
-    private void AddPayment(Section section, InvoiceDocument document, bool isDraft)
+    private void AddPayment(LetterTable table, InvoiceDocument document, bool isDraft)
     {
-        LetterLayout.AddText(
-            section,
+        table.AddText(
             string.IsNullOrWhiteSpace(letter.Iban)
                 ? "Bitte überweisen Sie den Betrag unter Angabe der Rechnungsnummer."
                 : "Bitte überweisen Sie den Betrag unter Angabe der Rechnungsnummer auf das unten angegebene Konto.",
-            gapAfter: false).Format.KeepWithNext = true;
-        LetterLayout.AddText(section, $"Der Rechnungsbetrag ist bis zum {LetterLayout.Date(document.DueOn)} fällig.").Format.KeepWithNext = true;
+            before: 18);
+        table.AddText($"Der Rechnungsbetrag ist bis zum {LetterLayout.Date(document.DueOn)} fällig.", after: 9);
 
         // Never on a draft: nobody may pay an invoice that has not been issued.
         if (isDraft || PaymentCode.Png(letter.AccountHolder, letter.Iban, letter.Bic, document.PayableAmount, document.InvoiceNumber) is not { } code)
@@ -103,16 +102,14 @@ internal sealed class InvoiceLayout(LetterLayout letter)
             return;
         }
 
-        var table = section.AddTable();
-        table.KeepTogether = true;
-        table.AddColumn(Unit.FromPoint(72));
-        table.AddColumn(Unit.FromPoint(300));
-        var row = table.AddRow();
-        row.VerticalAlignment = MigraDoc.DocumentObjectModel.Tables.VerticalAlignment.Center;
-        var image = row.Cells[0].AddParagraph().AddImage("base64:" + Convert.ToBase64String(code));
-        image.Width = Unit.FromPoint(64);
-        image.LockAspectRatio = true;
-        LetterLayout.AddLine(row.Cells[1], "Bequem bezahlen: Code mit Ihrer Banking-App scannen.").Format.Font.Bold = true;
-        LetterLayout.AddLine(row.Cells[1], "Empfänger, Betrag und Rechnungsnummer sind dann schon eingetragen.");
+        var facts = new List<(string, string)> { ("Empfänger", letter.AccountHolder), ("IBAN", letter.Iban!) };
+        if (!string.IsNullOrWhiteSpace(letter.Bic))
+        {
+            facts.Add(("BIC", letter.Bic));
+        }
+
+        facts.Add(("Betrag", document.GrossTotal));
+        facts.Add(("Zweck", document.InvoiceNumber));
+        table.AddBox(facts, code, "Bequem bezahlen: mit der Banking-App scannen");
     }
 }

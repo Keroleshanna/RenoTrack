@@ -12,6 +12,7 @@ import { I18n } from '../../core/i18n/i18n';
 import { ActionRunner } from '../../shared/ui/action-runner';
 import { Notifier } from '../../shared/ui/notifier';
 import { ErrorState, Skeleton } from '../../shared/ui/state-panels';
+import { MailStatus } from '../notifications/mail-status';
 import { NotebookDialog } from '../notizen/notebook-dialog';
 import { StatusChip } from '../../shared/ui/status-chip';
 import { AngebotActions, LeadContact } from './angebot-actions';
@@ -60,6 +61,7 @@ import { AngebotPositions } from './angebot-positions';
     RouterLink,
     AngebotActions,
     AngebotPositions,
+    MailStatus,
     ErrorState,
     Skeleton,
     StatusChip,

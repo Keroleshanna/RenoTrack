@@ -15,6 +15,8 @@ public sealed class NotificationDeliveryQueries(RenoTrackDbContext dbContext) : 
 {
     public async Task<PagedResult<NotificationDeliveryDto>> GetPagedAsync(
         NotificationDeliveryStatus? status,
+        string? entityType,
+        int? entityId,
         int page,
         int pageSize,
         CancellationToken cancellationToken)
@@ -25,6 +27,16 @@ public sealed class NotificationDeliveryQueries(RenoTrackDbContext dbContext) : 
         {
             // Served by the (Status) index migration #9 already created for exactly this read.
             query = query.Where(delivery => delivery.Status == status.Value);
+        }
+
+        if (entityType is not null)
+        {
+            query = query.Where(delivery => delivery.EntityType == entityType);
+        }
+
+        if (entityId is not null)
+        {
+            query = query.Where(delivery => delivery.EntityId == entityId);
         }
 
         // Counted before paging, so TotalCount describes the whole filtered set rather than the page.

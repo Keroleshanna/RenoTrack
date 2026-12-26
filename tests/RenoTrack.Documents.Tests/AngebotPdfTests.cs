@@ -350,4 +350,95 @@ public sealed class AngebotPdfTests
         Assert.Contains("Ihr Ansprechpartner", text, StringComparison.Ordinal);
         Assert.Contains("Max Beispiel", text, StringComparison.Ordinal);
     }
+
+    // ---- Page breaks (D159) ------------------------------------------------------------------------
+
+    private static string[] PagesOf(byte[] pdf)
+    {
+        using var document = PdfDocument.Open(pdf);
+        return [.. document.GetPages().Select(page => string.Join(" ", page.GetWords().Select(word => word.Text)))];
+    }
+
+    private static DocumentLine Line(int number, int detailLines) => new(
+        $"1.{number}",
+        $"Leistung{number}",
+        detailLines == 0 ? null : string.Join("\n", Enumerable.Range(1, detailLines).Select(line => $"Zeile{number}.{line}.")),
+        "1,00 Stk",
+        "10,00 EUR",
+        "19%",
+        "10,00 EUR");
+
+    /// <summary>
+    /// The Product Owner's own Angebot had its totals alone on a second sheet. Whatever the number and the
+    /// length of the items, the first page carries one, and the totals and the greeting stand below one.
+    /// </summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(3)]
+    [InlineData(20)]
+    public void Neither_the_letter_head_nor_the_totals_ever_stand_alone_on_a_page(int detailLines)
+    {
+        for (var count = 1; count <= 24; count++)
+        {
+            var lines = Enumerable.Range(1, count).Select(number => Line(number, detailLines)).ToList();
+            var pages = PagesOf(new MigraDocPdfGenerator(CompleteIdentity()).RenderAngebot(
+                SampleDocument() with { Sections = [new DocumentSection("Badezimmer", lines, "10,00 EUR")] }));
+
+            Assert.Contains("Leistung1 ", pages[0], StringComparison.Ordinal);
+            Assert.Contains("Gesamtbetrag brutto", pages[^1], StringComparison.Ordinal);
+            Assert.Contains("Mit freundlichen Grüßen", pages[^1], StringComparison.Ordinal);
+            Assert.Contains(detailLines == 0 ? $"Leistung{count} " : $"Zeile{count}.{detailLines}.", pages[^1], StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public void An_item_longer_than_a_page_goes_on_overleaf_and_loses_no_line()
+    {
+        var pages = PagesOf(new MigraDocPdfGenerator(CompleteIdentity()).RenderAngebot(
+            SampleDocument() with { Sections = [new DocumentSection("Badezimmer", [Line(1, 150)], "10,00 EUR")] }));
+
+        Assert.True(pages.Length > 2);
+        Assert.Contains("Zeile1.1.", pages[0], StringComparison.Ordinal);
+        Assert.All(pages.Skip(1), page => Assert.Contains("Pos. Beschreibung", page, StringComparison.Ordinal));
+        var text = string.Join(" ", pages);
+        Assert.All(Enumerable.Range(1, 150), line => Assert.Contains($"Zeile1.{line}.", text, StringComparison.Ordinal));
+    }
+
+    /// <summary>Nothing may be printed into the column beside it, or over the page's edge.</summary>
+    [Fact]
+    public void A_word_wider_than_its_column_is_broken()
+    {
+        var word = new string('W', 120);
+        using var document = PdfDocument.Open(new MigraDocPdfGenerator(CompleteIdentity()).RenderAngebot(
+            SampleDocument() with
+            {
+                Sections = [new DocumentSection("Badezimmer", [Line(1, 0) with { Description = word, Specification = word }], "10,00 EUR")],
+            }));
+
+        var quantity = document.GetPage(1).GetWords().First(found => found.Text == "1,00").BoundingBox.Left;
+        Assert.All(
+            document.GetPage(1).Letters.Where(letter => letter.Value == "W"),
+            letter => Assert.True(letter.EndBaseLine.X < quantity));
+    }
+
+    /// <summary>
+    /// The server renders for several people at once, and PDFsharp is not safe for that: unguarded, one
+    /// document in four came out with words in the wrong size, without an exception.
+    /// </summary>
+    [Fact]
+    public void Documents_rendered_at_the_same_time_look_like_one_rendered_alone()
+    {
+        static string Signature(byte[] pdf)
+        {
+            using var document = PdfDocument.Open(pdf);
+            return string.Join("|", document.GetPages().SelectMany(page => page.Letters)
+                .Select(letter => $"{letter.Value} {letter.PointSize:0.0} {letter.StartBaseLine.X:0.0} {letter.StartBaseLine.Y:0.0}"));
+        }
+
+        var alone = Signature(Render());
+        var together = new string[80];
+        Parallel.For(0, together.Length, new ParallelOptions { MaxDegreeOfParallelism = 8 }, index => together[index] = Signature(Render()));
+
+        Assert.All(together, signature => Assert.Equal(alone, signature));
+    }
 }

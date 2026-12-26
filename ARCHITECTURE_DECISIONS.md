@@ -4169,3 +4169,40 @@ On site nobody fills in a form. The Inspector writes and photographs as it comes
 
 - "Als bezahlt buchen" stands on every sent, unpaid invoice in the list. The dialog names the invoice, the customer and the amount, to be compared with the statement.
 - **D82's reason still holds: one implementation.** `PaymentDialog` is used by both screens. Creating, sending and voiding stay on the Project screen, where the remaining balance is.
+
+---
+
+## D159 — A Letter Breaks Where a Person Would Break It
+
+**Date:** 2026-12-26. **Status:** Accepted, asked for by the Product Owner after reading a real Angebot. **Revises D154's table, header and footer**; its measures otherwise stand.
+
+- **One table for both documents.** `LetterTable` holds items, totals and what follows. An item of up to eight lines is kept whole and moves to the next page as one; a longer one continues there in portions of four lines, so no page ends or begins with a single line. A section's title stays with its first item, and **the totals are never alone on a page**: the last item goes with them.
+- **The table's heading repeats on every page**, and from the second page on a small header names the document and its number.
+- **The footer has four columns that cannot run into each other.** Each line is measured and set smaller until it fits, down to 6 pt; below that it wraps. Pages count "Seite x von y".
+- **The payment part of an invoice is a table of its own**, because tying it to the totals pushed the whole invoice to page two.
+- **PDFs are rendered one at a time.** PDFsharp measures text with shared state: rendered in parallel, 55 of 200 documents had words in the wrong size or place; with a lock, none of 200. Rendering takes a fraction of a second. **Do not remove the lock.**
+
+---
+
+## D160 — A Red Number for What Came In by Itself
+
+**Date:** 2026-12-26. **Status:** Accepted, asked for by the Product Owner: like the number on an app's icon, for exactly two events.
+
+- **What counts:** an enquiry from the website, and an Angebot a customer accepted. Not a Lead somebody typed in, not a disqualified one, not a rejection. **Do not add a third event without the Product Owner**: a number that is always there says nothing.
+- `GET /api/v1/news` and `POST /api/v1/news/seen`, Admin only. The number stands on *Benachrichtigungen*, on a bell in the phone's top bar and in a banner on the Cockpit.
+- **Seen is kept on the account**, `AspNetUsers.NewsSeenAt`, so reading on the phone clears the computer. The browser sends back the `asOf` of what it was shown, so whatever came in meanwhile stays new. It never moves back and never into the future. A new account starts 30 days back.
+- **Derived, not stored.** There is no table of notifications to fall out of step with the Leads and Angebote.
+- `INewsFeed` is Infrastructure-owned and used by its controller directly, by D60's test: no aggregate, no rule, no audit milestone.
+- The Dashboard asks once a minute while it is in view.
+
+**Rejected:** push messages to a closed browser. They need a service worker and a subscription per device; the emails of FR-9.2 already reach a phone.
+
+---
+
+## D161 — Whether the Email Left Is Shown Where the Document Is
+
+**Date:** 2026-12-26. **Status:** Accepted. The Product Owner could not tell whether a customer had received an invoice.
+
+- An Angebot and each sent invoice show their last customer email: sent, when and to whom, or not sent with "Erneut senden". `GET /api/v1/notification-deliveries` takes `entityType` and `entityId` for it. The Cockpit lists failed emails first.
+- **It says "Gesendet", never "Zugestellt".** What RenoTrack knows is that the mail server accepted the email. Delivery to the mailbox happens afterwards and is reported to nobody, so the former wording promised too much.
+- D70 is unchanged: resending is manual and offered only for an email that did not go out.

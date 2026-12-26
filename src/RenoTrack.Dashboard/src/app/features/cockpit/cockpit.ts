@@ -1,5 +1,5 @@
 import { Role } from '../../core/auth/auth';
-import { BackupStatusDto, DashboardSummaryDto, InspectionDetailDto, PagedResult, ProjectListItemDto } from '../../core/api/contracts';
+import { BackupStatusDto, DashboardSummaryDto, InspectionDetailDto, NotificationDeliveryDto, PagedResult, ProjectListItemDto } from '../../core/api/contracts';
 import { FunnelRow } from '../../shared/charts/charts';
 
 /** A headline figure, already formatted for the active language. */
@@ -66,6 +66,8 @@ export interface CockpitData {
   readonly projects: Part<PagedResult<ProjectListItemDto>>;
   /** Null for an Inspector, who has no part in backups. */
   readonly backup: Part<BackupStatusDto> | null;
+  /** Null for an Inspector, who has no part in email delivery (§9). */
+  readonly failedMails: Part<PagedResult<NotificationDeliveryDto>> | null;
   readonly now: Date;
 }
 

@@ -367,7 +367,7 @@ public sealed class CompanyReadsTests(RenoTrackDbContextFixture fixture)
         }
 
         await using var context = fixture.CreateContext();
-        var page = await new NotificationDeliveryQueries(context).GetPagedAsync(null, 1, 25, default);
+        var page = await new NotificationDeliveryQueries(context).GetPagedAsync(null, null, null, 1, 25, default);
         var rows = ids.Select(id => page.Items.Single(d => d.Id == id))
             .Select(d => (d.Reference, d.CustomerName, d.ProjectId));
 

@@ -1,7 +1,6 @@
 using System.Globalization;
 using MigraDoc.DocumentObjectModel;
 using MigraDoc.DocumentObjectModel.Shapes;
-using MigraDoc.DocumentObjectModel.Tables;
 using RenoTrack.Application.Common.Documents;
 using SkiaSharp;
 
@@ -9,12 +8,16 @@ namespace RenoTrack.Infrastructure.Documents;
 
 /// <summary>
 /// The company's letter paper, shared by the Angebot and the invoice (<b>D154</b>): logo, address window,
-/// facts block, item table, totals, fold marks and footer.
+/// facts block, fold marks and footer. What stands in between is <see cref="LetterTable"/>.
 /// </summary>
 /// <remarks>
 /// <b>Every measure here is one of the trade quote's the Product Owner chose as the model</b>, in points
 /// from the page's top left corner: 9 pt text, a 12 pt title, 11 pt for the document number and 7 pt for
 /// the facts and the footer. Change one only together with the model.
+/// <para>
+/// <b>A page after the first is not a letter head again (D159):</b> it names the document and carries the
+/// logo small, so that the space belongs to the items.
+/// </para>
 /// </remarks>
 internal sealed class LetterLayout(CompanyLegalIdentityOptions company)
 {
@@ -34,7 +37,11 @@ internal sealed class LetterLayout(CompanyLegalIdentityOptions company)
     private const double LogoWidth = 136.1;
     private const double LogoHeight = 68;
 
-    private static readonly Color Grey = new(235, 235, 235);
+    /// <summary>Where the text begins on every page. The first one starts lower, below the address window.</summary>
+    private const double PageTop = 104;
+    private const double ContinuationLogoHeight = 40;
+
+    private static readonly Color Hairline = new(214, 219, 226);
 
     public string? ContactPerson => company.ContactPerson;
 
@@ -45,7 +52,10 @@ internal sealed class LetterLayout(CompanyLegalIdentityOptions company)
     public string AccountHolder => string.IsNullOrWhiteSpace(company.AccountHolder) ? company.LegalName! : company.AccountHolder;
 
     /// <summary>A page with everything that repeats on each sheet already on it.</summary>
-    public Document NewDocument(string title, bool isDraft)
+    /// <param name="title">The title in the file's own properties.</param>
+    /// <param name="reference">What the second and every further page is headed with.</param>
+    /// <param name="isDraft">Whether "ENTWURF" stands across every page.</param>
+    public Document NewDocument(string title, string reference, bool isDraft)
     {
         var pdf = new Document { Info = { Title = title } };
         var normal = pdf.Styles["Normal"]!;
@@ -56,18 +66,27 @@ internal sealed class LetterLayout(CompanyLegalIdentityOptions company)
         section.PageSetup.PageFormat = PageFormat.A4;
         section.PageSetup.LeftMargin = Unit.FromPoint(Left);
         section.PageSetup.RightMargin = Unit.FromPoint(595.3 - Left - TableWidth);
-        section.PageSetup.TopMargin = Unit.FromPoint(141.7);
+        section.PageSetup.TopMargin = Unit.FromPoint(PageTop);
         section.PageSetup.BottomMargin = Unit.FromPoint(100);
+        section.PageSetup.DifferentFirstPageHeaderFooter = true;
 
-        // First, so that everything else is printed over it.
-        if (isDraft)
+        foreach (var header in new[] { section.Headers.FirstPage, section.Headers.Primary })
         {
-            AddDraftWatermark(section);
+            // First, so that everything else is printed over it.
+            if (isDraft)
+            {
+                AddDraftWatermark(header);
+            }
+
+            AddFoldMarks(header);
         }
 
-        AddFoldMarks(section);
-        AddLogo(section);
-        AddFooter(section);
+        AddLogo(section.Headers.FirstPage, LogoHeight);
+        AddLogo(section.Headers.Primary, ContinuationLogoHeight);
+        Line(Frame(section.Headers.Primary.AddTextFrame(), Left, 62, 300, 14), reference, TextSize, 12).Format.Font.Bold = true;
+
+        AddFooter(section.Footers.FirstPage);
+        AddFooter(section.Footers.Primary);
 
         return pdf;
     }
@@ -86,7 +105,8 @@ internal sealed class LetterLayout(CompanyLegalIdentityOptions company)
         string title)
     {
         var sender = Frame(section.AddTextFrame(), AddressLeft, 136.0, 290, 12);
-        Line(sender, $"{company.LegalName}  -  {company.StreetAddress}  -  {company.PostalCode} {company.Locality}", 6, 9);
+        var from = $"{company.LegalName}  -  {company.StreetAddress}  -  {company.PostalCode} {company.Locality}";
+        Line(sender, from, TextFitting.SizeFor(from, 288, 6, 5), 9);
 
         var address = Frame(section.AddTextFrame(), AddressLeft, 173.4, 270, 80);
         foreach (var line in AddressLines(recipient))
@@ -115,7 +135,7 @@ internal sealed class LetterLayout(CompanyLegalIdentityOptions company)
         // Down to where the letter begins: the address window above is placed, not flowed.
         var gap = section.AddParagraph();
         gap.Format.LineSpacingRule = LineSpacingRule.Exactly;
-        gap.Format.LineSpacing = Unit.FromPoint(121.3);
+        gap.Format.LineSpacing = Unit.FromPoint(141.7 + 121.3 - PageTop);
 
         var heading = section.AddParagraph(Text(title));
         heading.Format.Font.Bold = true;
@@ -132,106 +152,19 @@ internal sealed class LetterLayout(CompanyLegalIdentityOptions company)
         return paragraph;
     }
 
-    /// <summary>The closing lines, the greeting and the name of whoever signs.</summary>
-    public void AddRegards(Section section)
+    /// <summary>The greeting and who sends it: the contact person, or else the company.</summary>
+    public void AddRegards(LetterTable table)
     {
-        var regards = AddText(section, "Mit freundlichen Grüßen", gapAfter: false);
-        regards.Format.SpaceBefore = Unit.FromPoint(9);
-        regards.Format.KeepWithNext = true;
+        table.AddText("Mit freundlichen Grüßen", before: 9, after: 6);
 
-        if (!string.IsNullOrWhiteSpace(ContactPerson))
+        if (string.IsNullOrWhiteSpace(ContactPerson))
         {
-            AddText(section, ContactPerson);
-        }
-    }
-
-    /// <summary>
-    /// Pos. | Beschreibung | Menge | Einzelpreis | Gesamtpreis, the grey heading repeated on every page.
-    /// </summary>
-    public static Table AddItemTable(Section section, bool showVat)
-    {
-        // The text above the table ends a little further from it than a paragraph's own gap.
-        section.LastParagraph!.Format.SpaceAfter = Unit.FromPoint(11.6);
-
-        var table = section.AddTable();
-        table.LeftPadding = Unit.FromPoint(2.8);
-        table.RightPadding = Unit.FromPoint(2.8);
-        table.Rows.LeftIndent = 0;
-
-        double[] widths = showVat ? [28.4, 204.7, 53.9, 36, 76.4, 79.4] : [28.4, 240.7, 53.9, 76.4, 79.4];
-        foreach (var width in widths)
-        {
-            table.AddColumn(Unit.FromPoint(width));
+            table.AddText(company.LegalName!, bold: true);
+            return;
         }
 
-        string[] titles = showVat
-            ? ["Pos.", "Beschreibung", "Menge", "MwSt.", "Einzelpreis", "Gesamtpreis"]
-            : ["Pos.", "Beschreibung", "Menge", "Einzelpreis", "Gesamtpreis"];
-        var header = AddRow(table, [.. titles], shaded: true, bold: true);
-        header.HeadingFormat = true;
-
-        return table;
-    }
-
-    /// <summary>One line of a table: the first two cells to the left, the others to the right.</summary>
-    public static Row AddRow(Table table, string?[] cells, bool shaded, bool bold)
-    {
-        var row = table.AddRow();
-        row.TopPadding = Unit.FromPoint(2.3);
-        row.BottomPadding = Unit.FromPoint(2.5);
-        row.Format.Font.Bold = bold;
-        if (shaded)
-        {
-            row.Shading.Color = Grey;
-        }
-
-        for (var index = 0; index < cells.Length; index++)
-        {
-            if (cells[index] is { } text)
-            {
-                var paragraph = AddLine(row.Cells[index], text);
-                paragraph.Format.Alignment = index < 2 ? ParagraphAlignment.Left : ParagraphAlignment.Right;
-            }
-        }
-
-        return row;
-    }
-
-    /// <summary>
-    /// The totals under the item table: net, each VAT rate, gross. Kept on one page, shaded in turn.
-    /// </summary>
-    public static void AddTotals(Section section, IReadOnlyList<(string Label, string Amount)> lines)
-    {
-        var table = section.AddTable();
-        table.LeftPadding = Unit.FromPoint(2.8);
-        table.RightPadding = Unit.FromPoint(2.8);
-        table.KeepTogether = true;
-        table.Rows.LeftIndent = 0;
-        table.AddColumn(Unit.FromPoint(28.4));
-        table.AddColumn(Unit.FromPoint(371));
-        table.AddColumn(Unit.FromPoint(79.4));
-
-        for (var index = 0; index < lines.Count; index++)
-        {
-            var fromBottom = lines.Count - 1 - index;
-            var row = AddRow(table, [null, lines[index].Label, lines[index].Amount], shaded: fromBottom % 2 == 0, bold: fromBottom == 0);
-            if (index == 0)
-            {
-                row.Borders.Top.Width = 0.75;
-                row.Borders.Top.Color = Grey;
-            }
-        }
-
-        var gap = section.AddParagraph();
-        Spacing(gap, 24);
-    }
-
-    /// <summary>A paragraph in a cell, without the characters the font cannot draw.</summary>
-    public static Paragraph AddLine(Cell cell, string text)
-    {
-        var paragraph = cell.AddParagraph(Text(text));
-        Spacing(paragraph, 12.2);
-        return paragraph;
+        table.AddText(ContactPerson, bold: true);
+        table.AddText(company.LegalName!);
     }
 
     public static string Date(DateOnly date) => date.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture);
@@ -282,7 +215,7 @@ internal sealed class LetterLayout(CompanyLegalIdentityOptions company)
     }
 
     /// <summary>The logo, top right on every page. Skipped, never refused, when no file is there.</summary>
-    private void AddLogo(Section section)
+    private void AddLogo(HeaderFooter header, double height)
     {
         if (string.IsNullOrWhiteSpace(company.LogoPath) || !File.Exists(company.LogoPath))
         {
@@ -295,10 +228,10 @@ internal sealed class LetterLayout(CompanyLegalIdentityOptions company)
             return;
         }
 
-        var scale = Math.Min(LogoWidth / codec.Info.Width, LogoHeight / codec.Info.Height);
+        var scale = Math.Min(LogoWidth / codec.Info.Width, height / codec.Info.Height);
         var width = codec.Info.Width * scale;
 
-        var logo = section.Headers.Primary.AddImage(company.LogoPath);
+        var logo = header.AddImage(company.LogoPath);
         logo.RelativeHorizontal = RelativeHorizontal.Page;
         logo.RelativeVertical = RelativeVertical.Page;
         logo.Left = Unit.FromPoint(LogoRight - width);
@@ -309,41 +242,45 @@ internal sealed class LetterLayout(CompanyLegalIdentityOptions company)
     }
 
     /// <summary>The marks for folding the sheet into a window envelope, and the longer one for the hole punch.</summary>
-    private static void AddFoldMarks(Section section)
+    private static void AddFoldMarks(HeaderFooter header)
     {
         foreach (var (top, width) in new[] { (302.1, 11.3), (425.4, 19.8), (599.8, 11.3) })
         {
-            var mark = Frame(section.Headers.Primary.AddTextFrame(), 0, top, width, 1);
+            var mark = Frame(header.AddTextFrame(), 0, top, width, 1);
             mark.FillFormat.Color = new Color(64, 64, 64);
         }
     }
 
     /// <summary>
-    /// The page number, then four columns: address, contact, tax and owner, bank. What is not configured
-    /// is left out.
+    /// The page number, a line, then four columns: company, contact, tax, bank. What is not configured is
+    /// left out, and a line longer than its column is set smaller, because the next column begins there.
     /// </summary>
-    private void AddFooter(Section section)
+    private void AddFooter(HeaderFooter footer)
     {
-        var footer = section.Footers.Primary;
-
-        var page = Line(Frame(footer.AddTextFrame(), 452.8, 750.5, 100, 11), string.Empty, SmallSize, 10);
+        var page = Line(Frame(footer.AddTextFrame(), Left + TableWidth - 100, 751, 100, 11), "Seite ", SmallSize, 10);
         page.Format.Alignment = ParagraphAlignment.Right;
         page.AddPageField();
-        page.AddText("/");
+        page.AddText(" von ");
         page.AddNumPagesField();
 
-        AddFooterColumn(footer, 56.7, 98, company.LegalName, company.StreetAddress, $"{company.PostalCode} {company.Locality}", "Deutschland");
-        AddFooterColumn(footer, 150, 136, Labelled("Tel.", company.Phone), Labelled("E-Mail", company.Email), company.Website);
-        AddFooterColumn(footer, 288, 140, Labelled("USt.-ID", company.VatId), Labelled("Steuer-Nr.", company.TaxNumber), Labelled("Inhaber/-in", company.Owner));
-        AddFooterColumn(footer, 430, 125, Labelled("Bank", company.BankName), Labelled("IBAN", company.Iban), Labelled("BIC", company.Bic));
+        Frame(footer.AddTextFrame(), Left, 768, TableWidth, 0.5).FillFormat.Color = Hairline;
+
+        // The owner of a sole trader is often part of the legal name already.
+        var owner = company.Owner is { } name && company.LegalName!.Contains(name, StringComparison.OrdinalIgnoreCase)
+            ? null
+            : company.Owner;
+        AddFooterColumn(footer, 0, 126, company.LegalName, Labelled("Inh.", owner), company.StreetAddress, $"{company.PostalCode} {company.Locality}");
+        AddFooterColumn(footer, 132, 118, Labelled("Tel.", company.Phone), company.Email, company.Website);
+        AddFooterColumn(footer, 256, 92, Labelled("USt.-ID", company.VatId), Labelled("Steuer-Nr.", company.TaxNumber));
+        AddFooterColumn(footer, 354, TableWidth - 354, company.BankName, Labelled("IBAN", company.Iban), Labelled("BIC", company.Bic));
     }
 
-    private static void AddFooterColumn(HeaderFooter footer, double left, double width, params string?[] lines)
+    private static void AddFooterColumn(HeaderFooter footer, double offset, double width, params string?[] lines)
     {
-        var column = Frame(footer.AddTextFrame(), left, 781.6, width, 50);
+        var column = Frame(footer.AddTextFrame(), Left + offset, 775, width, 52);
         foreach (var line in lines.Where(line => !string.IsNullOrWhiteSpace(line)))
         {
-            Line(column, line!, SmallSize, 10);
+            Line(column, line!, TextFitting.SizeFor(line!, width - 2, SmallSize, 6), 10);
         }
     }
 
@@ -351,9 +288,9 @@ internal sealed class LetterLayout(CompanyLegalIdentityOptions company)
         string.IsNullOrWhiteSpace(value) ? null : $"{label} {value}";
 
     /// <summary>A large, light "ENTWURF" across the middle of every page, behind the text.</summary>
-    private static void AddDraftWatermark(Section section)
+    private static void AddDraftWatermark(HeaderFooter header)
     {
-        var mark = Frame(section.Headers.Primary.AddTextFrame(), 42, 340, 510, 114).AddParagraph("ENTWURF");
+        var mark = Frame(header.AddTextFrame(), 42, 340, 510, 114).AddParagraph("ENTWURF");
         mark.Format.Alignment = ParagraphAlignment.Center;
         mark.Format.Font.Size = Unit.FromPoint(96);
         mark.Format.Font.Bold = true;

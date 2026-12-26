@@ -27,6 +27,8 @@ public interface INotificationDeliveryQueries
     /// </param>
     Task<PagedResult<NotificationDeliveryDto>> GetPagedAsync(
         NotificationDeliveryStatus? status,
+        string? entityType,
+        int? entityId,
         int page,
         int pageSize,
         CancellationToken cancellationToken);

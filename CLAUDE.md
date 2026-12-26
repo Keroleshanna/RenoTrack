@@ -401,6 +401,7 @@ Four Application-layer exception types exist, added one at a time exactly when f
 - **The email check writes only to the company's own configured addresses (D148).** Do not add a free recipient.
 - **Every answer under `/api` is `no-store` unless its endpoint sets a `Cache-Control` of its own (D146).**
 - **An Inspector reads only the Projects of Leads assigned to them (D150).** The Lead's assignment decides, never the Angebot's author, and no Inspector is stored on the Project. A single read asks `ProjectAccess`; a list or a count uses `ProjectScope.AssignedTo`. A new read that reaches a Project must use one of the two.
+- **The red number counts two events, website enquiries and accepted Angebote (D160).** Do not add a third without the Product Owner.
 - **Do not add an index "for search" (D149).** The search matches inside words, so an index does not help, and a binary collation would stop "Strasse" from finding "Straße".
 - **The migration bundle's connection string comes from `ConnectionStrings__RenoTrackDb`, never an argument (D119).** Rolling a schema back means restoring the backup, never running `Down`.
 - **API documentation (OpenAPI document + Scalar UI) is Development-only**, matching the guard `MapOpenApi` already carried — the docs are a developer tool, not a public surface. The JWT bearer scheme is declared in the generated document by an `IOpenApiDocumentTransformer` so protected endpoints are exercisable by hand from the moment they exist, not only through `Api.Tests`.
@@ -448,6 +449,7 @@ Four Application-layer exception types exist, added one at a time exactly when f
   - **The company's name and logo come from `Branding`** through `<app-brand>`, never from a literal (**D145**).
   - **Colours that carry text come from the tokens**, which are checked for contrast. Every table has `data-label`s for its card form on a phone.
   - **Company data may contain a word longer than a phone is wide.** Headings and names use `overflow-wrap: anywhere`, table cells never do.
+  - **An email is "gesendet", never "zugestellt" (D161).** The mail server's acceptance is all the system knows.
   - **Only the interface says *Anfrage* and *Bauleitung*.** Code, API and documents keep `Lead` and `Inspector`.
 
 ---
@@ -598,6 +600,7 @@ Four Application-layer exception types exist, added one at a time exactly when f
 - **Documents are composed with MigraDoc/PDFsharp (MIT), never rendered from HTML (D110).** A headless browser is hundreds of megabytes and a process to supervise; the friendlier commercial libraries carry a revenue-triggered licence that would be inherited by every company this product is sold to. `Architecture.md` §4 was updated rather than quietly contradicted.
 - **PDFsharp resolves no font on its own — on any OS.** `EmbeddedFontResolver` answers every family with an embedded Open Sans (Apache 2.0, **D154**, licence committed beside the files). Embedded rather than deployed beside the application, so a missing file is a failed build and not a failed invoice.
 - **The two letters share `LetterLayout`, and their measures come from the Product Owner's sample (D154).** Do not adjust a size by eye. A character the font lacks is left out, never printed as a box.
+- **Both letters draw their tables with `LetterTable`, which decides where a page may break, and PDFs are rendered one at a time (D159).** PDFsharp shares state between renders; do not remove the lock.
 - **The Angebot PDF is rendered on request by `AngebotPdfRenderer` and never archived (D155)**: page, email, retry and Dashboard use that one class. Readers of an issued invoice still hold no `IPdfGenerator`.
 - **A rendered document is asserted by the text read back out of it, never by its bytes.** A PDF embeds its creation time, so two renders of the same document differ — measured. Reading the text back also proves the font resolved, which no byte comparison can.
 - **PDF tests live in `RenoTrack.Documents.Tests` and run in CI's Linux job.** The cross-platform font risk is the entire reason the resolver exists, so the suite belongs where Linux runs it — the same reasoning that put `RenoTrack.MediaPrep.Tests` there (D106), and the reason it is not folded into the LocalDB-bound `Infrastructure.Tests`.

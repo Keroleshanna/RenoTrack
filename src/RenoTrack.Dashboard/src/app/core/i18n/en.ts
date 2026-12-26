@@ -211,6 +211,8 @@ export const EN: Strings = {
       followUpHint: 'No answer to the quote for at least {0} days',
       draftsToFinish: 'Finish drafts',
       draftsToFinishHint: 'Started, not submitted yet',
+      mailsFailed: 'Emails not sent',
+      mailsFailedHint: 'Check and send again',
       backupOverdue: 'Backup overdue',
       backupOverdueHint: 'The last backup is too old',
       backupUnknown: 'The state of the backups could not be checked.',
@@ -882,10 +884,31 @@ export const EN: Strings = {
    * and two of the six senders are anonymous public endpoints, where nobody from the company was
    * present to be told.
    */
+  news: {
+    title: 'News',
+    subtitle: 'New enquiries from the website and accepted quotes.',
+    badge: '{0} new',
+    new: 'New',
+    kind: { NewLead: 'New enquiry', AngebotAccepted: 'Quote accepted' },
+    empty: 'Nothing new yet',
+    emptyBody: 'New enquiries and accepted quotes appear here.',
+    banner: 'There is news',
+    bannerLeads: 'New enquiries: {0}',
+    bannerAcceptances: 'Accepted quotes: {0}',
+    open: 'View',
+  },
+
+  mailStatus: {
+    sent: 'Email sent',
+    sentHint: 'The mail server accepted the email. It can take a few minutes to reach the customer.',
+    failed: 'Email not sent',
+    open: 'Sending not finished',
+  },
+
   notifications: {
     title: 'Notifications',
-    subtitle: 'Delivery status of outgoing email.',
-    count: 'records',
+    subtitle: 'News and the sending of emails.',
+    count: 'emails',
     columns: {
       type: 'Trigger',
       reference: 'Reference',
@@ -898,7 +921,7 @@ export const EN: Strings = {
     status: {
       Pending: 'Pending',
       Sending: 'Sending',
-      Sent: 'Delivered',
+      Sent: 'Sent',
       Failed: 'Failed',
     },
     type: {
@@ -913,7 +936,7 @@ export const EN: Strings = {
     retryTitle: 'Send this notification again?',
     retryBody:
       'Only the email is sent again. The underlying business operation is never repeated. The recipient is resolved afresh.',
-    retrySent: 'The notification was delivered.',
+    retrySent: 'The email was sent.',
     retryFailed: 'Sending failed again. The attempt has been recorded.',
     noRecipient: 'Not resolved',
     sendingHint:
