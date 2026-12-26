@@ -29,4 +29,5 @@ namespace RenoTrack.Application.CatalogItems.Queries.SearchCatalogItems;
 public sealed record SearchCatalogItemsQuery(
     string? SearchTerm = null,
     int Page = Pagination.FirstPage,
-    int PageSize = Pagination.DefaultPageSize);
+    int PageSize = Pagination.DefaultPageSize,
+    CatalogItemSort Sort = CatalogItemSort.Title);

@@ -18,6 +18,7 @@ public sealed class CatalogItemQueries(RenoTrackDbContext dbContext) : ICatalogI
 {
     public async Task<PagedResult<CatalogItemDto>> SearchAsync(
         string? searchTerm,
+        CatalogItemSort sort,
         int page,
         int pageSize,
         CancellationToken cancellationToken)
@@ -42,8 +43,16 @@ public sealed class CatalogItemQueries(RenoTrackDbContext dbContext) : ICatalogI
         // Ordering is not optional — Skip/Take over an unordered query can repeat or omit rows
         // between pages. Title is the picker's own order (Wireframe D2); Id breaks ties, since
         // titles are not unique.
-        var items = await query
-            .OrderBy(c => c.Title)
+        var ordered = sort == CatalogItemSort.MostUsed
+            ? query
+                .OrderByDescending(c => dbContext.Angebote
+                    .SelectMany(a => a.Sections)
+                    .SelectMany(s => s.Items)
+                    .Count(i => i.CatalogItemId == c.Id))
+                .ThenBy(c => c.Title)
+            : query.OrderBy(c => c.Title);
+
+        var items = await ordered
             .ThenBy(c => c.Id)
             .Skip((page - Pagination.FirstPage) * pageSize)
             .Take(pageSize)

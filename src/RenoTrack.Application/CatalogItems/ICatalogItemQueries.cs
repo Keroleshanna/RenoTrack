@@ -6,7 +6,7 @@ namespace RenoTrack.Application.CatalogItems;
 public interface ICatalogItemQueries
 {
     /// <summary>
-    /// Non-retired Catalog items, optionally narrowed by a search term, ordered by title.
+    /// Non-retired Catalog items, optionally narrowed by a search term, in the requested order.
     /// </summary>
     /// <remarks>
     /// Retired items are excluded unconditionally and there is no flag to include them (BR-12, D37) —
@@ -14,6 +14,7 @@ public interface ICatalogItemQueries
     /// </remarks>
     Task<PagedResult<CatalogItemDto>> SearchAsync(
         string? searchTerm,
+        CatalogItemSort sort,
         int page,
         int pageSize,
         CancellationToken cancellationToken);

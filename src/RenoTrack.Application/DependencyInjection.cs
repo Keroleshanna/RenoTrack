@@ -77,6 +77,7 @@ using RenoTrack.Application.Projects.Dtos;
 using RenoTrack.Application.Common;
 using RenoTrack.Application.Common.Interfaces;
 using RenoTrack.Application.Dashboard.Dtos;
+using RenoTrack.Application.Dashboard.Queries.GetBoard;
 using RenoTrack.Application.Dashboard.Queries.GetDashboardSummary;
 using RenoTrack.Application.Inspections.Commands.CompleteInspection;
 using RenoTrack.Application.Inspections.Commands.ReassignInspection;
@@ -241,6 +242,7 @@ public static class DependencyInjection
         services.AddScoped<IValidator<UpdateCatalogItemCommand>, UpdateCatalogItemCommandValidator>();
         services.AddScoped<IValidator<RetireCatalogItemCommand>, RetireCatalogItemCommandValidator>();
         services.AddScoped<IValidator<SaveAngebotItemAsCatalogItemCommand>, SaveAngebotItemAsCatalogItemCommandValidator>();
+        services.AddScoped<IValidator<GetBoardStationQuery>, GetBoardStationQueryValidator>();
         services.AddScoped<IValidator<SearchCatalogItemsQuery>, SearchCatalogItemsQueryValidator>();
 
         services.AddScoped<IValidator<ConvertAngebotToProjectCommand>, ConvertAngebotToProjectCommandValidator>();
@@ -351,6 +353,9 @@ public static class DependencyInjection
 
         // The two reads that span every resource: the Cockpit's figures and the header search.
         services.AddScoped<IQueryHandler<GetDashboardSummaryQuery, DashboardSummaryDto>, GetDashboardSummaryQueryHandler>();
+        services.AddScoped<BoardReader>();
+        services.AddScoped<IQueryHandler<GetBoardQuery, BoardDto>, GetBoardQueryHandler>();
+        services.AddScoped<IQueryHandler<GetBoardStationQuery, PagedResult<BoardItemDto>>, GetBoardStationQueryHandler>();
         services.AddScoped<IQueryHandler<GlobalSearchQuery, GlobalSearchResultDto>, GlobalSearchQueryHandler>();
 
         services.AddScoped<IQueryHandler<GetLeadByIdQuery, LeadDto>, GetLeadByIdQueryHandler>();

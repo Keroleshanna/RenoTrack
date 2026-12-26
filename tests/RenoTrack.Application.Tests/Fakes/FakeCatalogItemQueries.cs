@@ -21,6 +21,7 @@ public sealed class FakeCatalogItemQueries : ICatalogItemQueries
 
     public Task<PagedResult<CatalogItemDto>> SearchAsync(
         string? searchTerm,
+        CatalogItemSort sort,
         int page,
         int pageSize,
         CancellationToken cancellationToken)

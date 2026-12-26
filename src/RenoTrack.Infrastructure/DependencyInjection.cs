@@ -110,6 +110,7 @@ public static class DependencyInjection
         services.AddScoped<ILeadQueries, LeadQueries>();
         services.AddScoped<ILeadTimelineQueries, LeadTimelineQueries>();
         services.AddScoped<IDashboardQueries, DashboardQueries>();
+        services.AddScoped<IBoardQueries, BoardQueries>();
         services.AddScoped<IProjectQueries, ProjectQueries>();
         services.AddScoped<IInvoiceQueries, InvoiceQueries>();
         services.AddScoped<IInspectionQueries, InspectionQueries>();
