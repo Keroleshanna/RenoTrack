@@ -213,6 +213,7 @@ Each feature below is written as: **Description**, **Actors**, **Requirements** 
 - FR-9.1: The system shall automatically email the Lead the token link when an Angebot or Invoice is sent. *(For an Invoice, since Phase 14 Slice 3a, the email also carries the archived PDF as an attachment — the same bytes on a retry, never a second rendering; D113.)*
 - FR-9.2: The system shall automatically notify the Admin when: a new Lead is created via the website, an Inspector submits an Angebot for review, or a Lead approves/rejects an Angebot. *(D115: an Admin's own submission — typically after a correction under FR-5.5 — triggers no notification. The trigger is an Inspector's submission, and the Admins are the people this email exists to inform.)*
 - FR-9.3: Email templates shall be in German, matching the tone of a professional trade company.
+- FR-9.4: The Dashboard shall show the Admin the number of new website enquiries and accepted Angebote not yet seen, as soon as it is opened (**D160**), and whether the email with an Angebot or Invoice was sent (**D161**).
 
 ### 3.10 Dashboard Access & Authentication
 **Description:** Secures the internal dashboard.

@@ -6,6 +6,18 @@
       <app-global-search />
     }
 
+    @if (newsItem(); as item) {
+      <!-- On a phone the workspace itself is behind "Mehr", where nobody would see the number. -->
+      <a class="bar__bell" [routerLink]="item.route" [attr.aria-label]="item.label" (click)="moreOpen.set(false)">
+        <svg class="bar__icon" viewBox="0 0 24 24" aria-hidden="true">
+          @for (d of iconOf(item); track $index) {
+            <path [attr.d]="d" />
+          }
+        </svg>
+        <app-news-badge class="bar__badge" />
+      </a>
+    }
+
     <nav class="bar__nav" [attr.aria-label]="t().nav.mainNavigation">
       <!-- A forced account can reach nothing but its password screen, so it is offered nothing. -->
       @for (item of mainItems(); track item.route) {
@@ -100,6 +112,9 @@
     <span class="bar__label" [class.bar__label--long]="item.short">{{ item.label }}</span>
     @if (item.short) {
       <span class="bar__label bar__label--short">{{ item.short }}</span>
+    }
+    @if (item.news) {
+      <app-news-badge class="bar__badge" />
     }
   </a>
 </ng-template>

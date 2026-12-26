@@ -33,4 +33,10 @@ public sealed class ApplicationUser : IdentityUser<int>
     /// email is released, and it no longer appears in the staff list. Null for every current account.
     /// </summary>
     public DateTime? RemovedAt { get; set; }
+
+    /// <summary>
+    /// Up to when this user has seen the company's news (<b>D160</b>). On the account, so that what was
+    /// read on the phone is not counted again on the computer. Null until the first look.
+    /// </summary>
+    public DateTime? NewsSeenAt { get; set; }
 }

@@ -427,4 +427,44 @@ public sealed class InvoicePdfTests
     {
         Assert.Null(PaymentCode.Payload("Müller Bau", iban, null, amount, "RE-2026-00017"));
     }
+
+    /// <summary>
+    /// The payment moves to the next page as a whole; the item and its total stay on the first one (D159).
+    /// </summary>
+    [Fact]
+    public void A_long_description_never_pushes_the_item_off_the_first_page()
+    {
+        for (var lines = 0; lines <= 25; lines++)
+        {
+            var description = "Schlussrechnung" + string.Concat(Enumerable.Range(1, lines).Select(line => $"\nZeile{line}."));
+            using var document = PdfDocument.Open(new MigraDocPdfGenerator(IdentityWithAccount())
+                .RenderInvoice(SampleDocument() with { PayableAmount = 7_020m, Description = description }));
+            string Page(int number) => string.Join(" ", document.GetPage(number).GetWords().Select(word => word.Text));
+
+            Assert.Contains("1. Schlussrechnung", Page(1), StringComparison.Ordinal);
+            var last = Page(document.NumberOfPages);
+            Assert.Contains("fällig", last, StringComparison.Ordinal);
+            Assert.Contains("Banking-App", last, StringComparison.Ordinal);
+            Assert.Contains("Mit freundlichen Grüßen", last, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public void The_payment_names_the_account_holder_in_words_too()
+    {
+        var identity = IdentityWithAccount();
+        var text = Render(SampleDocument() with { PayableAmount = 7_020m }, new CompanyLegalIdentityOptions
+        {
+            LegalName = identity.LegalName,
+            StreetAddress = identity.StreetAddress,
+            PostalCode = identity.PostalCode,
+            Locality = identity.Locality,
+            TaxNumber = identity.TaxNumber,
+            Iban = identity.Iban,
+            AccountHolder = "Erika Beispiel",
+        });
+
+        Assert.Contains("Empfänger Erika Beispiel", text, StringComparison.Ordinal);
+        Assert.Contains("Zweck RE-2026-00017", text, StringComparison.Ordinal);
+    }
 }

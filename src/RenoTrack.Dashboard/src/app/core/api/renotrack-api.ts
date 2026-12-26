@@ -38,6 +38,7 @@ import {
   LeadStatusDto,
   ManualLeadSourceDto,
   PAGE_SIZE_MAX,
+  NewsDto,
   NotificationDeliveryDto,
   NotificationDeliveryStatusDto,
   PagedResult,
@@ -200,6 +201,16 @@ export class RenoTrackApi {
   /** Backs up the database and the uploaded files now; answers with the refreshed list. */
   backUpNow(): Observable<BackupStatusDto> {
     return this.http.post<BackupStatusDto>('/api/v1/backup', null);
+  }
+
+  /** New enquiries and accepted quotes, and how many of them this user has not seen (Admin only, D160). */
+  news(): Observable<NewsDto> {
+    return this.http.get<NewsDto>('/api/v1/news');
+  }
+
+  /** Everything up to `seenThrough`, the `asOf` of the news that was shown, has been seen. */
+  markNewsSeen(seenThrough: string): Observable<void> {
+    return this.http.post<void>('/api/v1/news/seen', { seenThrough });
   }
 
   /** The full document — header, sections, items, VAT breakdown (Wireframes D1/D3). */
@@ -852,6 +863,9 @@ export class RenoTrackApi {
    */
   notificationDeliveries(query: {
     status?: NotificationDeliveryStatusDto;
+    /** With `entityId`: the emails about one record. */
+    entityType?: 'Angebot' | 'Invoice';
+    entityId?: number;
     page?: number;
     pageSize?: number;
   } = {}): Observable<PagedResult<NotificationDeliveryDto>> {

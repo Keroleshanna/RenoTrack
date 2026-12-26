@@ -37,6 +37,13 @@ namespace RenoTrack.Infrastructure.Documents;
 /// </remarks>
 public sealed class MigraDocPdfGenerator(CompanyLegalIdentityOptions companyIdentity) : IPdfGenerator
 {
+    /// <summary>
+    /// One document at a time in the whole process. PDFsharp keeps its fonts in shared state that is not
+    /// safe for concurrent use: rendered in parallel, one document in four had words in the wrong size or
+    /// place, and no exception said so (<b>D159</b>).
+    /// </summary>
+    private static readonly Lock Rendering = new();
+
     private readonly LetterLayout letter = new(companyIdentity);
 
     public byte[] RenderAngebot(AngebotDocument document)
@@ -91,7 +98,10 @@ public sealed class MigraDocPdfGenerator(CompanyLegalIdentityOptions companyIden
         {
             EmbeddedFontResolver.EnsureInstalled();
 
-            return Render(compose());
+            lock (Rendering)
+            {
+                return Render(compose());
+            }
         }
         catch (Exception exception)
         {

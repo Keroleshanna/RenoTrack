@@ -108,6 +108,8 @@ describe('AppShell — main navigation', () => {
     ).filter((element) => !element.closest('dialog'));
     expect(focusable.map((element) => element.getAttribute('href') ?? element.textContent?.trim())).toEqual([
       'SuchenStrg K',
+      // The phone's bell; not displayed, and so not in the tab order, beside the rail (D160).
+      '/benachrichtigungen',
       ...ADMIN_ROUTES,
       'DE',
       'EN',

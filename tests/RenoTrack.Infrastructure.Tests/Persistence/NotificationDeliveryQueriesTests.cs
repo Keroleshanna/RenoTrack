@@ -198,13 +198,31 @@ public sealed class NotificationDeliveryQueriesTests(RenoTrackDbContextFixture f
         await writeContext.SaveChangesAsync();
     }
 
+    /// <summary>D161: what became of one document's emails. An id alone names a row of another type too.</summary>
+    [Fact]
+    public async Task GetPagedAsync_for_one_entity_returns_only_its_own_deliveries()
+    {
+        var entityId = NextEntityId();
+        var invoice = new NotificationDelivery(NotificationType.InvoiceReady, "Invoice", entityId);
+        var angebot = new NotificationDelivery(NotificationType.AngebotReady, "Angebot", entityId);
+        var other = new NotificationDelivery(NotificationType.InvoiceReady, "Invoice", entityId + 1);
+        await SaveAsync(invoice, angebot, other);
+
+        await using var context = fixture.CreateContext();
+        var page = await new NotificationDeliveryQueries(context)
+            .GetPagedAsync(null, "Invoice", entityId, 1, 25, CancellationToken.None);
+
+        Assert.Equal(invoice.Id, Assert.Single(page.Items).Id);
+        Assert.Equal(1, page.TotalCount);
+    }
+
     private async Task<PagedResult<NotificationDeliveryDto>> QueryAsync(
         NotificationDeliveryStatus? status, int page, int pageSize)
     {
         await using var readContext = fixture.CreateContext();
         var queries = new NotificationDeliveryQueries(readContext);
 
-        return await queries.GetPagedAsync(status, page, pageSize, CancellationToken.None);
+        return await queries.GetPagedAsync(status, null, null, page, pageSize, CancellationToken.None);
     }
 
     private async Task<NotificationDeliveryDto> FindAsync(int id)

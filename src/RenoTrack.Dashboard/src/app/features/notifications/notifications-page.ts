@@ -16,6 +16,7 @@ import { Notifier } from '../../shared/ui/notifier';
 import { StatusChip } from '../../shared/ui/status-chip';
 import { FilterOption, WorkspaceChrome } from '../workspaces/workspace-chrome';
 import { ListQuery, WorkspacePage } from '../workspaces/workspace-page';
+import { NewsPanel } from './news-panel';
 
 /**
  * The operational view of outgoing email (`PermissionMatrix.md` §9, D69). Admin only.
@@ -40,7 +41,7 @@ import { ListQuery, WorkspacePage } from '../workspaces/workspace-page';
 @Component({
   selector: 'app-notifications-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, RouterLink, Dialog, StatusChip, WorkspaceChrome],
+  imports: [DatePipe, RouterLink, Dialog, NewsPanel, StatusChip, WorkspaceChrome],
   template: `
     <app-workspace-chrome
       [title]="t().notifications.title"
@@ -59,6 +60,8 @@ import { ListQuery, WorkspacePage } from '../workspaces/workspace-page';
       (pageChange)="goToPage($event)"
       (reload)="load()"
     >
+      <app-news-panel chromeBand />
+
       <div class="rt-table-wrap">
         <table class="rt-table rt-table--cards">
           <thead>

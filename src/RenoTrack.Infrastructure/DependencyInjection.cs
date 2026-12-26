@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Microsoft.IdentityModel.Tokens;
 using RenoTrack.Application.Dashboard;
@@ -122,6 +123,8 @@ public static class DependencyInjection
         // well as the implementation lives here, because the record it reads is Infrastructure's
         // (D69) and Application cannot name its enums. See INotificationDeliveryQueries.
         services.AddScoped<INotificationDeliveryQueries, NotificationDeliveryQueries>();
+        services.TryAddSingleton(TimeProvider.System); // As AddApplication does; whichever runs first wins.
+        services.AddScoped<INewsFeed, NewsFeed>();
 
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IAuditService, AuditService>();

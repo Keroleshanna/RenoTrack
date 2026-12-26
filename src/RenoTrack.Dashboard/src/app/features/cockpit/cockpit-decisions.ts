@@ -12,10 +12,26 @@ import { Decision } from './cockpit';
 export class CockpitDecisions {
   private readonly i18n = inject(I18n);
 
-  forAdmin(summary: DashboardSummaryDto | undefined, backup: BackupStatusDto | undefined): readonly Decision[] {
+  forAdmin(
+    summary: DashboardSummaryDto | undefined,
+    backup: BackupStatusDto | undefined,
+    failedMails = 0,
+  ): readonly Decision[] {
     const t = this.i18n.t().cockpit.decisions;
     const euros = (value: number) => this.i18n.wholeEuros(value);
     const decisions: Decision[] = [];
+
+    // First: a customer may be waiting for a document that never left (D161).
+    decisions.push({
+      id: 'mails-failed',
+      severity: 'high',
+      count: failedMails,
+      title: t.mailsFailed,
+      hint: t.mailsFailedHint,
+      value: null,
+      route: ['/benachrichtigungen'],
+      queryParams: { status: 'Failed' },
+    });
 
     if (summary) {
       decisions.push(

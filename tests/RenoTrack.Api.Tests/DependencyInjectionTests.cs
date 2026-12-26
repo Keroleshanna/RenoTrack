@@ -214,6 +214,9 @@ public sealed class DependencyInjectionTests
         var queries = scope.ServiceProvider.GetRequiredService<INotificationDeliveryQueries>();
 
         Assert.IsType<NotificationDeliveryQueries>(queries);
+
+        // Infrastructure-owned for the same reason, and just as invisible to the reflection (D160).
+        Assert.IsType<NewsFeed>(scope.ServiceProvider.GetRequiredService<INewsFeed>());
     }
 
     /// <summary>

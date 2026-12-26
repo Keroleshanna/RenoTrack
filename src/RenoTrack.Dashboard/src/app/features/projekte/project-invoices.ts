@@ -22,6 +22,7 @@ import { Dialog } from '../../shared/ui/dialog';
 import { DocumentDownload, fileNameFromContentDisposition } from '../../shared/ui/document-download';
 import { Notifier } from '../../shared/ui/notifier';
 import { StatusChip } from '../../shared/ui/status-chip';
+import { MailStatus } from '../notifications/mail-status';
 import { canDownloadInvoiceDocument, invoiceCapabilitiesFor } from './invoice-capabilities';
 import { PaymentDialog } from './payment-dialog';
 import { projectCapabilitiesFor } from './project-capabilities';
@@ -58,7 +59,7 @@ const PAYMENT_TERM_DAYS = 14;
 @Component({
   selector: 'app-project-invoices',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CurrencyPipe, DatePipe, ReactiveFormsModule, Dialog, PaymentDialog, StatusChip],
+  imports: [CurrencyPipe, DatePipe, ReactiveFormsModule, Dialog, MailStatus, PaymentDialog, StatusChip],
   providers: [ActionRunner],
   templateUrl: './project-invoices.html',
   styleUrl: './project-invoices.scss',

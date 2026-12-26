@@ -119,6 +119,9 @@
   --rt-status-lost-fg: #565e70;
   --rt-status-lost-border: #eef1f6;
 
+  // The number of new things, red as on an app icon, and used for nothing else (D160).
+  --rt-badge: #d92d20;
+
   // Motion — short and unfussy. Nothing on this screen should animate while it is being read.
   --rt-motion-fast: 120ms;
   --rt-ease: cubic-bezier(0.2, 0, 0.2, 1);

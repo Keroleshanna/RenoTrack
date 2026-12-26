@@ -9,6 +9,7 @@ import { UnsavedChanges } from '../core/forms/unsaved-changes';
 import { Brand } from '../shared/ui/brand';
 import { initials } from '../shared/ui/initials';
 import { GlobalSearch } from './global-search';
+import { NewsBadge } from './news-badge';
 import { ICON_PATHS, MAIN_ITEMS, NavItem, navigationFor } from './navigation';
 
 /**
@@ -28,7 +29,7 @@ import { ICON_PATHS, MAIN_ITEMS, NavItem, navigationFor } from './navigation';
 @Component({
   selector: 'app-shell',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgTemplateOutlet, RouterLink, RouterLinkActive, Brand, GlobalSearch],
+  imports: [NgTemplateOutlet, RouterLink, RouterLinkActive, Brand, GlobalSearch, NewsBadge],
   host: { '(document:keydown.escape)': 'moreOpen.set(false)' },
   templateUrl: './app-shell.html',
   styleUrl: './app-shell.scss',
@@ -63,6 +64,8 @@ export class AppShell {
 
   protected readonly mainItems = computed(() => this.navItems().slice(0, MAIN_ITEMS));
   protected readonly moreItems = computed(() => this.navItems().slice(MAIN_ITEMS));
+
+  protected readonly newsItem = computed(() => this.navItems().find((item) => item.news) ?? null);
 
   protected iconOf(item: NavItem): readonly string[] {
     return ICON_PATHS[item.icon];

@@ -156,9 +156,10 @@ All rows here are `F` or `—`, so no `IOwnershipValidator` call applies (`Archi
 |---|---|---|---|
 | View failed/pending notifications | F | — | Company-level operational visibility. Required because a committed business operation stays successful when its email fails (`ARCHITECTURE_DECISIONS.md` D69), and **two of the six senders are anonymous public endpoints** where no Admin is present to be told anything at the time |
 | Retry a notification | F | — | Re-sends **only** the notification, reconstructed from persisted business data — it never re-executes the underlying business operation (D70). Manual, synchronous, no automatic retry |
+| See the news and mark it as seen (new website enquiries, accepted Angebote) | F | — | The number on the Dashboard's badge, **D160**. "Seen" is each Admin's own |
 
 **No ownership validation applies to either action** — both are `F`, so per `Architecture.md` §7.3 and `CLAUDE.md` §16 they are role-based only and no `IOwnershipValidator` call belongs in their handlers. That absence is correct, not an inconsistency to reconcile with the `S`-marked rows above.
 
-**Inspector has no access to either action**, deliberately, even though an Inspector is the *recipient* of one of the six notifications ("changes requested"). Receiving a notification and administering the delivery system are different concerns.
+**Inspector has no access to any of them**, deliberately, even though an Inspector is the *recipient* of one of the six notifications ("changes requested"). Receiving a notification and administering the delivery system are different concerns.
 
 > **Note on notification recipients:** who *receives* Admin notifications is **not** derived from this matrix. Recipients are a configured, deployment-supplied list, deliberately independent of the Identity Admin role (`ARCHITECTURE_DECISIONS.md` D71) — holding the Admin role does not subscribe an account to operational mail, and appearing on the recipient list confers no dashboard permission.

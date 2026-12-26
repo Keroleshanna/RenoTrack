@@ -101,7 +101,11 @@ describe('Project detail — invoice document', () => {
     );
   }
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    // What became of the invoice's email is asked for too, and has its own spec (D161).
+    http.match((request) => request.url === '/api/v1/notification-deliveries');
+    http.verify();
+  });
 
   it('downloads the archived PDF of a Void invoice under the name the server gives it', () => {
     render('admin');

@@ -219,6 +219,8 @@ export const DE = {
       followUpHint: 'Angebot seit mindestens {0} Tagen ohne Antwort',
       draftsToFinish: 'Entwürfe fertigstellen',
       draftsToFinishHint: 'Angefangen, noch nicht eingereicht',
+      mailsFailed: 'E-Mails nicht gesendet',
+      mailsFailedHint: 'Prüfen und erneut senden',
       backupOverdue: 'Datensicherung überfällig',
       backupOverdueHint: 'Die letzte Sicherung ist zu alt',
       backupUnknown: 'Der Stand der Datensicherung konnte nicht geprüft werden.',
@@ -902,10 +904,32 @@ export const DE = {
    * Benachrichtigung fehlschlägt — und zwei der sechs Absender sind anonyme öffentliche
    * Endpunkte, bei denen niemand aus dem Haus anwesend war, dem man es hätte sagen können.
    */
+  news: {
+    title: 'Neuigkeiten',
+    subtitle: 'Neue Anfragen über die Website und angenommene Angebote.',
+    badge: '{0} neu',
+    new: 'Neu',
+    kind: { NewLead: 'Neue Anfrage', AngebotAccepted: 'Angebot angenommen' },
+    empty: 'Noch nichts Neues',
+    emptyBody: 'Neue Anfragen und angenommene Angebote erscheinen hier.',
+    banner: 'Es gibt Neuigkeiten',
+    bannerLeads: 'Neue Anfragen: {0}',
+    bannerAcceptances: 'Angenommene Angebote: {0}',
+    open: 'Ansehen',
+  },
+
+  mailStatus: {
+    sent: 'E-Mail gesendet',
+    sentHint:
+      'Der Mailserver hat die E-Mail angenommen. Bis sie beim Kunden erscheint, können einige Minuten vergehen.',
+    failed: 'E-Mail nicht gesendet',
+    open: 'E-Mail-Versand nicht abgeschlossen',
+  },
+
   notifications: {
     title: 'Benachrichtigungen',
-    subtitle: 'Versandstatus der ausgehenden E-Mails.',
-    count: 'Vorgänge',
+    subtitle: 'Neuigkeiten und der Versand der E-Mails.',
+    count: 'E-Mails',
     columns: {
       type: 'Anlass',
       reference: 'Bezug',
@@ -918,7 +942,7 @@ export const DE = {
     status: {
       Pending: 'Ausstehend',
       Sending: 'Wird gesendet',
-      Sent: 'Zugestellt',
+      Sent: 'Gesendet',
       Failed: 'Fehlgeschlagen',
     },
     type: {
@@ -933,7 +957,7 @@ export const DE = {
     retryTitle: 'Benachrichtigung erneut senden?',
     retryBody:
       'Es wird ausschließlich die E-Mail erneut versendet. Der zugrunde liegende Geschäftsvorgang wird nicht wiederholt. Der Empfänger wird dabei neu ermittelt.',
-    retrySent: 'Benachrichtigung wurde zugestellt.',
+    retrySent: 'E-Mail wurde gesendet.',
     retryFailed: 'Der Versand ist erneut fehlgeschlagen. Der Vorgang wurde vermerkt.',
     noRecipient: 'Nicht ermittelt',
     sendingHint:

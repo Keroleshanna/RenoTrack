@@ -57,6 +57,8 @@ export class CockpitModel {
       week: this.part(this.api.inspections(now, addDays(now, 7))),
       projects: this.part(this.api.projects({ status: 'Active', page: 1, pageSize: PROJECT_ROWS })),
       backup: role === 'admin' ? this.part(this.api.backupStatus()) : of(null),
+      // Only its count is used: how many emails somebody has to send again.
+      failedMails: role === 'admin' ? this.part(this.api.notificationDeliveries({ status: 'Failed', page: 1, pageSize: 1 })) : of(null),
     }).pipe(map((parts) => ({ role, now, ...parts })));
   }
 
@@ -72,7 +74,7 @@ export class CockpitModel {
 
     return {
       kpis: d.role === 'admin' ? this.adminKpis(summary) : this.inspectorKpis(summary, week, today),
-      decisions: d.role === 'admin' ? this.decisions.forAdmin(summary, d.backup?.value) : this.decisions.forInspector(summary, today),
+      decisions: d.role === 'admin' ? this.decisions.forAdmin(summary, d.backup?.value, d.failedMails?.value?.totalCount) : this.decisions.forInspector(summary, today),
       pipeline: summary ? this.pipeline(summary) : null,
       schedule:
         week && today

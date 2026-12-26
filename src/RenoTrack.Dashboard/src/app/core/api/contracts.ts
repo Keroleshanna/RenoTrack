@@ -685,6 +685,28 @@ export interface NotificationDeliveryDto {
   readonly projectId: number | null;
 }
 
+/** What the company wants to hear about at once (D160): a website enquiry, an accepted quote. */
+export type NewsKindDto = 'NewLead' | 'AngebotAccepted';
+
+export interface NewsItemDto {
+  readonly kind: NewsKindDto;
+  /** The Lead's or the Angebot's id, depending on `kind`. */
+  readonly entityId: number;
+  readonly customerName: string;
+  readonly reference: string | null;
+  readonly occurredAt: string;
+  readonly isNew: boolean;
+}
+
+export interface NewsDto {
+  /** Sent back unchanged to say what was seen. */
+  readonly asOf: string;
+  readonly unseen: number;
+  readonly unseenLeads: number;
+  readonly unseenAcceptances: number;
+  readonly items: readonly NewsItemDto[];
+}
+
 /**
  * The two sentences the server stores for a failed delivery (`SmtpEmailSender.SanitizedFailureMessage`).
  * They are English and written for the log, so the screen maps them onto its own wording.

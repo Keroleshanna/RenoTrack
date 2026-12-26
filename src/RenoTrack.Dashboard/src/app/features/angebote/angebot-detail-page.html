@@ -28,6 +28,9 @@
               {{ angebot.sentAt | date: t().formats.date : undefined : locale() }}
             }
           </p>
+          @if (angebot.sentAt) {
+            <app-mail-status entityType="Angebot" [entityId]="angebot.id" [state]="angebot.sentAt" />
+          }
           <!-- The quote is priced from what was noted on site (D157). -->
           <button type="button" class="rt-button rt-button--small head__notebook" (click)="notebookOpen.set(true)">
             {{ t().notebook.view }}

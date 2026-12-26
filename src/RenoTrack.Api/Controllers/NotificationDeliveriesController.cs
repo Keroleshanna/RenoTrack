@@ -70,6 +70,8 @@ public sealed class NotificationDeliveriesController(
     /// Optional. Omitted returns every status, <c>Sent</c> included — an Admin needs to confirm a
     /// delivery eventually succeeded, not only that it once failed.
     /// </param>
+    /// <param name="entityType">Optional. With <paramref name="entityId"/>: the emails about one Angebot or Invoice.</param>
+    /// <param name="entityId">Optional. See <paramref name="entityType"/>.</param>
     [HttpGet]
     [ProducesResponseType<PagedResult<NotificationDeliveryDto>>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -86,11 +88,13 @@ public sealed class NotificationDeliveriesController(
         // on is pinned by Rejects_an_invalid_status, which covers both shapes — if a future runtime
         // loosens the binder, that test fails and the attribute comes back.
         [FromQuery] NotificationDeliveryStatus? status,
+        [FromQuery] string? entityType = null,
+        [FromQuery] int? entityId = null,
         [FromQuery] [Range(Pagination.FirstPage, int.MaxValue)] int page = Pagination.FirstPage,
         [FromQuery] [Range(1, Pagination.MaxPageSize)] int pageSize = Pagination.DefaultPageSize,
         CancellationToken cancellationToken = default)
     {
-        var result = await notificationDeliveryQueries.GetPagedAsync(status, page, pageSize, cancellationToken);
+        var result = await notificationDeliveryQueries.GetPagedAsync(status, entityType, entityId, page, pageSize, cancellationToken);
 
         return Ok(result);
     }

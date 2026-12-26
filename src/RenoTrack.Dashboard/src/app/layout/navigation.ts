@@ -21,6 +21,8 @@ export interface NavItem {
   readonly short?: string;
   readonly route: string;
   readonly icon: Icon;
+  /** Carries the number of unseen news (D160). */
+  readonly news?: true;
 }
 
 /** How many workspaces fit beside each other at the foot of a phone, next to "Mehr". */
@@ -65,7 +67,7 @@ export function navigationFor(role: Role | null, t: Strings): readonly NavItem[]
   // Operational, not commercial, and Admin-only (§9) — so it sits last rather than beside the
   // workspaces, and an Inspector never sees the link at all.
   if (role === 'admin') {
-    items.push({ label: t.nav.notifications, route: '/benachrichtigungen', icon: 'notifications' });
+    items.push({ label: t.nav.notifications, route: '/benachrichtigungen', icon: 'notifications', news: true });
   }
 
   // Account administration last of all: Admin only (§8), and used far less than the workspaces.

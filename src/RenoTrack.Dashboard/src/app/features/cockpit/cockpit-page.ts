@@ -12,6 +12,7 @@ import { EmptyState, ErrorState, Skeleton } from '../../shared/ui/state-panels';
 import { StatusChip } from '../../shared/ui/status-chip';
 import { CockpitData } from './cockpit';
 import { CockpitModel } from './cockpit-model';
+import { NewsBanner } from './news-banner';
 
 /** How old the figures may get while the page is in view. */
 export const COCKPIT_REFRESH_MS = 5 * 60_000;
@@ -49,7 +50,7 @@ export const COCKPIT_REFRESH_MS = 5 * 60_000;
 @Component({
   selector: 'app-cockpit-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, RouterLink, FunnelChart, ReceivablesPanel, StatusChip, EmptyState, ErrorState, Skeleton],
+  imports: [NewsBanner, DatePipe, RouterLink, FunnelChart, ReceivablesPanel, StatusChip, EmptyState, ErrorState, Skeleton],
   templateUrl: './cockpit-page.html',
   styleUrl: './cockpit-page.scss',
 })

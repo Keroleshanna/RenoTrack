@@ -84,6 +84,7 @@ describe('CockpitModel', () => {
       '/api/v1/inspections': [],
       '/api/v1/projects': { items: [], page: 1, pageSize: 6, totalCount: 0 },
       '/api/v1/backup': { configured: true, recent: [], isOverdue: false, verified: null },
+      '/api/v1/notification-deliveries': { items: [], page: 1, pageSize: 1, totalCount: 0 },
       ...answers,
     };
     for (const request of http.match(() => true)) {
@@ -98,22 +99,34 @@ describe('CockpitModel', () => {
     return { data: data!, urls };
   }
 
-  it('makes four requests for the office and never counts by paging a list', () => {
+  it('makes five requests for the office and never counts by paging a list', () => {
     const { urls } = load('admin');
 
     expect(urls.sort()).toEqual([
       '/api/v1/backup',
       '/api/v1/dashboard/summary',
       '/api/v1/inspections',
+      '/api/v1/notification-deliveries',
       '/api/v1/projects',
     ]);
+  });
+
+  it('puts emails that never left before everything else', () => {
+    const { data } = load('admin', {
+      '/api/v1/notification-deliveries': { items: [], page: 1, pageSize: 1, totalCount: 2 },
+    });
+
+    const first = model.compose(data).decisions[0];
+    expect(first.id).toBe('mails-failed');
+    expect(first.count).toBe(2);
+    expect(first.queryParams).toEqual({ status: 'Failed' });
   });
 
   it('shows site management no money and asks for none', () => {
     const { data, urls } = load('inspector');
     const cockpit = model.compose(data);
 
-    expect(urls.some((url) => url.includes('invoices') || url.includes('backup'))).toBeFalse();
+    expect(urls.some((url) => url.includes('invoices') || url.includes('backup') || url.includes('notification'))).toBeFalse();
     expect(cockpit.kpis.some((kpi) => kpi.value.includes('€'))).toBeFalse();
     expect(cockpit.decisions.some((entry) => entry.value?.includes('€'))).toBeFalse();
   });
