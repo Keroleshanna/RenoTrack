@@ -23,6 +23,18 @@ public sealed class BrandingEndpointTests(RenoTrackApiFactory factory)
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"{Endpoint}/logo")).StatusCode);
     }
 
+    /// <summary>The Dashboard's page names this address itself, so it always leads to an icon (D166).</summary>
+    [Fact]
+    public async Task Without_an_icon_the_address_leads_to_the_products_own()
+    {
+        using var client = factory.CreateClient(new() { AllowAutoRedirect = false });
+
+        var icon = await client.GetAsync($"{Endpoint}/icon");
+
+        Assert.Equal(HttpStatusCode.Found, icon.StatusCode);
+        Assert.Equal("/favicon.ico", icon.Headers.Location?.OriginalString);
+    }
+
     [Fact]
     public async Task The_configured_name_and_logo_are_served_without_signing_in()
     {
@@ -33,7 +45,8 @@ public sealed class BrandingEndpointTests(RenoTrackApiFactory factory)
             await File.WriteAllBytesAsync(path, png);
             await using var branded = factory.WithWebHostBuilder(builder => builder
                 .UseSetting("Branding:CompanyName", "Alpha Bau GmbH")
-                .UseSetting("Branding:LogoPath", path));
+                .UseSetting("Branding:LogoPath", path)
+                .UseSetting("Branding:IconPath", path));
             using var client = branded.CreateClient();
 
             var body = await client.GetFromJsonAsync<JsonElement>(Endpoint);
@@ -44,6 +57,7 @@ public sealed class BrandingEndpointTests(RenoTrackApiFactory factory)
             Assert.Equal("image/png", logo.Content.Headers.ContentType?.MediaType);
             Assert.Equal(["nosniff"], logo.Headers.GetValues("X-Content-Type-Options"));
             Assert.Equal(png, await logo.Content.ReadAsByteArrayAsync());
+            Assert.Equal(png, await client.GetByteArrayAsync($"{Endpoint}/icon"));
         }
         finally
         {

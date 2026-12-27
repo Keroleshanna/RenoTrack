@@ -57,10 +57,11 @@
     "Website": "",
     "LogoPath": ""
   },
-  // Optional: name and logo in the Dashboard.
+  // Optional: name and logo in the Dashboard, and the square symbol for the browser tab and the home screen.
   "Branding": {
     "CompanyName": "",
-    "LogoPath": ""
+    "LogoPath": "",
+    "IconPath": ""
   },
   // SQL Server writes into StagingPath, the API into TargetPath, which belongs on another machine.
   "Backup": {

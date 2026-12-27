@@ -2,7 +2,8 @@ using RenoTrack.Application.Common.Photos;
 
 namespace RenoTrack.Api.Branding;
 
-public sealed record BrandingLogo(byte[] Content, string ContentType);
+/// <summary>A configured picture: the logo or the icon.</summary>
+public sealed record BrandingImage(byte[] Content, string ContentType);
 
 /// <summary>
 /// The configured branding, read once at startup (<b>D145</b>).
@@ -13,16 +14,16 @@ public sealed record BrandingLogo(byte[] Content, string ContentType);
 /// </remarks>
 public sealed class CompanyBranding
 {
-    public const int MaxLogoBytes = 1024 * 1024;
-
-    private const string LogoKey = $"{BrandingOptions.SectionName}:{nameof(BrandingOptions.LogoPath)}";
+    public const int MaxImageBytes = 1024 * 1024;
 
     public string? CompanyName { get; private init; }
 
-    public BrandingLogo? Logo { get; private init; }
+    public BrandingImage? Logo { get; private init; }
 
-    /// <summary>Why the configured logo is not shown, or <see langword="null"/>.</summary>
-    public string? LogoProblem { get; private init; }
+    public BrandingImage? Icon { get; private init; }
+
+    /// <summary>Why a configured logo or icon is not shown, one line for each.</summary>
+    public IReadOnlyList<string> Problems { get; private init; } = [];
 
     public static CompanyBranding Load(BrandingOptions options)
     {
@@ -35,20 +36,34 @@ public sealed class CompanyBranding
                 $"of at most {BrandingOptions.MaxCompanyNameLength} characters.");
         }
 
-        var (logo, problem) = string.IsNullOrWhiteSpace(options.LogoPath) ? (null, null) : ReadLogo(options.LogoPath.Trim());
+        var (logo, logoProblem) = Read(options.LogoPath, nameof(BrandingOptions.LogoPath));
+        var (icon, iconProblem) = Read(options.IconPath, nameof(BrandingOptions.IconPath));
 
-        return new CompanyBranding { CompanyName = name, Logo = logo, LogoProblem = problem };
+        return new CompanyBranding
+        {
+            CompanyName = name,
+            Logo = logo,
+            Icon = icon,
+            Problems = [.. new[] { logoProblem, iconProblem }.OfType<string>()],
+        };
     }
 
-    private static (BrandingLogo? Logo, string? Problem) ReadLogo(string path)
+    private static (BrandingImage? Image, string? Problem) Read(string? path, string option)
     {
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            return (null, null);
+        }
+
+        var key = $"{BrandingOptions.SectionName}:{option}";
+
         try
         {
-            using var file = File.OpenRead(path);
+            using var file = File.OpenRead(path.Trim());
 
-            if (file.Length > MaxLogoBytes)
+            if (file.Length > MaxImageBytes)
             {
-                return (null, $"'{LogoKey}' is larger than 1 MB.");
+                return (null, $"'{key}' is larger than 1 MB.");
             }
 
             var contentType = PhotoContent.ExtensionOf(file) switch
@@ -61,16 +76,16 @@ public sealed class CompanyBranding
 
             if (contentType is null)
             {
-                return (null, $"'{LogoKey}' is not a JPEG, PNG or WebP picture.");
+                return (null, $"'{key}' is not a JPEG, PNG or WebP picture.");
             }
 
             var content = new byte[file.Length];
             file.ReadExactly(content);
-            return (new BrandingLogo(content, contentType), null);
+            return (new BrandingImage(content, contentType), null);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            return (null, $"'{LogoKey}' cannot be read: {exception.Message}");
+            return (null, $"'{key}' cannot be read: {exception.Message}");
         }
     }
 }

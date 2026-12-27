@@ -24,6 +24,11 @@
     <meta name="robots" content="noindex, nofollow, noarchive" />
     <meta name="referrer" content="no-referrer" />
     <title>@ViewData["Title"]@(company.HasDisplayName ? $" · {company.DisplayName}" : string.Empty)</title>
+    @if (company.HasIcon)
+    {
+        <link rel="icon" href="@company.IconPath" />
+        <link rel="apple-touch-icon" href="@company.IconPath" />
+    }
     <link rel="stylesheet" href="~/css/customer.css" asp-append-version="true" />
 </head>
 <body>

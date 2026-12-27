@@ -19,4 +19,10 @@ public sealed class BrandingOptions
 
     /// <summary>The path of a JPEG, PNG or WebP file. SVG is not accepted, because it can carry script.</summary>
     public string? LogoPath { get; init; }
+
+    /// <summary>
+    /// The path of the square symbol for the browser tab and a phone's home screen (<b>D166</b>), under the same
+    /// rules. A logo with a name in it is unreadable at 16 pixels, so it is never used in its place.
+    /// </summary>
+    public string? IconPath { get; init; }
 }

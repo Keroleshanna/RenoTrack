@@ -4324,3 +4324,16 @@ The date colour is deliberately outside the turn colours (D162): it says *when*,
 - **Backups keep erased enquiries for up to about three months** (`RUNBOOK.md` §12).
 
 **Rejected:** blanking the personal fields and keeping the rows (names also stand in notes, Angebot texts and photos, so nothing guarantees that nothing is left); a timer on the server with a script of its own (the rule would exist twice, once in SQL); a button for the Admin (it depends on somebody remembering); and closing old open enquiries automatically (only a person knows whether one is still alive).
+
+---
+
+## D166 — A Square Symbol Beside the Logo
+
+**Date:** 2026-12-27. **Status:** Accepted, asked for by the Product Owner: the company's own logo everywhere, including the browser tab and the home screen. **Extends** D145 and the customer pages' `/brand/` rules. No migration.
+
+- **The symbol is a file of its own, never the logo made small.** A logo with a name in it is unreadable at 16 pixels, which is what the company's website showed.
+- **Dashboard:** `Branding:IconPath`, served anonymously at `/api/v1/branding/icon`. `index.html` names that address, so the browser needs no script to find it; without a configured icon it redirects to the product's own `favicon.ico`.
+- **Customer pages:** `CompanyIdentity:IconPath`, with the same rules as `LogoPath`. Without it no icon is named.
+- **One opaque picture serves both uses.** iOS fills transparency with black. An unusable file costs the icon and logs one warning naming its key; it never stops the start.
+
+**Rejected:** a web manifest (it would make the Dashboard installable as an app, which nobody asked for, and phones use the icon without it), and deriving the symbol from the logo in code, which cannot know which part of a logo stands for the company.

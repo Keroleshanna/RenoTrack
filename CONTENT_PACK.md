@@ -47,6 +47,7 @@ A file must be valid JSON with an object at the top level and no duplicate keys 
 | `ContactEmail` | text ≤ 254 | Exactly one plain address. **Required for a marketing site.** |
 | `LogoPath` | text | Under `/brand/`, e.g. `/brand/logo.svg`; the file goes in the pack's `brand/`. Requires `DisplayName`. |
 | `LogoOnDarkPath` | text | Optional (Slice 5v, **D107**). The reversed variant for dark surfaces — the marketing footer. Same `/brand/` rules as `LogoPath`, named by its own key when it fails. **Absent is a finished state:** the company name alone is the brand treatment. The accent brand zone in the header gets no mark at all (**D108**), because a mark in the brand's own colours loses whichever parts match its surface. |
+| `IconPath` | text | Optional (**D166**). The square symbol for the browser tab and the home screen of the customer pages, 512 × 512 and without transparency. Same `/brand/` rules as `LogoPath`. |
 | `Address.StreetAddress` | text ≤ 100 | All four address parts or none. **Required for a marketing site.** |
 | `Address.PostalCode` | text ≤ 10 | Letters, digits, spaces, hyphens. |
 | `Address.Locality` | text ≤ 80 | |

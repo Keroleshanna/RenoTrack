@@ -95,9 +95,9 @@ var app = builder.Build();
 // gone. See RequestActivityTracing.
 RequestActivityTracing.Enable(app);
 
-if (branding.LogoProblem is { } logoProblem)
+foreach (var problem in branding.Problems)
 {
-    app.Logger.LogWarning("The configured logo is not shown. {Problem}", logoProblem);
+    app.Logger.LogWarning("A configured branding picture is not shown. {Problem}", problem);
 }
 
 foreach (var warning in app.Services.GetRequiredService<CompanyLegalIdentityOptions>().StartupWarnings())

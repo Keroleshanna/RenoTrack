@@ -251,20 +251,25 @@ if (!companyIdentity.HasDisplayName)
 // file MapStaticAssets would never serve — an assertion that could not fail for the reason it was
 // written for. A warning rather than a failure, because a container may mount the directory after
 // the image is built.
-if (companyIdentity.HasLogo)
+foreach (var (key, path) in new[]
 {
-    var logoFile = Path.Combine(
-        brandRoot,
-        companyIdentity.LogoPath!.Trim()[CompanyIdentityOptions.LogoPathPrefix.Length..]);
+    (nameof(CompanyIdentityOptions.LogoPath), companyIdentity.LogoPath),
+    (nameof(CompanyIdentityOptions.IconPath), companyIdentity.IconPath),
+})
+{
+    if (string.IsNullOrWhiteSpace(path))
+    {
+        continue;
+    }
 
-    if (!File.Exists(logoFile))
+    if (!File.Exists(Path.Combine(brandRoot, path.Trim()[CompanyIdentityOptions.LogoPathPrefix.Length..])))
     {
         app.Logger.LogWarning(
-            "Configuration '{Key}' is '{Path}', but no such file exists under '{BrandRoot}', so the logo " +
-            "is not served and customer pages show the company name (the image's alternative text) in " +
-            "its place.",
-            $"{CompanyIdentityOptions.SectionName}:{nameof(CompanyIdentityOptions.LogoPath)}",
-            companyIdentity.LogoPath,
+            "Configuration '{Key}' is '{Path}', but no such file exists under '{BrandRoot}', so it is not " +
+            "served. Customer pages show the company name (the image's alternative text) in place of a " +
+            "missing logo, and no symbol in the browser tab for a missing icon.",
+            $"{CompanyIdentityOptions.SectionName}:{key}",
+            path,
             brandRoot);
     }
 }
