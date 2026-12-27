@@ -147,7 +147,6 @@ export const BOARD_DE = {
     text: 'Text auf der Rechnung',
     textHint: 'z. B. 1. Abschlag für die Badsanierung',
     due: 'Fällig am',
-    moreFields: 'Mehr Angaben',
     tooMuch: 'Mehr als vereinbart. Bitte prüfen.',
     createdNotSent: 'Die Rechnung ist angelegt, wurde aber nicht gesendet. Sie liegt jetzt unter „Rechnung“.',
     openInvoices: 'Offene Rechnungen',

@@ -93,6 +93,10 @@ test('an enquiry becomes a visit, a quote, a project and a paid invoice', async 
     const form = office.getByRole('dialog');
     await form.getByLabel('Betrag').fill('100.01');
     await form.getByLabel('Leistungsbeschreibung').fill('1. Abschlag Bad');
+    // Without the date of the work the form stays: § 14 UStG wants it, or the word that it is an advance (D167).
+    await form.getByRole('button', { name: 'Anlegen' }).click();
+    await expect(form).toBeVisible();
+    await form.getByLabel('Abschlag: Die Arbeiten sind noch nicht fertig').check();
     await form.getByRole('button', { name: 'Anlegen' }).click();
     await expect(office.getByRole('dialog')).toBeHidden();
     const row = office.locator('app-project-invoices tbody tr');

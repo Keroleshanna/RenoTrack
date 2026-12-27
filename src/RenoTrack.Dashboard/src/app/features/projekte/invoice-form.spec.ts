@@ -42,16 +42,24 @@ describe('invoice form', () => {
   });
 
   describe('servicePeriodValidator', () => {
-    const validate = (start: string, end: string) =>
+    const validate = (start: string, end: string, advance = false) =>
       servicePeriodValidator(
         new FormGroup({
           servicePeriodStart: new FormControl(start),
           servicePeriodEnd: new FormControl(end),
+          advance: new FormControl(advance),
         }),
       );
 
-    it('accepts no service period at all', () => {
-      expect(validate('', '')).toBeNull();
+    // D167: § 14 UStG wants the date of the work, so a missing one is a mistake...
+    it('refuses an invoice without a service date', () => {
+      expect(validate('', '')).toEqual({ servicePeriodMissing: true });
+    });
+
+    // ...unless the Admin says that the work is not finished.
+    it('accepts an advance payment, whatever the hidden dates hold', () => {
+      expect(validate('', '', true)).toBeNull();
+      expect(validate('2026-09-30', '2026-09-01', true)).toBeNull();
     });
 
     it('accepts a single service date', () => {
@@ -81,6 +89,7 @@ describe('invoice form', () => {
           description: '  Malerarbeiten  ',
           servicePeriodStart: '',
           servicePeriodEnd: '',
+          advance: true,
         }),
       ).toEqual({
         grossAmount: 297.5,
@@ -89,6 +98,19 @@ describe('invoice form', () => {
         servicePeriodStart: null,
         servicePeriodEnd: null,
       });
+    });
+
+    it('sends no dates for an advance payment, even when some were typed before', () => {
+      const request = toCreateInvoiceRequest({
+        grossAmount: 100,
+        dueDate: '2026-10-15',
+        description: 'Abschlag 1',
+        servicePeriodStart: '2026-09-01',
+        servicePeriodEnd: '2026-09-30',
+        advance: true,
+      });
+
+      expect([request.servicePeriodStart, request.servicePeriodEnd]).toEqual([null, null]);
     });
 
     // D111: the server alone splits the gross by rate. The request has no field a VAT figure could
@@ -100,6 +122,7 @@ describe('invoice form', () => {
         description: 'Abschlag 1',
         servicePeriodStart: '2026-09-01',
         servicePeriodEnd: '2026-09-30',
+        advance: false,
       });
 
       expect(Object.keys(request).sort()).toEqual([

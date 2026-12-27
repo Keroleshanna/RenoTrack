@@ -21,6 +21,8 @@ export interface InvoiceFormValue {
   readonly description: string;
   readonly servicePeriodStart: string;
   readonly servicePeriodEnd: string;
+  /** An advance payment: the work is not finished, so the invoice carries no service date (D167). */
+  readonly advance: boolean;
 }
 
 /**
@@ -43,35 +45,38 @@ export const invoiceDescriptionValidator: ValidatorFn = (
 };
 
 /**
- * A form-group rule over the two service-period dates: both may be absent, a start may stand alone
- * (a single service date), but an end needs a start and cannot precede it. ISO dates compare
- * correctly as strings.
+ * A form-group rule over the two service-period dates: a start may stand alone (a single service date),
+ * an end needs a start and cannot precede it. **A start is required unless the invoice is an advance
+ * payment (D167):** § 14 UStG wants the date of the work, and without one the server prints that the work
+ * is not finished yet, which must be a choice and never a forgotten field. ISO dates compare correctly as
+ * strings.
  */
 export const servicePeriodValidator: ValidatorFn = (group: AbstractControl): ValidationErrors | null => {
-  const start = (group.get('servicePeriodStart')?.value as string | null) ?? '';
-  const end = (group.get('servicePeriodEnd')?.value as string | null) ?? '';
-
-  if (end === '') {
+  if (group.get('advance')?.value === true) {
     return null;
   }
 
+  const start = (group.get('servicePeriodStart')?.value as string | null) ?? '';
+  const end = (group.get('servicePeriodEnd')?.value as string | null) ?? '';
+
   if (start === '') {
-    return { servicePeriodEndWithoutStart: true };
+    return end === '' ? { servicePeriodMissing: true } : { servicePeriodEndWithoutStart: true };
   }
 
-  return end < start ? { servicePeriodEndBeforeStart: true } : null;
+  return end !== '' && end < start ? { servicePeriodEndBeforeStart: true } : null;
 };
 
 /**
  * The request the dialog sends: the description trimmed, and an empty date sent as `null` so the
- * server records "not given" rather than receiving a value it would have to interpret.
+ * server records "not given" rather than receiving a value it would have to interpret. An advance payment
+ * sends no dates, even when some were typed before it was ticked.
  */
 export function toCreateInvoiceRequest(value: InvoiceFormValue): CreateInvoiceRequestDto {
   return {
     grossAmount: value.grossAmount,
     dueDate: value.dueDate,
     description: value.description.trim(),
-    servicePeriodStart: value.servicePeriodStart === '' ? null : value.servicePeriodStart,
-    servicePeriodEnd: value.servicePeriodEnd === '' ? null : value.servicePeriodEnd,
+    servicePeriodStart: value.advance || value.servicePeriodStart === '' ? null : value.servicePeriodStart,
+    servicePeriodEnd: value.advance || value.servicePeriodEnd === '' ? null : value.servicePeriodEnd,
   };
 }

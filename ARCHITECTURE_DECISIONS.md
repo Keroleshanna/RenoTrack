@@ -4305,6 +4305,21 @@ The date colour is deliberately outside the turn colours (D162): it says *when*,
 
 ---
 
+## D167 — The Invoice Names the Date of the Work and the Two-Year Rule
+
+**Date:** 2026-12-27. **Status:** Accepted. The company's tax adviser is away for four months, and the Product Owner asked us to decide the open invoice questions from published sources. **This does not replace the adviser**, and `INVOICING_OPEN_QUESTIONS.md` keeps what only they can confirm. **Amends** D111, whose service date was optional. No migration.
+
+- **Every invoice tells a private customer to keep it for two years.** § 14 (4) No. 9 UStG requires it for work on a property and prescribes no wording. The sentence names whom it concerns, because RenoTrack records no customer type.
+- **A new invoice names when the work was done, or says that it is an advance payment.** § 14 (4) No. 6 UStG requires the date even when it equals the invoice date; without one the invoice must show that the work is not done yet. The two forms ask for one or the other.
+- **No column for "advance payment".** An invoice without a service date *is* one, on the PDF as in the form. The API still accepts a missing date, with that meaning.
+- **A last invoice for the rest needs no list of the earlier ones.** VAT Application Decree 14.8 (11) allows an invoice for the remaining amount instead of a final invoice, which is how BR-3 already works.
+- **Rejected Angebote are erased after a month** (BR-17, D165): offers without an order are no commercial letters.
+- **No E-Rechnung.** The Product Owner stated on 2026-12-27 that the company works for private customers only, and the duty covers invoices between businesses. **Reopen this with the first business customer.**
+
+**Rejected:** a customer type (only the sentence would use it, and a wrong one would drop a required notice); taking the invoice date as the service date (an invented fact on a legal document).
+
+---
+
 ## D165 — RenoTrack Erases Closed Enquiries After One Month
 
 **Date:** 2026-12-27. **Status:** Accepted. The Product Owner decided that the GDPR sets the limit: customers, projects and invoices stay, an enquiry that did not become a job is kept for one month at most. Counting from the closing, and not from the arrival, is our reading. **Adds** BR-17 and FR-2.8. **Narrows** the standing rule that historical records are never deleted. No migration.

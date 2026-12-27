@@ -121,6 +121,7 @@ describe('Project detail — completion and new invoices', () => {
     expect(openDialog()!.textContent).toContain(DE.projectDetail.amountExceedsRemaining);
 
     type('#invoice-description', 'Schlussrechnung');
+    type('#invoice-service-start', '2026-10-01');
     click(DE.actions.create, openDialog()!);
     expect(http.expectOne('/api/v1/projects/1/invoices').request.body.grossAmount).toBe(3000);
   });
@@ -129,6 +130,7 @@ describe('Project detail — completion and new invoices', () => {
     render();
     click(DE.projectDetail.addInvoice);
     type('#invoice-description', 'Schlussrechnung');
+    type('#invoice-service-start', '2026-10-01');
 
     for (const amount of ['0', '10.005', '']) {
       type('#invoice-amount', amount);

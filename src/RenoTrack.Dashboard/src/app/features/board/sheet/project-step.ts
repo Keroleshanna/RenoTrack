@@ -96,6 +96,7 @@ export class ProjectStep {
       }),
       servicePeriodStart: new FormControl('', { nonNullable: true }),
       servicePeriodEnd: new FormControl('', { nonNullable: true }),
+      advance: new FormControl(false, { nonNullable: true }),
     },
     { validators: [servicePeriodValidator] },
   );
@@ -117,6 +118,7 @@ export class ProjectStep {
     if (!this.amountValid()) return t.projectDetail.amountInvalid;
     if (!description.trim()) return this.i18n.format(t.sheet.missingValue, t.sheet.text);
     if (!dueDate) return this.i18n.format(t.sheet.missingValue, t.sheet.due);
+    if (this.form.errors?.['servicePeriodMissing']) return t.projectDetail.servicePeriodMissing;
     if (this.form.invalid) return t.sheet.checkFields;
     return this.gap()?.blocker() ?? null;
   });

@@ -62,24 +62,31 @@
           </label>
         </div>
 
-        <details class="more">
-          <summary>{{ t().sheet.moreFields }}</summary>
-          <div class="fields fields--even">
-            <label class="rt-field">
-              <span class="rt-field__label">{{ t().projectDetail.servicePeriodStart }}</span>
-              <input class="rt-input" type="date" formControlName="servicePeriodStart" />
-            </label>
-            <label class="rt-field">
-              <span class="rt-field__label">{{ t().projectDetail.servicePeriodEnd }}</span>
-              <input class="rt-input" type="date" formControlName="servicePeriodEnd" />
-            </label>
-          </div>
-          @if (form.errors?.['servicePeriodEndWithoutStart']) {
-            <p class="rt-field__error">{{ t().projectDetail.servicePeriodEndWithoutStart }}</p>
-          } @else if (form.errors?.['servicePeriodEndBeforeStart']) {
-            <p class="rt-field__error">{{ t().projectDetail.servicePeriodEndBeforeStart }}</p>
+        <!-- Without a date the invoice says it is an advance payment (D167). -->
+        <div>
+          @if (!typed().advance) {
+            <p class="rt-step__label">{{ t().projectDetail.servicePeriod }}</p>
+            <div class="fields fields--even">
+              <label class="rt-field">
+                <span class="rt-field__label">{{ t().projectDetail.servicePeriodStart }}</span>
+                <input class="rt-input" type="date" formControlName="servicePeriodStart" />
+              </label>
+              <label class="rt-field">
+                <span class="rt-field__label">{{ t().projectDetail.servicePeriodEnd }}</span>
+                <input class="rt-input" type="date" formControlName="servicePeriodEnd" />
+              </label>
+            </div>
+            @if (form.errors?.['servicePeriodEndWithoutStart']) {
+              <p class="rt-field__error">{{ t().projectDetail.servicePeriodEndWithoutStart }}</p>
+            } @else if (form.errors?.['servicePeriodEndBeforeStart']) {
+              <p class="rt-field__error">{{ t().projectDetail.servicePeriodEndBeforeStart }}</p>
+            }
           }
-        </details>
+          <label class="advance">
+            <input type="checkbox" formControlName="advance" />
+            {{ t().projectDetail.advance }}
+          </label>
+        </div>
 
         <app-contact-gap for="invoice" [lead]="data().lead" [customer]="data().customer" />
 
