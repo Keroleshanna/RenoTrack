@@ -4342,13 +4342,23 @@ The date colour is deliberately outside the turn colours (D162): it says *when*,
 
 ---
 
+## D168 — The Icon Where a Phone Looks for It
+
+**Date:** 2026-12-27. **Status:** Accepted, from the Product Owner's test: the shortcut on the phone showed a black "A" instead of the company's symbol. **Revises** D166's rejection of a web manifest. No migration.
+
+- **The "A" was the phone's own letter tile**, the first letter of the sign-in page's title ("Anmelden"), which it draws when it has no icon for the page. This is the reading that fits the evidence; it was not reproduced on the phone.
+- **The icon answers at the addresses phones and browsers ask for without being told**: `/apple-touch-icon.png`, `/apple-touch-icon-precomposed.png` and `/favicon.ico`, beside `/api/v1/branding/icon`. A new address also gets past an icon the phone remembered as missing.
+- **`GET /api/v1/branding/manifest`** names the company, the icon and `/` as the page to open, so a shortcut made on the sign-in page is not called "Anmelden". `display` is `browser`: it stays a shortcut, not an installed app, which is what D166 did not want.
+- **The product's own icon is `renotrack-icon.png`.** `favicon.ico` was still the picture the Angular template came with, another "A", and is gone.
+- **Customer pages, found while looking at them:** `/brand/` files are `no-cache`, because a changed logo keeps its name and browsers went on showing the old one; in the dark palette the logo stands on a white plate and a legal link has the accent colour.
+
 ## D166 — A Square Symbol Beside the Logo
 
 **Date:** 2026-12-27. **Status:** Accepted, asked for by the Product Owner: the company's own logo everywhere, including the browser tab and the home screen. **Extends** D145 and the customer pages' `/brand/` rules. No migration.
 
 - **The symbol is a file of its own, never the logo made small.** A logo with a name in it is unreadable at 16 pixels, which is what the company's website showed.
-- **Dashboard:** `Branding:IconPath`, served anonymously at `/api/v1/branding/icon`. `index.html` names that address, so the browser needs no script to find it; without a configured icon it redirects to the product's own `favicon.ico`.
+- **Dashboard:** `Branding:IconPath`, served anonymously at `/api/v1/branding/icon`. `index.html` names that address, so the browser needs no script to find it; without a configured icon it redirects to the product's own icon.
 - **Customer pages:** `CompanyIdentity:IconPath`, with the same rules as `LogoPath`. Without it no icon is named.
 - **One opaque picture serves both uses.** iOS fills transparency with black. An unusable file costs the icon and logs one warning naming its key; it never stops the start.
 
-**Rejected:** a web manifest (it would make the Dashboard installable as an app, which nobody asked for, and phones use the icon without it), and deriving the symbol from the logo in code, which cannot know which part of a logo stands for the company.
+**Rejected:** a web manifest (revised by D168), and deriving the symbol from the logo in code, which cannot know which part of a logo stands for the company.

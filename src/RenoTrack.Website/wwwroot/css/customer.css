@@ -166,6 +166,11 @@ body {
     overflow-wrap: break-word;
 }
 
+/* Without a colour of its own the browser's default blue is unreadable in the dark palette. */
+.legal-link {
+    color: var(--accent);
+}
+
 .customer-contact {
     display: inline-block;
     margin-left: 0.75rem;
@@ -434,6 +439,14 @@ body {
         --line: #2c323a;
         --accent: #7fb0e0;
         --on-accent: #10212f;
+    }
+
+    /* A company's logo is drawn for a light surface, and its dark letters disappear on this one (D168). */
+    .customer-logo {
+        background: #ffffff;
+        border-radius: var(--radius);
+        padding: 0.25rem 0.5rem;
+        box-sizing: content-box;
     }
 }
 

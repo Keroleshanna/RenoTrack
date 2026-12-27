@@ -209,6 +209,9 @@ if (Directory.Exists(brandRoot))
         FileProvider = new PhysicalFileProvider(brandRoot),
         RequestPath = CompanyIdentityOptions.LogoPathPrefix.TrimEnd('/'),
         ServeUnknownFileTypes = false,
+        // The file name stays the same when a company changes its logo, so the browser must ask each time (D168).
+        // Without this it guesses how long its copy is good for. An unchanged file costs a 304.
+        OnPrepareResponse = file => file.Context.Response.Headers.CacheControl = "no-cache",
     });
 }
 
