@@ -158,7 +158,7 @@ public sealed class BrandAssetsTests(BrandAssetsFactory factory) : IClassFixture
     /// cacheable, and the quote page that embeds it is still <c>no-store</c>.
     /// </summary>
     [Fact]
-    public async Task A_brand_asset_carries_the_baseline_headers_and_may_be_cached()
+    public async Task A_brand_asset_carries_the_baseline_headers_and_is_revalidated()
     {
         using var client = factory.CreateClient();
 
@@ -170,6 +170,8 @@ public sealed class BrandAssetsTests(BrandAssetsFactory factory) : IClassFixture
 
         Assert.False(response.Headers.Contains("X-Robots-Tag"));
         Assert.NotEqual(true, response.Headers.CacheControl?.NoStore);
+        // Asked about each time: a changed logo keeps its file name (D168).
+        Assert.True(response.Headers.CacheControl?.NoCache);
         Assert.NotNull(response.Headers.ETag);
     }
 }

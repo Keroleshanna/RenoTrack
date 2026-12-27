@@ -4350,6 +4350,7 @@ The date colour is deliberately outside the turn colours (D162): it says *when*,
 - **The icon answers at the addresses phones and browsers ask for without being told**: `/apple-touch-icon.png`, `/apple-touch-icon-precomposed.png` and `/favicon.ico`, beside `/api/v1/branding/icon`. A new address also gets past an icon the phone remembered as missing.
 - **`GET /api/v1/branding/manifest`** names the company, the icon and `/` as the page to open, so a shortcut made on the sign-in page is not called "Anmelden". `display` is `browser`: it stays a shortcut, not an installed app, which is what D166 did not want.
 - **The product's own icon is `renotrack-icon.png`.** `favicon.ico` was still the picture the Angular template came with, another "A", and is gone.
+- **Customer pages, found while looking at them:** `/brand/` files are `no-cache`, because a changed logo keeps its name and browsers went on showing the old one; in the dark palette the logo stands on a white plate and a legal link has the accent colour.
 
 ## D166 — A Square Symbol Beside the Logo
 
