@@ -23,6 +23,7 @@ using RenoTrack.Infrastructure.Identity;
 using RenoTrack.Infrastructure.Persistence;
 using RenoTrack.Infrastructure.Persistence.Queries;
 using RenoTrack.Infrastructure.Persistence.Repositories;
+using RenoTrack.Infrastructure.Retention;
 using RenoTrack.Infrastructure.TokenLinks;
 
 namespace RenoTrack.Infrastructure;
@@ -150,6 +151,17 @@ public static class DependencyInjection
             fileStorageOptions,
             connectionString,
             provider.GetRequiredService<ILogger<DatabaseBackupService>>()));
+
+        // Erasing closed enquiries (BR-17, D165). Off unless switched on, because it deletes for good:
+        // installing a new version must never be what starts it. Without the switch no worker exists.
+        var leadRetentionOptions = configuration.GetSection(LeadRetentionOptions.SectionName).Get<LeadRetentionOptions>()
+            ?? new LeadRetentionOptions();
+        services.AddSingleton(leadRetentionOptions);
+        services.AddScoped<LeadErasureService>();
+        if (leadRetentionOptions.Enabled)
+        {
+            services.AddHostedService<LeadRetentionWorker>();
+        }
 
         // Same eager-validation shape as file storage above (SRS FR-6.4's configurable lifetime):
         // a missing or zero lifetime must fail startup naming the key, not silently produce links

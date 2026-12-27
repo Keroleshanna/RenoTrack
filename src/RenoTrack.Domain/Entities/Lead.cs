@@ -52,6 +52,9 @@ public sealed class Lead
     /// <inheritdoc cref="MaxNameLength"/>
     public const int MaxNotesLength = 2000;
 
+    /// <summary>How long a closed enquiry that did not become a job is kept (BR-17).</summary>
+    public const int ErasureAfterMonths = 1;
+
     public int Id { get; private set; }
     public string Name { get; private set; }
     /// <summary>Optional: a Kleinanzeigen enquiry often arrives with a name and an appointment only.</summary>
@@ -259,6 +262,27 @@ public sealed class Lead
             throw new InvalidOperationException(
                 $"Lead {Id} is in status '{Status}': its Inspection can no longer be changed (BR-16).");
         }
+    }
+
+    /// <summary>
+    /// When this enquiry must be erased, or <see langword="null"/> while it must not be (BR-17,
+    /// <b>D165</b>): one month after it was closed without a job. A Lead that is still open or was won
+    /// never has a date, so nothing here can reach a customer, a Project or an Invoice.
+    /// </summary>
+    /// <param name="rejectedAt">
+    /// UTC. When the customer rejected the Angebot. It is kept on the Angebot, which this aggregate
+    /// does not know, and it counts only for a <see cref="LeadStatus.Lost"/> Lead.
+    /// </param>
+    public DateTime? ErasureDueAt(DateTime? rejectedAt)
+    {
+        var closedAt = Status switch
+        {
+            LeadStatus.Disqualified => DisqualifiedAt,
+            LeadStatus.Lost => rejectedAt,
+            _ => null,
+        };
+
+        return closedAt?.AddMonths(ErasureAfterMonths);
     }
 
     /// <summary>

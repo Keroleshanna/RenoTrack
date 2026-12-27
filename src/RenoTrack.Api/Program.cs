@@ -14,6 +14,7 @@ using RenoTrack.Infrastructure.Documents;
 using RenoTrack.Infrastructure.Email;
 using RenoTrack.Infrastructure.Identity;
 using RenoTrack.Infrastructure.Persistence;
+using RenoTrack.Infrastructure.Retention;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -102,6 +103,14 @@ if (branding.LogoProblem is { } logoProblem)
 foreach (var warning in app.Services.GetRequiredService<CompanyLegalIdentityOptions>().StartupWarnings())
 {
     app.Logger.LogWarning("{Warning}", warning);
+}
+
+// Said on every start, because a privacy notice may promise this erasure (BR-17, D165).
+if (!app.Environment.IsDevelopment() && !app.Services.GetRequiredService<LeadRetentionOptions>().Enabled)
+{
+    app.Logger.LogWarning(
+        "Closed enquiries are not erased: {Key} is not true.",
+        $"{LeadRetentionOptions.SectionName}:{nameof(LeadRetentionOptions.Enabled)}");
 }
 
 // Email readiness (Phase 9 Slice 1, S1-3). A no-op outside Production; in Production it refuses to

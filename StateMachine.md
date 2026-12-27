@@ -58,8 +58,9 @@ stateDiagram-v2
 
 ### 1.4 Notes
 - **`Disqualified` is terminal and has no outbound transition (BR-16, D120).** It is refused from `AngebotInProgress` onwards. Every Lead transition is protected by a concurrency token on `Leads.Status`, so a disqualification and another transition cannot both commit.
+- **A Lead that stays `Lost` or `Disqualified` for one month is erased (BR-17, D165).** That is the end of the record, not a transition. A `Lost` Lead whose Angebot is revised within the month returns to `AngebotInProgress` and is kept.
 - **Moving an appointment is not a transition (D121).** It is allowed only while the Lead is `InspectionScheduled`, and its commit is refused if the Lead has left that status in the meantime. A move that commits first does not stop a later completion or disqualification.
-- `Won` and `Lost` are terminal for the Lead entity itself. A rejected Lead is not automatically deleted or hidden — it remains visible in the pipeline for historical/reporting purposes (Future Enhancement §9 in SRS covers reporting).
+- `Won` and `Lost` are terminal for the Lead entity itself. A rejected Lead stays visible in the pipeline until BR-17 erases it.
 - Per SRS OQ-4 (open question), if "revise and resend" after rejection is approved later, `Lost` would need an additional outbound transition back to `AngebotInProgress` — deliberately not modeled yet since it's still an open decision.
 
 ---

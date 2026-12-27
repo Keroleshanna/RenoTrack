@@ -456,6 +456,45 @@ public class LeadTests
 
     // ---- Test helpers ------------------------------------------------
 
+    // ---- ErasureDueAt (BR-17, D165) --------------------------------------------------------------
+
+    [Theory]
+    [MemberData(nameof(AllStatuses))]
+    public void ErasureDueAt_IsSetOnlyForALeadClosedWithoutAJob(LeadStatus status)
+    {
+        var lead = CreateLeadInStatus(status);
+
+        var dueAt = lead.ErasureDueAt(DateTime.UtcNow);
+
+        Assert.Equal(status is LeadStatus.Lost or LeadStatus.Disqualified, dueAt is not null);
+    }
+
+    [Fact]
+    public void ErasureDueAt_IsOneMonthAfterTheDisqualification_WhateverAnAngebotSays()
+    {
+        var lead = Lead.Create(ValidName, ValidPhone, ValidEmail, LeadSource.Website);
+        lead.Disqualify(LeadDisqualificationReason.Unreachable, new DateTime(2027, 1, 10, 8, 0, 0, DateTimeKind.Utc));
+
+        Assert.Equal(new DateTime(2027, 2, 10, 8, 0, 0), lead.ErasureDueAt(new DateTime(2020, 1, 1)));
+    }
+
+    /// <summary>The end of January has no counterpart in February: the last day counts, never a day in March.</summary>
+    [Fact]
+    public void ErasureDueAt_IsOneMonthAfterTheRejection_AndNeverLater()
+    {
+        var lead = CreateLeadInStatus(LeadStatus.Lost);
+
+        Assert.Equal(new DateTime(2027, 2, 28, 8, 0, 0), lead.ErasureDueAt(new DateTime(2027, 1, 31, 8, 0, 0)));
+    }
+
+    /// <summary>Without a known date nothing is erased.</summary>
+    [Fact]
+    public void ErasureDueAt_IsUnknown_ForALostLeadWithoutARejection()
+    {
+        Assert.Null(CreateLeadInStatus(LeadStatus.Lost).ErasureDueAt(null));
+    }
+
+
     /// <summary>
     /// Drives a fresh Lead through the real transition methods to reach the requested status —
     /// deliberately not using reflection/backdoors, so these tests exercise the same guarded
