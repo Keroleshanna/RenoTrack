@@ -25,15 +25,22 @@ public sealed class BrandingController(CompanyBranding branding) : ControllerBas
     [AllowAnonymous]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public IActionResult Logo()
-    {
-        if (branding.Logo is not { } logo)
-        {
-            return NotFound();
-        }
+    public IActionResult Logo() => branding.Logo is { } logo ? Picture(logo) : NotFound();
 
+    /// <summary>
+    /// The symbol for the browser tab and the home screen (<b>D166</b>). The Dashboard's page names this address
+    /// itself, so without a configured icon it leads to the product's own.
+    /// </summary>
+    [HttpGet("icon")]
+    [AllowAnonymous]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status302Found)]
+    public IActionResult Icon() => branding.Icon is { } icon ? Picture(icon) : LocalRedirect("/favicon.ico");
+
+    private FileContentResult Picture(BrandingImage image)
+    {
         Response.Headers.XContentTypeOptions = "nosniff";
         Response.Headers.CacheControl = "private, max-age=3600";
-        return File(logo.Content, logo.ContentType);
+        return File(image.Content, image.ContentType);
     }
 }

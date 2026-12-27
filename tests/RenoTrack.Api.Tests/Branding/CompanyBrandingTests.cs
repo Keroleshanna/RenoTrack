@@ -19,17 +19,29 @@ public sealed class CompanyBrandingTests : IDisposable
         var branding = CompanyBranding.Load(new BrandingOptions { CompanyName = "Alpha Bau", LogoPath = _path });
 
         Assert.Null(branding.Logo);
-        Assert.Contains("Branding:LogoPath", branding.LogoProblem, StringComparison.Ordinal);
+        Assert.Contains("Branding:LogoPath", Assert.Single(branding.Problems), StringComparison.Ordinal);
         Assert.Equal("Alpha Bau", branding.CompanyName);
     }
 
     [Fact]
     public void A_missing_or_oversized_file_is_reported_and_does_not_stop_the_start()
     {
-        File.WriteAllBytes(_path, [0xFF, 0xD8, 0xFF, .. new byte[CompanyBranding.MaxLogoBytes]]);
+        File.WriteAllBytes(_path, [0xFF, 0xD8, 0xFF, .. new byte[CompanyBranding.MaxImageBytes]]);
 
-        Assert.NotNull(CompanyBranding.Load(new BrandingOptions { LogoPath = _path }).LogoProblem);
-        Assert.NotNull(CompanyBranding.Load(new BrandingOptions { LogoPath = _path + ".missing" }).LogoProblem);
+        Assert.Single(CompanyBranding.Load(new BrandingOptions { LogoPath = _path }).Problems);
+        Assert.Single(CompanyBranding.Load(new BrandingOptions { LogoPath = _path + ".missing" }).Problems);
+    }
+
+    [Fact]
+    public void An_unusable_icon_is_named_by_its_own_key_and_leaves_the_logo_alone()
+    {
+        File.WriteAllBytes(_path, [0xFF, 0xD8, 0xFF, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+
+        var branding = CompanyBranding.Load(new BrandingOptions { LogoPath = _path, IconPath = _path + ".missing" });
+
+        Assert.NotNull(branding.Logo);
+        Assert.Null(branding.Icon);
+        Assert.Contains("Branding:IconPath", Assert.Single(branding.Problems), StringComparison.Ordinal);
     }
 
     [Theory]
@@ -45,5 +57,5 @@ public sealed class CompanyBrandingTests : IDisposable
 
     [Fact]
     public void Nothing_configured_is_a_finished_state() =>
-        Assert.Null(CompanyBranding.Load(new BrandingOptions()).LogoProblem);
+        Assert.Empty(CompanyBranding.Load(new BrandingOptions()).Problems);
 }

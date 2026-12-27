@@ -82,6 +82,12 @@ public sealed class CompanyIdentityOptions
     public string? LogoOnDarkPath { get; init; }
 
     /// <summary>
+    /// The square symbol for the browser tab and a phone's home screen (<b>D166</b>), with <see cref="LogoPath"/>'s
+    /// rules. Optional: without it the pages name no icon.
+    /// </summary>
+    public string? IconPath { get; init; }
+
+    /// <summary>
     /// The one URL prefix a configured logo may use.
     /// </summary>
     /// <remarks>
@@ -108,6 +114,8 @@ public sealed class CompanyIdentityOptions
 
     /// <summary>Whether a reversed logo exists for the marketing site's dark header and footer (<b>D107</b>).</summary>
     public bool HasLogoOnDark => !string.IsNullOrWhiteSpace(LogoOnDarkPath);
+
+    public bool HasIcon => !string.IsNullOrWhiteSpace(IconPath);
 
     // ---- Added in Phase 13 Slice 1 (D102): what the marketing site presents ------------------
     //
@@ -208,6 +216,7 @@ public sealed class CompanyIdentityOptions
     {
         ValidateLogoPath(LogoPath, nameof(LogoPath));
         ValidateLogoPath(LogoOnDarkPath, nameof(LogoOnDarkPath));
+        ValidateLogoPath(IconPath, nameof(IconPath));
     }
 
     private void ValidateLogoPath(string? value, string key)

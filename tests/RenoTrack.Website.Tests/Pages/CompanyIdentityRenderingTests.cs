@@ -132,6 +132,32 @@ public sealed class CompanyIdentityRenderingTests(CustomerWebsiteFactory factory
         Assert.DoesNotContain("customer-brand", html, StringComparison.Ordinal);
     }
 
+    /// <summary>The browser tab and the home screen get the symbol, and nothing is named without one (D166).</summary>
+    [Fact]
+    public async Task A_configured_icon_is_named_for_the_tab_and_the_home_screen()
+    {
+        using var host = With(Setting("DisplayName", Name), Setting("IconPath", "/brand/icon.png"));
+        using var client = host.CreateClient();
+        using var bare = With(Setting("DisplayName", Name));
+        using var bareClient = bare.CreateClient();
+
+        var html = await client.GetStringAsync($"/angebot/{Token}");
+
+        Assert.Contains("<link rel=\"icon\" href=\"/brand/icon.png\"", html, StringComparison.Ordinal);
+        Assert.Contains("<link rel=\"apple-touch-icon\" href=\"/brand/icon.png\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("rel=\"icon\"", await bareClient.GetStringAsync($"/angebot/{Token}"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_off_origin_icon_refuses_to_start()
+    {
+        using var host = With(Setting("DisplayName", Name), Setting("IconPath", "//cdn.example.test/icon.png"));
+
+        var error = Assert.Throws<InvalidOperationException>(() => host.CreateClient());
+
+        Assert.Contains("CompanyIdentity:IconPath", error.Message, StringComparison.Ordinal);
+    }
+
     /// <summary>
     /// A page still loads nothing off-origin, which is the property the startup guard exists to
     /// keep. Asserted on the rendered page too, because that is where a regression would show.
