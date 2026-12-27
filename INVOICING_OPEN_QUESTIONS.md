@@ -1,6 +1,6 @@
 # INVOICING_OPEN_QUESTIONS.md — What the Company and Its Tax Adviser Must Decide
 
-**Status:** Living document, 2026-12-25. It decides nothing. It lists what RenoTrack does today, what the documents ask for, and which questions belong to the company or its tax adviser. **It is no tax or legal advice**; the sources were read on that date. **Updated 2026-12-27:** the adviser is away, and Q1, Q3, Q4, Q5, Q11 were decided from published sources (`ARCHITECTURE_DECISIONS.md` D166). The adviser should still confirm them.
+**Status:** Living document, 2026-12-25. It decides nothing. It lists what RenoTrack does today, what the documents ask for, and which questions belong to the company or its tax adviser. **It is no tax or legal advice**; the sources were read on that date. **Updated 2026-12-27:** the adviser is away, and Q1, Q3, Q4, Q5, Q11 were decided from published sources (`ARCHITECTURE_DECISIONS.md` D167). The adviser should still confirm them.
 
 ---
 
@@ -52,9 +52,9 @@ None of the three is required for v1. **None was built, because each changes a b
 
 - [x] **Q1 Numbers** (decided: gaps are allowed, a number must only be unique [3]). Is `RE-YYYY-NNNNN` acceptable, with gaps where a reservation was not used and a voided invoice that keeps its number?
 - [ ] **Q2 Description.** Is one free text with "1,00 psch." enough, together with the accepted Angebot, or must the lines appear?
-- [x] **Q3 Service date** (decided: the forms ask for it, D166). Should RenoTrack refuse to send an invoice without one? It is required except for an advance payment whose date is not fixed yet [3].
-- [x] **Q4 Retention notice** (decided). For work on a property, an invoice to a private customer must say that it is to be kept for two years [3]. **Printed on every invoice since D166.** The law prescribes no wording.
-- [x] **Q5 Advance, partial and final invoices** (decided: an invoice without a service date says that it is an advance payment, and an invoice for the rest may leave out the earlier ones, D166). RenoTrack has one kind of invoice. A final invoice does not list earlier payments and their VAT. Is that needed for the company's projects?
+- [x] **Q3 Service date** (decided: the forms ask for it, D167). Should RenoTrack refuse to send an invoice without one? It is required except for an advance payment whose date is not fixed yet [3].
+- [x] **Q4 Retention notice** (decided). For work on a property, an invoice to a private customer must say that it is to be kept for two years [3]. **Printed on every invoice since D167.** The law prescribes no wording.
+- [x] **Q5 Advance, partial and final invoices** (decided: an invoice without a service date says that it is an advance payment, and an invoice for the rest may leave out the earlier ones, D167). RenoTrack has one kind of invoice. A final invoice does not list earlier payments and their VAT. Is that needed for the company's projects?
 - [ ] **Q6 Reverse charge (§ 13b).** Does the company work for other construction companies? Then the invoice shows no VAT and carries "Steuerschuldnerschaft des Leistungsempfängers" [3]. RenoTrack has no such text.
 - [ ] **Q7 Rates of 0 % and 7 %.** RenoTrack offers them and prints no reason. An exemption must be explained on the invoice [3]. When may staff use them at all?
 - [ ] **Q8 Storage.** Invoices must be kept for eight years [3]. Is the archive with its daily backup enough for GoBD, and who writes the description of the procedure?

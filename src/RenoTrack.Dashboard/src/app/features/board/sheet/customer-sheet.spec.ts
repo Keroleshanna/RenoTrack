@@ -175,7 +175,7 @@ describe('Customer sheet', () => {
     expect(finished).toBe(1);
   });
 
-  it('waits for the date of the work, unless the invoice is an advance payment (D166)', () => {
+  it('waits for the date of the work, unless the invoice is an advance payment (D167)', () => {
     openProject();
     writeInvoice();
     type('[formControlName=servicePeriodStart]', '');

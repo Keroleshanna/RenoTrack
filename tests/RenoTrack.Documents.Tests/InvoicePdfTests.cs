@@ -166,7 +166,7 @@ public sealed class InvoicePdfTests
 
     /// <summary>
     /// No service date is assumed when none was given. § 14 UStG allows that only for work that is not done
-    /// yet, and the invoice must say so (D166).
+    /// yet, and the invoice must say so (D167).
     /// </summary>
     [Fact]
     public void Without_a_service_date_the_invoice_says_that_it_is_an_advance_payment()
@@ -183,7 +183,7 @@ public sealed class InvoicePdfTests
     public void With_a_service_date_the_invoice_does_not_call_itself_an_advance_payment() =>
         Assert.DoesNotContain("Abschlagszahlung", Render(SampleDocument(new DateOnly(2026, 9, 15))), StringComparison.Ordinal);
 
-    /// <summary>§ 14 (4) No. 9 UStG (D166). On every invoice, because the system knows no customer type.</summary>
+    /// <summary>§ 14 (4) No. 9 UStG (D167). On every invoice, because the system knows no customer type.</summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

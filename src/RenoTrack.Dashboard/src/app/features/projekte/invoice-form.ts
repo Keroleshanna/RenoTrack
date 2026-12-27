@@ -21,7 +21,7 @@ export interface InvoiceFormValue {
   readonly description: string;
   readonly servicePeriodStart: string;
   readonly servicePeriodEnd: string;
-  /** An advance payment: the work is not finished, so the invoice carries no service date (D166). */
+  /** An advance payment: the work is not finished, so the invoice carries no service date (D167). */
   readonly advance: boolean;
 }
 
@@ -47,7 +47,7 @@ export const invoiceDescriptionValidator: ValidatorFn = (
 /**
  * A form-group rule over the two service-period dates: a start may stand alone (a single service date),
  * an end needs a start and cannot precede it. **A start is required unless the invoice is an advance
- * payment (D166):** § 14 UStG wants the date of the work, and without one the server prints that the work
+ * payment (D167):** § 14 UStG wants the date of the work, and without one the server prints that the work
  * is not finished yet, which must be a choice and never a forgotten field. ISO dates compare correctly as
  * strings.
  */

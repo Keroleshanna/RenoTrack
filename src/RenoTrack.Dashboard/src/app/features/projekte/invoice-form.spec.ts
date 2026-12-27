@@ -51,7 +51,7 @@ describe('invoice form', () => {
         }),
       );
 
-    // D166: § 14 UStG wants the date of the work, so a missing one is a mistake...
+    // D167: § 14 UStG wants the date of the work, so a missing one is a mistake...
     it('refuses an invoice without a service date', () => {
       expect(validate('', '')).toEqual({ servicePeriodMissing: true });
     });

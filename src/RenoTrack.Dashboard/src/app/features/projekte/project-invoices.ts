@@ -101,7 +101,7 @@ export class ProjectInvoices {
   protected readonly downloadingInvoiceId = signal<number | null>(null);
 
   // The Admin states how much this invoice bills, what it is for and when the work
-  // was done, or that it is an advance payment (D166). Never a VAT figure: the server splits the gross by the Angebot's rates (D111).
+  // was done, or that it is an advance payment (D167). Never a VAT figure: the server splits the gross by the Angebot's rates (D111).
   protected readonly invoiceForm = new FormGroup(
     {
       grossAmount: new FormControl(0, { nonNullable: true, validators: moneyValidators(0.01) }),

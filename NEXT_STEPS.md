@@ -14,11 +14,11 @@
 
 | Decision | Who | Needed |
 |---|---|---|
-| The invoice document (§ 14 UStG): what D166 decided from published sources, and the questions still open in `INVOICING_OPEN_QUESTIONS.md` §3 | Tax adviser | When they are back |
-| E-Rechnung: not needed for private customers only, as the company stated on 2026-12-27 (D166) | Company | **Before the first invoice to a business** |
+| The invoice document (§ 14 UStG): what D167 decided from published sources, and the questions still open in `INVOICING_OPEN_QUESTIONS.md` §3 | Tax adviser | When they are back |
+| E-Rechnung: not needed for private customers only, as the company stated on 2026-12-27 (D167) | Company | **Before the first invoice to a business** |
 | Impressum and Datenschutz texts (FR-1.4) | Company | Before customers open a link |
 | How personal data is deleted **on request** (`Architecture.md` allows a manual procedure, none is written). Closed enquiries are erased after a month by themselves (BR-17, `RUNBOOK.md` §12) | Company | Before a website sends enquiries |
-| How long backups may keep erased enquiries: about three months today. Erasing rejected Angebote after a month is decided (D166) and switched on | Whoever checks the privacy notice | When the notice is reviewed |
+| How long backups may keep erased enquiries: about three months today. Erasing rejected Angebote after a month is decided (D167) and switched on | Whoever checks the privacy notice | When the notice is reviewed |
 | Partial payments, DATEV, payment reminders: `INVOICING_OPEN_QUESTIONS.md` §1 | Company and tax adviser | When needed |
 
 ## 3. Post-launch backlog

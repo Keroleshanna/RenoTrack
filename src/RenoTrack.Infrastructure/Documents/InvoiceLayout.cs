@@ -13,7 +13,7 @@ internal sealed class InvoiceLayout(LetterLayout letter)
     /// <summary>
     /// § 14 (4) No. 9 UStG: a private customer must be told to keep an invoice for work on a property for two
     /// years. RenoTrack does not know who is a private customer, so the sentence says whom it concerns and
-    /// stands on every invoice (<b>D166</b>).
+    /// stands on every invoice (<b>D167</b>).
     /// </summary>
     private const string RetentionNotice =
         "Hinweis: Als privater Auftraggeber sind Sie gesetzlich verpflichtet, diese Rechnung zwei Jahre lang aufzubewahren (§ 14b Abs. 1 UStG).";
@@ -26,7 +26,7 @@ internal sealed class InvoiceLayout(LetterLayout letter)
         var section = pdf.LastSection;
 
         // Never assumed: a single date (or a period that starts and ends on one day) is a service date; two
-        // different days are a period; none at all is an advance payment, and the letter says so (D166).
+        // different days are a period; none at all is an advance payment, and the letter says so (D167).
         var dates = new List<(string Label, string Value)> { ("Rechnungsdatum", LetterLayout.Date(document.IssuedOn)) };
         if (document.ServicePeriodStart is { } start)
         {
