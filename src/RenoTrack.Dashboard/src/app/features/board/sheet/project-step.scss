@@ -87,11 +87,19 @@
   margin-top: 10px;
 }
 
-.more summary {
-  width: max-content;
-  padding: 6px 0;
-  font-weight: 700;
+.advance {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin-top: 6px;
   cursor: pointer;
+}
+
+.advance input {
+  flex: none;
+  width: 20px;
+  height: 20px;
 }
 
 @media (max-width: 599px) {

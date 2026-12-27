@@ -1,6 +1,6 @@
 # INVOICING_OPEN_QUESTIONS.md — What the Company and Its Tax Adviser Must Decide
 
-**Status:** Living document, 2026-12-25. It decides nothing. It lists what RenoTrack does today, what the documents ask for, and which questions belong to the company or its tax adviser. **It is no tax or legal advice**; the sources were read on that date.
+**Status:** Living document, 2026-12-25. It decides nothing. It lists what RenoTrack does today, what the documents ask for, and which questions belong to the company or its tax adviser. **It is no tax or legal advice**; the sources were read on that date. **Updated 2026-12-27:** the adviser is away, and Q1, Q3, Q4, Q5, Q11 were decided from published sources (`ARCHITECTURE_DECISIONS.md` D166). The adviser should still confirm them.
 
 ---
 
@@ -41,26 +41,26 @@ None of the three is required for v1. **None was built, because each changes a b
 | Tax number or VAT id | Yes. Generation is refused without one of them | – |
 | Date and consecutive number | Yes, by German time (D111) | **Q1** |
 | Quantity and kind of the service | One description, quantity always "1,00 psch." | **Q2** |
-| Date or period of the service | Printed when entered; it is optional | **Q3** |
+| Date or period of the service | Yes, or the sentence that it is an advance payment | Decided (Q3) |
 | Net, VAT rate, VAT, gross, per rate | Yes, each rate on its own line | – |
-| **Two-year retention notice for private customers** | **No** | **Q4** |
+| Two-year retention notice for private customers | Yes, on every invoice | Decided (Q4) |
 | Unchanged original kept | Yes, the PDF as sent, with no way to delete it (BR-15) | **Q8** |
 
 ---
 
 ## 3. Checklist for the tax adviser
 
-- [ ] **Q1 Numbers.** Is `RE-YYYY-NNNNN` acceptable, with gaps where a reservation was not used and a voided invoice that keeps its number?
+- [x] **Q1 Numbers** (decided: gaps are allowed, a number must only be unique [3]). Is `RE-YYYY-NNNNN` acceptable, with gaps where a reservation was not used and a voided invoice that keeps its number?
 - [ ] **Q2 Description.** Is one free text with "1,00 psch." enough, together with the accepted Angebot, or must the lines appear?
-- [ ] **Q3 Service date.** Should RenoTrack refuse to send an invoice without one? It is required except for an advance payment whose date is not fixed yet [3].
-- [ ] **Q4 Retention notice.** For work on a property, an invoice to a private customer must say that it is to be kept for two years [3]. **RenoTrack does not print this. For a renovation company it concerns most invoices.** Please confirm it and give the exact sentence.
-- [ ] **Q5 Advance, partial and final invoices.** RenoTrack has one kind of invoice. It does not mark an invoice as an advance payment, and a final invoice does not list earlier payments and their VAT. Is that needed for the company's projects?
+- [x] **Q3 Service date** (decided: the forms ask for it, D166). Should RenoTrack refuse to send an invoice without one? It is required except for an advance payment whose date is not fixed yet [3].
+- [x] **Q4 Retention notice** (decided). For work on a property, an invoice to a private customer must say that it is to be kept for two years [3]. **Printed on every invoice since D166.** The law prescribes no wording.
+- [x] **Q5 Advance, partial and final invoices** (decided: an invoice without a service date says that it is an advance payment, and an invoice for the rest may leave out the earlier ones, D166). RenoTrack has one kind of invoice. A final invoice does not list earlier payments and their VAT. Is that needed for the company's projects?
 - [ ] **Q6 Reverse charge (§ 13b).** Does the company work for other construction companies? Then the invoice shows no VAT and carries "Steuerschuldnerschaft des Leistungsempfängers" [3]. RenoTrack has no such text.
 - [ ] **Q7 Rates of 0 % and 7 %.** RenoTrack offers them and prints no reason. An exemption must be explained on the invoice [3]. When may staff use them at all?
 - [ ] **Q8 Storage.** Invoices must be kept for eight years [3]. Is the archive with its daily backup enough for GoBD, and who writes the description of the procedure?
 - [ ] **Q9 Correcting by void and reissue** (BR-9). Does a voided invoice need a cancellation document for the customer? RenoTrack marks it and sends none.
 - [ ] **Q10 Labour costs.** Private customers can deduct them (§ 35a EStG) if the invoice shows them separately. Does the company want that?
-- [ ] **Q11 E-Rechnung.** See §4.
+- [x] **Q11 E-Rechnung** (decided: private customers only, so nothing to build). See §4.
 - [ ] **Q12 Approval of a printed sample.** One invoice each with one rate, two rates, a service period and a long text.
 
 ---

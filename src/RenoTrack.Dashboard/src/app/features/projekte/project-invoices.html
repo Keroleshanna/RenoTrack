@@ -190,34 +190,45 @@
       }
     </div>
 
-    <!-- Optional: printed only when given, never assumed (D111). A single day is a start alone. -->
+    <!-- A single day is a start alone. Without a date the invoice says it is an advance payment (D166). -->
     <fieldset class="rt-field service-period">
       <legend class="rt-field__label">{{ t().projectDetail.servicePeriod }}</legend>
-      <p class="rt-caption">{{ t().projectDetail.servicePeriodHint }}</p>
-      <div class="service-period__dates">
-        <div class="rt-field">
-          <label class="rt-field__label" for="invoice-service-start">{{
-            t().projectDetail.servicePeriodStart
-          }}</label>
-          <input
-            id="invoice-service-start"
-            class="rt-input"
-            type="date"
-            formControlName="servicePeriodStart"
-          />
+      <label class="service-period__advance">
+        <input type="checkbox" formControlName="advance" />
+        {{ t().projectDetail.advance }}
+      </label>
+      @if (invoiceForm.controls.advance.value) {
+        <p class="rt-caption">{{ t().projectDetail.advanceHint }}</p>
+      } @else {
+        <p class="rt-caption">{{ t().projectDetail.servicePeriodHint }}</p>
+        <div class="service-period__dates">
+          <div class="rt-field">
+            <label class="rt-field__label" for="invoice-service-start">{{
+              t().projectDetail.servicePeriodStart
+            }}</label>
+            <input
+              id="invoice-service-start"
+              class="rt-input"
+              type="date"
+              formControlName="servicePeriodStart"
+            />
+          </div>
+          <div class="rt-field">
+            <label class="rt-field__label" for="invoice-service-end">{{
+              t().projectDetail.servicePeriodEnd
+            }}</label>
+            <input
+              id="invoice-service-end"
+              class="rt-input"
+              type="date"
+              formControlName="servicePeriodEnd"
+            />
+          </div>
         </div>
-        <div class="rt-field">
-          <label class="rt-field__label" for="invoice-service-end">{{
-            t().projectDetail.servicePeriodEnd
-          }}</label>
-          <input
-            id="invoice-service-end"
-            class="rt-input"
-            type="date"
-            formControlName="servicePeriodEnd"
-          />
-        </div>
-      </div>
+      }
+      @if (invoiceForm.controls.servicePeriodStart.touched && invoiceForm.errors?.['servicePeriodMissing']) {
+        <span class="rt-field__error">{{ t().projectDetail.servicePeriodMissing }}</span>
+      }
       @if (invoiceForm.errors?.['servicePeriodEndWithoutStart']) {
         <span class="rt-field__error">{{ t().projectDetail.servicePeriodEndWithoutStart }}</span>
       }

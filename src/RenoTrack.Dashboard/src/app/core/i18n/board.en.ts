@@ -147,7 +147,6 @@ export const BOARD_EN = {
     text: 'Text on the invoice',
     textHint: 'e.g. 1. Abschlag für die Badsanierung',
     due: 'Due on',
-    moreFields: 'More fields',
     tooMuch: 'More than agreed. Please check.',
     createdNotSent: 'The invoice was created but not sent. You find it under “Invoice” now.',
     openInvoices: 'Open invoices',

@@ -78,6 +78,7 @@ describe('Customer sheet', () => {
   function writeInvoice(): void {
     button('30 %').click();
     type('[formControlName=description]', '1. Abschlag');
+    type('[formControlName=servicePeriodStart]', '2026-10-01');
   }
 
   it('approves and sends with one button, the approval with the version it has read (D115)', () => {
@@ -172,6 +173,19 @@ describe('Customer sheet', () => {
     request.flush({ id: 9 });
     answer('/invoices/9/send', {});
     expect(finished).toBe(1);
+  });
+
+  it('waits for the date of the work, unless the invoice is an advance payment (D166)', () => {
+    openProject();
+    writeInvoice();
+    type('[formControlName=servicePeriodStart]', '');
+    expect(button(DE.projectDetail.servicePeriodMissing).disabled).toBeTrue();
+
+    host().querySelector<HTMLInputElement>('[formControlName=advance]')!.click();
+    fixture.detectChanges();
+    confirm();
+    const { body } = http.expectOne('/api/v1/projects/4/invoices').request;
+    expect([body.servicePeriodStart, body.servicePeriodEnd]).toEqual([null, null]);
   });
 
   it('leaves the sheet when only the sending of a new invoice failed, so that no second one is created', () => {

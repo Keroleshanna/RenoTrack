@@ -36,6 +36,7 @@ test('the office takes one customer along the whole road without leaving the boa
   await open('Baustelle');
   await sheet.getByRole('button', { name: 'Rest' }).click();
   await sheet.getByLabel('Text auf der Rechnung').fill('Malerarbeiten');
+  await sheet.getByLabel('Von').fill('2026-10-01');
   await confirmInPlace(page, 'Per E-Mail senden', `Ja, 237,88 € per E-Mail an ${name}`);
   await leaves();
 

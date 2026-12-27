@@ -10,6 +10,14 @@ namespace RenoTrack.Infrastructure.Documents;
 /// </summary>
 internal sealed class InvoiceLayout(LetterLayout letter)
 {
+    /// <summary>
+    /// § 14 (4) No. 9 UStG: a private customer must be told to keep an invoice for work on a property for two
+    /// years. RenoTrack does not know who is a private customer, so the sentence says whom it concerns and
+    /// stands on every invoice (<b>D166</b>).
+    /// </summary>
+    private const string RetentionNotice =
+        "Hinweis: Als privater Auftraggeber sind Sie gesetzlich verpflichtet, diese Rechnung zwei Jahre lang aufzubewahren (§ 14b Abs. 1 UStG).";
+
     public Document Build(InvoiceDocument document, bool isDraft)
     {
         var name = $"Rechnung {document.InvoiceNumber}";
@@ -17,8 +25,8 @@ internal sealed class InvoiceLayout(LetterLayout letter)
             isDraft ? $"{name} (Entwurf)" : name, $"{name} vom {LetterLayout.Date(document.IssuedOn)}", isDraft);
         var section = pdf.LastSection;
 
-        // Printed only when the Admin gave one, and never assumed: a single date (or a period that starts
-        // and ends on one day) is a service date; two different days are a period.
+        // Never assumed: a single date (or a period that starts and ends on one day) is a service date; two
+        // different days are a period; none at all is an advance payment, and the letter says so (D166).
         var dates = new List<(string Label, string Value)> { ("Rechnungsdatum", LetterLayout.Date(document.IssuedOn)) };
         if (document.ServicePeriodStart is { } start)
         {
@@ -39,7 +47,9 @@ internal sealed class InvoiceLayout(LetterLayout letter)
             isDraft ? $"{name} – ENTWURF, keine gültige Rechnung" : name);
 
         LetterLayout.AddText(section, "Sehr geehrte Damen und Herren,");
-        LetterLayout.AddText(section, "vielen Dank für Ihren Auftrag. Hiermit stellen wir Ihnen die folgenden Leistungen in Rechnung:");
+        LetterLayout.AddText(section, document.ServicePeriodStart is null
+            ? "vielen Dank für Ihren Auftrag. Hiermit berechnen wir Ihnen eine Abschlagszahlung für die folgenden, noch nicht vollständig ausgeführten Leistungen:"
+            : "vielen Dank für Ihren Auftrag. Hiermit stellen wir Ihnen die folgenden Leistungen in Rechnung:");
 
         var table = AddPosition(section, document);
         table.AddTotals(Totals(document));
@@ -49,6 +59,7 @@ internal sealed class InvoiceLayout(LetterLayout letter)
         // total stay where they are.
         var payment = new LetterTable(section, showVat: false, withHeading: false);
         AddPayment(payment, document, isDraft);
+        payment.AddText(RetentionNotice, before: 9);
         letter.AddRegards(payment);
         payment.KeepWithLastItem();
 

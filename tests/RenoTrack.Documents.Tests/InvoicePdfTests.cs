@@ -164,14 +164,35 @@ public sealed class InvoicePdfTests
         Assert.DoesNotContain("Leistungszeitraum", text, StringComparison.Ordinal);
     }
 
-    /// <summary>No service date is assumed when none was given — nothing is printed for it at all.</summary>
+    /// <summary>
+    /// No service date is assumed when none was given. § 14 UStG allows that only for work that is not done
+    /// yet, and the invoice must say so (D166).
+    /// </summary>
     [Fact]
-    public void An_absent_service_period_prints_nothing()
+    public void Without_a_service_date_the_invoice_says_that_it_is_an_advance_payment()
     {
         var text = Render();
 
         Assert.DoesNotContain("Leistungszeitraum", text, StringComparison.Ordinal);
         Assert.DoesNotContain("Leistungsdatum", text, StringComparison.Ordinal);
+        Assert.Contains("Abschlagszahlung", text, StringComparison.Ordinal);
+        Assert.Contains("noch nicht vollständig ausgeführten", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void With_a_service_date_the_invoice_does_not_call_itself_an_advance_payment() =>
+        Assert.DoesNotContain("Abschlagszahlung", Render(SampleDocument(new DateOnly(2026, 9, 15))), StringComparison.Ordinal);
+
+    /// <summary>§ 14 (4) No. 9 UStG (D166). On every invoice, because the system knows no customer type.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Every_invoice_tells_a_private_customer_to_keep_it_for_two_years(bool withServiceDate)
+    {
+        var text = Render(SampleDocument(withServiceDate ? new DateOnly(2026, 9, 15) : null));
+
+        Assert.Contains("privater Auftraggeber", text, StringComparison.Ordinal);
+        Assert.Contains("zwei Jahre lang aufzubewahren", text, StringComparison.Ordinal);
     }
 
     /// <summary>

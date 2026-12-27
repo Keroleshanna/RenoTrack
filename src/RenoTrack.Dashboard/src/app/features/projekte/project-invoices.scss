@@ -64,3 +64,17 @@
   grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
   gap: var(--rt-space-3);
 }
+
+.service-period__advance {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.service-period__advance input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}

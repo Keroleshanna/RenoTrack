@@ -100,8 +100,8 @@ export class ProjectInvoices {
   /** The invoice whose PDF is being fetched, so only that row's button shows it is busy. */
   protected readonly downloadingInvoiceId = signal<number | null>(null);
 
-  // The Admin states how much this invoice bills, what it is for and — optionally — when the work
-  // was done. Never a VAT figure: the server splits the gross by the Angebot's rates (D111).
+  // The Admin states how much this invoice bills, what it is for and when the work
+  // was done, or that it is an advance payment (D166). Never a VAT figure: the server splits the gross by the Angebot's rates (D111).
   protected readonly invoiceForm = new FormGroup(
     {
       grossAmount: new FormControl(0, { nonNullable: true, validators: moneyValidators(0.01) }),
@@ -112,6 +112,7 @@ export class ProjectInvoices {
       }),
       servicePeriodStart: new FormControl('', { nonNullable: true }),
       servicePeriodEnd: new FormControl('', { nonNullable: true }),
+      advance: new FormControl(false, { nonNullable: true }),
     },
     { validators: [servicePeriodValidator] },
   );
@@ -162,6 +163,7 @@ export class ProjectInvoices {
       description: '',
       servicePeriodStart: '',
       servicePeriodEnd: '',
+      advance: false,
     });
     this.invoiceDialogOpen.set(true);
   }
