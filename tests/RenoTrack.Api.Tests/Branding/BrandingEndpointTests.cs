@@ -24,15 +24,19 @@ public sealed class BrandingEndpointTests(RenoTrackApiFactory factory)
     }
 
     /// <summary>The Dashboard's page names this address itself, so it always leads to an icon (D166).</summary>
-    [Fact]
-    public async Task Without_an_icon_the_address_leads_to_the_products_own()
+    [Theory]
+    [InlineData($"{Endpoint}/icon")]
+    [InlineData("/favicon.ico")]
+    [InlineData("/apple-touch-icon.png")]
+    [InlineData("/apple-touch-icon-precomposed.png")]
+    public async Task Without_an_icon_the_address_leads_to_the_products_own(string address)
     {
         using var client = factory.CreateClient(new() { AllowAutoRedirect = false });
 
-        var icon = await client.GetAsync($"{Endpoint}/icon");
+        var icon = await client.GetAsync(address);
 
         Assert.Equal(HttpStatusCode.Found, icon.StatusCode);
-        Assert.Equal("/favicon.ico", icon.Headers.Location?.OriginalString);
+        Assert.Equal("/renotrack-icon.png", icon.Headers.Location?.OriginalString);
     }
 
     [Fact]
@@ -57,7 +61,18 @@ public sealed class BrandingEndpointTests(RenoTrackApiFactory factory)
             Assert.Equal("image/png", logo.Content.Headers.ContentType?.MediaType);
             Assert.Equal(["nosniff"], logo.Headers.GetValues("X-Content-Type-Options"));
             Assert.Equal(png, await logo.Content.ReadAsByteArrayAsync());
-            Assert.Equal(png, await client.GetByteArrayAsync($"{Endpoint}/icon"));
+
+            foreach (var address in new[] { $"{Endpoint}/icon", "/favicon.ico", "/apple-touch-icon.png" })
+            {
+                Assert.Equal(png, await client.GetByteArrayAsync(address));
+            }
+
+            using var manifest = await client.GetAsync($"{Endpoint}/manifest");
+            Assert.Equal("application/manifest+json", manifest.Content.Headers.ContentType?.MediaType);
+            var shortcut = await manifest.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.Equal("Alpha Bau GmbH", shortcut.GetProperty("short_name").GetString());
+            Assert.Equal("/", shortcut.GetProperty("start_url").GetString());
+            Assert.Equal($"{Endpoint}/icon", shortcut.GetProperty("icons")[0].GetProperty("src").GetString());
         }
         finally
         {
