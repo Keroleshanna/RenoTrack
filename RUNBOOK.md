@@ -355,6 +355,7 @@ Everything here happens on the company's server or belongs to the company. In th
 - [ ] One complete trial run with a made-up customer and **your own email address**: enquiry, visit with a photo, Angebot, accept it through the emailed link, project, invoice, payment. Compare the name, tax number and IBAN on the invoice PDF with the company's papers.
 - [ ] The tax adviser has seen that PDF (`INVOICING_OPEN_QUESTIONS.md` in the repository, above all the retention notice for private customers).
 - [ ] Impressum and Datenschutz open on the customer host.
+- [ ] Decided whether closed enquiries are erased after a month, as the company's privacy notice says (§12).
 - [ ] **Start with an empty database.** The trial's Angebot and invoice took numbers, and an invoice is never deleted. Do the trial with a database and a file folder of its own. Then repeat 2.1 to 2.5 and the SQL commands of 2.7 for the real database, and change the connection string and `FileStorage:RootPath`.
 - [ ] The Inspectors' accounts are created under "Benutzer", and each of them has signed in once.
 
@@ -440,3 +441,20 @@ On a new server, run 11.2 first, with the saved `/etc/renotrack` put back **befo
 **11.9 Once a month.** `apt update && apt upgrade`, then `reboot`, in the evening. Ubuntu installs its own security updates by itself, but SQL Server's come only this way, and a running application uses an updated .NET only after a restart.
 
 **Good to know.** `systemctl status renotrack-api renotrack-web` shows whether both run, and `journalctl -u renotrack-api -n 50` why not (§6). After changing a settings file: `systemctl restart renotrack-api renotrack-web`. The customer pages reach the API at port 8443, which only the server itself can open. nginx logs no requests on purpose (§7).
+
+---
+
+## 12. Erasing closed enquiries after one month
+
+RenoTrack erases an enquiry one month after it was closed without a job, with its photos, notes and Angebote (BR-17). Open enquiries, customers, projects and invoices are never touched. **It is off until you switch it on, and it cannot be undone.**
+
+1. Make a backup (§4, on Ubuntu `systemctl start renotrack-backup`).
+2. In the API's settings file, set `LeadRetention` to `{ "Enabled": true }`. In a settings file from before this version, add the section.
+3. Restart the API. It erases what is already due at once, and looks again every hour. Each erased enquiry is one line in the log, with its number and no name. The startup warning "Closed enquiries are not erased" is gone.
+
+**An enquiry must be closed for its month to begin.** One that nobody closes is kept forever: disqualify it, or record the customer's answer to its Angebot.
+
+**What the erasure does not reach:**
+
+- **Backups.** The server keeps the newest 14, about two weeks. The copy elsewhere is deleted after 60 days, and Google Drive keeps deleted files in its trash for up to 30 more. So an erased enquiry can be in a backup for about three months. After restoring an old backup, the API erases what is due again when it starts.
+- **The company's mailbox and WhatsApp.** The notice of a new enquiry carries the name, phone number and email address.

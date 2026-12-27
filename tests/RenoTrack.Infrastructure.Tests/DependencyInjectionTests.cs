@@ -12,6 +12,7 @@ using RenoTrack.Infrastructure.Identity;
 using RenoTrack.Infrastructure.Persistence;
 using RenoTrack.Infrastructure.Persistence.Queries;
 using RenoTrack.Infrastructure.Persistence.Repositories;
+using RenoTrack.Infrastructure.Retention;
 using RenoTrack.Infrastructure.TokenLinks;
 
 namespace RenoTrack.Infrastructure.Tests;
@@ -25,7 +26,7 @@ namespace RenoTrack.Infrastructure.Tests;
 /// </summary>
 public sealed class DependencyInjectionTests
 {
-    private static ServiceProvider BuildProvider()
+    private static ServiceProvider BuildProvider(string? leadRetention = null)
     {
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
@@ -46,6 +47,8 @@ public sealed class DependencyInjectionTests
                 // Same category as FileStorage:RootPath above — validated eagerly as of Phase 6
                 // Slice 1, so the container cannot be built without it.
                 ["TokenLink:LifetimeDays"] = "30",
+
+                ["LeadRetention:Enabled"] = leadRetention,
             })
             .Build();
 
@@ -73,6 +76,18 @@ public sealed class DependencyInjectionTests
         var exception = Record.Exception(() => { services.AddInfrastructure(configuration); });
 
         Assert.IsType<InvalidOperationException>(exception);
+    }
+
+    /// <summary>It deletes for good, so a deployment that says nothing about it must not start it (D165).</summary>
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData("false", false)]
+    [InlineData("true", true)]
+    public void The_erasure_of_closed_enquiries_runs_only_when_switched_on(string? setting, bool runs)
+    {
+        using var provider = BuildProvider(setting);
+
+        Assert.Equal(runs, provider.GetServices<IHostedService>().OfType<LeadRetentionWorker>().Any());
     }
 
     [Fact]

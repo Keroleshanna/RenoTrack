@@ -305,4 +305,10 @@ public enum AuditAction
     /// whether the account was deleted outright or kept, hidden, for its history.
     /// </summary>
     UserAccountRemoved,
+
+    /// <summary>
+    /// A closed enquiry was erased after its retention period (BR-17, <b>D165</b>). The only audit entry
+    /// left of it: against the Lead's old id, by the system, and without details.
+    /// </summary>
+    LeadErased,
 }

@@ -17,7 +17,8 @@
 | The invoice document (§ 14 UStG), above all the two-year retention notice for private customers: `INVOICING_OPEN_QUESTIONS.md` §3 | Tax adviser | **Before the first real invoice** |
 | E-Rechnung: are there business customers, and what was the 2026 turnover? `INVOICING_OPEN_QUESTIONS.md` | Company and tax adviser | **Before the first invoice to a business** |
 | Impressum and Datenschutz texts (FR-1.4) | Company | Before customers open a link |
-| How personal data is deleted on request, and after how long (`Architecture.md` allows a manual procedure, none is written) | Company | Before a website sends enquiries |
+| How personal data is deleted **on request** (`Architecture.md` allows a manual procedure, none is written). Closed enquiries are erased after a month by themselves (BR-17, `RUNBOOK.md` §12) | Company | Before a website sends enquiries |
+| Whether rejected Angebote may be erased after a month (BR-17), and how long backups may keep erased enquiries: about three months today | Tax adviser and whoever checks the privacy notice | Before switching the erasure on |
 | Partial payments, DATEV, payment reminders: `INVOICING_OPEN_QUESTIONS.md` §1 | Company and tax adviser | When needed |
 
 ## 3. Post-launch backlog
@@ -28,6 +29,8 @@
 - **An invoice link expires after `TokenLink:LifetimeDays` (30) and cannot be sent again.** The customer still has the attached PDF. Angebot links can be sent again (D99).
 - **Moving a visit informs nobody** (D121), a visit cannot be cancelled without a new date, and there is one visit per Lead. A second one needs a decision about which visit an Angebot refers to.
 - **A Lead edit after conversion does not reach the Customer.** By design; the Dashboard says so.
+
+- **An enquiry with an unsent Angebot cannot be closed** (BR-16 refuses it), so BR-17 never erases it. It has to be sent, or marked as sent, and the customer's rejection recorded.
 
 ### Correctness at the edges
 

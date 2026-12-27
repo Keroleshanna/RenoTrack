@@ -311,7 +311,8 @@ export const EN: Strings = {
     customerRejected: 'Customer declined',
     decisionRecorded: "The customer's decision was saved.",
     rejectTitle: "Save the customer's rejection?",
-    rejectHint: 'The quote will be saved as declined. This cannot be undone.',
+    rejectHint:
+      'The quote will be saved as declined. This cannot be undone. Unless it is revised within a month, the enquiry is deleted automatically with all its quotes.',
     rejectReason: "Customer's reason (optional)",
 
     returnForCorrection: 'Take back for correction',
@@ -447,12 +448,12 @@ export const EN: Strings = {
     disqualify: 'Stop pursuing enquiry',
     disqualifyTitle: 'Stop pursuing this enquiry?',
     disqualifyBody:
-      'This cannot be undone. The enquiry stays on record and can be found with the “Not pursued” filter.',
+      'This cannot be undone. The enquiry can be found with the “Not pursued” filter for one more month. After that it is deleted automatically, with its photos and notes.',
     disqualifyVisitWarning:
       'A site visit is scheduled for this enquiry. It disappears from the schedule, and nobody is notified automatically. Please tell the customer and the site manager yourself.',
     disqualifyReason: 'Reason',
     disqualified: 'The enquiry is no longer pursued.',
-    disqualifiedBanner: 'This enquiry is not being pursued.',
+    disqualifiedBanner: 'This enquiry is not being pursued and is deleted after one month.',
     conflictReloaded:
       'The enquiry has changed in the meantime. The current state has been reloaded — please check it and try again if needed.',
     visits: 'Site visits',

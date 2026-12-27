@@ -4302,3 +4302,25 @@ The date colour is deliberately outside the turn colours (D162): it says *when*,
 - It is the same PDF as everywhere: the rendered Angebot (D155) and the archived invoice (D113), through the endpoints that already exist.
 
 **Rejected:** the WhatsApp Business API (as in D163), which alone could attach the file without a person; promising the attachment in the message text, because RenoTrack cannot know whether it was sent along; and collapsible sections in the builder, which would bring back the hidden half.
+
+---
+
+## D165 — RenoTrack Erases Closed Enquiries After One Month
+
+**Date:** 2026-12-27. **Status:** Accepted. The Product Owner decided that the GDPR sets the limit: customers, projects and invoices stay, an enquiry that did not become a job is kept for one month at most. Counting from the closing, and not from the arrival, is our reading. **Adds** BR-17 and FR-2.8. **Narrows** the standing rule that historical records are never deleted. No migration.
+
+### What it does
+
+- **`Lead.ErasureDueAt` is the only place that knows the rule.** `Disqualified`: one month after `DisqualifiedAt`. `Lost`: one month after the rejection recorded on the Angebot. Every other status has no date. The month is a constant, because a typing mistake in a settings file must not delete enquiries early.
+- **`LeadErasureService` deletes everything that names the enquiry**, including rows without a foreign key: customer links, email records (they hold the address) and the activity trail. One `LeadErased` audit entry stays, without details. A Catalog entry saved from an erased Angebot stays and loses its origin.
+- **Rows, then files, then commit, in one serializable transaction.** An Admin who revises the Angebot at the same moment either wins, and nothing is touched, or is refused. A file that cannot be deleted rolls the rows back, and the next run repeats both.
+- **`LeadRetentionWorker` runs it at start and every hour**, so a month does not become a month and a day. It is the only hosted service. D69's reasons against background work concern notifications and still hold.
+- **Off by default (`LeadRetention:Enabled`).** Installing a version must not be what starts deleting real data. Outside Development, a start without it logs a warning, because the privacy notice promises the erasure.
+
+### What it costs
+
+- **Figures over past enquiries change.** Rejected Angebote disappear from lists and counts, so a success rate over more than a month cannot be read from RenoTrack.
+- **Gaps in Angebot numbers.** Harmless: only invoice numbers must be complete (BR-9), and no invoice is ever erased.
+- **Backups keep erased enquiries for up to about three months** (`RUNBOOK.md` §12).
+
+**Rejected:** blanking the personal fields and keeping the rows (names also stand in notes, Angebot texts and photos, so nothing guarantees that nothing is left); a timer on the server with a script of its own (the rule would exist twice, once in SQL); a button for the Admin (it depends on somebody remembering); and closing old open enquiries automatically (only a person knows whether one is still alive).

@@ -320,7 +320,7 @@ export const DE = {
     decisionRecorded: 'Die Entscheidung des Kunden wurde gespeichert.',
     rejectTitle: 'Absage des Kunden speichern?',
     rejectHint:
-      'Das Angebot wird als abgelehnt gespeichert. Das kann nicht rückgängig gemacht werden.',
+      'Das Angebot wird als abgelehnt gespeichert. Das kann nicht rückgängig gemacht werden. Wird es nicht innerhalb eines Monats überarbeitet, wird die Anfrage mit allen Angeboten automatisch gelöscht.',
     rejectReason: 'Begründung des Kunden (optional)',
 
     returnForCorrection: 'Zur Korrektur zurückholen',
@@ -459,12 +459,12 @@ export const DE = {
     disqualify: 'Anfrage nicht weiterverfolgen',
     disqualifyTitle: 'Anfrage nicht weiterverfolgen?',
     disqualifyBody:
-      'Das kann nicht rückgängig gemacht werden. Die Anfrage bleibt gespeichert und ist über den Filter „Nicht weiterverfolgt“ auffindbar.',
+      'Das kann nicht rückgängig gemacht werden. Über den Filter „Nicht weiterverfolgt“ bleibt die Anfrage noch einen Monat auffindbar, danach wird sie mit Fotos und Notizen automatisch gelöscht.',
     disqualifyVisitWarning:
       'Für diese Anfrage ist eine Besichtigung geplant. Sie verschwindet aus dem Terminplan, und niemand wird automatisch benachrichtigt. Bitte informieren Sie den Kunden und die Bauleitung selbst.',
     disqualifyReason: 'Grund',
     disqualified: 'Die Anfrage wird nicht weiterverfolgt.',
-    disqualifiedBanner: 'Diese Anfrage wird nicht weiterverfolgt.',
+    disqualifiedBanner: 'Diese Anfrage wird nicht weiterverfolgt und nach einem Monat gelöscht.',
     conflictReloaded:
       'Die Anfrage wurde inzwischen geändert. Der aktuelle Stand wurde neu geladen — bitte prüfen und bei Bedarf erneut versuchen.',
     visits: 'Besichtigungen',

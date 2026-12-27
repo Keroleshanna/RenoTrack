@@ -305,7 +305,7 @@ Two different concerns are both loosely called "authorization" but belong in dif
 - **A failed email never fails an already-committed business operation.** The business commit and the notification are separate concerns: if the commit succeeds and delivery fails, the operation is a success, the notification is a failure, and the API does not turn one into the other. This applies equally on the anonymous customer flows, where no Admin is present in the request to be told anything.
 - **The failure must not be invisible.** A notification's delivery state is persisted so an Admin can see failures and retry them; logging alone is insufficient, precisely because two of the six senders are anonymous public endpoints. See `ARCHITECTURE_DECISIONS.md` **D69** for the record shape and its ownership, and **D70** for retry semantics.
 - **Retry is manual, Admin-triggered, synchronous, and retries only the notification** — it reconstructs the message from persisted business data and re-sends it, never re-executing the underlying command. There is no automatic retry, no backoff, no attempt cap, and no background worker.
-- **This is deliberately not an Outbox and deliberately not queued.** The notification row is written *after* the business commit, not inside it, so a process crash in that window loses the record — an accepted, documented trade-off at this scale (D69), not an oversight. This paragraph supersedes the earlier wording here that called for a queue/background job: no message broker, no `IHostedService`, no dispatcher exists or is planned for v1.
+- **This is deliberately not an Outbox and deliberately not queued.** The notification row is written *after* the business commit, not inside it, so a process crash in that window loses the record — an accepted, documented trade-off at this scale (D69), not an oversight. This paragraph supersedes the earlier wording here that called for a queue/background job: no message broker, no dispatcher exists or is planned for v1. The one `IHostedService`, `LeadRetentionWorker`, erases closed enquiries and has nothing to do with notifications (**D165**).
 
 ---
 
@@ -337,7 +337,7 @@ Two different concerns are both loosely called "authorization" but belong in dif
 - CORS is **not** configured. The company website integration is server-to-server and needs none (D118); any other need belongs to the hardening work `PROJECT_ROADMAP.md` places in Phase 15.
 - Standard input validation (FluentValidation or similar) on every Command, both for internal (Dashboard) and public (token-link) endpoints.
 - CORS configured narrowly (Dashboard origin, Website origin) — public token-link endpoints are the only ones intentionally exposed beyond that.
-- GDPR: Lead/Customer personal data has a clear owner (the company); data export/delete procedures can be a manual Admin-assisted process for v1 (no need for a self-service data portal at this stage).
+- GDPR: Lead/Customer personal data has a clear owner (the company); an enquiry that did not become a job is erased automatically one month after it was closed (BR-17, **D165**). Export, and deletion on a person's request, stay a manual process for v1 (no self-service portal).
 
 ---
 

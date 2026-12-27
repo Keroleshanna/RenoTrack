@@ -69,6 +69,10 @@
     "Keep": 14,
     "WarnAfterDays": 2
   },
+  // true erases, for good, every enquiry one month after it was closed without a job. RUNBOOK.md §12.
+  "LeadRetention": {
+    "Enabled": false
+  },
   // The address the Website's calls arrive from, and a reverse proxy if there is one. Nothing wider.
   "TrustedForwarders": {
     "KnownProxies": []
